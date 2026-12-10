@@ -1,4 +1,6 @@
 "use client";
+
+import { chart } from "@/lib/chartPalette";
 import { BulkOperationDialog, useBulkOperation } from "@/components/ui/bulk-operation";
 
 import React, { useState, useEffect, useMemo, useRef, useDeferredValue, useCallback } from "react";
@@ -55,7 +57,7 @@ import {
   AreaChart, Area, CartesianGrid, ReferenceLine
 } from "recharts";
 import dynamic from "next/dynamic";
-import { getSubjectsForDepartment, getDeptFromClassGroup, isSubjectNameMatch, isCohortMatching, isCohortMatch, normalizeClassGroup, isDeptSubjectMatch, isTimeSlotMatch, isMentorInProgram, calculateShiftSchedule, parseTimeToMinutes, getCollegeStartAndEndTime, resolveClassGroupDetailsFromState, parseDbDate, parseRoomsList, parseDateToYMD, formatDisplayDob, evaluateDailyStudentAttendance, isExamDate, isSkillSubject, isAcademicSubject, isSameSemester, mapDayOrderToDayName, matchCanonicalCourse, parseCohort, expandCoursesWithSections, parseCourseSectionLabel, getAvailableSectionsForCourse } from "../lib/utils";
+import { getSubjectsForDepartment, getDeptFromClassGroup, isSubjectNameMatch, isCohortMatching, isCohortMatch, normalizeClassGroup, isDeptSubjectMatch, isTimeSlotMatch, isMentorInProgram, calculateShiftSchedule, parseTimeToMinutes, getCollegeStartAndEndTime, resolveClassGroupDetailsFromState, parseDbDate, parseRoomsList, parseDateToYMD, formatDisplayDob, evaluateDailyStudentAttendance, isExamDate, isSkillSubject, isAcademicSubject, isSameSemester, mapDayOrderToDayName, matchCanonicalCourse, parseCohort, expandCoursesWithSections, parseCourseSectionLabel, getAvailableSectionsForCourse, resolveCourseRoomForCohort, formatCourseRoomsSummary, resolveCourseInchargeForCohort, formatCourseInchargeSummary } from "../lib/utils";
 import { ECAMPUS_LOGO_BASE64 } from "../lib/brandLogoBase64";
 import { isSuperAdminSession } from "@/lib/superadmin";
 import { parseSubjectInput } from "@/lib/subjectParser";
@@ -217,18 +219,7 @@ const getSemesterFromClassGroup = (cg: string): string => {
   return "";
 };
 
-const formatYearWiseRooms = (defaultRoomStr?: string) => {
-  if (!defaultRoomStr) return "None";
-  if (!defaultRoomStr.startsWith("{")) return defaultRoomStr;
-  try {
-    const parsed = JSON.parse(defaultRoomStr);
-    return Object.keys(parsed)
-      .map(year => `Year ${year}: ${parsed[year]}`)
-      .join(" | ");
-  } catch (_) {
-    return defaultRoomStr;
-  }
-};
+const formatYearWiseRooms = (defaultRoomStr?: string) => formatCourseRoomsSummary(defaultRoomStr);
 
 
 /* ─── Premium Checkmark Dropdown Component (Delegated to Reusable Combobox) ─── */
@@ -265,8 +256,8 @@ const CheckmarkSelect: React.FC<CheckmarkSelectProps> = ({
 const fmt = (n: number) => "₹" + n.toLocaleString("en-IN", { maximumFractionDigits: 0 });
 
 const FeeBadge = ({ status }: { status: string }) => {
-  if (status === "paid") return <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#4F46E5]/10 text-[#4F46E5] text-[10px] font-bold">Paid</span>;
-  if (status === "partial") return <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#7C3AED]/10 text-[#7C3AED] text-[10px] font-bold">Partial</span>;
+  if (status === "paid") return <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-600/10 text-indigo-600 text-[10px] font-bold">Paid</span>;
+  if (status === "partial") return <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-violet-600/10 text-violet-600 text-[10px] font-bold">Partial</span>;
   return <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold">Unpaid</span>;
 };
 
@@ -372,9 +363,9 @@ const CAMFeePanel: React.FC<{ camId: string }> = ({ camId }) => {
         }).length;
         const unpaidCount = filtered.length - paidCount - partialCount;
         const donutData = [
-          { name: "Paid", value: paidCount, color: "#4F46E5" },
-          { name: "Partial", value: partialCount, color: "#818CF8" },
-          { name: "Unpaid", value: unpaidCount, color: "#CBD5E1" },
+          { name: "Paid", value: paidCount, color: chart.info },
+          { name: "Partial", value: partialCount, color: chart.indigoSoft },
+          { name: "Unpaid", value: unpaidCount, color: chart.line },
         ].filter(d => d.value > 0);
 
         const collectedPct = data.stats?.totalFees > 0
@@ -415,9 +406,9 @@ const CAMFeePanel: React.FC<{ camId: string }> = ({ camId }) => {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
-                <div className="p-2 rounded-xl bg-[#4F46E5]/5 border border-[#4F46E5]/20 text-center">
-                  <p className="text-[10px] font-bold text-[#4F46E5] uppercase">Fully Paid</p>
-                  <p className="text-base font-black text-[#4F46E5] mt-0.5">{paidCount}</p>
+                <div className="p-2 rounded-xl bg-indigo-600/5 border border-indigo-600/20 text-center">
+                  <p className="text-[10px] font-bold text-indigo-600 uppercase">Fully Paid</p>
+                  <p className="text-base font-black text-indigo-600 mt-0.5">{paidCount}</p>
                 </div>
                 <div className="p-2 rounded-xl bg-amber-50 border border-amber-200 text-center">
                   <p className="text-[10px] font-bold text-amber-600 uppercase">Partial</p>
@@ -449,9 +440,9 @@ const CAMFeePanel: React.FC<{ camId: string }> = ({ camId }) => {
       <div className="flex items-center gap-3">
         <div className="relative flex-1 max-w-xs">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400 pointer-events-none" />
-          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search student…" className="pl-8 pr-4 py-2 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/50 w-full" />
+          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search student…" className="pl-8 pr-4 py-2 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-600/50 w-full" />
         </div>
-        <button onClick={fetchData} className="p-2 rounded-2xl border border-slate-100 bg-white text-slate-400 hover:text-[#4F46E5] cursor-pointer transition-colors shadow-card"><RefreshCw className="h-3.5 w-3.5" /></button>
+        <button onClick={fetchData} className="p-2 rounded-2xl border border-slate-100 bg-white text-slate-400 hover:text-indigo-600 cursor-pointer transition-colors shadow-card"><RefreshCw className="h-3.5 w-3.5" /></button>
       </div>
 
       {/* Student fee list */}
@@ -601,7 +592,7 @@ const AttMonitoringCharts = React.memo<AttMonitoringChartProps>(({
             <Bar dataKey="pct" radius={[0, 4, 4, 0]} isAnimationActive={false}
               label={{ position: "right", fontSize: 8, fontWeight: 700, formatter: (v: any) => `${v}%` }}>
               {cgChartData.map((e, i) => (
-                <Cell key={i} fill={e.pct >= 75 ? "#10b981" : e.pct >= 65 ? "#f59e0b" : "#f43f5e"} />
+                <Cell key={i} fill={e.pct >= 75 ? chart.emerald : e.pct >= 65 ? chart.gold : chart.rose} />
               ))}
             </Bar>
           </BarChart>
@@ -1100,12 +1091,12 @@ export const CAMCampusInsightPanel: React.FC<{
       items.forEach((item, idx) => {
         const y = 30 + idx * rowHeight;
         const barW = Math.max(3, (item.value / maxVal) * barAreaWidth);
-        const color = item.color || '#4f46e5';
+        const color = item.color || chart.info;
         const escapedLabel = (item.label || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         barsSvg += `
-        <text x="${chartLeft - 8}" y="${y + barHeight - 3}" font-size="9.5" font-weight="600" fill="#334155" text-anchor="end">${escapedLabel}</text>
+        <text x="${chartLeft - 8}" y="${y + barHeight - 3}" font-size="9.5" font-weight="600" fill="${chart.ink700}" text-anchor="end">${escapedLabel}</text>
         <rect x="${chartLeft}" y="${y}" width="${barW}" height="${barHeight}" rx="3" fill="${color}" />
-        <text x="${chartLeft + barW + 6}" y="${y + barHeight - 3}" font-size="9.5" font-weight="700" fill="#0f172a">${item.value}${options?.unit || ''}</text>
+        <text x="${chartLeft + barW + 6}" y="${y + barHeight - 3}" font-size="9.5" font-weight="700" fill="${chart.ink}">${item.value}${options?.unit || ''}</text>
       `;
       });
 
@@ -1113,13 +1104,13 @@ export const CAMCampusInsightPanel: React.FC<{
       if (options?.refLine && options.refLine <= maxVal) {
         const refX = chartLeft + (options.refLine / maxVal) * barAreaWidth;
         refLineSvg = `
-        <line x1="${refX}" y1="22" x2="${refX}" y2="${height - 10}" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="3 3" />
-        <text x="${refX}" y="17" font-size="8.5" font-weight="800" fill="#d97706" text-anchor="middle">${options.refLineLabel || `${options.refLine} Limit`}</text>
+        <line x1="${refX}" y1="22" x2="${refX}" y2="${height - 10}" stroke="${chart.gold}" stroke-width="1.5" stroke-dasharray="3 3" />
+        <text x="${refX}" y="17" font-size="8.5" font-weight="800" fill="${chart.goldDeep}" text-anchor="middle">${options.refLineLabel || `${options.refLine} Limit`}</text>
       `;
       }
 
       const titleSvg = options?.title
-        ? `<text x="10" y="16" font-size="10.5" font-weight="800" fill="#1e293b" text-transform="uppercase">${options.title}</text>`
+        ? `<text x="10" y="16" font-size="10.5" font-weight="800" fill="${chart.slate800}" text-transform="uppercase">${options.title}</text>`
         : '';
 
       return `
@@ -1135,8 +1126,8 @@ export const CAMCampusInsightPanel: React.FC<{
       items: { label: string; val1: number; val2: number }[],
       label1: string,
       label2: string,
-      color1 = '#6366f1',
-      color2 = '#cbd5e1'
+      color1 = chart.indigo,
+      color2 = chart.line
     ) => {
       if (!items || items.length === 0) return '';
       const width = 540;
@@ -1156,20 +1147,20 @@ export const CAMCampusInsightPanel: React.FC<{
         const w2 = Math.max(3, (item.val2 / maxVal) * barAreaWidth);
         const escapedLabel = (item.label || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         barsSvg += `
-        <text x="${chartLeft - 8}" y="${y1 + 12}" font-size="9.5" font-weight="600" fill="#334155" text-anchor="end">${escapedLabel}</text>
+        <text x="${chartLeft - 8}" y="${y1 + 12}" font-size="9.5" font-weight="600" fill="${chart.ink700}" text-anchor="end">${escapedLabel}</text>
         <rect x="${chartLeft}" y="${y1}" width="${w1}" height="${barHeight}" rx="2" fill="${color1}" />
         <text x="${chartLeft + w1 + 5}" y="${y1 + barHeight - 1}" font-size="8.5" font-weight="700" fill="${color1}">${item.val1}h</text>
         <rect x="${chartLeft}" y="${y2}" width="${w2}" height="${barHeight}" rx="2" fill="${color2}" />
-        <text x="${chartLeft + w2 + 5}" y="${y2 + barHeight - 1}" font-size="8.5" font-weight="700" fill="#64748b">${item.val2}h</text>
+        <text x="${chartLeft + w2 + 5}" y="${y2 + barHeight - 1}" font-size="8.5" font-weight="700" fill="${chart.inkMute}">${item.val2}h</text>
       `;
       });
 
       const legendSvg = `
       <g transform="translate(${chartLeft}, 15)">
         <rect x="0" y="0" width="10" height="10" rx="2" fill="${color1}" />
-        <text x="14" y="9" font-size="8.5" font-weight="700" fill="#334155">${label1}</text>
+        <text x="14" y="9" font-size="8.5" font-weight="700" fill="${chart.ink700}">${label1}</text>
         <rect x="130" y="0" width="10" height="10" rx="2" fill="${color2}" />
-        <text x="144" y="9" font-size="8.5" font-weight="700" fill="#334155">${label2}</text>
+        <text x="144" y="9" font-size="8.5" font-weight="700" fill="${chart.ink700}">${label2}</text>
       </g>
     `;
 
@@ -1247,8 +1238,8 @@ export const CAMCampusInsightPanel: React.FC<{
                   <td style="padding: 4px 8px; font-weight: 700; border: 1px solid #e2e8f0;">${row.dept}</td>
                   ${categories.map(cat => {
           const count = row.counts[cat] || 0;
-          const bg = count === 0 ? '#fff' : count === 1 ? '#fef3c7' : count <= 3 ? '#fde68a' : '#fecaca';
-          const textCol = count === 0 ? '#cbd5e1' : count === 1 ? '#b45309' : count <= 3 ? '#92400e' : '#991b1b';
+          const bg = count === 0 ? '#fff' : count === 1 ? chart.goldPale : count <= 3 ? chart.goldSoft : chart.roseSoft;
+          const textCol = count === 0 ? chart.line : count === 1 ? '#b45309' : count <= 3 ? '#92400e' : '#991b1b';
           return `<td style="padding: 4px 6px; text-align: center; background: ${bg}; color: ${textCol}; font-weight: ${count > 0 ? 800 : 500}; border: 1px solid #e2e8f0;">${count}</td>`;
         }).join('')}
                   <td style="padding: 4px 8px; text-align: right; font-weight: 800; border: 1px solid #e2e8f0;">${rowTotal}</td>
@@ -1341,7 +1332,7 @@ export const CAMCampusInsightPanel: React.FC<{
         // Format percentage strings
         if (str.endsWith("%")) {
           const num = parseFloat(str);
-          const col = !isNaN(num) && num < 65 ? "#dc2626" : !isNaN(num) && num < 75 ? "#d97706" : "#0f172a";
+          const col = !isNaN(num) && num < 65 ? "#dc2626" : !isNaN(num) && num < 75 ? chart.goldDeep : chart.ink;
           return `<span style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-weight:800; color:${col};">${str}</span>`;
         }
 
@@ -2058,34 +2049,34 @@ export const CAMCampusInsightPanel: React.FC<{
                 </div>
                 <div class="security-barcode-container">
                   <svg width="140" height="15" viewBox="0 0 140 15" xmlns="http://www.w3.org/2000/svg">
-                    <rect x="0" y="0" width="3" height="15" fill="#0f172a"/>
-                    <rect x="5" y="0" width="1" height="15" fill="#0f172a"/>
-                    <rect x="8" y="0" width="4" height="15" fill="#0f172a"/>
-                    <rect x="15" y="0" width="2" height="15" fill="#0f172a"/>
-                    <rect x="19" y="0" width="1" height="15" fill="#0f172a"/>
-                    <rect x="22" y="0" width="3" height="15" fill="#0f172a"/>
-                    <rect x="28" y="0" width="5" height="15" fill="#0f172a"/>
-                    <rect x="35" y="0" width="2" height="15" fill="#0f172a"/>
-                    <rect x="39" y="0" width="1" height="15" fill="#0f172a"/>
-                    <rect x="43" y="0" width="4" height="15" fill="#0f172a"/>
-                    <rect x="50" y="0" width="2" height="15" fill="#0f172a"/>
-                    <rect x="54" y="0" width="3" height="15" fill="#0f172a"/>
-                    <rect x="60" y="0" width="1" height="15" fill="#0f172a"/>
-                    <rect x="63" y="0" width="4" height="15" fill="#0f172a"/>
-                    <rect x="70" y="0" width="2" height="15" fill="#0f172a"/>
-                    <rect x="74" y="0" width="3" height="15" fill="#0f172a"/>
-                    <rect x="80" y="0" width="1" height="15" fill="#0f172a"/>
-                    <rect x="83" y="0" width="5" height="15" fill="#0f172a"/>
-                    <rect x="91" y="0" width="2" height="15" fill="#0f172a"/>
-                    <rect x="95" y="0" width="3" height="15" fill="#0f172a"/>
-                    <rect x="101" y="0" width="1" height="15" fill="#0f172a"/>
-                    <rect x="105" y="0" width="4" height="15" fill="#0f172a"/>
-                    <rect x="112" y="0" width="2" height="15" fill="#0f172a"/>
-                    <rect x="116" y="0" width="3" height="15" fill="#0f172a"/>
-                    <rect x="122" y="0" width="1" height="15" fill="#0f172a"/>
-                    <rect x="125" y="0" width="4" height="15" fill="#0f172a"/>
-                    <rect x="132" y="0" width="2" height="15" fill="#0f172a"/>
-                    <rect x="136" y="0" width="3" height="15" fill="#0f172a"/>
+                    <rect x="0" y="0" width="3" height="15" fill="${chart.ink}"/>
+                    <rect x="5" y="0" width="1" height="15" fill="${chart.ink}"/>
+                    <rect x="8" y="0" width="4" height="15" fill="${chart.ink}"/>
+                    <rect x="15" y="0" width="2" height="15" fill="${chart.ink}"/>
+                    <rect x="19" y="0" width="1" height="15" fill="${chart.ink}"/>
+                    <rect x="22" y="0" width="3" height="15" fill="${chart.ink}"/>
+                    <rect x="28" y="0" width="5" height="15" fill="${chart.ink}"/>
+                    <rect x="35" y="0" width="2" height="15" fill="${chart.ink}"/>
+                    <rect x="39" y="0" width="1" height="15" fill="${chart.ink}"/>
+                    <rect x="43" y="0" width="4" height="15" fill="${chart.ink}"/>
+                    <rect x="50" y="0" width="2" height="15" fill="${chart.ink}"/>
+                    <rect x="54" y="0" width="3" height="15" fill="${chart.ink}"/>
+                    <rect x="60" y="0" width="1" height="15" fill="${chart.ink}"/>
+                    <rect x="63" y="0" width="4" height="15" fill="${chart.ink}"/>
+                    <rect x="70" y="0" width="2" height="15" fill="${chart.ink}"/>
+                    <rect x="74" y="0" width="3" height="15" fill="${chart.ink}"/>
+                    <rect x="80" y="0" width="1" height="15" fill="${chart.ink}"/>
+                    <rect x="83" y="0" width="5" height="15" fill="${chart.ink}"/>
+                    <rect x="91" y="0" width="2" height="15" fill="${chart.ink}"/>
+                    <rect x="95" y="0" width="3" height="15" fill="${chart.ink}"/>
+                    <rect x="101" y="0" width="1" height="15" fill="${chart.ink}"/>
+                    <rect x="105" y="0" width="4" height="15" fill="${chart.ink}"/>
+                    <rect x="112" y="0" width="2" height="15" fill="${chart.ink}"/>
+                    <rect x="116" y="0" width="3" height="15" fill="${chart.ink}"/>
+                    <rect x="122" y="0" width="1" height="15" fill="${chart.ink}"/>
+                    <rect x="125" y="0" width="4" height="15" fill="${chart.ink}"/>
+                    <rect x="132" y="0" width="2" height="15" fill="${chart.ink}"/>
+                    <rect x="136" y="0" width="3" height="15" fill="${chart.ink}"/>
                   </svg>
                   <span class="security-barcode-text">AUTHENTICATED STATUTORY LEDGER</span>
                 </div>
@@ -2992,9 +2983,9 @@ export const CAMCampusInsightPanel: React.FC<{
       });
       return [
         { name: "Severe (<50%)", value: severe, color: "#991b1b" },
-        { name: "Critical (50-64%)", value: critical, color: "#ef4444" },
-        { name: "Warning (65-74%)", value: warning, color: "#f59e0b" },
-        { name: "Satisfactory (≥75%)", value: satisfactory, color: "#10b981" }
+        { name: "Critical (50-64%)", value: critical, color: chart.red },
+        { name: "Warning (65-74%)", value: warning, color: chart.gold },
+        { name: "Satisfactory (≥75%)", value: satisfactory, color: chart.emerald }
       ].filter(b => b.value > 0);
     }, [collegeStudents, studentAttendanceSummaryMap, selectedCohort]);
 
@@ -3039,7 +3030,7 @@ export const CAMCampusInsightPanel: React.FC<{
         const cat = t.category || "Other";
         catMap.set(cat, (catMap.get(cat) || 0) + 1);
       });
-      const palette = ["#6366f1", "#f59e0b", "#10b981", "#ec4899", "#8b5cf6", "#06b6d4", "#f97316", "#64748b"];
+      const palette = [chart.indigo, chart.gold, chart.emerald, "#ec4899", chart.violet, "#06b6d4", "#f97316", chart.inkMute];
       return Array.from(catMap.entries())
         .map(([name, count], i) => ({ name, count, color: palette[i % palette.length] }))
         .sort((a, b) => b.count - a.count);
@@ -3053,9 +3044,9 @@ export const CAMCampusInsightPanel: React.FC<{
         else open++;
       });
       return [
-        { name: "Open", count: open, color: "#f59e0b" },
-        { name: "In Progress", count: progress, color: "#3b82f6" },
-        { name: "Resolved", count: resolved, color: "#10b981" }
+        { name: "Open", count: open, color: chart.gold },
+        { name: "In Progress", count: progress, color: chart.blue },
+        { name: "Resolved", count: resolved, color: chart.emerald }
       ];
     }, [campusTickets, isResolvedTicket, isInProgressTicket]);
 
@@ -3098,9 +3089,9 @@ export const CAMCampusInsightPanel: React.FC<{
         else scheduled++;
       });
       return [
-        { name: "Completed", value: completed, color: "#10b981" },
-        { name: "Reallocation Req", value: reallocation, color: "#f59e0b" },
-        { name: "Scheduled", value: scheduled, color: "#6366f1" }
+        { name: "Completed", value: completed, color: chart.emerald },
+        { name: "Reallocation Req", value: reallocation, color: chart.gold },
+        { name: "Scheduled", value: scheduled, color: chart.indigo }
       ].filter(d => d.value > 0);
     }, [demoEvaluationData]);
 
@@ -3137,9 +3128,9 @@ export const CAMCampusInsightPanel: React.FC<{
         else underload++;
       });
       return [
-        { name: "Overload (>20h)", value: overload, color: "#f59e0b" },
-        { name: "Optimal (16-20h)", value: optimal, color: "#10b981" },
-        { name: "Underload (<16h)", value: underload, color: "#94a3b8" }
+        { name: "Overload (>20h)", value: overload, color: chart.gold },
+        { name: "Optimal (16-20h)", value: optimal, color: chart.emerald },
+        { name: "Underload (<16h)", value: underload, color: chart.inkSoft }
       ].filter(w => w.value > 0);
     }, [facultyWorkloadData]);
 
@@ -3161,9 +3152,9 @@ export const CAMCampusInsightPanel: React.FC<{
         else lagging++;
       });
       return [
-        { name: "On Track (≥80%)", value: onTrack, color: "#10b981" },
-        { name: "In Progress (50-79%)", value: inProgress, color: "#3b82f6" },
-        { name: "Lagging Behind (<50%)", value: lagging, color: "#ef4444" }
+        { name: "On Track (≥80%)", value: onTrack, color: chart.emerald },
+        { name: "In Progress (50-79%)", value: inProgress, color: chart.blue },
+        { name: "Lagging Behind (<50%)", value: lagging, color: chart.red }
       ].filter(p => p.value > 0);
     }, [syllabusPaceData]);
 
@@ -3218,10 +3209,10 @@ export const CAMCampusInsightPanel: React.FC<{
         compositeScore,
         standing,
         components: [
-          { name: "Student Attendance", score: attScore, weight: "30%", color: attScore >= 75 ? "#10b981" : "#f59e0b" },
-          { name: "Curriculum Delivery", score: syllScore, weight: "25%", color: syllScore >= 70 ? "#10b981" : "#3b82f6" },
-          { name: "Help Desk SLA", score: ticketScore, weight: "25%", color: ticketScore >= 80 ? "#10b981" : "#f59e0b" },
-          { name: "Workload Compliance", score: workloadScore, weight: "20%", color: workloadScore >= 75 ? "#10b981" : "#8b5cf6" }
+          { name: "Student Attendance", score: attScore, weight: "30%", color: attScore >= 75 ? chart.emerald : chart.gold },
+          { name: "Curriculum Delivery", score: syllScore, weight: "25%", color: syllScore >= 70 ? chart.emerald : chart.blue },
+          { name: "Help Desk SLA", score: ticketScore, weight: "25%", color: ticketScore >= 80 ? chart.emerald : chart.gold },
+          { name: "Workload Compliance", score: workloadScore, weight: "20%", color: workloadScore >= 75 ? chart.emerald : chart.violet }
         ]
       };
     }, [attendanceStats, syllabusMetrics, campusTickets, workloadMetrics, isResolvedTicket]);
@@ -3264,9 +3255,9 @@ export const CAMCampusInsightPanel: React.FC<{
         <div class="chart-card full">
           <div class="chart-title"><span>Hall Ticket Clearance Distribution</span><span>University Regulatory Tiers</span></div>
           ${generateDistributionBarHtml("Examination Eligibility", [
-          { name: "Cleared (≥75%)", value: cleared, color: "#10b981" },
-          { name: "Condonation (65-74%)", value: condonation, color: "#f59e0b" },
-          { name: "Detained (<65%)", value: detained, color: "#ef4444" }
+          { name: "Cleared (≥75%)", value: cleared, color: chart.emerald },
+          { name: "Condonation (65-74%)", value: condonation, color: chart.gold },
+          { name: "Detained (<65%)", value: detained, color: chart.red }
         ], " students")}
           <div style="margin-top: 8px; font-size: 8.5px; color: #64748b; font-style: italic;">
             * Regulatory Notice: Under university examination bylaws, students in the Condonation category must tender valid medical certificates or Dean dispensations. Students below 65% are categorically barred.
@@ -3546,7 +3537,7 @@ export const CAMCampusInsightPanel: React.FC<{
         <div class="charts-grid">
           <div class="chart-card">
             <div class="chart-title"><span>Weekly Teaching Hours (20h Guideline)</span><span>Dashed Line = 20h Target</span></div>
-            ${generateSvgBarChart(facultyHoursChartData.map(f => ({ label: f.name, value: f.hours, color: f.hours > 20 ? '#f59e0b' : f.hours >= 16 ? '#10b981' : '#94a3b8' })), { refLine: 20, refLineLabel: '20h Limit', unit: ' hrs' })}
+            ${generateSvgBarChart(facultyHoursChartData.map(f => ({ label: f.name, value: f.hours, color: f.hours > 20 ? chart.gold : f.hours >= 16 ? chart.emerald : chart.inkSoft })), { refLine: 20, refLineLabel: '20h Limit', unit: ' hrs' })}
           </div>
           <div class="chart-card">
             <div class="chart-title"><span>Workload Balance Distribution</span><span>Institutional Load</span></div>
@@ -3637,7 +3628,7 @@ export const CAMCampusInsightPanel: React.FC<{
         <div class="charts-grid">
           <div class="chart-card">
             <div class="chart-title"><span>Top Mentors Demo Performance</span><span>Marks / 100</span></div>
-            ${generateSvgBarChart(topMentorsChartData.map(m => ({ label: m.name, value: m.score, color: m.score >= 80 ? '#10b981' : m.score >= 65 ? '#6366f1' : '#f59e0b' })), { maxValue: 100, unit: '/100' })}
+            ${generateSvgBarChart(topMentorsChartData.map(m => ({ label: m.name, value: m.score, color: m.score >= 80 ? chart.emerald : m.score >= 65 ? chart.indigo : chart.gold })), { maxValue: 100, unit: '/100' })}
           </div>
           <div class="chart-card">
             <div class="chart-title"><span>Demo Evaluation Status</span><span>Session Outcomes</span></div>
@@ -3683,14 +3674,14 @@ export const CAMCampusInsightPanel: React.FC<{
         <div class="charts-grid">
           <div class="chart-card">
             <div class="chart-title"><span>Top Utilized Facilities</span><span>Booked Weekly Hours</span></div>
-            ${generateSvgBarChart(topRooms.map(r => ({ label: r.roomName, value: r.totalBookedHours, color: r.isLab ? '#8b5cf6' : '#6366f1' })), { maxValue: 35, unit: ' hrs' })}
+            ${generateSvgBarChart(topRooms.map(r => ({ label: r.roomName, value: r.totalBookedHours, color: r.isLab ? chart.violet : chart.indigo })), { maxValue: 35, unit: ' hrs' })}
           </div>
           <div class="chart-card">
             <div class="chart-title"><span>Space Congestion Status</span><span>Facility Distribution</span></div>
             ${generateDistributionBarHtml("Congestion Tiers", [
-          { name: "Congested (≥80%)", value: infrastructureMetrics.congestedCount, color: '#ef4444' },
-          { name: "Optimal (45-79%)", value: infrastructureMetrics.optimalCount, color: '#10b981' },
-          { name: "Underutilized (<45%)", value: infrastructureMetrics.underutilizedCount, color: '#94a3b8' }
+          { name: "Congested (≥80%)", value: infrastructureMetrics.congestedCount, color: chart.red },
+          { name: "Optimal (45-79%)", value: infrastructureMetrics.optimalCount, color: chart.emerald },
+          { name: "Underutilized (<45%)", value: infrastructureMetrics.underutilizedCount, color: chart.inkSoft }
         ].filter(d => d.value > 0), " facilities")}
           </div>
         </div>
@@ -3733,7 +3724,7 @@ export const CAMCampusInsightPanel: React.FC<{
         const reasonDist = Object.entries(reasonCounts).map(([name, value], i) => ({
           name,
           value,
-          color: ["#6366f1", "#10b981", "#f59e0b", "#ec4899"][i % 4]
+          color: [chart.indigo, chart.emerald, chart.gold, "#ec4899"][i % 4]
         }));
 
         const chartsHtml = `
@@ -3745,8 +3736,8 @@ export const CAMCampusInsightPanel: React.FC<{
           <div class="chart-card">
             <div class="chart-title"><span>Fulfillment Status</span><span>Velocity Health</span></div>
             ${generateDistributionBarHtml("Coverage Status", [
-          { name: "Approved & Covered", value: handoverMetrics.approvedCount, color: '#10b981' },
-          { name: "Pending CM Action", value: handoverMetrics.pendingCount, color: '#f59e0b' }
+          { name: "Approved & Covered", value: handoverMetrics.approvedCount, color: chart.emerald },
+          { name: "Pending CM Action", value: handoverMetrics.pendingCount, color: chart.gold }
         ].filter(d => d.value > 0), " classes")}
           </div>
         </div>
@@ -3785,10 +3776,10 @@ export const CAMCampusInsightPanel: React.FC<{
         ];
 
         const gradeDist = [
-          { name: "Distinction (≥75%)", value: performanceMetrics.distinctionCount, color: "#10b981" },
-          { name: "First Class (60-74%)", value: performanceMetrics.firstClassCount, color: "#6366f1" },
-          { name: "Pass Class (50-59%)", value: performanceMetrics.passCount, color: "#f59e0b" },
-          { name: "At-Risk (<50%)", value: performanceMetrics.atRiskCount, color: "#ef4444" }
+          { name: "Distinction (≥75%)", value: performanceMetrics.distinctionCount, color: chart.emerald },
+          { name: "First Class (60-74%)", value: performanceMetrics.firstClassCount, color: chart.indigo },
+          { name: "Pass Class (50-59%)", value: performanceMetrics.passCount, color: chart.gold },
+          { name: "At-Risk (<50%)", value: performanceMetrics.atRiskCount, color: chart.red }
         ].filter(d => d.value > 0);
 
         const chartsHtml = `
@@ -3799,7 +3790,7 @@ export const CAMCampusInsightPanel: React.FC<{
           </div>
           <div class="chart-card">
             <div class="chart-title"><span>Top Performers Score</span><span>CIA Score / 100</span></div>
-            ${generateSvgBarChart(performanceData.slice(0, 8).map(p => ({ label: p.studentName, value: p.totalMarks, color: p.totalMarks >= 75 ? '#10b981' : '#6366f1' })), { maxValue: 100, unit: '/100' })}
+            ${generateSvgBarChart(performanceData.slice(0, 8).map(p => ({ label: p.studentName, value: p.totalMarks, color: p.totalMarks >= 75 ? chart.emerald : chart.indigo })), { maxValue: 100, unit: '/100' })}
           </div>
         </div>
       `;
@@ -3838,9 +3829,9 @@ export const CAMCampusInsightPanel: React.FC<{
         ];
 
         const riskDist = [
-          { name: "Critical Risk (≥60)", value: earlyWarningMetrics.criticalCount, color: "#ef4444" },
-          { name: "Moderate Risk (30-59)", value: earlyWarningMetrics.moderateCount, color: "#f59e0b" },
-          { name: "Low Risk (<30)", value: earlyWarningMetrics.lowCount, color: "#10b981" }
+          { name: "Critical Risk (≥60)", value: earlyWarningMetrics.criticalCount, color: chart.red },
+          { name: "Moderate Risk (30-59)", value: earlyWarningMetrics.moderateCount, color: chart.gold },
+          { name: "Low Risk (<30)", value: earlyWarningMetrics.lowCount, color: chart.emerald }
         ].filter(d => d.value > 0);
 
         const topCritical = earlyWarningData.filter(r => r.riskTier === "Critical Risk").slice(0, 8);
@@ -3852,7 +3843,7 @@ export const CAMCampusInsightPanel: React.FC<{
           </div>
           <div class="chart-card">
             <div class="chart-title"><span>Top Critical Risk Index</span><span>Points / 100</span></div>
-            ${generateSvgBarChart(topCritical.map(r => ({ label: r.name, value: r.totalRiskScore, color: '#ef4444' })), { maxValue: 100, unit: ' pts' })}
+            ${generateSvgBarChart(topCritical.map(r => ({ label: r.name, value: r.totalRiskScore, color: chart.red })), { maxValue: 100, unit: ' pts' })}
           </div>
         </div>
       `;
@@ -3944,7 +3935,7 @@ export const CAMCampusInsightPanel: React.FC<{
         const catDist = Object.entries(catCounts).map(([name, value], i) => ({
           name,
           value,
-          color: ["#6366f1", "#10b981", "#f59e0b", "#ec4899", "#8b5cf6", "#06b6d4", "#f97316", "#64748b"][i % 8]
+          color: [chart.indigo, chart.emerald, chart.gold, "#ec4899", chart.violet, "#06b6d4", "#f97316", chart.inkMute][i % 8]
         }));
 
         const badgeCounts: Record<string, number> = {};
@@ -3955,7 +3946,7 @@ export const CAMCampusInsightPanel: React.FC<{
         const badgeDist = Object.entries(badgeCounts).map(([name, value], i) => ({
           name,
           value,
-          color: ["#10b981", "#6366f1", "#f59e0b", "#8b5cf6", "#ec4899", "#3b82f6"][i % 6]
+          color: [chart.emerald, chart.indigo, chart.gold, chart.violet, "#ec4899", chart.blue][i % 6]
         }));
 
         const chartsHtml = `
@@ -4006,7 +3997,7 @@ export const CAMCampusInsightPanel: React.FC<{
                   placeholder="Search..."
                   value={searchQuery}
                   onChange={e => setSearchQuery(e.target.value)}
-                  className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] bg-sunken/50 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-amber-500"
+                  className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] bg-sunken/50 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-amber-500"
                 />
               </div>
 
@@ -4015,7 +4006,7 @@ export const CAMCampusInsightPanel: React.FC<{
                 <select aria-label="Cohort"
                   value={selectedCohort}
                   onChange={e => setSelectedCohort(e.target.value)}
-                  className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#181820] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--surface-well)] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
                 >
                   <option value="all">All Cohorts / Classes</option>
                   {campusCohorts.map(cg => (
@@ -4030,7 +4021,7 @@ export const CAMCampusInsightPanel: React.FC<{
                   <select aria-label="Shortage tier filter"
                     value={attendanceSeverityFilter}
                     onChange={e => setAttendanceSeverityFilter(e.target.value as any)}
-                    className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#181820] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--surface-well)] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
                   >
                     <option value="all">All Shortage Tiers</option>
                     <option value="critical">Critical (&lt;65%) Only</option>
@@ -4039,7 +4030,7 @@ export const CAMCampusInsightPanel: React.FC<{
                   <select aria-label="Sort attendance by"
                     value={attendanceSortBy}
                     onChange={e => setAttendanceSortBy(e.target.value as any)}
-                    className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#181820] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--surface-well)] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
                   >
                     <option value="pct_asc">Sort: Lowest % First</option>
                     <option value="pct_desc">Sort: Highest % First</option>
@@ -4055,7 +4046,7 @@ export const CAMCampusInsightPanel: React.FC<{
                   <select aria-label="Ticket category filter"
                     value={selectedTicketCategory}
                     onChange={e => setSelectedTicketCategory(e.target.value)}
-                    className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#181820] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--surface-well)] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
                   >
                     <option value="all">All Categories</option>
                     {ticketCategories.map(cat => (
@@ -4065,7 +4056,7 @@ export const CAMCampusInsightPanel: React.FC<{
                   <select aria-label="Ticket status filter"
                     value={ticketStatusFilter}
                     onChange={e => setTicketStatusFilter(e.target.value as any)}
-                    className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#181820] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--surface-well)] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
                   >
                     <option value="all">All Statuses</option>
                     <option value="open">Open / Pending</option>
@@ -4075,7 +4066,7 @@ export const CAMCampusInsightPanel: React.FC<{
                   <select aria-label="Ticket priority filter"
                     value={ticketPriorityFilter}
                     onChange={e => setTicketPriorityFilter(e.target.value)}
-                    className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#181820] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--surface-well)] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
                   >
                     <option value="all">All Priorities</option>
                     <option value="urgent">Urgent / Critical</option>
@@ -4092,7 +4083,7 @@ export const CAMCampusInsightPanel: React.FC<{
                   <select aria-label="Workload filter"
                     value={workloadStatusFilter}
                     onChange={e => setWorkloadStatusFilter(e.target.value as any)}
-                    className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#181820] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--surface-well)] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
                   >
                     <option value="all">All Workloads</option>
                     <option value="overload">Overload (&gt;20h)</option>
@@ -4103,7 +4094,7 @@ export const CAMCampusInsightPanel: React.FC<{
                     <select aria-label="Department filter"
                       value={facultyDeptFilter}
                       onChange={e => setFacultyDeptFilter(e.target.value)}
-                      className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#181820] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
+                      className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--surface-well)] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
                     >
                       <option value="all">All Departments</option>
                       {facultyDepartments.map(dept => (
@@ -4119,7 +4110,7 @@ export const CAMCampusInsightPanel: React.FC<{
                 <select aria-label="Syllabus pace filter"
                   value={syllabusPaceFilter}
                   onChange={e => setSyllabusPaceFilter(e.target.value as any)}
-                  className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#181820] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--surface-well)] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
                 >
                   <option value="all">All Syllabus Paces</option>
                   <option value="lagging">Lagging Behind (&lt;50%)</option>
@@ -4133,7 +4124,7 @@ export const CAMCampusInsightPanel: React.FC<{
                 <select aria-label="Demo status filter"
                   value={demoStatusFilter}
                   onChange={e => setDemoStatusFilter(e.target.value as any)}
-                  className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#181820] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--surface-well)] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
                 >
                   <option value="all">All Evaluation Outcomes</option>
                   <option value="completed">Completed</option>
@@ -4148,7 +4139,7 @@ export const CAMCampusInsightPanel: React.FC<{
                   <select aria-label="Achievement category filter"
                     value={achCategoryFilter}
                     onChange={e => setAchCategoryFilter(e.target.value)}
-                    className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#181820] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--surface-well)] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
                   >
                     <option value="all">All Categories</option>
                     <option value="Hackathon & Competitions">Hackathon & Competitions</option>
@@ -4164,7 +4155,7 @@ export const CAMCampusInsightPanel: React.FC<{
                   <select aria-label="Achievement badge filter"
                     value={achBadgeFilter}
                     onChange={e => setAchBadgeFilter(e.target.value)}
-                    className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#181820] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--surface-well)] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
                   >
                     <option value="all">All Standings</option>
                     <option value="Winner">Winner / 1st Place</option>
@@ -4181,7 +4172,7 @@ export const CAMCampusInsightPanel: React.FC<{
                   <select aria-label="Achievement level filter"
                     value={achLevelFilter}
                     onChange={e => setAchLevelFilter(e.target.value)}
-                    className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#181820] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--surface-well)] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
                   >
                     <option value="all">All Levels</option>
                     <option value="International">International</option>
@@ -4213,7 +4204,7 @@ export const CAMCampusInsightPanel: React.FC<{
                       setMentorNpsMonth(e.target.value);
                       fetchMentorNps(e.target.value);
                     }}
-                    className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#181820] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--surface-well)] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
                   >
                     <option value="all">All Months</option>
                     {mentorNps?.availableMonths && mentorNps.availableMonths.length > 0 ? (
@@ -4459,21 +4450,21 @@ export const CAMCampusInsightPanel: React.FC<{
                   {cohortShortageChartData.length > 0 ? (
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={cohortShortageChartData} margin={{ top: 10, right: 10, left: -20, bottom: 20 }}>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chart.hairline} />
                         <XAxis
                           dataKey="cohort"
-                          tick={{ fontSize: 10, fill: "#64748b", fontWeight: 600 }}
+                          tick={{ fontSize: 10, fill: chart.inkMute, fontWeight: 600 }}
                           interval={0}
                           angle={-20}
                           textAnchor="end"
                         />
-                        <YAxis tick={{ fontSize: 10, fill: "#64748b" }} allowDecimals={false} />
+                        <YAxis tick={{ fontSize: 10, fill: chart.inkMute }} allowDecimals={false} />
                         <Tooltip
                           contentStyle={{ borderRadius: "8px", fontSize: "11px", fontWeight: "bold", border: "1px solid #e2e8f0" }}
                           formatter={(value: any) => [`${value} shortage students`, "Count"]}
                           labelFormatter={(label: any) => `Cohort: ${label}`}
                         />
-                        <Bar dataKey="count" fill="#ef4444" radius={[4, 4, 0, 0]} />
+                        <Bar dataKey="count" fill={chart.red} radius={[4, 4, 0, 0]} />
                       </BarChart>
                     </ResponsiveContainer>
                   ) : (
@@ -4635,7 +4626,7 @@ export const CAMCampusInsightPanel: React.FC<{
                     setMentorNpsMonth(e.target.value);
                     fetchMentorNps(e.target.value);
                   }}
-                  className="px-3 py-1.5 text-xs font-bold bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl text-slate-700 focus:outline-hidden cursor-pointer"
+                  className="px-3 py-1.5 text-xs font-bold bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl text-slate-700 focus:outline-hidden cursor-pointer"
                 >
                   <option value="all">All Months</option>
                   {mentorNps?.availableMonths && mentorNps.availableMonths.length > 0 ? (
@@ -5179,7 +5170,7 @@ export const CAMCampusInsightPanel: React.FC<{
                             <Cell
                               key={`cat-${idx}`}
                               fill={entry.color}
-                              stroke={selectedTicketCategory === entry.name ? "#0f172a" : "transparent"}
+                              stroke={selectedTicketCategory === entry.name ? chart.ink : "transparent"}
                               strokeWidth={selectedTicketCategory === entry.name ? 2 : 0}
                             />
                           ))}
@@ -5228,9 +5219,9 @@ export const CAMCampusInsightPanel: React.FC<{
                 <div className="h-56 w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={ticketStatusChartData} margin={{ top: 10, right: 15, left: -20, bottom: 5 }}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                      <XAxis dataKey="name" tick={{ fontSize: 11, fontWeight: 700, fill: "#475569" }} />
-                      <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: "#94a3b8" }} />
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chart.hairline} />
+                      <XAxis dataKey="name" tick={{ fontSize: 11, fontWeight: 700, fill: chart.ink600 }} />
+                      <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: chart.inkSoft }} />
                       <Tooltip
                         contentStyle={{ borderRadius: "8px", fontSize: "11px", fontWeight: "bold", border: "1px solid #e2e8f0" }}
                         formatter={(val: any) => [`${val} tickets (Click to filter)`, "Volume"]}
@@ -5399,7 +5390,7 @@ export const CAMCampusInsightPanel: React.FC<{
                 <select aria-label="Ticket category filter"
                   value={selectedTicketCategory}
                   onChange={e => setSelectedTicketCategory(e.target.value)}
-                  className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#181820] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
+                  className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--surface-well)] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
                 >
                   <option value="all">All Categories ({ticketCategories.length})</option>
                   {ticketCategories.map(cat => (
@@ -5411,7 +5402,7 @@ export const CAMCampusInsightPanel: React.FC<{
                 <select aria-label="Ticket department filter"
                   value={ticketDeptFilter}
                   onChange={e => setTicketDeptFilter(e.target.value)}
-                  className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#181820] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer max-w-[180px]"
+                  className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--surface-well)] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer max-w-[180px]"
                 >
                   <option value="all">All Departments ({ticketDepartments.length})</option>
                   {ticketDepartments.map(dept => (
@@ -5423,7 +5414,7 @@ export const CAMCampusInsightPanel: React.FC<{
                 <select aria-label="Ticket status filter"
                   value={ticketStatusFilter}
                   onChange={e => setTicketStatusFilter(e.target.value as any)}
-                  className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#181820] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
+                  className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--surface-well)] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
                 >
                   <option value="all">All Statuses</option>
                   <option value="open">Open / Pending</option>
@@ -5435,7 +5426,7 @@ export const CAMCampusInsightPanel: React.FC<{
                 <select aria-label="Ticket priority filter"
                   value={ticketPriorityFilter}
                   onChange={e => setTicketPriorityFilter(e.target.value)}
-                  className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#181820] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
+                  className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--surface-well)] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
                 >
                   <option value="all">All Priorities</option>
                   <option value="urgent">Urgent</option>
@@ -5889,13 +5880,13 @@ export const CAMCampusInsightPanel: React.FC<{
                         data={topMentorsChartData}
                         margin={{ top: 5, right: 25, left: 10, bottom: 5 }}
                       >
-                        <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e2e8f0" />
-                        <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 10, fill: "#94a3b8" }} />
+                        <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke={chart.hairline} />
+                        <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 10, fill: chart.inkSoft }} />
                         <YAxis
                           type="category"
                           dataKey="name"
                           width={90}
-                          tick={{ fontSize: 10, fontWeight: 700, fill: "#475569" }}
+                          tick={{ fontSize: 10, fontWeight: 700, fill: chart.ink600 }}
                         />
                         <Tooltip
                           contentStyle={{ borderRadius: "8px", fontSize: "11px", fontWeight: "bold", border: "1px solid #e2e8f0" }}
@@ -5905,7 +5896,7 @@ export const CAMCampusInsightPanel: React.FC<{
                           {topMentorsChartData.map((entry, idx) => (
                             <Cell
                               key={`mentor-${idx}`}
-                              fill={entry.score >= 80 ? "#10b981" : entry.score >= 65 ? "#6366f1" : "#f59e0b"}
+                              fill={entry.score >= 80 ? chart.emerald : entry.score >= 65 ? chart.indigo : chart.gold}
                             />
                           ))}
                         </Bar>
@@ -6109,25 +6100,25 @@ export const CAMCampusInsightPanel: React.FC<{
                   {facultyHoursChartData.length > 0 ? (
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={facultyHoursChartData} margin={{ top: 10, right: 15, left: -20, bottom: 25 }}>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chart.hairline} />
                         <XAxis
                           dataKey="name"
                           angle={-25}
                           textAnchor="end"
                           interval={0}
-                          tick={{ fontSize: 9, fontWeight: 700, fill: "#475569" }}
+                          tick={{ fontSize: 9, fontWeight: 700, fill: chart.ink600 }}
                         />
-                        <YAxis domain={[0, 'auto']} tick={{ fontSize: 10, fill: "#94a3b8" }} />
+                        <YAxis domain={[0, 'auto']} tick={{ fontSize: 10, fill: chart.inkSoft }} />
                         <Tooltip
                           contentStyle={{ borderRadius: "8px", fontSize: "11px", fontWeight: "bold", border: "1px solid #e2e8f0" }}
                           formatter={(val: any) => [`${val} hrs/wk`, "Weekly Teaching Hours"]}
                         />
-                        <ReferenceLine y={16} stroke="#f59e0b" strokeDasharray="3 3" label={{ value: "16h Limit", position: "top", fill: "#f59e0b", fontSize: 10, fontWeight: "bold" }} />
+                        <ReferenceLine y={16} stroke={chart.gold} strokeDasharray="3 3" label={{ value: "16h Limit", position: "top", fill: chart.gold, fontSize: 10, fontWeight: "bold" }} />
                         <Bar dataKey="hours" radius={[5, 5, 0, 0]}>
                           {facultyHoursChartData.map((entry, idx) => (
                             <Cell
                               key={`faculty-${idx}`}
-                              fill={entry.hours > 16 ? "#f59e0b" : entry.hours >= 14 ? "#10b981" : "#94a3b8"}
+                              fill={entry.hours > 16 ? chart.gold : entry.hours >= 14 ? chart.emerald : chart.inkSoft}
                             />
                           ))}
                         </Bar>
@@ -6315,15 +6306,15 @@ export const CAMCampusInsightPanel: React.FC<{
                   {subjectHoursComparisonData.length > 0 ? (
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={subjectHoursComparisonData} margin={{ top: 10, right: 15, left: -20, bottom: 25 }}>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chart.hairline} />
                         <XAxis
                           dataKey="name"
                           angle={-25}
                           textAnchor="end"
                           interval={0}
-                          tick={{ fontSize: 9, fontWeight: 700, fill: "#475569" }}
+                          tick={{ fontSize: 9, fontWeight: 700, fill: chart.ink600 }}
                         />
-                        <YAxis tick={{ fontSize: 10, fill: "#94a3b8" }} />
+                        <YAxis tick={{ fontSize: 10, fill: chart.inkSoft }} />
                         <Tooltip
                           contentStyle={{ borderRadius: "8px", fontSize: "11px", fontWeight: "bold", border: "1px solid #e2e8f0" }}
                           formatter={(val: any, name: any) => [`${val} hrs`, name === "conducted" ? "Conducted Hours" : "Target Hours"]}
@@ -6332,8 +6323,8 @@ export const CAMCampusInsightPanel: React.FC<{
                           iconType="circle"
                           wrapperStyle={{ fontSize: "10px", fontWeight: 600, paddingTop: "4px" }}
                         />
-                        <Bar dataKey="conducted" name="Conducted Hours" fill="#6366f1" radius={[4, 4, 0, 0]} />
-                        <Bar dataKey="target" name="Target Hours" fill="#cbd5e1" radius={[4, 4, 0, 0]} />
+                        <Bar dataKey="conducted" name="Conducted Hours" fill={chart.indigo} radius={[4, 4, 0, 0]} />
+                        <Bar dataKey="target" name="Target Hours" fill={chart.line} radius={[4, 4, 0, 0]} />
                       </BarChart>
                     </ResponsiveContainer>
                   ) : (
@@ -8221,11 +8212,11 @@ const CAMMentorAttendanceTab: React.FC<{ collegeId: string; camName: string; rea
                   <Tooltip formatter={(val: any, name: any) => [`${val} records`, name]} />
                   <Bar dataKey="value" radius={[4, 4, 0, 0]} isAnimationActive={false}>
                     {[
-                      { fill: "#10b981" },
-                      { fill: "#6366f1" },
-                      { fill: "#f59e0b" },
-                      { fill: "#f43f5e" },
-                      { fill: "#cbd5e1" },
+                      { fill: chart.emerald },
+                      { fill: chart.indigo },
+                      { fill: chart.gold },
+                      { fill: chart.rose },
+                      { fill: chart.line },
                     ].map((entry, i) => (
                       <Cell key={i} fill={entry.fill} />
                     ))}
@@ -9079,7 +9070,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
   const [isStudentImportSubmitting, setIsStudentImportSubmitting] = useState(false);
   const [studentDirSearch, setStudentDirSearch] = useState("");
   const [studentDirDeptFilter, setStudentDirDeptFilter] = useState("all");
-  const [studentSemFilter, setStudentSemFilter] = useState("all");
+  const [studentYearFilter, setStudentYearFilter] = useState("all");
   const [studentDirSecFilter, setStudentDirSecFilter] = useState("all");
   const [studentShiftFilter, setStudentShiftFilter] = useState("all");
   const [selectedStudentForDetail, setSelectedStudentForDetail] = useState<any | null>(null);
@@ -9089,7 +9080,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
 
   useEffect(() => {
     setStudentListPage(1);
-  }, [studentDirSearch, studentDirDeptFilter, studentSemFilter, studentDirSecFilter, studentShiftFilter, activeCollegeId]);
+  }, [studentDirSearch, studentDirDeptFilter, studentYearFilter, studentDirSecFilter, studentShiftFilter, activeCollegeId]);
 
   // Attendance Directory & Date-Wise Monitoring States
   const [attendanceDate, setAttendanceDate] = useState(() => new Date(new Date().getTime() - new Date().getTimezoneOffset() * 60000).toISOString().split("T")[0]);
@@ -9289,13 +9280,26 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
   const [camDemoStatusFilter, setCamDemoStatusFilter] = useState<string>("all");
   const [camDemoSearch, setCamDemoSearch] = useState<string>("");
   const [selectedDemoDetails, setSelectedDemoDetails] = useState<any | null>(null);
-  // Template download selectors (3 separate pickers)
+  // Template download selectors (based on Batch Creation: course, shift, year, section)
   const [templateDept, setTemplateDept] = useState<string>("");
   const [templateShift, setTemplateShift] = useState<string>("General");
-  const [templateSem, setTemplateSem] = useState<string>("Semester 1");
+  const [templateYear, setTemplateYear] = useState<string>("Year 1");
+  const [templateSection, setTemplateSection] = useState<string>("");
 
-  // Download Student Excel Template matching requested headers
-  const handleDownloadStudentTemplate = async (classGroupOverride?: string, shiftOverride?: string, deptOverride?: string) => {
+  const yearToDefaultSemester = (yrVal?: string): string => {
+    const yrNum = parseInt(String(yrVal || "1").replace(/\D/g, "") || "1", 10);
+    const clamped = yrNum >= 1 && yrNum <= 4 ? yrNum : 1;
+    return `Semester ${(clamped - 1) * 2 + 1}`;
+  };
+
+  // Download Student Excel Template based on Batch Creation (Course, Shift, Year & Section)
+  const handleDownloadStudentTemplate = async (
+    classGroupOverride?: string,
+    shiftOverride?: string,
+    deptOverride?: string,
+    sectionOverride?: string,
+    yearOverride?: string
+  ) => {
     const allCourses = collegeCourses.length > 0 ? collegeCourses : coursesList;
     const fromCourses = allCourses.map(c => c.name.trim()).filter(Boolean);
     const fromStudents = collegeStudents.map(s => s.department?.trim()).filter(Boolean) as string[];
@@ -9321,18 +9325,30 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
     const resolvedDept = matchedCourse ? matchedCourse.name : rawResolvedDept;
 
     const resolvedShift = shiftOverride || templateShift || "General";
-    const resolvedSem = templateSem || "Semester 1";
-    const resolvedClass = classGroupOverride || (
-      resolvedShift && resolvedShift !== "General"
-        ? `${resolvedDept} - ${resolvedShift} - ${resolvedSem}`
-        : `${resolvedDept} - ${resolvedSem}`
-    );
-    const selectedClass = resolvedClass;
+    const batchYearsCount = Math.max(1, Number(matchedCourse?.years) || 3);
+    const allYearList = Array.from({ length: batchYearsCount }, (_, i) => `Year ${i + 1}`);
+    const resolvedYears: string[] = (!yearOverride || yearOverride === "all") && yearOverride === "all"
+      ? allYearList
+      : [yearOverride || templateYear || "Year 1"];
+
+    const batchConfiguredSections = matchedCourse?.sections
+      ? String(matchedCourse.sections).split(/[,;/]+/).map(s => s.trim().toUpperCase()).filter(Boolean)
+      : [];
+    const fallbackSections = getAvailableSectionsForCourse(matchedCourse || { name: resolvedDept }, collegeStudents);
+    const allSectionList = Array.from(new Set([...batchConfiguredSections, ...fallbackSections])).sort();
+
+    const rawSec = sectionOverride !== undefined ? sectionOverride : templateSection;
+    const resolvedSections: string[] = rawSec === "all"
+      ? (allSectionList.length > 0 ? allSectionList : [""])
+      : [rawSec ? rawSec.trim().toUpperCase() : (allSectionList[0] || "")];
+
     const headers = [
       "Sl. No.",
       "Roll No",
       "Department",
       "Shift",
+      "Year",
+      "Section",
       "Name",
       "Hire Score",
       "EFSET Score",
@@ -9357,71 +9373,104 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
       "Figma Profile"
     ];
 
-    const sampleRows = [
-      [
-        "1",
-        "21CS001",
-        resolvedDept,
-        resolvedShift,
-        "[SAMPLE] Anitha R",
-        "85",
-        "C2",
-        "Lakshmi R",
-        "Ramesh K",
-        "92",
-        "88",
-        "94",
-        "MPC",
-        "English",
-        "O+",
-        "2004-05-14",
-        "9876543210",
-        "9876543211",
-        "123456789012",
-        "ABCDE1234F",
-        "anitha@example.com",
-        "https://linkedin.com/in/anitha",
-        "https://github.com/anitha",
-        "https://hackerrank.com/anitha",
-        "https://leetcode.com/anitha",
-        "https://figma.com/@anitha"
-      ],
-      [
-        "2",
-        "21CS002",
-        resolvedDept,
-        resolvedShift,
-        "[SAMPLE] Bala Kumar M",
-        "78",
-        "B2",
-        "Meena M",
-        "Murugan S",
-        "85",
-        "82",
-        "89",
-        "Biology",
-        "English",
-        "B+",
-        "2004-09-20",
-        "9876543220",
-        "9876543221",
-        "987654321098",
-        "WXYZ9876K",
-        "bala@example.com",
-        "https://linkedin.com/in/bala",
-        "https://github.com/bala",
-        "https://hackerrank.com/bala",
-        "https://leetcode.com/bala",
-        "https://figma.com/@bala"
-      ]
-    ];
-
     const XLSX = await import("xlsx");
-    const wsData = [headers, ...sampleRows];
-    const ws = XLSX.utils.aoa_to_sheet(wsData);
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Students");
-    const safeClassName = selectedClass.replace(/[^a-zA-Z0-9\-_ ]/g, "").replace(/\s+/g, "_").slice(0, 40);
+    const sheetCombos: Array<{ yr: string; sec: string }> = [];
+    for (const yr of resolvedYears) {
+      const yrSecs = allSectionList.length > 0 && rawSec === "all"
+        ? allSectionList
+        : resolvedSections;
+      for (const sec of yrSecs) {
+        sheetCombos.push({ yr, sec });
+      }
+    }
+    const usedSheetNames = new Set<string>();
+
+    sheetCombos.forEach(({ yr, sec }) => {
+      const sampleRows = [
+        [
+          "1",
+          "21CS001",
+          resolvedDept,
+          resolvedShift,
+          yr,
+          sec,
+          "[SAMPLE] Anitha R",
+          "85",
+          "C2",
+          "Lakshmi R",
+          "Ramesh K",
+          "92",
+          "88",
+          "94",
+          "MPC",
+          "English",
+          "O+",
+          "2004-05-14",
+          "9876543210",
+          "9876543211",
+          "123456789012",
+          "ABCDE1234F",
+          "anitha@example.com",
+          "https://linkedin.com/in/anitha",
+          "https://github.com/anitha",
+          "https://hackerrank.com/anitha",
+          "https://leetcode.com/anitha",
+          "https://figma.com/@anitha"
+        ],
+        [
+          "2",
+          "21CS002",
+          resolvedDept,
+          resolvedShift,
+          yr,
+          sec,
+          "[SAMPLE] Bala Kumar M",
+          "78",
+          "B2",
+          "Meena M",
+          "Murugan S",
+          "85",
+          "82",
+          "89",
+          "Biology",
+          "English",
+          "B+",
+          "2004-09-20",
+          "9876543220",
+          "9876543221",
+          "987654321098",
+          "WXYZ9876K",
+          "bala@example.com",
+          "https://linkedin.com/in/bala",
+          "https://github.com/bala",
+          "https://hackerrank.com/bala",
+          "https://leetcode.com/bala",
+          "https://figma.com/@bala"
+        ]
+      ];
+      const ws = XLSX.utils.aoa_to_sheet([headers, ...sampleRows]);
+      let sheetTitle = sheetCombos.length === 1
+        ? "Students"
+        : `${yr}${sec ? ` - Sec ${sec}` : ""}`.slice(0, 31);
+      let n = 2;
+      while (usedSheetNames.has(sheetTitle.toLowerCase())) {
+        const suf = ` ${n++}`;
+        sheetTitle = `${sheetTitle.slice(0, 31 - suf.length)}${suf}`;
+      }
+      usedSheetNames.add(sheetTitle.toLowerCase());
+      XLSX.utils.book_append_sheet(wb, ws, sheetTitle);
+    });
+
+    const singleClass = classGroupOverride || (
+      (resolvedShift && resolvedShift !== "General"
+        ? `${resolvedDept} - ${resolvedShift} - ${resolvedYears[0]}`
+        : `${resolvedDept} - ${resolvedYears[0]}`) +
+      (resolvedSections[0] ? ` - ${resolvedSections[0]}` : "")
+    );
+    const safeClassName = (sheetCombos.length > 1
+      ? `${resolvedDept}_Year_Section_Wise`
+      : singleClass).replace(/[^a-zA-Z0-9\-_ ]/g, "").replace(/\s+/g, "_").slice(0, 45);
     XLSX.writeFile(wb, `Student_Template_${safeClassName}.xlsx`);
   };
 
@@ -9443,6 +9492,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
       else if (norm === "name" || norm === "studentname" || norm === "fullname") mapped.name = val;
       else if (norm === "department" || norm === "dept" || norm === "course" || norm === "stream") mapped.department = val;
       else if (norm === "shift") mapped.shift = val;
+      else if (norm === "year" || norm === "academicyear" || norm === "studyingyear" || norm === "batchyear") mapped.year = val;
       else if (norm === "section" || norm === "sec" || norm === "classsection") mapped.section = val;
       else if (norm === "semester" || norm === "sem") mapped.semester = val;
       else if (norm.includes("hire") || norm.includes("placement") || norm === "hirescore") mapped.hire_score = val;
@@ -9492,28 +9542,39 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
     }
     mapped.shift = rawShift;
 
-    // 3. Resolve Semester
+    // 3. Resolve Semester from Semester column, Year column, or templateYear
     let rawSem = mapped.semester;
+    if (!rawSem && mapped.year) {
+      const yNumMatch = String(mapped.year).match(/\d+/);
+      if (yNumMatch) {
+        const yr = parseInt(yNumMatch[0], 10);
+        rawSem = `Semester ${(Math.max(1, yr) - 1) * 2 + 1}`;
+      }
+    }
     if (!rawSem) {
       const semMatches = defaultCG ? defaultCG.match(/Semester\s*\d+/i) : null;
-      rawSem = semMatches ? semMatches[0] : (templateSem || "Semester 1");
+      const yrMatches = defaultCG ? defaultCG.match(/Year\s*\d+/i) : null;
+      rawSem = semMatches ? semMatches[0] : yrMatches ? yearToDefaultSemester(yrMatches[0]) : yearToDefaultSemester(templateYear);
     } else {
       const numMatch = rawSem.match(/\d+/);
       rawSem = numMatch ? `Semester ${numMatch[0]}` : rawSem;
     }
     mapped.semester = rawSem;
 
-    // 4. Resolve Section (optional legacy storage only)
-    if (mapped.section) {
-      mapped.section = mapped.section.toString().replace(/^sec(tion)?\s*/i, "").trim().toUpperCase();
-    }
+    // 4. Resolve Section (from row column, defaultCG, or templateSection)
+    const cgParsedSec = defaultCG ? parseCohort(defaultCG).section : "";
+    const resolvedSec = (mapped.section || cgParsedSec || templateSection || "")
+      .toString()
+      .replace(/^sec(tion)?\s*/i, "")
+      .trim()
+      .toUpperCase();
+    mapped.section = resolvedSec || undefined;
 
-    // 5. Construct Class Group directly from department, shift and semester (NO section!)
-    if (mapped.shift && mapped.shift !== "General") {
-      mapped.classGroup = `${mapped.department} - ${mapped.shift} - ${mapped.semester}`;
-    } else {
-      mapped.classGroup = `${mapped.department} - ${mapped.semester}`;
-    }
+    // 5. Construct Class Group directly from department, shift, semester, and section
+    const baseCG = (mapped.shift && mapped.shift !== "General")
+      ? `${mapped.department} - ${mapped.shift} - ${mapped.semester}`
+      : `${mapped.department} - ${mapped.semester}`;
+    mapped.classGroup = mapped.section ? `${baseCG} - ${mapped.section}` : baseCG;
 
     // Set college ID
     mapped.college_id = activeCollegeId;
@@ -9531,11 +9592,21 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
         const XLSX = await import("xlsx");
         const bstr = evt.target?.result;
         const wb = XLSX.read(bstr, { type: "binary" });
-        const sheetName = wb.SheetNames[0];
-        const ws = wb.Sheets[sheetName];
-        const rawRows: any[] = XLSX.utils.sheet_to_json(ws, { defval: "" });
+        const taggedRows: Array<{ row: any; sheetYear?: string; sheetSec?: string }> = [];
+        wb.SheetNames.forEach((sName) => {
+          const ws = wb.Sheets[sName];
+          if (!ws) return;
+          const sheetRows: any[] = XLSX.utils.sheet_to_json(ws, { defval: "" });
+          const yrM = sName.match(/Year\s*(\d+)/i);
+          const secM = sName.match(/Sec(?:tion)?\s*[-:]?\s*([A-Z0-9]{1,3})\b/i);
+          sheetRows.forEach(r => taggedRows.push({
+            row: r,
+            sheetYear: yrM ? `Year ${yrM[1]}` : undefined,
+            sheetSec: secM ? secM[1].toUpperCase() : undefined
+          }));
+        });
 
-        if (rawRows.length === 0) {
+        if (taggedRows.length === 0) {
           toast("The uploaded spreadsheet is empty.", "warning");
           return;
         }
@@ -9556,12 +9627,20 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                 ? (matchCanonicalCourse(templateDept, allCourses)?.name || templateDept)
                 : (campusDepts[0] || "General");
           const shift = templateShift || getDefaultShiftForCourse(dept);
-          const sem = templateSem || "Semester 1";
-          return (shift && shift !== "General") ? `${dept} - ${shift} - ${sem}` : `${dept} - ${sem}`;
+          const yrVal = templateYear && templateYear !== "all" ? templateYear : "Year 1";
+          const sem = yearToDefaultSemester(yrVal);
+          const secSuffix = templateSection && templateSection !== "all" ? ` - ${templateSection}` : "";
+          return ((shift && shift !== "General") ? `${dept} - ${shift} - ${sem}` : `${dept} - ${sem}`) + secSuffix;
         })();
         const warnings: string[] = [];
-        const parsedStudents = rawRows.map((row, idx) => {
-          const student = mapRowToStudentObject(row, defaultCG, activeCollegeId);
+        const parsedStudents = taggedRows.map(({ row, sheetYear, sheetSec }, idx) => {
+          const rowWithSheetFallback = { ...row };
+          if (sheetYear && !rowWithSheetFallback["Year"] && !rowWithSheetFallback["year"]) rowWithSheetFallback["Year"] = sheetYear;
+          if (sheetSec && !rowWithSheetFallback["Section"] && !rowWithSheetFallback["section"]) rowWithSheetFallback["Section"] = sheetSec;
+          const student = mapRowToStudentObject(rowWithSheetFallback, defaultCG, activeCollegeId);
+          if (!student.year && (sheetYear || rowWithSheetFallback["Year"])) {
+            student.year = sheetYear || String(rowWithSheetFallback["Year"]);
+          }
           if (!student.name) {
             warnings.push(`Row ${idx + 2}: Missing student name.`);
           }
@@ -10730,31 +10809,39 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
     return Array.from(set).sort();
   }, [collegeCourses, collegeStudents]);
 
-  const dbSemesterOptions = useMemo(() => {
-    const defaultSems = ALL_SEMESTERS;
-    const fromStudents = collegeStudents
-      .map(s => {
-        const raw = s.semester?.trim() || (s.classGroup ? s.classGroup.match(/Semester\s*\d+/i)?.[0] : null);
-        if (!raw) return null;
-        const match = raw.match(/\d+/);
-        return match ? `Semester ${match[0]}` : raw.trim();
-      })
-      .filter(Boolean) as string[];
+  const dbYearOptions = useMemo(() => {
+    const yearSet = new Set<number>();
+    const selectedCourse = studentDirDeptFilter && studentDirDeptFilter !== "all"
+      ? matchCanonicalCourse(studentDirDeptFilter, collegeCourses)
+      : null;
 
-    const uniqueMap = new Map<string, string>();
-    [...defaultSems, ...fromStudents].forEach(s => {
-      const clean = s.trim();
-      if (clean) {
-        uniqueMap.set(clean.toLowerCase(), clean);
+    if (selectedCourse && Number(selectedCourse.years) > 0) {
+      for (let y = 1; y <= Number(selectedCourse.years); y++) yearSet.add(y);
+    } else {
+      collegeCourses.forEach(c => {
+        const yrs = Number(c.years) || 0;
+        for (let y = 1; y <= yrs; y++) yearSet.add(y);
+      });
+    }
+
+    const scopedStudents = selectedCourse
+      ? collegeStudents.filter(s => matchCanonicalCourse(s.department || "", [selectedCourse]) !== null)
+      : collegeStudents;
+    scopedStudents.forEach(s => {
+      const p = parseCohort(s.classGroup);
+      if (p.year > 0) yearSet.add(p.year);
+      else if (s.semester) {
+        const semNum = parseInt(String(s.semester).replace(/\D/g, "") || "0", 10);
+        if (semNum > 0) yearSet.add(Math.ceil(semNum / 2));
       }
     });
 
-    return Array.from(uniqueMap.values()).sort((a, b) => {
-      const numA = parseInt(a.replace(/\D/g, "") || "0");
-      const numB = parseInt(b.replace(/\D/g, "") || "0");
-      return numA - numB;
-    });
-  }, [collegeStudents]);
+    if (yearSet.size === 0) {
+      [1, 2, 3].forEach(y => yearSet.add(y));
+    }
+
+    return Array.from(yearSet).sort((a, b) => a - b).map(y => `Year ${y}`);
+  }, [collegeCourses, collegeStudents, studentDirDeptFilter]);
 
   const distinctClasses = useMemo(() => {
     const fromStudents = collegeStudents.map(s => s.classGroup).filter(Boolean);
@@ -11071,7 +11158,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
       startDate: attendanceStartDate,
       endDate: attendanceEndDate,
       department: studentDeptFilter,
-      semester: studentAttSemFilter,
+      semester: /^Semester\s*\d+/i.test(studentAttSemFilter) ? studentAttSemFilter : "all",
       section: studentSecFilter,
       limit: 80000
     });
@@ -11404,7 +11491,9 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
         (s.roll_number && s.roll_number.toLowerCase().includes(q)) ||
         s.id.toLowerCase().includes(q);
       const matchesDept = studentDeptFilter === "all" || s.department === studentDeptFilter || isDeptSubjectMatch(s.department, studentDeptFilter);
-      const matchesSem = studentAttSemFilter === "all" || isSameSemester(s.semester, studentAttSemFilter) || `Semester ${parseCohort(s.classGroup).semester}` === studentAttSemFilter;
+      const targetAttYr = studentAttSemFilter === "all" ? 0 : (parseInt(studentAttSemFilter.replace(/\D/g, "") || "0", 10) || 0);
+      const stAttYr = parseCohort(s.classGroup).year || (s.semester ? Math.ceil((parseInt(String(s.semester).replace(/\D/g, "") || "0", 10) || 0) / 2) : 0);
+      const matchesSem = studentAttSemFilter === "all" || (/Year/i.test(studentAttSemFilter) ? (targetAttYr > 0 && stAttYr === targetAttYr) : (isSameSemester(s.semester, studentAttSemFilter) || `Semester ${parseCohort(s.classGroup).semester}` === studentAttSemFilter));
       const stSec = (parseCohort(s.classGroup).section || (s as any).section || "").toUpperCase();
       const matchesSec = studentSecFilter === "all" || stSec === studentSecFilter;
       return matchesSearch && matchesDept && matchesSem && matchesSec;
@@ -11475,10 +11564,10 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
   const attMonitoringDonutData = useMemo(() => {
     const { onTrack, atRisk, critical, noData } = attMonitoringChartData;
     return [
-      { name: "On Track (≥75%)", value: onTrack, color: "#10b981" },
-      { name: "At Risk (65–74%)", value: atRisk, color: "#f59e0b" },
-      { name: "Critical (<65%)", value: critical, color: "#f43f5e" },
-      { name: "No Data", value: noData, color: "#cbd5e1" },
+      { name: "On Track (≥75%)", value: onTrack, color: chart.emerald },
+      { name: "At Risk (65–74%)", value: atRisk, color: chart.gold },
+      { name: "Critical (<65%)", value: critical, color: chart.rose },
+      { name: "No Data", value: noData, color: chart.line },
     ].filter(d => d.value > 0);
   }, [attMonitoringChartData]);
 
@@ -12780,7 +12869,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
         type: normalizeSubjectType(sub.type),
         college_id: activeCollegeId,
         year: sub.year || defaultYear || "Year 1",
-        weekly_hours: sub.weekly_hours || 4,
+        weekly_hours: sub.weekly_hours ?? 4,
         shift: sub.shift || "General",
         subject_group: sub.subject_group || "General",
         mentorIds: []
@@ -12868,7 +12957,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
           semester: subjectForm.semester,
           type: p.type || "SKILL",
           year: subjectForm.year,
-          weekly_hours: Number(p.weekly_hours) || 4,
+          weekly_hours: Number.isFinite(Number(p.weekly_hours)) && Number(p.weekly_hours) >= 0 ? Number(p.weekly_hours) : 4,
           shift: derivedShift,
           subject_group: p.mentor_group || subjectForm.subject_group || "General",
           mentor_group: p.mentor_group || subjectForm.subject_group || "General",
@@ -14330,59 +14419,16 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
     return 1;
   };
 
-  const resolveCourseRoom = (courseObj: any, sem: string, targetShift?: string): string => {
-    if (!courseObj || !courseObj.default_room) return classrooms[0] || "";
-    const rawRoom = String(courseObj.default_room).trim();
-    const activeSh = targetShift || genShift || "shift_1";
-
-    let roomValStr = rawRoom;
-    if (rawRoom.startsWith("{") || rawRoom.startsWith("[")) {
-      try {
-        const parsed = JSON.parse(rawRoom);
-        if (Array.isArray(parsed)) {
-          const yrNum = getYearFromSemester(sem);
-          roomValStr = String(parsed[yrNum - 1] || parsed[0] || "");
-        } else {
-          const yrNum = getYearFromSemester(sem);
-          roomValStr = String(
-            parsed[yrNum] ||
-            parsed[String(yrNum)] ||
-            parsed[`Year ${yrNum}`] ||
-            parsed[`year_${yrNum}`] ||
-            parsed[sem] ||
-            parsed[1] ||
-            parsed["1"] ||
-            Object.values(parsed)[0] ||
-            ""
-          );
-        }
-      } catch (_) {
-        roomValStr = rawRoom;
-      }
-    }
-
-    // Clean shift annotations if present in room string like "B4 (Shift 1) / C2 (Shift 2)"
-    if (roomValStr.includes("/") || roomValStr.toLowerCase().includes("shift")) {
-      const parts = roomValStr.split("/");
-      const isShift2 = activeSh === "shift_2" || activeSh.toLowerCase().includes("2");
-      let matchedPart = "";
-      for (const part of parts) {
-        const partLower = part.toLowerCase();
-        if (isShift2 && (partLower.includes("shift 2") || partLower.includes("shift_2") || partLower.includes("shift2"))) {
-          matchedPart = part;
-          break;
-        }
-        if (!isShift2 && (partLower.includes("shift 1") || partLower.includes("shift_1") || partLower.includes("shift1"))) {
-          matchedPart = part;
-          break;
-        }
-      }
-      if (!matchedPart) matchedPart = parts[0] || roomValStr;
-      const cleanCode = matchedPart.replace(/\(.*\)/g, "").replace(/[^a-zA-Z0-9\-_ ]/g, "").trim().split(" ")[0];
-      if (cleanCode) return cleanCode;
-    }
-
-    return roomValStr.replace(/[\[\]"]/g, "").trim();
+  const resolveCourseRoom = (courseObj: any, sem: string, targetShift?: string, targetSection?: string): string => {
+    const fallback = classrooms[0] || "";
+    if (!courseObj || !courseObj.default_room) return fallback;
+    return resolveCourseRoomForCohort(courseObj.default_room, {
+      year: getYearFromSemester(sem),
+      semester: sem,
+      section: targetSection !== undefined ? targetSection : genSection,
+      shift: targetShift || genShift || "shift_1",
+      fallback
+    });
   };
 
   const handleGenCourseChange = (course: string) => {
@@ -14472,7 +14518,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
         subjectDept: s.dept || s.department || "",
         subjectGroup: s.subject_group || "General",
         mentorId: matchedMentor ? matchedMentor.id : (deptMentors[0]?.id || ""),
-        weeklyHours: s.weekly_hours || 4,
+        weeklyHours: s.weekly_hours ?? 4,
         room: genRoom.trim(),
         isSelected: true
       };
@@ -14775,7 +14821,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
         };
 
         return (
-          <aside ref={sidebarRef} className={`hidden md:flex shrink-0 flex-col justify-between sticky top-6 z-30 floating-sidebar transition-all duration-300 ${isCollapsed ? "w-20 p-2.5" : "w-[270px] p-3.5"}`}>
+          <aside ref={sidebarRef} className={`hidden md:flex shrink-0 flex-col justify-between sticky top-6 z-30 floating-sidebar transition-all duration-300 ${isCollapsed ? "w-20 p-3" : "w-64 p-5"}`}>
             <div className="flex flex-col flex-1 overflow-hidden">
               {/* Sidebar Link items */}
               <nav className={`py-1 space-y-1.5 overflow-y-auto max-h-[calc(100dvh-11rem)] custom-scrollbar ${isCollapsed ? "px-0.5" : "px-1.5"}`}>
@@ -14814,7 +14860,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         className={`sidebar-group-btn w-full flex items-center rounded-xl transition-all duration-200 cursor-pointer ${isCollapsed ? "justify-center px-0 py-3" : "justify-between px-3 py-2.5 text-left"
                           } ${isAnyChildActive
                             ? isSingleItem
-                              ? "bg-zinc-900 text-white ring-1 ring-inset ring-zinc-800 font-extrabold shadow-sm dark:bg-zinc-900 dark:text-white"
+                              ? "sidebar-active-item"
                               : "bg-zinc-100 dark:bg-zinc-800/80 text-zinc-950 dark:text-white ring-1 ring-inset ring-zinc-200/90 dark:ring-zinc-700 font-extrabold"
                             : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 dark:text-slate-300 dark:hover:text-white dark:hover:bg-white/10 font-bold ring-1 ring-inset ring-transparent"
                           }`}
@@ -14863,8 +14909,8 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                 type="button"
                                 onClick={() => setActiveTab(child.id as any)}
                                 className={`w-full flex items-center justify-start gap-2.5 px-3 py-2 text-left rounded-xl text-[11px] font-bold tracking-tight transition-all duration-150 cursor-pointer ${isChildActive
-                                  ? "bg-zinc-900 text-white dark:bg-zinc-900 dark:text-white ring-1 ring-inset ring-zinc-800 font-black shadow-xs"
-                                  : "text-slate-600 hover:text-slate-900 hover:bg-zinc-100/70 dark:text-slate-400 dark:hover:text-white dark:hover:bg-white/5 ring-1 ring-inset ring-transparent"
+                                  ? "sidebar-active-item"
+                                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 dark:text-slate-300 dark:hover:text-white dark:hover:bg-white/10 ring-1 ring-inset ring-transparent"
                                   }`}
                               >
                                 <ChildIcon className={`h-3.5 w-3.5 shrink-0 ${isChildActive ? "text-amber-400" : "text-slate-400"}`} />
@@ -14903,8 +14949,8 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                       setHoveredGroupId(null);
                                     }}
                                     className={`submenu-button w-full flex items-center justify-start gap-3 px-2.5 py-2 text-left rounded-xl text-[11px] font-bold tracking-tight transition-all duration-150 cursor-pointer ${isChildActive
-                                      ? "sidebar-active-item shadow-sm translate-x-0.5"
-                                      : "text-slate-600 hover:text-slate-900 hover:bg-zinc-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-white/5"
+                                      ? "sidebar-active-item"
+                                      : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 dark:text-slate-300 dark:hover:text-white dark:hover:bg-white/10"
                                       }`}
                                   >
                                     <ChildIcon className={`h-3.5 w-3.5 shrink-0 ${isChildActive ? "text-amber-400" : "text-slate-400"}`} />
@@ -15041,7 +15087,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     setInternalSelectedCollegeId(val);
                     if (onCollegeChange) onCollegeChange(val);
                   }}
-                  className="bg-sunken dark:bg-slate-800 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500 cursor-pointer min-w-[220px]"
+                  className="bg-sunken dark:bg-slate-800 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500 cursor-pointer min-w-[220px]"
                 >
                   <option value="all">All Supervised Campuses ({scopedColleges.length})</option>
                   {scopedColleges.map((c) => (
@@ -15263,20 +15309,20 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     <svg className="w-full h-full drop-shadow-2xl" viewBox="0 0 320 200" fill="none" xmlns="http://www.w3.org/2000/svg">
                       <defs>
                         <linearGradient id="camBook1" x1="0" y1="0" x2="1" y2="1">
-                          <stop offset="0%" stopColor="#3B82F6" />
+                          <stop offset="0%" stopColor={chart.blue} />
                           <stop offset="100%" stopColor="#1D4ED8" />
                         </linearGradient>
                         <linearGradient id="camBook2" x1="0" y1="0" x2="1" y2="1">
-                          <stop offset="0%" stopColor="#4F46E5" />
-                          <stop offset="100%" stopColor="#7C3AED" />
+                          <stop offset="0%" stopColor={chart.info} />
+                          <stop offset="100%" stopColor={chart.violet600} />
                         </linearGradient>
                         <linearGradient id="camCapGrad" x1="0" y1="0" x2="1" y2="1">
-                          <stop offset="0%" stopColor="#1E1B4B" />
+                          <stop offset="0%" stopColor={chart.indigo950} />
                           <stop offset="100%" stopColor="#312E81" />
                         </linearGradient>
                         <linearGradient id="camTasselGrad" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="#FBBF24" />
-                          <stop offset="100%" stopColor="#D97706" />
+                          <stop offset="0%" stopColor={chart.amber} />
+                          <stop offset="100%" stopColor={chart.goldDeep} />
                         </linearGradient>
                       </defs>
 
@@ -15284,24 +15330,24 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       <g transform="translate(40, 110)">
                         <path d="M 0 25 L 180 40 L 220 20 L 40 5 Z" fill="#1E3A8A" />
                         <path d="M 0 25 L 0 45 L 180 60 L 180 40 Z" fill="url(#camBook1)" rx="4" />
-                        <path d="M 180 42 L 216 23 L 216 38 L 180 57 Z" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1" />
+                        <path d="M 180 42 L 216 23 L 216 38 L 180 57 Z" fill={chart.white} stroke={chart.hairline} strokeWidth="1" />
                         <path d="M 4 27 L 178 41 L 216 22 L 42 8 Z" fill="#2563EB" />
                       </g>
 
                       {/* Top Book (Brand Accent) */}
                       <g transform="translate(60, 80)">
-                        <path d="M 0 20 L 160 32 L 195 16 L 35 4 Z" fill="#4338CA" />
+                        <path d="M 0 20 L 160 32 L 195 16 L 35 4 Z" fill={chart.indigoDeep} />
                         <path d="M 0 20 L 0 36 L 160 48 L 160 32 Z" fill="url(#camBook2)" rx="4" />
-                        <path d="M 160 34 L 192 18 L 192 32 L 160 46 Z" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1" />
-                        <path d="M 3 22 L 158 33 L 192 18 L 37 7 Z" fill="#4F46E5" />
+                        <path d="M 160 34 L 192 18 L 192 32 L 160 46 Z" fill={chart.white} stroke={chart.hairline} strokeWidth="1" />
+                        <path d="M 3 22 L 158 33 L 192 18 L 37 7 Z" fill={chart.info} />
                       </g>
 
                       {/* Graduation Cap */}
                       <g transform="translate(80, 20)">
-                        <ellipse cx="100" cy="72" rx="42" ry="18" fill="#1E1B4B" />
-                        <path d="M 58 72 C 58 88 142 88 142 72 L 142 80 C 142 96 58 96 58 80 Z" fill="#0F172A" />
-                        <polygon points="100,20 185,50 100,80 15,50" fill="url(#camCapGrad)" stroke="#4338CA" strokeWidth="1" />
-                        <circle cx="100" cy="50" r="5" fill="#FBBF24" />
+                        <ellipse cx="100" cy="72" rx="42" ry="18" fill={chart.indigo950} />
+                        <path d="M 58 72 C 58 88 142 88 142 72 L 142 80 C 142 96 58 96 58 80 Z" fill={chart.ink} />
+                        <polygon points="100,20 185,50 100,80 15,50" fill="url(#camCapGrad)" stroke={chart.indigoDeep} strokeWidth="1" />
+                        <circle cx="100" cy="50" r="5" fill={chart.amber} />
                         <path d="M 100 50 Q 140 60 148 95" fill="none" stroke="url(#camTasselGrad)" strokeWidth="3" strokeLinecap="round" />
                         <polygon points="144,95 152,95 150,118 146,118" fill="url(#camTasselGrad)" rx="2" />
                       </g>
@@ -15311,7 +15357,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   {/* Ambient Curved Wave Backgrounds */}
                   <div className="absolute right-0 top-0 bottom-0 w-96 opacity-40 pointer-events-none">
                     <svg viewBox="0 0 400 300" fill="none" className="w-full h-full">
-                      <circle cx="350" cy="150" r="180" stroke="#C7D2FE" strokeWidth="40" />
+                      <circle cx="350" cy="150" r="180" stroke={chart.indigo200} strokeWidth="40" />
                       <circle cx="350" cy="150" r="260" stroke="#DDD6FE" strokeWidth="30" />
                     </svg>
                   </div>
@@ -15420,7 +15466,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     </div>
 
                     <svg className="absolute bottom-0 left-0 right-0 h-9 w-full pointer-events-none opacity-60" viewBox="0 0 200 40" fill="none" preserveAspectRatio="none">
-                      <path d="M0,20 C50,35 150,5 200,20 L200,40 L0,40 Z" fill="#DCFCE7" />
+                      <path d="M0,20 C50,35 150,5 200,20 L200,40 L0,40 Z" fill={chart.greenSoft} />
                     </svg>
                   </div>
 
@@ -15461,21 +15507,21 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       <svg className="w-full h-full overflow-visible" viewBox="0 0 600 150" preserveAspectRatio="none">
                         <defs>
                           <linearGradient id="camTrendGrad" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor="#4F46E5" stopOpacity="0.25" />
-                            <stop offset="100%" stopColor="#4F46E5" stopOpacity="0.0" />
+                            <stop offset="0%" stopColor={chart.info} stopOpacity="0.25" />
+                            <stop offset="100%" stopColor={chart.info} stopOpacity="0.0" />
                           </linearGradient>
                         </defs>
 
-                        <line x1="30" y1="20" x2="590" y2="20" stroke="#F1F5F9" strokeWidth="1.5" strokeDasharray="3 3" />
-                        <line x1="30" y1="60" x2="590" y2="60" stroke="#F1F5F9" strokeWidth="1.5" strokeDasharray="3 3" />
-                        <line x1="30" y1="100" x2="590" y2="100" stroke="#F1F5F9" strokeWidth="1.5" strokeDasharray="3 3" />
-                        <line x1="30" y1="140" x2="590" y2="140" stroke="#F1F5F9" strokeWidth="1.5" />
+                        <line x1="30" y1="20" x2="590" y2="20" stroke={chart.mist} strokeWidth="1.5" strokeDasharray="3 3" />
+                        <line x1="30" y1="60" x2="590" y2="60" stroke={chart.mist} strokeWidth="1.5" strokeDasharray="3 3" />
+                        <line x1="30" y1="100" x2="590" y2="100" stroke={chart.mist} strokeWidth="1.5" strokeDasharray="3 3" />
+                        <line x1="30" y1="140" x2="590" y2="140" stroke={chart.mist} strokeWidth="1.5" />
 
                         <path d={chartAreaD} fill="url(#camTrendGrad)" />
-                        <path d={chartPathD} fill="none" stroke="#4F46E5" strokeWidth="3" strokeLinecap="round" />
+                        <path d={chartPathD} fill="none" stroke={chart.info} strokeWidth="3" strokeLinecap="round" />
 
                         {chartPoints.map((pt, i) => (
-                          <circle key={i} cx={pt.x} cy={pt.y} r="4.5" fill="#4F46E5" stroke="#FFFFFF" strokeWidth="2" />
+                          <circle key={i} cx={pt.x} cy={pt.y} r="4.5" fill={chart.info} stroke={chart.white} strokeWidth="2" />
                         ))}
                       </svg>
 
@@ -15935,14 +15981,14 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           className="w-full pl-9 pr-3 py-1.5 border border-slate-200 rounded-xl bg-white text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
                         />
                       </div>
-                      <select aria-label="Subject type filter" value={subjectTypeFilter} onChange={e => setSubjectTypeFilter(e.target.value)} className="p-1.5 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-[#181820] text-slate-800 dark:text-slate-200 text-[10px] cursor-pointer font-bold outline-none shadow-sm">
+                      <select aria-label="Subject type filter" value={subjectTypeFilter} onChange={e => setSubjectTypeFilter(e.target.value)} className="p-1.5 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-[var(--surface-well)] text-slate-800 dark:text-slate-200 text-[10px] cursor-pointer font-bold outline-none shadow-sm">
                         <option value="all">All Types</option>
                         <option value="SKILL">SKILL</option>
                         <option value="ACADEMIC">ACADEMIC</option>
                         <option value="LAB">LAB</option>
                         <option value="GENERAL">GENERAL</option>
                       </select>
-                      <select aria-label="Subject shift filter" value={subjectShiftFilter} onChange={e => setSubjectShiftFilter(e.target.value)} className="p-1.5 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-[#181820] text-slate-800 dark:text-slate-200 text-[10px] cursor-pointer font-bold outline-none shadow-sm">
+                      <select aria-label="Subject shift filter" value={subjectShiftFilter} onChange={e => setSubjectShiftFilter(e.target.value)} className="p-1.5 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-[var(--surface-well)] text-slate-800 dark:text-slate-200 text-[10px] cursor-pointer font-bold outline-none shadow-sm">
                         <option value="all">All Shifts</option>
                         <option value="Shift 1">Shift 1 (Day)</option>
                         <option value="Shift 2">Shift 2 (Evening)</option>
@@ -16082,7 +16128,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                       )}
                                       {registeredDept?.incharge_mentor_name && (
                                         <span className="text-[9px] px-2 py-0.5 border rounded font-bold bg-amber-50 border-amber-200 text-amber-800">
-                                          Incharge: {registeredDept.incharge_mentor_name}
+                                          Incharge: {formatCourseInchargeSummary(registeredDept.incharge_mentor_name)}
                                         </span>
                                       )}
                                     </div>
@@ -16138,7 +16184,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                       <div className="col-span-2 pt-1 border-t border-slate-100">
                                         <span className="text-[9px] uppercase tracking-wider text-amber-700 font-bold block mb-0.5">Batch Incharge (Faculty Coordinator)</span>
                                         <span className="text-zinc-900 font-black text-xs block">
-                                          {registeredDept?.incharge_mentor_name || "Not Assigned"}
+                                          {formatCourseInchargeSummary(registeredDept?.incharge_mentor_name) || "Not Assigned"}
                                         </span>
                                       </div>
                                     </div>
@@ -16198,7 +16244,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                                         <div className="font-bold text-slate-800 text-[11px]">{sub.name}</div>
                                                         <div className="flex items-center gap-1.5 mt-0.5">
                                                           <span className="text-[8px] px-1.5 py-0.2 rounded bg-amber-50 border border-amber-200 text-amber-700 font-bold uppercase">{sub.type}</span>
-                                                          <span className="text-[8px] text-slate-400 font-semibold">{sub.weekly_hours || 4} hrs/wk</span>
+                                                          <span className="text-[8px] text-slate-400 font-semibold">{sub.weekly_hours ?? 4} hrs/wk</span>
                                                         </div>
                                                       </div>
                                                       {!readOnly && (
@@ -16239,7 +16285,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                                         <div className="font-bold text-slate-800 text-[11px]">{sub.name}</div>
                                                         <div className="flex items-center gap-1.5 mt-0.5">
                                                           <span className="text-[8px] px-1.5 py-0.2 rounded bg-amber-50 border border-amber-200 text-amber-800 font-bold uppercase">{sub.type}</span>
-                                                          <span className="text-[8px] text-slate-400 font-semibold">{sub.weekly_hours || 4} hrs/wk</span>
+                                                          <span className="text-[8px] text-slate-400 font-semibold">{sub.weekly_hours ?? 4} hrs/wk</span>
                                                         </div>
                                                       </div>
                                                       {!readOnly && (
@@ -16294,7 +16340,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       placeholder="Search faculty..."
                       value={facultySearch}
                       onChange={e => setFacultySearch(e.target.value)}
-                      className="pl-8 pr-7 h-9 border border-slate-200/90 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-2xl bg-sunken text-xs focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 focus:ring-1 focus:ring-amber-500/80 outline-none font-bold w-full sm:w-44 shadow-2xs"
+                      className="pl-8 pr-7 h-9 border border-slate-200/90 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-2xl bg-sunken text-xs focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 focus:ring-1 focus:ring-amber-500/80 outline-none font-bold w-full sm:w-44 shadow-2xs"
                     />
                     {facultySearch && (
                       <button
@@ -16311,7 +16357,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   <select aria-label="Faculty department filter"
                     value={facultyDeptFilter}
                     onChange={e => setFacultyDeptFilter(e.target.value)}
-                    className="h-9 px-3.5 border border-slate-200/90 dark:border-slate-800 rounded-2xl bg-white dark:bg-[#181820] text-xs cursor-pointer font-bold text-slate-800 dark:text-slate-200 outline-none shadow-2xs hover:border-slate-300 dark:hover:border-slate-700 transition-all flex-grow sm:flex-grow-0"
+                    className="h-9 px-3.5 border border-slate-200/90 dark:border-slate-800 rounded-2xl bg-white dark:bg-[var(--surface-well)] text-xs cursor-pointer font-bold text-slate-800 dark:text-slate-200 outline-none shadow-2xs hover:border-slate-300 dark:hover:border-slate-700 transition-all flex-grow sm:flex-grow-0"
                   >
                     <option value="all">All Depts</option>
                     {facultyDepts.map(d => (
@@ -16395,7 +16441,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       name: m.name.split(" ")[0],
                       hrs,
                       limit,
-                      fill: hrs > limit ? "#f43f5e" : hrs >= limit * 0.85 ? "#10b981" : "#6366f1",
+                      fill: hrs > limit ? chart.rose : hrs >= limit * 0.85 ? chart.emerald : chart.indigo,
                     };
                   });
 
@@ -16469,7 +16515,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                             <XAxis type="number" tick={{ fontSize: 9 }} allowDecimals={false} />
                             <YAxis dataKey="name" type="category" tick={{ fontSize: 8, fontWeight: 700 }} width={75} />
                             <Tooltip formatter={(v: any) => [`${v} faculty`]} />
-                            <Bar dataKey="value" fill="#6366f1" radius={[0, 4, 4, 0]} isAnimationActive={false} />
+                            <Bar dataKey="value" fill={chart.indigo} radius={[0, 4, 4, 0]} isAnimationActive={false} />
                           </BarChart>
                         ) : (
                           <div className="h-[130px] flex items-center justify-center text-xs text-slate-400 italic">No data</div>
@@ -17093,14 +17139,13 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
             const getCleanSemesterKey = (sem?: string) => {
               if (!sem) return "";
               const clean = sem.toLowerCase().trim();
-              if (clean.includes("sem i") || clean.includes("sem 1") || clean.includes("semester 1") || clean.includes("semester i")) return "Semester 1";
-              if (clean.includes("sem ii") || clean.includes("sem 2") || clean.includes("semester 2") || clean.includes("semester ii")) return "Semester 2";
-              if (clean.includes("sem iii") || clean.includes("sem 3") || clean.includes("semester 3") || clean.includes("semester iii")) return "Semester 3";
-              if (clean.includes("sem iv") || clean.includes("sem 4") || clean.includes("semester 4") || clean.includes("semester iv")) return "Semester 4";
-              if (clean.includes("sem v") || clean.includes("sem 5") || clean.includes("semester 5") || clean.includes("semester v")) return "Semester 5";
-              if (clean.includes("sem vi") || clean.includes("sem 6") || clean.includes("semester 6") || clean.includes("semester vi")) return "Semester 6";
-              if (clean.includes("sem vii") || clean.includes("sem 7") || clean.includes("semester 7") || clean.includes("semester vii")) return "Semester 7";
-              if (clean.includes("sem viii") || clean.includes("sem 8") || clean.includes("semester 8") || clean.includes("semester viii")) return "Semester 8";
+              const numMatch = clean.match(/\b(?:sem(?:ester)?\s*)?(8|7|6|5|4|3|2|1)\b/);
+              if (numMatch) return `Semester ${numMatch[1]}`;
+              const romanMap: Record<string, string> = {
+                viii: "8", vii: "7", vi: "6", iv: "4", v: "5", iii: "3", ii: "2", i: "1"
+              };
+              const romanMatch = clean.match(/\b(?:sem(?:ester)?\s*)?(viii|vii|vi|iv|v|iii|ii|i)\b/);
+              if (romanMatch) return `Semester ${romanMap[romanMatch[1]]}`;
               return sem;
             };
 
@@ -17153,6 +17198,27 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                 dynamicRows.push({ type: "slot", time });
               });
             }
+
+            const viewerSectionOpts = Array.from(new Set([
+              ...getAvailableSectionsForCourse(
+                currentCourseObj || { name: selectedCohortCourse },
+                collegeStudents,
+                selectedCohortSem
+              ),
+              ...collegeSlots
+                .filter(s => {
+                  const c = s.department || getCourseFromClassGroup(s.classGroup || "");
+                  const matchesCourse = c === selectedCohortCourse || (c ? isSubjectNameMatch(c, selectedCohortCourse) : false);
+                  const matchesSem = !selectedCohortSem || (s.semester && isSameSemester(s.semester, selectedCohortSem));
+                  return matchesCourse && matchesSem && s.section && String(s.section).trim();
+                })
+                .map(s => String(s.section).trim().toUpperCase())
+            ])).sort();
+            const activeViewerSec = (
+              viewerSectionOpts.includes(selectedCohortSection)
+                ? selectedCohortSection
+                : (viewerSectionOpts[0] || "")
+            ).trim().toUpperCase();
 
             return (
               <div className="space-y-6">
@@ -17207,7 +17273,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                             <select aria-label="Course filter"
                               value={selectedCohortCourse}
                               onChange={e => handleCohortCourseChange(e.target.value)}
-                              className="px-3 py-1.5 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-[#181820] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer shadow-sm focus:ring-1 focus:ring-amber-500"
+                              className="px-3 py-1.5 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-[var(--surface-well)] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer shadow-sm focus:ring-1 focus:ring-amber-500"
                             >
                               {cohortCourses.length === 0 && <option value="">No courses</option>}
                               {cohortCourses.map((c, idx) => (
@@ -17225,7 +17291,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                             <select aria-label="Semester filter"
                               value={selectedCohortSem}
                               onChange={e => handleCohortSemChange(e.target.value)}
-                              className="px-3 py-1.5 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-[#181820] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer shadow-sm focus:ring-1 focus:ring-amber-500"
+                              className="px-3 py-1.5 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-[var(--surface-well)] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer shadow-sm focus:ring-1 focus:ring-amber-500"
                             >
                               {cohortSemesters.length === 0 && <option value="">No semesters</option>}
                               {cohortSemesters.map((s, idx) => (
@@ -17235,29 +17301,20 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           </div>
 
                           {/* Section Dropdown — only shown when selected course+semester has sections */}
-                          {(() => {
-                            const secs = getAvailableSectionsForCourse(
-                              currentCourseObj || { name: selectedCohortCourse },
-                              collegeStudents,
-                              selectedCohortSem
-                            );
-                            if (secs.length === 0) return null;
-                            const activeSec = secs.includes(selectedCohortSection) ? selectedCohortSection : secs[0];
-                            return (
-                              <div className="flex items-center gap-2">
-                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Section:</span>
-                                <select aria-label="Section filter"
-                                  value={activeSec}
-                                  onChange={e => handleCohortSectionChange(e.target.value)}
-                                  className="px-3 py-1.5 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-[#181820] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer shadow-sm focus:ring-1 focus:ring-amber-500"
-                                >
-                                  {secs.map(sec => (
-                                    <option key={sec} value={sec}>Section {sec}</option>
-                                  ))}
-                                </select>
-                              </div>
-                            );
-                          })()}
+                          {viewerSectionOpts.length > 0 && (
+                            <div className="flex items-center gap-2">
+                              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Section:</span>
+                              <select aria-label="Section filter"
+                                value={activeViewerSec}
+                                onChange={e => handleCohortSectionChange(e.target.value)}
+                                className="px-3 py-1.5 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-[var(--surface-well)] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer shadow-sm focus:ring-1 focus:ring-amber-500"
+                              >
+                                {viewerSectionOpts.map(sec => (
+                                  <option key={sec} value={sec}>Section {sec}</option>
+                                ))}
+                              </select>
+                            </div>
+                          )}
 
                           {hasShifts && (
                             <div className="flex items-center gap-1 bg-slate-100/90 p-1 rounded-xl border border-slate-200/80 shadow-xs">
@@ -17307,10 +17364,11 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       {(() => {
                         const activeSem = timetableSubTab === "view" ? selectedCohortSem : genSelectedSemester;
                         const activeCourse = timetableSubTab === "view" ? selectedCohortCourse : genSelectedCourse;
+                        const activeSec = (timetableSubTab === "view" ? activeViewerSec : genSection || "").trim().toUpperCase();
 
                         const deptSubs = subjectsList.filter(s => {
                           if (s.college_id && s.college_id !== activeCollegeId) return false;
-                          if (activeSem && getCleanSemesterKey(s.semester) !== getCleanSemesterKey(activeSem)) return false;
+                          if (activeSem && (!s.semester || !isSameSemester(s.semester, activeSem))) return false;
                           if (activeCourse) {
                             const sDept = (s.department || "").toLowerCase().trim();
                             const cNorm = activeCourse.toLowerCase().trim();
@@ -17326,45 +17384,75 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
 
                         if (!classGroup || deptSubs.length === 0) return null;
 
-                        const trackerData = deptSubs.map(sub => {
+                        // Match the exact same slots rendered in the Timetable Grid (1 slot per day+time cell, isolated by section)
+                        const cohortHasSectionedSlots = collegeSlots.some(
+                          s =>
+                            Boolean(s.classGroup) &&
+                            (s.classGroup === classGroup || isCohortMatch(s.classGroup, classGroup)) &&
+                            Boolean(s.section && String(s.section).trim())
+                        );
+                        const matchesSection = (s: any) => {
+                          const sSec = String(s.section || "").trim().toUpperCase();
+                          if (!activeSec) return true;
+                          if (sSec === activeSec) return true;
+                          return !cohortHasSectionedSlots && !sSec;
+                        };
+
+                        const gridTimeSlots = dynamicRows.filter(r => r.type === "slot").map(r => r.time);
+                        const cohortVisibleSlots: any[] = [];
+                        DAYS.forEach(day => {
+                          gridTimeSlots.forEach(time => {
+                            let slot = collegeSlots.find(
+                              s =>
+                                s.day === day &&
+                                (s.time === time || isTimeSlotMatch(s.time, time)) &&
+                                (s.classGroup === classGroup || isCohortMatch(s.classGroup, classGroup)) &&
+                                (s.shift || "general").toLowerCase() === (activeShift || "general").toLowerCase() &&
+                                Boolean(activeSem && s.semester && isSameSemester(s.semester, activeSem)) &&
+                                matchesSection(s)
+                            );
+                            if (!slot && !activeSem) {
+                              slot = collegeSlots.find(
+                                s =>
+                                  s.day === day &&
+                                  (s.time === time || isTimeSlotMatch(s.time, time)) &&
+                                  (s.classGroup === classGroup || isCohortMatch(s.classGroup, classGroup)) &&
+                                  (s.shift || "general").toLowerCase() === (activeShift || "general").toLowerCase() &&
+                                  matchesSection(s)
+                              );
+                            }
+                            if (slot) cohortVisibleSlots.push(slot);
+                          });
+                        });
+
+                        // Hide Weekly Hour Allocation Tracker when no timetable is scheduled for this cohort/semester/section
+                        if (cohortVisibleSlots.length === 0) return null;
+
+                        const exactDeptSubNames = new Set(
+                          deptSubs.map(d => d.name.toLowerCase().trim())
+                        );
+                        const exactDeptSubNorms = new Set(
+                          deptSubs.map(d => d.name.toLowerCase().trim().replace(/[^a-z0-9]/g, ""))
+                        );
+
+                        const trackerData = deptSubs.map((sub, subIdx) => {
                           const subName = sub.name.toLowerCase().trim();
                           const subNameNorm = subName.replace(/[^a-z0-9]/g, "");
 
-                          const scheduledCount = collegeSlots.filter(slot => {
-                            // 1. ClassGroup / Cohort match (same as Grid)
-                            const isCgMatch =
-                              !slot.classGroup ||
-                              slot.classGroup === classGroup ||
-                              isCohortMatch(slot.classGroup, classGroup) ||
-                              isCohortMatching(slot.classGroup, classGroup, collegeCourses, subjectsList) ||
-                              slot.classGroup.toLowerCase().includes(classGroup.toLowerCase()) ||
-                              classGroup.toLowerCase().includes(slot.classGroup.toLowerCase()) ||
-                              slot.classGroup.replace(/\s*\([^)]*\)/g, "").trim().toLowerCase() === classGroup.replace(/\s*\([^)]*\)/g, "").trim().toLowerCase();
-
-                            if (!isCgMatch) return false;
-
-                            // 2. Shift match
-                            const isShiftMatch =
-                              !hasShifts ||
-                              !slot.shift ||
-                              activeShift === "general" ||
-                              (slot.shift as string)?.toLowerCase() === activeShift?.toLowerCase();
-
-                            if (!isShiftMatch) return false;
-
-                            // 3. Subject match
-                            const sCourse = slot.course.toLowerCase().trim();
+                          const scheduledCount = cohortVisibleSlots.filter(slot => {
+                            const sCourse = (slot.course || "").toLowerCase().trim();
+                            if (!sCourse) return false;
                             const sCourseNorm = sCourse.replace(/[^a-z0-9]/g, "");
-
-                            return (
-                              sCourse === subName ||
-                              sCourseNorm === subNameNorm ||
-                              isSubjectNameMatch(slot.course, sub.name)
-                            );
+                            if (sCourse === subName || sCourseNorm === subNameNorm) return true;
+                            // Do not fuzzy-match a slot that already has an exact subject match in deptSubs
+                            // (prevents "RDBMS" + "RDBMS with PL/SQL" or "Aptitude" + "placement - Aptitude" double counting).
+                            if (exactDeptSubNames.has(sCourse) || exactDeptSubNorms.has(sCourseNorm)) return false;
+                            return isSubjectNameMatch(slot.course || "", sub.name);
                           }).length;
 
-                          const target = sub.weekly_hours || 4;
+                          const target = sub.weekly_hours ?? 4;
                           return {
+                            id: sub.id || `${sub.name}_${sub.type || "Theory"}_${subIdx}`,
                             name: sub.name,
                             target,
                             scheduled: scheduledCount,
@@ -17391,7 +17479,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                 const remaining = sub.target - sub.scheduled;
 
                                 return (
-                                  <div key={sub.name} className={`p-3.5 rounded-xl border flex flex-col justify-between bg-white shadow-card transition-all ${isMatched
+                                  <div key={sub.id} className={`p-3.5 rounded-xl border flex flex-col justify-between bg-white shadow-card transition-all ${isMatched
                                     ? "border-emerald-200 bg-emerald-50/10"
                                     : isOver
                                       ? "border-rose-200 bg-rose-50/15"
@@ -17472,7 +17560,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                               const time = row.time;
                               const activeDay = mobileTimetableDay || DAYS[0] || "Monday";
                               const activeTargetSem = timetableSubTab === "view" ? selectedCohortSem : genSelectedSemester;
-                              const activeTargetSec = (timetableSubTab === "view" ? selectedCohortSection : genSection || "").trim().toUpperCase();
+                              const activeTargetSec = (timetableSubTab === "view" ? activeViewerSec : genSection || "").trim().toUpperCase();
                               const cohortHasSectionedSlots = collegeSlots.some(
                                 s =>
                                   (s.classGroup === viewerClassGroup || isCohortMatch(s.classGroup, viewerClassGroup)) &&
@@ -17573,7 +17661,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                         </TableCell>
                                         {DAYS.map(day => {
                                           const activeTargetSem = timetableSubTab === "view" ? selectedCohortSem : genSelectedSemester;
-                                          const activeTargetSec = (timetableSubTab === "view" ? selectedCohortSection : genSection || "").trim().toUpperCase();
+                                          const activeTargetSec = (timetableSubTab === "view" ? activeViewerSec : genSection || "").trim().toUpperCase();
                                           const cohortHasSectionedSlots = collegeSlots.some(
                                             s =>
                                               (s.classGroup === viewerClassGroup || isCohortMatch(s.classGroup, viewerClassGroup)) &&
@@ -17895,6 +17983,10 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                     ? cleaned.replace(" (", ` - Section ${sec} (`)
                                     : `${cleaned} - Section ${sec}`;
                                 });
+                                if (genSelectedCourse) {
+                                  const courseObj = collegeCourses.find(c => c.name === genSelectedCourse);
+                                  setGenRoom(resolveCourseRoom(courseObj, genSelectedSemester, genShift, sec));
+                                }
                               }}
                               className="w-full p-2.5 border border-slate-200 rounded-xl bg-white text-xs font-semibold focus:ring-1 focus:ring-amber-500 outline-none shadow-sm"
                             >
@@ -18419,10 +18511,10 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
             // ── Chart data ──
             // 1. Status donut
             const statusDonut = [
-              { name: "Cleared", value: clearedCount, color: "#10b981" },
-              { name: "Pending", value: pendingCount, color: "#f59e0b" },
-              { name: "Needs Improvement", value: needsImpCount, color: "#6366f1" },
-              { name: "Failed / Absent", value: failedCount, color: "#f43f5e" },
+              { name: "Cleared", value: clearedCount, color: chart.emerald },
+              { name: "Pending", value: pendingCount, color: chart.gold },
+              { name: "Needs Improvement", value: needsImpCount, color: chart.indigo },
+              { name: "Failed / Absent", value: failedCount, color: chart.rose },
             ].filter(d => d.value > 0);
 
             // 2. Subject distribution bar
@@ -18438,10 +18530,10 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
 
             // 3. Marks distribution bar (buckets 0–3, 4–5, 6–7, 8–9, 10)
             const marksBuckets = [
-              { label: "0–3", count: 0, fill: "#f43f5e" },
-              { label: "4–5", count: 0, fill: "#f59e0b" },
-              { label: "6–7", count: 0, fill: "#6366f1" },
-              { label: "8–9", count: 0, fill: "#10b981" },
+              { label: "0–3", count: 0, fill: chart.rose },
+              { label: "4–5", count: 0, fill: chart.gold },
+              { label: "6–7", count: 0, fill: chart.indigo },
+              { label: "8–9", count: 0, fill: chart.emerald },
               { label: "10", count: 0, fill: "#059669" },
             ];
 
@@ -18562,7 +18654,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           <XAxis type="number" tick={{ fontSize: 9 }} allowDecimals={false} />
                           <YAxis dataKey="name" type="category" tick={{ fontSize: 8, fontWeight: 700 }} width={100} />
                           <Tooltip formatter={(v: any) => [`${v} interviews`]} />
-                          <Bar dataKey="value" fill="#6366f1" radius={[0, 4, 4, 0]} isAnimationActive={false} />
+                          <Bar dataKey="value" fill={chart.indigo} radius={[0, 4, 4, 0]} isAnimationActive={false} />
                         </BarChart>
                       ) : (
                         <div className="h-[150px] flex items-center justify-center text-xs text-slate-400 italic">No data</div>
@@ -18784,7 +18876,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         placeholder="Search name, roll no..."
                         value={studentSearch}
                         onChange={e => setStudentSearch(e.target.value)}
-                        className="pl-8 pr-7 h-9 border border-slate-200/90 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] bg-sunken text-xs rounded-2xl focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 focus:ring-1 focus:ring-amber-500/80 font-bold w-48 shadow-2xs"
+                        className="pl-8 pr-7 h-9 border border-slate-200/90 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] bg-sunken text-xs rounded-2xl focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 focus:ring-1 focus:ring-amber-500/80 font-bold w-48 shadow-2xs"
                       />
                       {studentSearch && (
                         <button
@@ -18806,7 +18898,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         setStudentDeptFilter(e.target.value);
                         setStudentSecFilter("all");
                       }}
-                      className="py-1.5 px-2.5 border border-slate-200 dark:border-slate-800 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl bg-sunken dark:bg-[#181820] text-xs font-bold text-slate-800 dark:text-slate-200 cursor-pointer outline-none"
+                      className="py-1.5 px-2.5 border border-slate-200 dark:border-slate-800 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl bg-sunken dark:bg-[var(--surface-well)] text-xs font-bold text-slate-800 dark:text-slate-200 cursor-pointer outline-none"
                     >
                       <option value="all">All Courses</option>
                       {studentDepts.map(d => (
@@ -18814,40 +18906,47 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       ))}
                     </select>
 
-                    {/* Semester filter */}
-                    <select aria-label="Student semester filter"
+                    {/* Year filter */}
+                    <select aria-label="Student year filter"
                       value={studentAttSemFilter}
                       onChange={e => {
                         setStudentAttSemFilter(e.target.value);
                         setStudentSecFilter("all");
                       }}
-                      className="py-1.5 px-2.5 border border-slate-200 dark:border-slate-800 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl bg-sunken dark:bg-[#181820] text-xs font-bold text-slate-800 dark:text-slate-200 cursor-pointer outline-none"
+                      className="py-1.5 px-2.5 border border-slate-200 dark:border-slate-800 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl bg-sunken dark:bg-[var(--surface-well)] text-xs font-bold text-slate-800 dark:text-slate-200 cursor-pointer outline-none"
                     >
-                      <option value="all">All Semesters</option>
+                      <option value="all">All Years</option>
                       {(() => {
                         const selCourse = collegeCourses.find(c => c.name === studentDeptFilter);
-                        const maxSem = (selCourse?.years || 3) * 2;
-                        return Array.from({ length: maxSem }, (_, i) => `Semester ${i + 1}`).map(sem => (
-                          <option key={sem} value={sem}>{sem}</option>
+                        const maxYrs = selCourse
+                          ? Math.max(1, Number(selCourse.years) || 3)
+                          : Math.max(3, ...collegeCourses.map(c => Number(c.years) || 0));
+                        return Array.from({ length: maxYrs }, (_, i) => `Year ${i + 1}`).map(yr => (
+                          <option key={yr} value={yr}>{yr}</option>
                         ));
                       })()}
                     </select>
 
-                    {/* Section filter — only shown when selected course+semester has sections */}
+                    {/* Section filter — based on selected course & year from Batch Creation */}
                     {(() => {
-                      if (studentDeptFilter === "all") return null;
-                      const selCourse = collegeCourses.find(c => c.name === studentDeptFilter);
-                      const secOpts = getAvailableSectionsForCourse(
-                        selCourse || { name: studentDeptFilter },
-                        collegeStudents,
-                        studentAttSemFilter !== "all" ? studentAttSemFilter : undefined
-                      );
+                      const selCourse = studentDeptFilter !== "all" ? collegeCourses.find(c => c.name === studentDeptFilter) : null;
+                      const batchSecs = selCourse?.sections
+                        ? String(selCourse.sections).split(/[,;/]+/).map(s => s.trim().toUpperCase()).filter(Boolean)
+                        : (studentDeptFilter === "all"
+                          ? Array.from(new Set(collegeCourses.flatMap(c => String(c.sections || "").split(/[,;/]+/).map(s => s.trim().toUpperCase()).filter(Boolean))))
+                          : []);
+                      const secOpts = Array.from(new Set([
+                        ...batchSecs,
+                        ...(studentDeptFilter !== "all"
+                          ? getAvailableSectionsForCourse(selCourse || { name: studentDeptFilter }, collegeStudents, studentAttSemFilter !== "all" ? studentAttSemFilter : undefined)
+                          : [])
+                      ])).sort();
                       if (secOpts.length === 0) return null;
                       return (
                         <select aria-label="Student section filter"
                           value={studentSecFilter}
                           onChange={e => setStudentSecFilter(e.target.value)}
-                          className="py-1.5 px-2.5 border border-slate-200 dark:border-slate-800 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl bg-sunken dark:bg-[#181820] text-xs font-bold text-slate-800 dark:text-slate-200 cursor-pointer outline-none"
+                          className="py-1.5 px-2.5 border border-slate-200 dark:border-slate-800 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl bg-sunken dark:bg-[var(--surface-well)] text-xs font-bold text-slate-800 dark:text-slate-200 cursor-pointer outline-none"
                         >
                           <option value="all">All Sections</option>
                           {secOpts.map(sec => (
@@ -19185,7 +19284,9 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   // 1. Scope students by selected Department & Cohort filters first
                   const deptCohortScopedRows = allModalStudentRows.filter((r) => {
                     const matchesDept = dateModalDeptFilter === "all" || r.student.department === dateModalDeptFilter;
-                    const matchesSem = dateModalSemFilter === "all" || isSameSemester(r.student.semester, dateModalSemFilter) || `Semester ${parseCohort(r.student.classGroup).semester}` === dateModalSemFilter;
+                    const targetModalYr = dateModalSemFilter === "all" ? 0 : (parseInt(dateModalSemFilter.replace(/\D/g, "") || "0", 10) || 0);
+                    const stModalYr = parseCohort(r.student.classGroup).year || (r.student.semester ? Math.ceil((parseInt(String(r.student.semester).replace(/\D/g, "") || "0", 10) || 0) / 2) : 0);
+                    const matchesSem = dateModalSemFilter === "all" || (/Year/i.test(dateModalSemFilter) ? (targetModalYr > 0 && stModalYr === targetModalYr) : (isSameSemester(r.student.semester, dateModalSemFilter) || `Semester ${parseCohort(r.student.classGroup).semester}` === dateModalSemFilter));
                     const stSec = (parseCohort(r.student.classGroup).section || (r.student as any).section || "").toUpperCase();
                     const matchesSec = dateModalSecFilter === "all" || stSec === dateModalSecFilter;
                     return matchesDept && matchesSem && matchesSec;
@@ -19360,7 +19461,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                               </select>
                             )}
 
-                            <select aria-label="Semester filter"
+                            <select aria-label="Year filter"
                               value={dateModalSemFilter}
                               onChange={(e) => {
                                 setDateModalSemFilter(e.target.value);
@@ -19368,12 +19469,14 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                               }}
                               className="py-1.5 px-3 text-xs font-bold rounded-xl border border-slate-200 bg-white text-slate-700 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/80"
                             >
-                              <option value="all">All Semesters</option>
+                              <option value="all">All Years</option>
                               {(() => {
                                 const selCourse = collegeCourses.find(c => c.name === dateModalDeptFilter);
-                                const maxSem = (selCourse?.years || 3) * 2;
-                                return Array.from({ length: maxSem }, (_, i) => `Semester ${i + 1}`).map(sem => (
-                                  <option key={sem} value={sem}>{sem}</option>
+                                const maxYrs = selCourse
+                                  ? Math.max(1, Number(selCourse.years) || 3)
+                                  : Math.max(3, ...collegeCourses.map(c => Number(c.years) || 0));
+                                return Array.from({ length: maxYrs }, (_, i) => `Year ${i + 1}`).map(yr => (
+                                  <option key={yr} value={yr}>{yr}</option>
                                 ));
                               })()}
                             </select>
@@ -19874,7 +19977,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           placeholder="Search issue..."
                           value={issueSearchQuery}
                           onChange={e => setIssueSearchQuery(e.target.value)}
-                          className="w-full pl-7 pr-2 py-1.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl bg-sunken text-[10px] focus:outline-none shadow-sm"
+                          className="w-full pl-7 pr-2 py-1.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl bg-sunken text-[10px] focus:outline-none shadow-sm"
                         />
                       </div>
                       <select aria-label="Issue status filter"
@@ -20897,7 +21000,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           placeholder="Optional note / feedback..."
                           value={reviewReason}
                           onChange={(e) => setReviewReason(e.target.value)}
-                          className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 outline-none"
+                          className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 outline-none"
                         />
                       </div>
 
@@ -22082,7 +22185,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         {/* Table Header Bar with Export in Corner */}
                         <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/60">
                           <div className="flex items-center gap-2.5">
-                            <div className="h-7 w-7 rounded-lg bg-[#4F46E5]/10 flex items-center justify-center text-[#4F46E5]">
+                            <div className="h-7 w-7 rounded-lg bg-indigo-600/10 flex items-center justify-center text-indigo-600">
                               <BookOpen className="w-3.5 h-3.5" />
                             </div>
                             <div>
@@ -22938,10 +23041,10 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
 
                   // Marks buckets
                   const buckets = [
-                    { label: "0–4", color: "#ef4444", count: 0 },
-                    { label: "5–6", color: "#f59e0b", count: 0 },
-                    { label: "7–8", color: "#6366f1", count: 0 },
-                    { label: "9–10", color: "#10b981", count: 0 },
+                    { label: "0–4", color: chart.red, count: 0 },
+                    { label: "5–6", color: chart.gold, count: 0 },
+                    { label: "7–8", color: chart.indigo, count: 0 },
+                    { label: "9–10", color: chart.emerald, count: 0 },
                   ];
                   rangeEntries.forEach(e => {
                     const m = e.marks;
@@ -23031,8 +23134,8 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         <p className="text-[9px] text-slate-400 font-medium mb-3">In selected date range</p>
                         <div className="flex flex-1 items-center justify-around">
                           {[
-                            { label: "Submitted", value: submissionRate, count: submitted, color: "#6366f1", track: "#e0e7ff" },
-                            { label: "Graded", value: gradingRate, count: graded, color: "#10b981", track: "#d1fae5" },
+                            { label: "Submitted", value: submissionRate, count: submitted, color: chart.indigo, track: "#e0e7ff" },
+                            { label: "Graded", value: gradingRate, count: graded, color: chart.emerald, track: "#d1fae5" },
                           ].map(d => {
                             const dash = (d.value / 100) * donutCirc;
                             return (
@@ -23047,7 +23150,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                     style={{ transition: "stroke-dasharray 0.6s ease" }}
                                   />
                                   <text x={donutCx} y={donutCy - 5} textAnchor="middle" fontSize={16} fontWeight="900" fill={d.color}>{d.value}%</text>
-                                  <text x={donutCx} y={donutCy + 10} textAnchor="middle" fontSize={8} fill="#94a3b8" fontWeight="700">
+                                  <text x={donutCx} y={donutCy + 10} textAnchor="middle" fontSize={8} fill={chart.inkSoft} fontWeight="700">
                                     {d.count}/{studentCount}
                                   </text>
                                 </svg>
@@ -23074,8 +23177,8 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                 const ly = tH - tPad - ((v / 10) * (tH - tPad * 2));
                                 return (
                                   <g key={v}>
-                                    <line x1={tPad} y1={ly} x2={tW - tPad} y2={ly} stroke="#e2e8f0" strokeWidth={1} strokeDasharray="3 3" />
-                                    <text x={tPad - 1} y={ly - 2} fontSize={6} fill="#94a3b8" textAnchor="start">{v}</text>
+                                    <line x1={tPad} y1={ly} x2={tW - tPad} y2={ly} stroke={chart.hairline} strokeWidth={1} strokeDasharray="3 3" />
+                                    <text x={tPad - 1} y={ly - 2} fontSize={6} fill={chart.inkSoft} textAnchor="start">{v}</text>
                                   </g>
                                 );
                               })}
@@ -23085,10 +23188,10 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                 const lastPt = [...tPoints].reverse().find(p => p.y !== null);
                                 if (!firstPt || !lastPt) return null;
                                 const areaPath = `${trendPath} L${lastPt.x},${tH - tPad} L${firstPt.x},${tH - tPad} Z`;
-                                return <path d={areaPath} fill="#6366f1" fillOpacity={0.08} />;
+                                return <path d={areaPath} fill={chart.indigo} fillOpacity={0.08} />;
                               })()}
                               {/* Trend line */}
-                              {trendPath && <path d={trendPath} fill="none" stroke="#6366f1" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />}
+                              {trendPath && <path d={trendPath} fill="none" stroke={chart.indigo} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />}
                               {/* Data points with click-to-select week */}
                               {tPoints.map(p => p.y !== null ? (
                                 <g
@@ -23101,14 +23204,14 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                     cx={p.x}
                                     cy={p.y!}
                                     r={camTrackerFilterMode === "week" && p.week === activeWeek ? 5 : 3.5}
-                                    fill={camTrackerFilterMode === "week" && p.week === activeWeek ? "#4f46e5" : "#6366f1"}
+                                    fill={camTrackerFilterMode === "week" && p.week === activeWeek ? chart.info : chart.indigo}
                                   />
                                   <text
                                     x={p.x}
                                     y={tH + 15}
                                     textAnchor="middle"
                                     fontSize={6}
-                                    fill={camTrackerFilterMode === "week" && p.week === activeWeek ? "#4f46e5" : "#94a3b8"}
+                                    fill={camTrackerFilterMode === "week" && p.week === activeWeek ? chart.info : chart.inkSoft}
                                     fontWeight={camTrackerFilterMode === "week" && p.week === activeWeek ? "900" : "600"}
                                   >
                                     W{p.week}
@@ -23121,7 +23224,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                   y={tH + 15}
                                   textAnchor="middle"
                                   fontSize={6}
-                                  fill="#cbd5e1"
+                                  fill={chart.line}
                                   className="cursor-pointer"
                                    onClick={() => { setCamTrackerFilterMode("week"); setCamTrackerWeek(p.week); }}
                                 >
@@ -23130,7 +23233,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                               ))}
                               {/* Current week highlight ring */}
                               {selectedTrendPoint && (
-                                <circle cx={selectedTrendPoint.x} cy={selectedTrendPoint.y!} r={7} fill="none" stroke="#4f46e5" strokeWidth={1.5} strokeDasharray="2 2" />
+                                <circle cx={selectedTrendPoint.x} cy={selectedTrendPoint.y!} r={7} fill="none" stroke={chart.info} strokeWidth={1.5} strokeDasharray="2 2" />
                               )}
                             </svg>
                           </div>
@@ -23282,19 +23385,32 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   <button
                     type="button"
                     onClick={() => {
-                      if (studentDirDeptFilter && studentDirDeptFilter !== "all") {
-                        setTemplateDept(studentDirDeptFilter);
-                        const newShifts = getAvailableShiftsForCourse(studentDirDeptFilter);
+                      const targetCourseName = (studentDirDeptFilter && studentDirDeptFilter !== "all")
+                        ? studentDirDeptFilter
+                        : (templateDept || dbCourseNames[0] || "");
+                      if (targetCourseName) {
+                        setTemplateDept(targetCourseName);
+                        const newShifts = getAvailableShiftsForCourse(targetCourseName);
                         if (!newShifts.includes(templateShift)) {
                           setTemplateShift(newShifts[0] || "General");
                         }
-                      } else if (!templateDept && dbCourseNames.length > 0) {
-                        setTemplateDept(dbCourseNames[0]);
+                        if (studentYearFilter !== "all") {
+                          setTemplateYear(studentYearFilter);
+                        }
+                        const matchedC = matchCanonicalCourse(targetCourseName, collegeCourses.length > 0 ? collegeCourses : coursesList);
+                        const batchSecs = matchedC?.sections
+                          ? String(matchedC.sections).split(/[,;/]+/).map(s => s.trim().toUpperCase()).filter(Boolean)
+                          : getAvailableSectionsForCourse(matchedC || { name: targetCourseName }, collegeStudents);
+                        if (studentDirSecFilter !== "all" && batchSecs.includes(studentDirSecFilter)) {
+                          setTemplateSection(studentDirSecFilter);
+                        } else {
+                          setTemplateSection(batchSecs[0] || "");
+                        }
                       }
                       setShowTemplateModal(true);
                     }}
                     className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold transition-all shadow-2xs cursor-pointer active:scale-95"
-                    title="Choose course, shift and semester to download template"
+                    title="Choose course, shift, year and section to download template"
                   >
                     <Download className="h-3.5 w-3.5 text-slate-600" />
                     <span>Download Template</span>
@@ -23365,7 +23481,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     placeholder="Search by Name, Roll No, Email, Phone..."
                     value={studentDirSearch}
                     onChange={(e) => setStudentDirSearch(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2 text-xs font-semibold rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/80 bg-sunken/50"
+                    className="w-full pl-9 pr-3 py-2 text-xs font-semibold rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/80 bg-sunken/50"
                   />
                 </div>
 
@@ -23377,6 +23493,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       value={studentDirDeptFilter}
                       onChange={(e) => {
                         setStudentDirDeptFilter(e.target.value);
+                        setStudentYearFilter("all");
                         setStudentDirSecFilter("all");
                       }}
                       className="text-xs font-bold bg-transparent cursor-pointer outline-none text-slate-800"
@@ -23391,33 +23508,42 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     )}
                   </div>
 
-                  {/* Semester Filter */}
+                  {/* Year Filter */}
                   <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5">
-                    <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Semester:</span>
-                    <select aria-label="Semester filter"
-                      value={studentSemFilter}
+                    <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Year:</span>
+                    <select aria-label="Year filter"
+                      value={studentYearFilter}
                       onChange={(e) => {
-                        setStudentSemFilter(e.target.value);
+                        setStudentYearFilter(e.target.value);
                         setStudentDirSecFilter("all");
                       }}
                       className="text-xs font-bold bg-transparent cursor-pointer outline-none text-slate-800"
                     >
-                      <option value="all">All Semesters</option>
-                      {dbSemesterOptions.map((sem, idx) => (
-                        <option key={`sem_${sem}_${idx}`} value={sem}>{sem}</option>
+                      <option value="all">All Years</option>
+                      {dbYearOptions.map((yr) => (
+                        <option key={yr} value={yr}>{yr}</option>
                       ))}
                     </select>
                   </div>
 
-                  {/* Section Filter — only shown when selected course+semester has sections */}
+                  {/* Section Filter — based on Batch Creation & existing students */}
                   {(() => {
-                    if (studentDirDeptFilter === "all") return null;
-                    const selCourse = collegeCourses.find(c => c.name === studentDirDeptFilter);
-                    const secOpts = getAvailableSectionsForCourse(
-                      selCourse || { name: studentDirDeptFilter },
-                      collegeStudents,
-                      studentSemFilter !== "all" ? studentSemFilter : undefined
-                    );
+                    const selCourse = studentDirDeptFilter !== "all"
+                      ? matchCanonicalCourse(studentDirDeptFilter, collegeCourses.length > 0 ? collegeCourses : coursesList)
+                      : null;
+                    const batchSecs = selCourse?.sections
+                      ? String(selCourse.sections).split(/[,;/]+/).map(s => s.trim().toUpperCase()).filter(Boolean)
+                      : (studentDirDeptFilter === "all"
+                        ? Array.from(new Set(collegeCourses.flatMap(c => String(c.sections || "").split(/[,;/]+/).map(s => s.trim().toUpperCase()).filter(Boolean))))
+                        : []);
+                    const studentSecs = studentDirDeptFilter !== "all"
+                      ? getAvailableSectionsForCourse(
+                          selCourse || { name: studentDirDeptFilter },
+                          collegeStudents,
+                          studentYearFilter !== "all" ? studentYearFilter : undefined
+                        )
+                      : [];
+                    const secOpts = Array.from(new Set([...batchSecs, ...studentSecs])).sort();
                     if (secOpts.length === 0) return null;
                     return (
                       <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5">
@@ -23454,12 +23580,12 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   )}
 
                   {/* Clear / Reset Filters button */}
-                  {(studentDirDeptFilter !== "all" || studentSemFilter !== "all" || studentDirSecFilter !== "all" || studentShiftFilter !== "all" || studentDirSearch) && (
+                  {(studentDirDeptFilter !== "all" || studentYearFilter !== "all" || studentDirSecFilter !== "all" || studentShiftFilter !== "all" || studentDirSearch) && (
                     <button
                       type="button"
                       onClick={() => {
                         setStudentDirDeptFilter("all");
-                        setStudentSemFilter("all");
+                        setStudentYearFilter("all");
                         setStudentDirSecFilter("all");
                         setStudentShiftFilter("all");
                         setStudentDirSearch("");
@@ -23527,7 +23653,9 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     return null;
                   };
 
-                  const targetSemNum = studentSemFilter === "all" ? null : extractSemNum(studentSemFilter);
+                  const targetYearNum = studentYearFilter === "all"
+                    ? null
+                    : parseInt(studentYearFilter.replace(/\D/g, "") || "0", 10) || null;
 
                   const filtered = campusStudents.filter(s => {
                     const matchSearch = !studentDirSearch ||
@@ -23552,8 +23680,12 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         (s.classGroup && matchCanonicalCourse(s.classGroup.split(" - ")[0]?.trim() || "", [activeFilterCourse]) !== null)
                       ));
 
-                    const stSemNum = extractSemNum(s.semester) || extractSemNum(s.classGroup);
-                    const matchSem = targetSemNum === null || (stSemNum !== null && stSemNum === targetSemNum);
+                    const parsedCohort = parseCohort(s.classGroup);
+                    const semNumFromField = extractSemNum(s.semester);
+                    const stYearNum = parsedCohort.year > 0 && (s.classGroup || "").trim()
+                      ? parsedCohort.year
+                      : (semNumFromField ? Math.ceil(semNumFromField / 2) : null);
+                    const matchYear = targetYearNum === null || (stYearNum !== null && stYearNum === targetYearNum);
 
                     const rawShift = s.shift || (s.classGroup ? s.classGroup.match(/Shift\s*\d+/i)?.[0] : "") || "General";
                     const stShift = rawShift.trim().toLowerCase();
@@ -23565,7 +23697,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     const stSec = (parseCohort(s.classGroup).section || (s as any).section || "").toUpperCase();
                     const matchSec = studentDirSecFilter === "all" || stSec === studentDirSecFilter;
 
-                    return matchSearch && matchDept && matchSem && matchSec && matchShift;
+                    return matchSearch && matchDept && matchYear && matchSec && matchShift;
                   });
 
                   const allFilteredIds = filtered.map(s => s.id);
@@ -23709,8 +23841,6 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                     {st.email}
                                   </TableCell>
                                   <TableCell className="p-3">
-                                    <div className="font-bold text-slate-800">{st.department || "General"}</div>
-                                    <div className="text-[10px] text-amber-500 font-semibold">{st.classGroup}</div>
                                     {(() => {
                                       const studentDept = (st.department || "").trim().toLowerCase();
                                       const studentCg = (st.classGroup || "").trim().toLowerCase();
@@ -23720,15 +23850,30 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                         return (studentDept && (cName === studentDept || (cCode && cCode === studentDept))) ||
                                                (studentCg && (studentCg.startsWith(cName) || (cCode && studentCg.startsWith(cCode))));
                                       });
-                                      const incharge = matched?.incharge_mentor_name;
-                                      return incharge ? (
-                                        <div className="text-[9.5px] font-bold text-amber-700 mt-0.5">
-                                          Incharge: {incharge}
-                                        </div>
-                                      ) : (
-                                        <div className="text-[9.5px] text-slate-400 mt-0.5">
-                                          Incharge: Not Assigned
-                                        </div>
+                                      const parsedSt = parseCohort(st.classGroup);
+                                      const secLabel = (parsedSt.section || (st as any).section || "").toUpperCase();
+                                      const yearLabel = parsedSt.year > 0
+                                        ? `Year ${parsedSt.year}${secLabel ? ` • Section ${secLabel}` : ""}`
+                                        : (st.classGroup || "—");
+                                      const incharge = resolveCourseInchargeForCohort(
+                                        matched?.incharge_mentor_id,
+                                        matched?.incharge_mentor_name,
+                                        { year: parsedSt.year, section: secLabel }
+                                      ).name;
+                                      return (
+                                        <>
+                                          <div className="font-bold text-slate-800">{st.department || "General"}</div>
+                                          <div className="text-[10px] text-amber-500 font-semibold">{yearLabel}</div>
+                                          {incharge ? (
+                                            <div className="text-[9.5px] font-bold text-amber-700 mt-0.5">
+                                              Incharge: {incharge}
+                                            </div>
+                                          ) : (
+                                            <div className="text-[9.5px] text-slate-400 mt-0.5">
+                                              Incharge: Not Assigned
+                                            </div>
+                                          )}
+                                        </>
                                       );
                                     })()}
                                   </TableCell>
@@ -24085,10 +24230,10 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     <div className="flex items-center justify-between flex-wrap gap-3">
                       <div className="flex items-center gap-2">
                         <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-                          <Calendar className="h-4 w-4 text-[#4F46E5]" />
+                          <Calendar className="h-4 w-4 text-indigo-600" />
                           Campus Fests, Functions &amp; Event Console
                         </h3>
-                        <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-pink-50 text-[#4F46E5] border border-pink-100">
+                        <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-pink-50 text-indigo-600 border border-pink-100">
                           {filteredEvents.length} Events on this Campus
                         </span>
                       </div>
@@ -24145,7 +24290,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           placeholder="Search fest title, speaker, coordinator or venue..."
                           value={eventSearchQuery}
                           onChange={e => setEventSearchQuery(e.target.value)}
-                          className="w-full pl-9 pr-3 py-1.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] bg-sunken/50 text-xs rounded-xl focus:ring-2 focus:ring-[#4F46E5]/20 focus:border-[#4F46E5] outline-none font-semibold"
+                          className="w-full pl-9 pr-3 py-1.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] bg-sunken/50 text-xs rounded-xl focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600 outline-none font-semibold"
                         />
                       </div>
 
@@ -24153,7 +24298,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       <select aria-label="Event category filter"
                         value={eventCategoryFilter}
                         onChange={e => setEventCategoryFilter(e.target.value)}
-                        className="p-1.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] bg-sunken/50 text-xs rounded-xl font-bold text-slate-700 outline-none"
+                        className="p-1.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] bg-sunken/50 text-xs rounded-xl font-bold text-slate-700 outline-none"
                       >
                         <option value="All">All Categories</option>
                         <option value="Coding Fest & Hackathon">Coding Fest &amp; Hackathon</option>
@@ -24170,7 +24315,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       <select aria-label="Event status filter"
                         value={eventStatusFilter}
                         onChange={e => setEventStatusFilter(e.target.value)}
-                        className="p-1.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] bg-sunken/50 text-xs rounded-xl font-bold text-slate-700 outline-none"
+                        className="p-1.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] bg-sunken/50 text-xs rounded-xl font-bold text-slate-700 outline-none"
                       >
                         <option value="All">All Statuses</option>
                         <option value="Upcoming">Upcoming</option>
@@ -24390,7 +24535,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                     <button
                                       type="button"
                                       onClick={() => handleOpenCreateAchievementModal(ev.name, ev.date, ev.department)}
-                                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-pink-50 hover:bg-pink-100 text-[#4F46E5] border border-pink-200 text-[11px] font-extrabold transition-all cursor-pointer shadow-2xs hover:shadow-xs"
+                                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-pink-50 hover:bg-pink-100 text-indigo-600 border border-pink-200 text-[11px] font-extrabold transition-all cursor-pointer shadow-2xs hover:shadow-xs"
                                       title={`Record student winners, accolades and awards for ${ev.name}`}
                                     >
                                       <Award className="h-3.5 w-3.5 text-amber-500 shrink-0" />
@@ -24530,7 +24675,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       <div className="relative pl-6 border-l-2 border-amber-200 space-y-8 my-4">
                         {filteredEvents.map(ev => (
                           <div key={ev.id} className="relative group">
-                            <div className="absolute -left-[31px] top-1.5 h-4 w-4 rounded-full bg-[#4F46E5] ring-4 ring-[#4F46E5]/15 border-2 border-white shadow-xs" />
+                            <div className="absolute -left-[31px] top-1.5 h-4 w-4 rounded-full bg-indigo-600 ring-4 ring-indigo-600/15 border-2 border-white shadow-xs" />
                             <div className="bg-slate-50/70 border border-slate-100 p-4 rounded-2xl space-y-2 hover:bg-white transition-all shadow-card">
                               <div className="flex items-center justify-between flex-wrap gap-2">
                                 <span className="text-xs font-mono font-black text-amber-500">{ev.date}{ev.end_date ? ` → ${ev.end_date}` : ""}</span>
@@ -24645,7 +24790,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     <div className="flex items-center justify-between flex-wrap gap-3">
                       <div>
                         <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
-                          <Award className="h-4 w-4 text-[#4F46E5]" />
+                          <Award className="h-4 w-4 text-indigo-600" />
                           Achievements
                         </h3>
                         <p className="text-xs text-slate-500 mt-0.5">
@@ -24674,14 +24819,14 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           placeholder="Search achievements by topic, student name, team, or event..."
                           value={achSearchQuery}
                           onChange={(e) => setAchSearchQuery(e.target.value)}
-                          className="w-full pl-9 pr-3 py-1.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] bg-sunken/50 text-xs rounded-xl focus:ring-2 focus:ring-[#4F46E5]/20 focus:border-[#4F46E5] outline-none font-semibold"
+                          className="w-full pl-9 pr-3 py-1.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] bg-sunken/50 text-xs rounded-xl focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600 outline-none font-semibold"
                         />
                       </div>
 
                       <select aria-label="Achievement category filter"
                         value={achCategoryFilter}
                         onChange={(e) => setAchCategoryFilter(e.target.value)}
-                        className="p-1.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] bg-sunken/50 text-xs rounded-xl font-bold text-slate-700 outline-none"
+                        className="p-1.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] bg-sunken/50 text-xs rounded-xl font-bold text-slate-700 outline-none"
                       >
                         <option value="All">All Categories</option>
                         {allAchCategories.map(c => (
@@ -24935,7 +25080,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         placeholder="e.g. CodeCraft 2026 - 24hr Campus Hackathon"
                         value={evFormName}
                         onChange={e => setEvFormName(e.target.value)}
-                        className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl bg-sunken/50 font-bold text-slate-800 outline-none focus:ring-2 focus:ring-[#4F46E5]/20 focus:border-[#4F46E5] text-sm"
+                        className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl bg-sunken/50 font-bold text-slate-800 outline-none focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600 text-sm"
                       />
                     </div>
 
@@ -24949,7 +25094,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           aria-label="Start Date"
                           value={evFormDate}
                           onChange={e => setEvFormDate(e.target.value)}
-                          className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl bg-sunken/50 font-bold text-slate-800 outline-none"
+                          className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl bg-sunken/50 font-bold text-slate-800 outline-none"
                         />
                       </div>
                       <div className="space-y-1">
@@ -24959,7 +25104,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           aria-label="End Date (Optional)"
                           value={evFormEndDate}
                           onChange={e => setEvFormEndDate(e.target.value)}
-                          className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl bg-sunken/50 font-bold text-slate-800 outline-none"
+                          className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl bg-sunken/50 font-bold text-slate-800 outline-none"
                         />
                       </div>
                     </div>
@@ -24972,7 +25117,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           aria-label="Event Category"
                           value={evFormCategory}
                           onChange={e => setEvFormCategory(e.target.value)}
-                          className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl bg-sunken/50 font-bold text-slate-800 outline-none"
+                          className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl bg-sunken/50 font-bold text-slate-800 outline-none"
                         >
                           <option value="Coding Fest & Hackathon">Coding Fest &amp; Hackathon</option>
                           <option value="Technical Symposium & Project Expo">Technical Symposium &amp; Project Expo</option>
@@ -24991,7 +25136,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           aria-label="Event Status"
                           value={evFormStatus}
                           onChange={e => setEvFormStatus(e.target.value)}
-                          className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl bg-sunken/50 font-bold text-slate-800 outline-none"
+                          className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl bg-sunken/50 font-bold text-slate-800 outline-none"
                         >
                           <option value="Upcoming">Upcoming</option>
                           <option value="Ongoing">Ongoing</option>
@@ -25010,7 +25155,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           aria-label="Department Scope"
                           value={evFormDept}
                           onChange={e => setEvFormDept(e.target.value)}
-                          className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl bg-sunken/50 font-bold text-slate-800 outline-none"
+                          className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl bg-sunken/50 font-bold text-slate-800 outline-none"
                         >
                           <option value="All Departments">All Departments</option>
                           {(collegeCourses.length > 0 ? collegeCourses : coursesList).map(d => (
@@ -25025,7 +25170,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           aria-label="Target Audience"
                           value={evFormAudience}
                           onChange={e => setEvFormAudience(e.target.value)}
-                          className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl bg-sunken/50 font-bold text-slate-800 outline-none"
+                          className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl bg-sunken/50 font-bold text-slate-800 outline-none"
                         >
                           <option value="All Campus">All Campus</option>
                           <option value="Students Only">Students Only</option>
@@ -25046,7 +25191,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           placeholder="e.g. Innovation Labs / Tech Arena"
                           value={evFormVenue}
                           onChange={e => setEvFormVenue(e.target.value)}
-                          className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl bg-sunken/50 font-bold text-slate-800 outline-none"
+                          className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl bg-sunken/50 font-bold text-slate-800 outline-none"
                         />
                       </div>
 
@@ -25058,7 +25203,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           placeholder="e.g. Prof. Vignesh (HOD-CSE)"
                           value={evFormCoordinator}
                           onChange={e => setEvFormCoordinator(e.target.value)}
-                          className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl bg-sunken/50 font-bold text-slate-800 outline-none"
+                          className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl bg-sunken/50 font-bold text-slate-800 outline-none"
                         />
                       </div>
                     </div>
@@ -25073,7 +25218,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           placeholder="e.g. Sundeep G. (Principal Architect)"
                           value={evFormChiefGuest}
                           onChange={e => setEvFormChiefGuest(e.target.value)}
-                          className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl bg-sunken/50 font-bold text-slate-800 outline-none"
+                          className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl bg-sunken/50 font-bold text-slate-800 outline-none"
                         />
                       </div>
 
@@ -25085,7 +25230,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           placeholder="https://..."
                           value={evFormRegistrationLink}
                           onChange={e => setEvFormRegistrationLink(e.target.value)}
-                          className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl bg-sunken/50 font-bold text-slate-800 outline-none"
+                          className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl bg-sunken/50 font-bold text-slate-800 outline-none"
                         />
                       </div>
                     </div>
@@ -25099,7 +25244,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         placeholder="Hackathon problem statements, rules, round timings or function highlights..."
                         value={evFormDesc}
                         onChange={e => setEvFormDesc(e.target.value)}
-                        className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl bg-sunken/50 font-medium text-slate-800 outline-none"
+                        className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl bg-sunken/50 font-medium text-slate-800 outline-none"
                       />
                     </div>
 
@@ -25171,7 +25316,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   <div className="flex justify-between items-center border-b border-slate-100 pb-3">
                     <div>
                       <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
-                        <Award className="h-5 w-5 text-[#4F46E5]" />
+                        <Award className="h-5 w-5 text-indigo-600" />
                         {editingAchievement ? "Edit Achievement" : "Record Achievement"}
                       </h3>
                       <p className="text-[11px] text-slate-400 font-semibold mt-0.5">
@@ -25230,7 +25375,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                             placeholder="e.g. Team ByteCrafters, RoboKnights, AgriTech Innovators"
                             value={achFormTeamName}
                             onChange={e => setAchFormTeamName(e.target.value)}
-                            className="w-full p-2.5 border border-slate-200 rounded-xl bg-white font-bold text-slate-800 outline-none focus:ring-2 focus:ring-[#4F46E5]/20 focus:border-[#4F46E5]"
+                            className="w-full p-2.5 border border-slate-200 rounded-xl bg-white font-bold text-slate-800 outline-none focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600"
                           />
                         </div>
                       )}
@@ -25249,7 +25394,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           placeholder="e.g. 1st Place Winner - AI Track, Gold Medalist, Best Paper Award"
                           value={achFormTitle}
                           onChange={e => setAchFormTitle(e.target.value)}
-                          className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl bg-sunken/50 font-bold text-slate-800 outline-none focus:ring-2 focus:ring-[#4F46E5]/20 focus:border-[#4F46E5]"
+                          className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl bg-sunken/50 font-bold text-slate-800 outline-none focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600"
                         />
                       </div>
 
@@ -25263,7 +25408,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           placeholder="e.g. Autonomous Crop Health Drone with Edge AI, Quantum Encryption Protocol"
                           value={achFormTopic}
                           onChange={e => setAchFormTopic(e.target.value)}
-                          className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl bg-sunken/50 font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-[#4F46E5]/20 focus:border-[#4F46E5]"
+                          className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl bg-sunken/50 font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600"
                         />
                       </div>
                     </div>
@@ -25280,7 +25425,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           placeholder="e.g. Smart India Hackathon 2026, State Athletics Meet"
                           value={achFormEventName}
                           onChange={e => setAchFormEventName(e.target.value)}
-                          className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl bg-sunken/50 font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-[#4F46E5]/20 focus:border-[#4F46E5]"
+                          className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl bg-sunken/50 font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600"
                         />
                       </div>
 
@@ -25294,7 +25439,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           placeholder="e.g. Ministry of Education & AICTE, IIT Bombay, IEEE"
                           value={achFormOrganizer}
                           onChange={e => setAchFormOrganizer(e.target.value)}
-                          className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl bg-sunken/50 font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-[#4F46E5]/20 focus:border-[#4F46E5]"
+                          className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl bg-sunken/50 font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600"
                         />
                       </div>
                     </div>
@@ -25307,7 +25452,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           aria-label="Standing / Position"
                           value={achFormBadge}
                           onChange={e => setAchFormBadge(e.target.value)}
-                          className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl bg-sunken/50 font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-[#4F46E5]/20 focus:border-[#4F46E5]"
+                          className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl bg-sunken/50 font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600"
                         >
                           <option value="1st Place / Winner">1st Place / Winner</option>
                           <option value="1st Runner Up">1st Runner Up (2nd Place)</option>
@@ -25330,7 +25475,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           aria-label="Achievement Level"
                           value={achFormLevel}
                           onChange={e => setAchFormLevel(e.target.value)}
-                          className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl bg-sunken/50 font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-[#4F46E5]/20 focus:border-[#4F46E5]"
+                          className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl bg-sunken/50 font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600"
                         >
                           <option value="College / Intra-Campus">College / Intra-Campus Level</option>
                           <option value="Zonal / University">Zonal / University Level</option>
@@ -25357,7 +25502,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                               setAchFormCategory(e.target.value);
                             }
                           }}
-                          className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl bg-sunken/50 font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-[#4F46E5]/20 focus:border-[#4F46E5]"
+                          className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl bg-sunken/50 font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600"
                         >
                           {standardAchCategories.map(cat => (
                             <option key={cat} value={cat}>{cat}</option>
@@ -25373,7 +25518,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           aria-label="Date Achieved"
                           value={achFormDateStr}
                           onChange={e => setAchFormDateStr(e.target.value)}
-                          className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl bg-sunken/50 font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-[#4F46E5]/20 focus:border-[#4F46E5]"
+                          className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl bg-sunken/50 font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600"
                         />
                       </div>
                     </div>
@@ -25407,7 +25552,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           placeholder="e.g. ₹50,000 Cash Prize + Shield + Job Offer"
                           value={achFormRewardPrize}
                           onChange={e => setAchFormRewardPrize(e.target.value)}
-                          className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl bg-sunken/50 font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-[#4F46E5]/20 focus:border-[#4F46E5]"
+                          className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl bg-sunken/50 font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600"
                         />
                       </div>
 
@@ -25421,7 +25566,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           placeholder="https://drive.google.com/... or verification link"
                           value={achFormProofLink}
                           onChange={e => setAchFormProofLink(e.target.value)}
-                          className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl bg-sunken/50 font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-[#4F46E5]/20 focus:border-[#4F46E5]"
+                          className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl bg-sunken/50 font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600"
                         />
                       </div>
                     </div>
@@ -25475,14 +25620,14 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                             placeholder="Search student by name or roll..."
                             value={achStudentPickerSearch}
                             onChange={e => setAchStudentPickerSearch(e.target.value)}
-                            className="w-full pl-7 pr-2.5 py-1.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] bg-sunken/50 text-xs rounded-xl outline-none"
+                            className="w-full pl-7 pr-2.5 py-1.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] bg-sunken/50 text-xs rounded-xl outline-none"
                           />
                         </div>
 
                         <select aria-label="Department filter"
                           value={achStudentDeptFilter}
                           onChange={e => setAchStudentDeptFilter(e.target.value)}
-                          className="p-1.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] bg-sunken/50 text-xs rounded-xl font-semibold text-slate-700 outline-none"
+                          className="p-1.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] bg-sunken/50 text-xs rounded-xl font-semibold text-slate-700 outline-none"
                         >
                           <option value="All">All Departments</option>
                           {availableAchDepartments.map(d => (
@@ -25521,7 +25666,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                         setAchFormSelectedStudentIds(prev => [...prev, st.id]);
                                       }
                                     }}
-                                    className="rounded text-[#4F46E5] focus:ring-2 focus:ring-[#4F46E5]/20"
+                                    className="rounded text-indigo-600 focus:ring-2 focus:ring-indigo-600/20"
                                   />
                                   <span className="text-xs text-slate-800">{st.name}</span>
                                   {(st.register_number || (st as any).roll_number) && (
@@ -25550,7 +25695,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         placeholder="Brief description of how they achieved it, project problem solved, rounds cleared..."
                         value={achFormDescription}
                         onChange={e => setAchFormDescription(e.target.value)}
-                        className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl bg-sunken/50 font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-[#4F46E5]/20 focus:border-[#4F46E5]"
+                        className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl bg-sunken/50 font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600"
                       />
                     </div>
 
@@ -26045,7 +26190,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   disabled={editingMentor}
                   value={mentorForm.id}
                   onChange={(e) => setMentorForm({ ...mentorForm, id: e.target.value })}
-                  className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl px-3.5 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 disabled:bg-slate-100 disabled:text-slate-400"
+                  className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3.5 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 disabled:bg-slate-100 disabled:text-slate-400"
                 />
               </div>
 
@@ -26057,7 +26202,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   placeholder="e.g. MS (Leave blank to auto-generate)"
                   value={mentorForm.avatar}
                   onChange={(e) => setMentorForm({ ...mentorForm, avatar: e.target.value })}
-                  className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl px-3.5 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
+                  className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3.5 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
                 />
               </div>
             </div>
@@ -26071,7 +26216,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                 placeholder="e.g. Dr. Alice Smith"
                 value={mentorForm.name}
                 onChange={(e) => setMentorForm({ ...mentorForm, name: e.target.value })}
-                className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl px-3.5 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
+                className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3.5 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
               />
             </div>
 
@@ -26084,7 +26229,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                 placeholder="e.g. alice.smith@faceprep.in"
                 value={mentorForm.email}
                 onChange={(e) => setMentorForm({ ...mentorForm, email: e.target.value })}
-                className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl px-3.5 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
+                className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3.5 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
               />
             </div>
 
@@ -26098,7 +26243,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   const val = e.target.value;
                   setMentorForm({ ...mentorForm, department: val });
                 }}
-                className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl px-3.5 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer text-slate-800"
+                className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3.5 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer text-slate-800"
               >
                 {facultyDepts.map(d => (
                   <option key={d} value={d}>{d}</option>
@@ -26113,7 +26258,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                 required
                 value={mentorForm.subject_group}
                 onChange={(e) => setMentorForm({ ...mentorForm, subject_group: e.target.value })}
-                className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl px-3.5 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer text-slate-800"
+                className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3.5 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer text-slate-800"
               >
                 {subjectGroups.map(sg => (
                   <option key={sg.id} value={sg.name}>{sg.name}</option>
@@ -26132,7 +26277,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   placeholder="Search subject catalog..."
                   value={mentorSubjectSearch}
                   onChange={(e) => setMentorSubjectSearch(e.target.value)}
-                  className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-lg pl-8 pr-3 py-1.5 text-[10px] focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 font-bold"
+                  className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-lg pl-8 pr-3 py-1.5 text-[10px] focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 font-bold"
                 />
               </div>
 
@@ -26583,14 +26728,13 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
         </Dialog>
       )}
 
-      {/* Download Student Excel Template Selection Modal */}
+      {/* Download Student Excel Template Selection Modal (Course, Shift, Year & Section from Batch Creation) */}
       {showTemplateModal && (() => {
         const allCourses = collegeCourses.length > 0 ? collegeCourses : coursesList;
         const fromCourses = allCourses.map(c => c.name.trim()).filter(Boolean);
         const fromStudents = collegeStudents.map(s => s.department?.trim()).filter(Boolean) as string[];
         const unmappedStudents = fromStudents.filter(d => !matchCanonicalCourse(d, allCourses));
         const deptOptions = Array.from(new Set([...fromCourses, ...unmappedStudents])).sort();
-        const semOptions = ALL_SEMESTERS;
         const filterMatched = studentDirDeptFilter && studentDirDeptFilter !== "all"
           ? matchCanonicalCourse(studentDirDeptFilter, allCourses)
           : null;
@@ -26601,13 +26745,38 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
             : (deptOptions[0] || "General"));
 
         const selectedCourseObj = matchCanonicalCourse(selectedDept, allCourses);
+        const courseYearsCount = Math.max(1, Number(selectedCourseObj?.years) || 3);
+        const yearOptions = Array.from({ length: courseYearsCount }, (_, i) => `Year ${i + 1}`);
+        const selectedYear = templateYear === "all"
+          ? "all"
+          : (yearOptions.includes(templateYear) ? templateYear : (yearOptions[0] || "Year 1"));
 
         const shiftOptions = getAvailableShiftsForCourse(selectedDept);
         const selectedShift = shiftOptions.includes(templateShift) ? templateShift : (shiftOptions[0] || "General");
 
-        const composedClass = (selectedShift && selectedShift !== "General")
-          ? `${selectedDept} - ${selectedShift} - ${templateSem || "Semester 1"}`
-          : `${selectedDept} - ${templateSem || "Semester 1"}`;
+        const batchConfiguredSections = selectedCourseObj?.sections
+          ? String(selectedCourseObj.sections).split(/[,;/]+/).map(s => s.trim().toUpperCase()).filter(Boolean)
+          : [];
+        const studentYearSections = getAvailableSectionsForCourse(
+          selectedCourseObj || { name: selectedDept },
+          collegeStudents,
+          selectedYear !== "all" ? selectedYear : undefined
+        );
+        const secOptions = Array.from(new Set([...batchConfiguredSections, ...studentYearSections])).sort();
+        const selectedSection = secOptions.length > 0
+          ? (templateSection === "all" && secOptions.length > 1
+            ? "all"
+            : (secOptions.includes(templateSection) ? templateSection : secOptions[0]))
+          : "";
+
+        const sheetYearsCount = selectedYear === "all" ? yearOptions.length : 1;
+        const sheetSecsCount = selectedSection === "all" ? secOptions.length : 1;
+        const totalSheetsPreview = sheetYearsCount * sheetSecsCount;
+        const composedClass = totalSheetsPreview > 1
+          ? `${selectedDept} (${selectedYear === "all" ? `All ${yearOptions.length} Years` : selectedYear}${secOptions.length > 0 ? ` × ${selectedSection === "all" ? `Sections ${secOptions.join(", ")}` : `Section ${selectedSection}`}` : ""} — ${totalSheetsPreview} separate sheets)`
+          : (((selectedShift && selectedShift !== "General")
+            ? `${selectedDept} - ${selectedShift} - ${selectedYear}`
+            : `${selectedDept} - ${selectedYear}`) + (selectedSection ? ` - ${selectedSection}` : ""));
 
         return (
           <Dialog
@@ -26624,7 +26793,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                 </div>
                 <div>
                   <h3 className="text-base font-black text-slate-800">Download Excel Template</h3>
-                  <p className="text-[11px] text-slate-400 font-medium">Select class details to pre-configure your spreadsheet</p>
+                  <p className="text-[11px] text-slate-400 font-medium">Configure batch, year &amp; section for your student spreadsheet</p>
                 </div>
               </div>
               <button
@@ -26641,12 +26810,12 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
               <div>
                 <div className="flex justify-between items-center mb-1">
                   <div className="flex items-center gap-1.5">
-                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Course / Department</label>
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Course / Batch</label>
                     <CourseInfoButton course={selectedDept} collegeId={activeCollegeId} size="xs" />
                   </div>
                   {selectedCourseObj && (
                     <span className="text-[9.5px] font-bold text-amber-500 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
-                      {selectedCourseObj.shift_based === 1 ? "Shift Based Course" : "Standard Course"}
+                      {selectedCourseObj.shift_based === 1 ? "Shift Based Course" : `${courseYearsCount} Year Batch`}
                     </span>
                   )}
                 </div>
@@ -26656,12 +26825,21 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   onChange={(e) => {
                     const newDept = e.target.value;
                     setTemplateDept(newDept);
+                    const newCourse = matchCanonicalCourse(newDept, allCourses);
+                    const maxYrs = Math.max(1, Number(newCourse?.years) || 3);
+                    if (!yearOptions.includes(templateYear) || parseInt(templateYear.replace(/\D/g, "") || "1", 10) > maxYrs) {
+                      setTemplateYear("Year 1");
+                    }
                     const newShifts = getAvailableShiftsForCourse(newDept);
                     if (!newShifts.includes(templateShift)) {
                       setTemplateShift(newShifts[0] || "General");
                     }
+                    const nextSecs = newCourse?.sections
+                      ? String(newCourse.sections).split(/[,;/]+/).map(s => s.trim().toUpperCase()).filter(Boolean)
+                      : getAvailableSectionsForCourse(newCourse || { name: newDept }, collegeStudents, "Year 1");
+                    setTemplateSection(nextSecs[0] || "");
                   }}
-                  className="w-full p-2.5 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] bg-sunken font-bold text-slate-800 outline-none cursor-pointer focus:border-amber-500 focus:ring-1 focus:ring-amber-500/80"
+                  className="w-full p-2.5 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] bg-sunken font-bold text-slate-800 outline-none cursor-pointer focus:border-amber-500 focus:ring-1 focus:ring-amber-500/80"
                 >
                   {deptOptions.map(d => <option key={d} value={d}>{d}</option>)}
                 </select>
@@ -26675,7 +26853,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     aria-label="Shift Type"
                     value={selectedShift}
                     onChange={(e) => setTemplateShift(e.target.value)}
-                    className="w-full p-2.5 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] bg-sunken font-bold text-slate-800 outline-none cursor-pointer focus:border-amber-500 focus:ring-1 focus:ring-amber-500/80"
+                    className="w-full p-2.5 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] bg-sunken font-bold text-slate-800 outline-none cursor-pointer focus:border-amber-500 focus:ring-1 focus:ring-amber-500/80"
                   >
                     {shiftOptions.map((s: string) => (
                       <option key={s} value={s}>
@@ -26698,20 +26876,55 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                 </div>
               )}
 
-              <div>
-                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">Semester</label>
-                <select
-                  aria-label="Semester"
-                  value={templateSem || "Semester 1"}
-                  onChange={(e) => setTemplateSem(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] bg-sunken font-bold text-slate-800 outline-none cursor-pointer focus:border-amber-500 focus:ring-1 focus:ring-amber-500/80"
-                >
-                  {semOptions.map(s => <option key={s} value={s}>{s}</option>)}
-                </select>
+              <div className={`grid gap-3 ${secOptions.length > 0 ? "grid-cols-2" : "grid-cols-1"}`}>
+                <div>
+                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">Academic Year</label>
+                  <select
+                    aria-label="Academic Year"
+                    value={selectedYear}
+                    onChange={(e) => {
+                      const yr = e.target.value;
+                      setTemplateYear(yr);
+                      if (yr === "all") return;
+                      const secsForYr = selectedCourseObj?.sections
+                        ? Array.from(new Set([
+                            ...String(selectedCourseObj.sections).split(/[,;/]+/).map(s => s.trim().toUpperCase()).filter(Boolean),
+                            ...getAvailableSectionsForCourse(selectedCourseObj, collegeStudents, yr)
+                          ])).sort()
+                        : getAvailableSectionsForCourse(selectedCourseObj || { name: selectedDept }, collegeStudents, yr);
+                      if (secsForYr.length > 0 && templateSection !== "all" && !secsForYr.includes(templateSection)) {
+                        setTemplateSection(secsForYr[0]);
+                      } else if (secsForYr.length === 0) {
+                        setTemplateSection("");
+                      }
+                    }}
+                    className="w-full p-2.5 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] bg-sunken font-bold text-slate-800 outline-none cursor-pointer focus:border-amber-500 focus:ring-1 focus:ring-amber-500/80"
+                  >
+                    {yearOptions.length > 1 && <option value="all">All Years (Year-wise Sheets)</option>}
+                    {yearOptions.map(y => <option key={y} value={y}>{y}</option>)}
+                  </select>
+                </div>
+
+                {secOptions.length > 0 && (
+                  <div>
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">Section</label>
+                    <select
+                      aria-label="Section"
+                      value={selectedSection}
+                      onChange={(e) => setTemplateSection(e.target.value)}
+                      className="w-full p-2.5 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] bg-sunken font-bold text-slate-800 outline-none cursor-pointer focus:border-amber-500 focus:ring-1 focus:ring-amber-500/80"
+                    >
+                      {secOptions.length > 1 && <option value="all">All Sections ({secOptions.join(", ")})</option>}
+                      {secOptions.map(sec => (
+                        <option key={sec} value={sec}>Section {sec}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
               </div>
 
               <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200 text-[11px] text-zinc-900 font-semibold space-y-1">
-                <span className="text-[10px] font-bold text-amber-500 uppercase tracking-wider block">Generated Target Class (Cohort)</span>
+                <span className="text-[10px] font-bold text-amber-500 uppercase tracking-wider block">Generated Target Class (Year &amp; Section)</span>
                 <span className="font-extrabold text-slate-900 block text-xs tracking-tight">{composedClass}</span>
               </div>
             </div>
@@ -26727,7 +26940,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  handleDownloadStudentTemplate(composedClass, selectedShift, selectedDept);
+                  handleDownloadStudentTemplate(composedClass, selectedShift, selectedDept, selectedSection, selectedYear);
                   setShowTemplateModal(false);
                 }}
                 className="px-4 py-2 rounded-xl btn-gradient text-white text-xs font-bold transition-all shadow-sm cursor-pointer flex items-center gap-1.5 active:scale-95"
@@ -26799,28 +27012,39 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   const fromStudents = collegeStudents.map(s => s.department?.trim()).filter(Boolean) as string[];
                   const unmappedStudents = fromStudents.filter(d => !matchCanonicalCourse(d, allCourses));
                   const deptOptions = Array.from(new Set([...fromCourses, ...unmappedStudents])).sort();
-                  const semOptions = ALL_SEMESTERS;
                   const current = studentImportPreview.targetClassGroup || "";
 
                   // Resolve current department cleanly against registered courses
                   const resolvedCurrentCourse = matchCanonicalCourse(current.split(" - ")[0]?.trim(), allCourses);
                   const currentDept = resolvedCurrentCourse?.name || (deptOptions.includes(current.split(" - ")[0]?.trim()) ? current.split(" - ")[0]?.trim() : "") || deptOptions[0] || "General";
+                  const activeCourseObj = matchCanonicalCourse(currentDept, allCourses);
+                  const maxYrs = Math.max(1, Number(activeCourseObj?.years) || 3);
+                  const yearOptions = Array.from({ length: maxYrs }, (_, i) => `Year ${i + 1}`);
+                  const secOptions = activeCourseObj?.sections
+                    ? String(activeCourseObj.sections).split(/[,;/]+/).map(s => s.trim().toUpperCase()).filter(Boolean)
+                    : [];
 
                   const shiftOptions: string[] = getAvailableShiftsForCourse(currentDept);
                   const currentShift = shiftOptions.find((s: string) => current.includes(s)) || shiftOptions[0] || "General";
 
-                  const updateCohort = (dept: string, shift: string, sem: string) => {
-                    const newCG = (shift && shift !== "General")
+                  const parsedCur = parseCohort(current);
+                  const currentYear = `Year ${Math.min(maxYrs, Math.max(1, parsedCur.year || 1))}`;
+                  const currentSec = secOptions.includes(parsedCur.section) ? parsedCur.section : (secOptions[0] || "");
+
+                  const updateCohort = (dept: string, shift: string, yr: string, sec: string) => {
+                    const sem = yearToDefaultSemester(yr);
+                    const baseCG = (shift && shift !== "General")
                       ? `${dept} - ${shift} - ${sem}`
                       : `${dept} - ${sem}`;
+                    const newCG = sec ? `${baseCG} - ${sec}` : baseCG;
                     const updatedParsed = (studentImportPreview.parsed || []).map(st => ({
                       ...st,
                       department: dept,
                       shift: shift,
+                      year: yr,
+                      section: sec || undefined,
                       semester: sem,
-                      classGroup: (shift && shift !== "General")
-                        ? `${dept} - ${shift} - ${sem}`
-                        : `${dept} - ${sem}`
+                      classGroup: newCG
                     }));
                     setStudentImportPreview({
                       ...studentImportPreview,
@@ -26829,12 +27053,16 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     });
                   };
 
-                  const currentSem = semOptions.find((s: string) => current.toLowerCase().includes(s.toLowerCase())) || "Semester 1";
-
                   const handleDeptChange = (newDept: string) => {
+                    const newCourse = matchCanonicalCourse(newDept, allCourses);
                     const newShifts = getAvailableShiftsForCourse(newDept);
                     const newShift = newShifts.includes(currentShift) ? currentShift : (newShifts[0] || "General");
-                    updateCohort(newDept, newShift, currentSem);
+                    const newMaxYrs = Math.max(1, Number(newCourse?.years) || 3);
+                    const yrNum = Math.min(newMaxYrs, Math.max(1, parseInt(currentYear.replace(/\D/g, "") || "1", 10)));
+                    const newSecs = newCourse?.sections
+                      ? String(newCourse.sections).split(/[,;/]+/).map(s => s.trim().toUpperCase()).filter(Boolean)
+                      : [];
+                    updateCohort(newDept, newShift, `Year ${yrNum}`, newSecs[0] || "");
                   };
 
                   return (
@@ -26842,7 +27070,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       <select aria-label="Department"
                         value={currentDept}
                         onChange={(e) => handleDeptChange(e.target.value)}
-                        className="w-full text-[11px] font-bold px-2 py-1.5 rounded-lg border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] bg-sunken outline-none cursor-pointer"
+                        className="w-full text-[11px] font-bold px-2 py-1.5 rounded-lg border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] bg-sunken outline-none cursor-pointer"
                       >
                         {deptOptions.map((d: string) => <option key={d} value={d}>{d}</option>)}
                       </select>
@@ -26850,8 +27078,8 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         {shiftOptions.length > 1 ? (
                           <select aria-label="Shift"
                             value={currentShift}
-                            onChange={(e) => updateCohort(currentDept, e.target.value, currentSem)}
-                            className="flex-1 text-[11px] font-bold px-2 py-1.5 rounded-lg border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] bg-sunken outline-none cursor-pointer"
+                            onChange={(e) => updateCohort(currentDept, e.target.value, currentYear, currentSec)}
+                            className="flex-1 text-[11px] font-bold px-2 py-1.5 rounded-lg border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] bg-sunken outline-none cursor-pointer"
                           >
                             {shiftOptions.map((s: string) => <option key={s} value={s}>{s}</option>)}
                           </select>
@@ -26860,15 +27088,24 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                             {shiftOptions[0] || "General"}
                           </div>
                         )}
-                        <select aria-label="Semester"
-                          value={currentSem}
-                          onChange={(e) => updateCohort(currentDept, currentShift, e.target.value)}
-                          className="flex-1 text-[11px] font-bold px-2 py-1.5 rounded-lg border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] bg-sunken outline-none cursor-pointer"
+                        <select aria-label="Year"
+                          value={currentYear}
+                          onChange={(e) => updateCohort(currentDept, currentShift, e.target.value, currentSec)}
+                          className="flex-1 text-[11px] font-bold px-2 py-1.5 rounded-lg border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] bg-sunken outline-none cursor-pointer"
                         >
-                          {semOptions.map((s: string) => <option key={s} value={s}>{s}</option>)}
+                          {yearOptions.map((y: string) => <option key={y} value={y}>{y}</option>)}
                         </select>
+                        {secOptions.length > 0 && (
+                          <select aria-label="Section"
+                            value={currentSec}
+                            onChange={(e) => updateCohort(currentDept, currentShift, currentYear, e.target.value)}
+                            className="w-20 text-[11px] font-bold px-2 py-1.5 rounded-lg border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] bg-sunken outline-none cursor-pointer"
+                          >
+                            {secOptions.map((sec: string) => <option key={sec} value={sec}>Sec {sec}</option>)}
+                          </select>
+                        )}
                       </div>
-                      <p className="text-[9px] text-amber-500 font-bold mt-0.5 truncate">→ {studentImportPreview.targetClassGroup}</p>
+                      <p className="text-[9px] text-amber-500 font-bold mt-0.5 truncate">→ {currentDept} • {currentYear}{currentSec ? ` • Sec ${currentSec}` : ""}</p>
                     </div>
                   );
                 })()}
@@ -26902,6 +27139,8 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       <TableHead className="p-2.5">Roll No</TableHead>
                       <TableHead className="p-2.5">Name</TableHead>
                       <TableHead className="p-2.5">Dept</TableHead>
+                      <TableHead className="p-2.5">Year</TableHead>
+                      <TableHead className="p-2.5">Section</TableHead>
                       <TableHead className="p-2.5">10th %</TableHead>
                       <TableHead className="p-2.5">11th %</TableHead>
                       <TableHead className="p-2.5">12th %</TableHead>
@@ -26918,6 +27157,8 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         <TableCell className="p-2.5 font-mono font-bold text-amber-700">{st.roll_number || "—"}</TableCell>
                         <TableCell className="p-2.5 font-bold text-slate-900">{st.name || "—"}</TableCell>
                         <TableCell className="p-2.5 text-slate-700">{st.department || "—"}</TableCell>
+                        <TableCell className="p-2.5 text-slate-700">{st.year || (parseCohort(st.classGroup).year ? `Year ${parseCohort(st.classGroup).year}` : "—")}</TableCell>
+                        <TableCell className="p-2.5 font-bold text-amber-700">{st.section || parseCohort(st.classGroup).section || "—"}</TableCell>
                         <TableCell className="p-2.5">{st.tenth_mark ? `${st.tenth_mark}%` : "—"}</TableCell>
                         <TableCell className="p-2.5">{st.eleventh_mark ? `${st.eleventh_mark}%` : "—"}</TableCell>
                         <TableCell className="p-2.5">{st.twelfth_mark ? `${st.twelfth_mark}%` : "—"}</TableCell>
@@ -27079,7 +27320,12 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         return (studentDept && (cName === studentDept || (cCode && cCode === studentDept))) ||
                                (studentCg && (studentCg.startsWith(cName) || (cCode && studentCg.startsWith(cCode))));
                       });
-                      return matched?.incharge_mentor_name || "Not Assigned";
+                      const parsedSt = parseCohort(selectedStudentForDetail.classGroup);
+                      return resolveCourseInchargeForCohort(
+                        matched?.incharge_mentor_id,
+                        matched?.incharge_mentor_name,
+                        { year: parsedSt.year, section: parsedSt.section }
+                      ).name || "Not Assigned";
                     })()}
                   </span>
                 </div>
@@ -27706,7 +27952,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                             placeholder="e.g. Verified by CM / OD Approved / Medical exemption"
                             value={activePeriodChange.reason}
                             onChange={e => setActivePeriodChange({ ...activePeriodChange, reason: e.target.value })}
-                            className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-lg text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500 bg-sunken"
+                            className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-lg text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500 bg-sunken"
                           />
                           <div className="flex items-center justify-end gap-2 pt-1">
                             <button
@@ -27831,7 +28077,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     setClearDeptFilter(e.target.value);
                     setClearBatchFilter("all"); // Reset batch on dept change
                   }}
-                  className="w-full p-2.5 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] dark:border-slate-700 bg-sunken dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-white focus:outline-none focus:border-rose-500"
+                  className="w-full p-2.5 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] dark:border-slate-700 bg-sunken dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-white focus:outline-none focus:border-rose-500"
                 >
                   <option value="all">All Departments (Entire Campus)</option>
                   {uniqueStudentDepartments.map(dept => (
@@ -27849,7 +28095,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   aria-label="Target Batch / Class Group"
                   value={clearBatchFilter}
                   onChange={(e) => setClearBatchFilter(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] dark:border-slate-700 bg-sunken dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-white focus:outline-none focus:border-rose-500"
+                  className="w-full p-2.5 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] dark:border-slate-700 bg-sunken dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-white focus:outline-none focus:border-rose-500"
                 >
                   <option value="all">All Batches in Selected Department</option>
                   {availableBatchesForDept.map(bg => (
@@ -28325,7 +28571,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       placeholder="e.g. Modern Natural Language Processing"
                       value={subjectForm.name}
                       onChange={(e) => setSubjectForm({ ...subjectForm, name: e.target.value })}
-                      className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-slate-800"
+                      className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-slate-800"
                     />
                   </div>
 
@@ -28338,7 +28584,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         disabled={lockDeptAndYear}
                         value={subjectForm.department}
                         onChange={(e) => setSubjectForm({ ...subjectForm, department: e.target.value })}
-                        className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer text-slate-800 disabled:opacity-60 disabled:cursor-not-allowed"
+                        className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer text-slate-800 disabled:opacity-60 disabled:cursor-not-allowed"
                       >
                         <option value="">— Select Course —</option>
                         {collegeCourses.map(dept => (
@@ -28379,7 +28625,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           else if (newYear === "Year 4") newSem = "Semester 7";
                           setSubjectForm({ ...subjectForm, year: newYear, semester: newSem });
                         }}
-                        className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer text-slate-800 disabled:opacity-60 disabled:cursor-not-allowed"
+                        className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer text-slate-800 disabled:opacity-60 disabled:cursor-not-allowed"
                       >
                         <option value="Year 1">Year 1</option>
                         <option value="Year 2">Year 2</option>
@@ -28395,7 +28641,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         required
                         value={subjectForm.semester}
                         onChange={(e) => setSubjectForm({ ...subjectForm, semester: e.target.value })}
-                        className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer text-slate-800"
+                        className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer text-slate-800"
                       >
                         {subjectForm.year === "Year 1" && (
                           <>
@@ -28433,7 +28679,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         required
                         value={normalizeSubjectType(subjectForm.type)}
                         onChange={(e) => setSubjectForm({ ...subjectForm, type: e.target.value })}
-                        className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer text-slate-800"
+                        className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer text-slate-800"
                       >
                         <option value="SKILL">SKILL (Practical Training)</option>
                         <option value="ACADEMIC">ACADEMIC (Core Theory)</option>
@@ -28453,7 +28699,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         placeholder="e.g. 4"
                         value={subjectForm.weekly_hours}
                         onChange={(e) => setSubjectForm({ ...subjectForm, weekly_hours: parseInt(e.target.value) || 4 })}
-                        className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl px-3.5 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-[#4F46E5] text-slate-800"
+                        className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3.5 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-indigo-600 text-slate-800"
                       />
                     </div>
                   </div>
@@ -28465,7 +28711,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       required
                       value={subjectForm.subject_group}
                       onChange={(e) => setSubjectForm({ ...subjectForm, subject_group: e.target.value })}
-                      className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer text-slate-800"
+                      className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer text-slate-800"
                     >
                       {subjectGroups.map(sg => (
                         <option key={sg.id} value={sg.name}>{sg.name}</option>
@@ -28509,7 +28755,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           placeholder="Search staff by name or dept..."
                           value={mentorSubjectSearch}
                           onChange={(e) => setMentorSubjectSearch(e.target.value)}
-                          className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl pl-8 pr-3 py-1.5 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-slate-800"
+                          className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl pl-8 pr-3 py-1.5 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-slate-800"
                         />
                       </div>
 
@@ -28713,7 +28959,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
           {/* Modal Header */}
           <div className="flex justify-between items-center pb-3 border-b border-slate-100 sticky top-0 bg-white z-10 pt-1">
             <div className="flex items-center gap-3">
-              <div className="p-2.5 bg-[#4F46E5]/10 text-[#4F46E5] rounded-2xl border border-[#4F46E5]/20">
+              <div className="p-2.5 bg-indigo-600/10 text-indigo-600 rounded-2xl border border-indigo-600/20">
                 <Calendar className="h-5 w-5" />
               </div>
               <div>
@@ -28755,7 +29001,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   value={dailyStartDateStr}
                   onChange={e => handleStartDateChange(e.target.value)}
                   required
-                  className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white text-xs font-semibold focus:ring-2 focus:ring-[#4F46E5]/20 focus:border-[#4F46E5] outline-none shadow-xs text-slate-800"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white text-xs font-semibold focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600 outline-none shadow-xs text-slate-800"
                 />
               </div>
               <div className="space-y-1">
@@ -28766,7 +29012,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   value={dailyEndDateStr}
                   onChange={e => setDailyEndDateStr(e.target.value)}
                   required
-                  className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white text-xs font-semibold focus:ring-2 focus:ring-[#4F46E5]/20 focus:border-[#4F46E5] outline-none shadow-xs text-slate-800"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white text-xs font-semibold focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600 outline-none shadow-xs text-slate-800"
                 />
               </div>
             </div>
@@ -28782,7 +29028,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   aria-label="Department"
                   value={dailyDeptScope}
                   onChange={e => setDailyDeptScope(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white text-xs font-semibold focus:ring-2 focus:ring-[#4F46E5]/20 outline-none shadow-xs cursor-pointer text-slate-800"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white text-xs font-semibold focus:ring-2 focus:ring-indigo-600/20 outline-none shadow-xs cursor-pointer text-slate-800"
                 >
                   <option value="All Departments">All Departments</option>
                   {(departmentsList || []).map(d => (
@@ -28808,7 +29054,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       setDailyDayOrder(adapted.dayOrder === "None" ? "Day 1" : adapted.dayOrder);
                     }
                   }}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white text-xs font-semibold focus:ring-2 focus:ring-[#4F46E5]/20 outline-none shadow-xs cursor-pointer text-slate-800"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white text-xs font-semibold focus:ring-2 focus:ring-indigo-600/20 outline-none shadow-xs cursor-pointer text-slate-800"
                 >
                   {!isCanonicalDayType(dailyDayType) && (
                     <option value={dailyDayType}>{dailyDayType}</option>
@@ -28828,7 +29074,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   value={dailyDayType === "holiday" ? "None" : dailyDayOrder}
                   onChange={e => setDailyDayOrder(e.target.value)}
                   disabled={dailyDayType === "holiday"}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white text-xs font-semibold focus:ring-2 focus:ring-[#4F46E5]/20 outline-none shadow-xs cursor-pointer text-slate-800 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white text-xs font-semibold focus:ring-2 focus:ring-indigo-600/20 outline-none shadow-xs cursor-pointer text-slate-800 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {dayOrderOptions(dailyOrderCeiling).map((order) => (
                     <option key={order} value={order}>{order}</option>
@@ -28843,7 +29089,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   aria-label="Session Mode"
                   value={dailySessionMode}
                   onChange={e => setDailySessionMode(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white text-xs font-semibold focus:ring-2 focus:ring-[#4F46E5]/20 outline-none shadow-xs cursor-pointer text-slate-800"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white text-xs font-semibold focus:ring-2 focus:ring-indigo-600/20 outline-none shadow-xs cursor-pointer text-slate-800"
                 >
                   <option value="Offline">Offline (On-Campus)</option>
                   <option value="Online">Online Sessions</option>
@@ -28861,7 +29107,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                 placeholder="Optional notes (e.g. CIA Exam, Cultural Fest, Regular Timetable)..."
                 value={dailyNotes}
                 onChange={e => setDailyNotes(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white text-xs font-semibold focus:ring-2 focus:ring-[#4F46E5]/20 focus:border-[#4F46E5] outline-none shadow-xs text-slate-800"
+                className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white text-xs font-semibold focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600 outline-none shadow-xs text-slate-800"
               />
             </div>
 
@@ -28874,7 +29120,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     type="checkbox"
                     checked={cascadeSubsequentDays}
                     onChange={e => setCascadeSubsequentDays(e.target.checked)}
-                    className="h-4 w-4 accent-[#4F46E5] rounded border-slate-300 cursor-pointer"
+                    className="h-4 w-4 accent-indigo-600 rounded border-slate-300 cursor-pointer"
                   />
                   <span><strong className="font-bold text-slate-900">Cascade changes</strong> — auto-recalculate upcoming days</span>
                 </label>
@@ -28883,7 +29129,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     type="checkbox"
                     checked={autoAdvanceDayOrder}
                     onChange={e => setAutoAdvanceDayOrder(e.target.checked)}
-                    className="h-4 w-4 accent-[#4F46E5] rounded border-slate-300 cursor-pointer"
+                    className="h-4 w-4 accent-indigo-600 rounded border-slate-300 cursor-pointer"
                   />
                   <span><strong className="font-bold text-slate-900">Auto-advance sequence</strong> — cycle Day 1, 2, 3...</span>
                 </label>
@@ -28892,7 +29138,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     type="checkbox"
                     checked={skipSundays}
                     onChange={e => setSkipSundays(e.target.checked)}
-                    className="h-4 w-4 accent-[#4F46E5] rounded border-slate-300 cursor-pointer"
+                    className="h-4 w-4 accent-indigo-600 rounded border-slate-300 cursor-pointer"
                   />
                   <span><strong className="font-bold text-slate-900">Skip Sundays</strong> — auto-mark Sundays as holiday</span>
                 </label>
@@ -28912,7 +29158,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                 <button
                   type="submit"
                   disabled={isDailySaving}
-                  className="px-6 py-2 rounded-xl text-xs font-extrabold bg-[#4F46E5] hover:bg-[#4338CA] text-white shadow-sm transition-all cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
+                  className="px-6 py-2 rounded-xl text-xs font-extrabold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition-all cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
                 >
                   {isDailySaving ? (
                     <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Saving...</>
@@ -29051,7 +29297,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       placeholder="Search..."
                       value={dailySearchFilter}
                       onChange={e => setDailySearchFilter(e.target.value)}
-                      className="pl-8 pr-3 py-1 text-xs border border-slate-200 rounded-lg bg-white outline-none focus:ring-1 focus:ring-[#4F46E5] w-36 font-medium"
+                      className="pl-8 pr-3 py-1 text-xs border border-slate-200 rounded-lg bg-white outline-none focus:ring-1 focus:ring-indigo-600 w-36 font-medium"
                     />
                   </div>
                 )}
@@ -29102,7 +29348,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                 setSelectedDailyDates(prev => Array.from(new Set([...prev, ...currentVisibleDates])));
                               }
                             }}
-                            className="h-4 w-4 accent-[#4F46E5] rounded border-slate-300 cursor-pointer"
+                            className="h-4 w-4 accent-indigo-600 rounded border-slate-300 cursor-pointer"
                             title="Select / Deselect all visible rows"
                           />
                         </TableHead>
@@ -29125,14 +29371,14 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
 
                           if (!cfg) {
                             return (
-                              <TableRow key={dStr} className={`transition-colors ${isSelectedEdit ? "bg-[#4F46E5]/10 ring-1 ring-inset ring-[#4F46E5]/30" : isRowChecked ? "bg-amber-50/60" : "hover:bg-slate-50/50"}`}>
+                              <TableRow key={dStr} className={`transition-colors ${isSelectedEdit ? "bg-indigo-600/10 ring-1 ring-inset ring-indigo-600/30" : isRowChecked ? "bg-amber-50/60" : "hover:bg-slate-50/50"}`}>
                                 <TableCell className="w-10 p-3 text-center">
                                   <input
                                     type="checkbox"
                                     aria-label={`Select date ${dStr}`}
                                     checked={isRowChecked}
                                     onChange={() => handleToggleDateSelection(dStr)}
-                                    className="h-4 w-4 accent-[#4F46E5] rounded border-slate-300 cursor-pointer"
+                                    className="h-4 w-4 accent-indigo-600 rounded border-slate-300 cursor-pointer"
                                   />
                                 </TableCell>
                                 <TableCell className="p-3 font-extrabold text-slate-700">
@@ -29161,14 +29407,14 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           }
 
                           return (
-                            <TableRow key={cfg.id || dStr} className={`transition-colors ${isSelectedEdit ? "bg-[#4F46E5]/10 ring-1 ring-inset ring-[#4F46E5]/30" : isRowChecked ? "bg-amber-50/60" : "hover:bg-slate-50/50"}`}>
+                            <TableRow key={cfg.id || dStr} className={`transition-colors ${isSelectedEdit ? "bg-indigo-600/10 ring-1 ring-inset ring-indigo-600/30" : isRowChecked ? "bg-amber-50/60" : "hover:bg-slate-50/50"}`}>
                               <TableCell className="w-10 p-3 text-center">
                                 <input
                                   type="checkbox"
                                   aria-label={`Select date ${dStr}`}
                                   checked={isRowChecked}
                                   onChange={() => handleToggleDateSelection(dStr)}
-                                  className="h-4 w-4 accent-[#4F46E5] rounded border-slate-300 cursor-pointer"
+                                  className="h-4 w-4 accent-indigo-600 rounded border-slate-300 cursor-pointer"
                                 />
                               </TableCell>
                               <TableCell className="p-3 font-extrabold text-slate-900">
@@ -29230,14 +29476,14 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           const isSelectedEdit = editingDailyId === (cfg.id || cfg.dateStr);
                           const isRowChecked = selectedDailyDates.includes(cfg.dateStr);
                           return (
-                            <TableRow key={cfg.id || cfg.dateStr} className={`transition-colors ${isSelectedEdit ? "bg-[#4F46E5]/10 ring-1 ring-inset ring-[#4F46E5]/30" : isRowChecked ? "bg-amber-50/60" : "hover:bg-slate-50/50"}`}>
+                            <TableRow key={cfg.id || cfg.dateStr} className={`transition-colors ${isSelectedEdit ? "bg-indigo-600/10 ring-1 ring-inset ring-indigo-600/30" : isRowChecked ? "bg-amber-50/60" : "hover:bg-slate-50/50"}`}>
                               <TableCell className="w-10 p-3 text-center">
                                 <input
                                   type="checkbox"
                                   aria-label={`Select date ${cfg.dateStr}`}
                                   checked={isRowChecked}
                                   onChange={() => handleToggleDateSelection(cfg.dateStr)}
-                                  className="h-4 w-4 accent-[#4F46E5] rounded border-slate-300 cursor-pointer"
+                                  className="h-4 w-4 accent-indigo-600 rounded border-slate-300 cursor-pointer"
                                 />
                               </TableCell>
                               <TableCell className="p-3 font-extrabold text-slate-800">{formatToIndianDate(cfg.dateStr)}</TableCell>

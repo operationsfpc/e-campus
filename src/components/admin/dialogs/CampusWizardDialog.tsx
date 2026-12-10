@@ -1,5 +1,7 @@
 "use client";
 
+import { chart } from "@/lib/chartPalette";
+
 import React, { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { getLocalDateStr } from "@/lib/localDate";
@@ -903,10 +905,10 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
                       }`}
                       style={{
                         background: isDone
-                          ? "#10b981"
+                          ? chart.emerald
                           : isActive
                           ? "linear-gradient(135deg,#18181b,#27272a)"
-                          : "#e5e7eb",
+                          : chart.zinc200,
                         boxShadow: isActive
                           ? "0 0 0 4px rgba(245,158,11,0.22), 0 2px 8px rgba(0,0,0,0.35)"
                           : "none"
@@ -918,7 +920,7 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
                       className={`text-[9.5px] uppercase tracking-wider font-extrabold whitespace-nowrap transition-colors ${
                         isActive ? "" : isDone ? "text-emerald-600" : "text-gray-400"
                       }`}
-                      style={isActive ? { color: "#d97706" } : {}}
+                      style={isActive ? { color: chart.goldDeep } : {}}
                     >
                       {s.label}
                     </span>
@@ -931,7 +933,7 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
                           ? "linear-gradient(to right,#10b981,#34d399)"
                           : isActive
                           ? "linear-gradient(to right,#f59e0b 30%,#e5e7eb)"
-                          : "#e5e7eb"
+                          : chart.zinc200
                       }}
                     />
                   )}

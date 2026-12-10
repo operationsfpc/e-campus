@@ -1,5 +1,7 @@
 "use client";
 
+import { chart } from "@/lib/chartPalette";
+
 /**
  * Shared report export helpers — extracted from CAMDashboard so any dashboard
  * (KAM Portfolio Analytics, Admin Oversight Hub, etc.) can reuse them.
@@ -45,11 +47,11 @@ export interface PDFKpi {
 
 const KPI_COLOR_MAP: Record<string, string> = {
   rose: "#e11d48",
-  amber: "#d97706",
+  amber: chart.goldDeep,
   emerald: "#059669",
   blue: "#2563eb",
   purple: "#7c3aed",
-  slate: "#475569",
+  slate: chart.ink600,
 };
 
 const STATUS_POSITIVE = ["cleared", "yes", "distinction", "optimal", "on track", "completed", "approved", "approved & covered", "low risk", "healthy"];

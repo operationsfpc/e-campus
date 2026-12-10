@@ -339,7 +339,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       </div>
 
       {/* Mobile Bottom Navigation Bar */}
-      <nav className="flex md:hidden fixed bottom-0 inset-x-0 z-50 mobile-bottom-nav">
+      <nav className="flex md:hidden fixed bottom-0 inset-x-0 z-50 mobile-bottom-nav safe-area-bottom" aria-label="Admin sections">
         <div className="flex w-full justify-around items-center py-2 px-0.5">
           {[
             { id: "overview", label: "Home", icon: LayoutDashboard },

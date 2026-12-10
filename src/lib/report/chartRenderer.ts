@@ -1,3 +1,4 @@
+import { chart } from "@/lib/chartPalette";
 /**
  * Chart renderer for the monthly skill report. Hand-built SVGs styled after the
  * template's chart images (soft palette, value labels, rounded bars), rasterized
@@ -21,15 +22,15 @@ const FONT = "Arial, Helvetica, sans-serif";
 
 // Template palette (sampled from the deck's chart PNGs)
 const COLORS = {
-  excellent: "#22c55e", // emerald
-  good: "#3b82f6",      // blue
-  average: "#f59e0b",   // amber
-  poor: "#ef4444",      // red
-  bar: "#6366f1",       // indigo
-  barAlt: "#4F46E5",    // brand magenta
-  text: "#334155",
-  grid: "#e2e8f0",
-  bg: "#ffffff"
+  excellent: chart.green, // emerald
+  good: chart.blue,      // blue
+  average: chart.gold,   // amber
+  poor: chart.red,      // red
+  bar: chart.indigo,       // indigo
+  barAlt: chart.info,    // brand magenta
+  text: chart.ink700,
+  grid: chart.hairline,
+  bg: chart.white
 };
 
 function esc(s: string | number): string {
@@ -81,7 +82,7 @@ export async function renderAttendanceChartPNG(buckets: {
     <rect width="${W}" height="${H}" fill="${COLORS.bg}"/>
     ${paths}
     <text x="${cx}" y="${cy - 6}" font-family="${FONT}" font-size="26" font-weight="800" fill="${COLORS.text}" text-anchor="middle">${total}</text>
-    <text x="${cx}" y="${cy + 18}" font-family="${FONT}" font-size="12" font-weight="600" fill="#94a3b8" text-anchor="middle">STUDENTS</text>
+    <text x="${cx}" y="${cy + 18}" font-family="${FONT}" font-size="12" font-weight="600" fill="${chart.inkSoft}" text-anchor="middle">STUDENTS</text>
     ${legend}
   </svg>`;
   const { Resvg } = await getResvg();
@@ -127,10 +128,10 @@ export async function renderClassAveragePNG(avgPct: number, problemsAssigned: nu
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
     <rect width="${W}" height="${H}" fill="${COLORS.bg}"/>
     <rect x="0" y="0" width="${W}" height="${H}" rx="16" fill="#eef2ff" opacity="0.6"/>
-    <text x="40" y="70" font-family="${FONT}" font-size="15" font-weight="700" fill="#64748b">CLASS AVERAGE SCORE</text>
+    <text x="40" y="70" font-family="${FONT}" font-size="15" font-weight="700" fill="${chart.inkMute}">CLASS AVERAGE SCORE</text>
     <text x="40" y="140" font-family="${FONT}" font-size="64" font-weight="800" fill="${COLORS.barAlt}">${avgPct}%</text>
     <text x="360" y="100" font-family="${FONT}" font-size="18" font-weight="700" fill="${COLORS.text}">Average problems solved: ${avgSolved} / ${problemsAssigned}</text>
-    <text x="360" y="140" font-family="${FONT}" font-size="14" font-weight="600" fill="#64748b">Assessed on LeetCode homework submissions for the month</text>
+    <text x="360" y="140" font-family="${FONT}" font-size="14" font-weight="600" fill="${chart.inkMute}">Assessed on LeetCode homework submissions for the month</text>
   </svg>`;
   const { Resvg } = await getResvg();
   return new Resvg(svg, { fitTo: { mode: "width", value: W } }).render().asPng();

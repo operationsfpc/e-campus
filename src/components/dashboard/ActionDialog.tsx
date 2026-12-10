@@ -74,7 +74,7 @@ export function ActionDialog({
 
       <div
         className={cn(
-          "relative z-10 w-full bg-white dark:bg-[#131317] rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-card-lg p-6 space-y-5 animate-scaleUp max-h-[90vh] flex flex-col before:absolute before:inset-x-0 before:top-0 before:h-[2px] before:bg-gradient-to-r before:from-transparent before:via-amber-500/50 before:to-transparent",
+          "relative z-10 w-full bg-white dark:bg-[var(--surface-1)] rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-card-lg p-6 space-y-5 animate-scaleUp max-h-[90vh] flex flex-col before:absolute before:inset-x-0 before:top-0 before:h-[2px] before:bg-gradient-to-r before:from-transparent before:via-amber-500/50 before:to-transparent",
           maxWidthClasses[maxWidth],
           className
         )}

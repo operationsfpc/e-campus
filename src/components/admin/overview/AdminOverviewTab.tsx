@@ -1,5 +1,7 @@
 "use client";
 
+import { chart } from "@/lib/chartPalette";
+
 import React, { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useApp } from "@/context/AppContext";
@@ -207,20 +209,20 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
           <svg className="w-full h-full drop-shadow-2xl" viewBox="0 0 320 200" fill="none" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <linearGradient id="book1Cover" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor="#3B82F6"/>
+                <stop offset="0%" stopColor={chart.blue}/>
                 <stop offset="100%" stopColor="#1D4ED8"/>
               </linearGradient>
               <linearGradient id="book2Cover" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor="#4F46E5"/>
-                <stop offset="100%" stopColor="#7C3AED"/>
+                <stop offset="0%" stopColor={chart.info}/>
+                <stop offset="100%" stopColor={chart.violet600}/>
               </linearGradient>
               <linearGradient id="capGrad" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor="#1E1B4B"/>
+                <stop offset="0%" stopColor={chart.indigo950}/>
                 <stop offset="100%" stopColor="#312E81"/>
               </linearGradient>
               <linearGradient id="tasselGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#FBBF24"/>
-                <stop offset="100%" stopColor="#D97706"/>
+                <stop offset="0%" stopColor={chart.amber}/>
+                <stop offset="100%" stopColor={chart.goldDeep}/>
               </linearGradient>
             </defs>
 
@@ -228,24 +230,24 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
             <g transform="translate(40, 110)">
               <path d="M 0 25 L 180 40 L 220 20 L 40 5 Z" fill="#1E3A8A" />
               <path d="M 0 25 L 0 45 L 180 60 L 180 40 Z" fill="url(#book1Cover)" rx="4" />
-              <path d="M 180 42 L 216 23 L 216 38 L 180 57 Z" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1" />
+              <path d="M 180 42 L 216 23 L 216 38 L 180 57 Z" fill={chart.white} stroke={chart.hairline} strokeWidth="1" />
               <path d="M 4 27 L 178 41 L 216 22 L 42 8 Z" fill="#2563EB" />
             </g>
 
             {/* Top Book (Brand Accent) */}
             <g transform="translate(60, 80)">
-              <path d="M 0 20 L 160 32 L 195 16 L 35 4 Z" fill="#4338CA" />
+              <path d="M 0 20 L 160 32 L 195 16 L 35 4 Z" fill={chart.indigoDeep} />
               <path d="M 0 20 L 0 36 L 160 48 L 160 32 Z" fill="url(#book2Cover)" rx="4" />
-              <path d="M 160 34 L 192 18 L 192 32 L 160 46 Z" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1" />
-              <path d="M 3 22 L 158 33 L 192 18 L 37 7 Z" fill="#4F46E5" />
+              <path d="M 160 34 L 192 18 L 192 32 L 160 46 Z" fill={chart.white} stroke={chart.hairline} strokeWidth="1" />
+              <path d="M 3 22 L 158 33 L 192 18 L 37 7 Z" fill={chart.info} />
             </g>
 
             {/* Graduation Cap */}
             <g transform="translate(80, 20)">
-              <ellipse cx="100" cy="72" rx="42" ry="18" fill="#1E1B4B" />
-              <path d="M 58 72 C 58 88 142 88 142 72 L 142 80 C 142 96 58 96 58 80 Z" fill="#0F172A" />
-              <polygon points="100,20 185,50 100,80 15,50" fill="url(#capGrad)" stroke="#4338CA" strokeWidth="1" />
-              <circle cx="100" cy="50" r="5" fill="#FBBF24" />
+              <ellipse cx="100" cy="72" rx="42" ry="18" fill={chart.indigo950} />
+              <path d="M 58 72 C 58 88 142 88 142 72 L 142 80 C 142 96 58 96 58 80 Z" fill={chart.ink} />
+              <polygon points="100,20 185,50 100,80 15,50" fill="url(#capGrad)" stroke={chart.indigoDeep} strokeWidth="1" />
+              <circle cx="100" cy="50" r="5" fill={chart.amber} />
               <path d="M 100 50 Q 140 60 148 95" fill="none" stroke="url(#tasselGrad)" strokeWidth="3" strokeLinecap="round" />
               <polygon points="144,95 152,95 150,118 146,118" fill="url(#tasselGrad)" rx="2" />
             </g>
@@ -255,7 +257,7 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
         {/* Ambient Curved Wave Backgrounds */}
         <div className="absolute right-0 top-0 bottom-0 w-96 opacity-40 pointer-events-none">
           <svg viewBox="0 0 400 300" fill="none" className="w-full h-full">
-            <circle cx="350" cy="150" r="180" stroke="#C7D2FE" strokeWidth="40" />
+            <circle cx="350" cy="150" r="180" stroke={chart.indigo200} strokeWidth="40" />
             <circle cx="350" cy="150" r="260" stroke="#DDD6FE" strokeWidth="30" />
           </svg>
         </div>
@@ -368,7 +370,7 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
 
           {/* Bottom Soft Wave */}
           <svg className="absolute bottom-0 left-0 right-0 h-9 w-full pointer-events-none opacity-60" viewBox="0 0 200 40" fill="none" preserveAspectRatio="none">
-            <path d="M0,20 C50,35 150,5 200,20 L200,40 L0,40 Z" fill="#DCFCE7" />
+            <path d="M0,20 C50,35 150,5 200,20 L200,40 L0,40 Z" fill={chart.greenSoft} />
           </svg>
         </div>
 
@@ -411,26 +413,26 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
             <svg className="w-full h-full overflow-visible" viewBox="0 0 600 150" preserveAspectRatio="none">
               <defs>
                 <linearGradient id="trendAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#4F46E5" stopOpacity="0.28" />
-                  <stop offset="100%" stopColor="#4F46E5" stopOpacity="0.0" />
+                  <stop offset="0%" stopColor={chart.info} stopOpacity="0.28" />
+                  <stop offset="100%" stopColor={chart.info} stopOpacity="0.0" />
                 </linearGradient>
               </defs>
 
               {/* Dotted Horizontal Grid Lines */}
-              <line x1="30" y1="20" x2="590" y2="20" stroke="#F1F5F9" strokeWidth="1.5" strokeDasharray="3 3" />
-              <line x1="30" y1="60" x2="590" y2="60" stroke="#F1F5F9" strokeWidth="1.5" strokeDasharray="3 3" />
-              <line x1="30" y1="100" x2="590" y2="100" stroke="#F1F5F9" strokeWidth="1.5" strokeDasharray="3 3" />
-              <line x1="30" y1="140" x2="590" y2="140" stroke="#F1F5F9" strokeWidth="1.5" />
+              <line x1="30" y1="20" x2="590" y2="20" stroke={chart.mist} strokeWidth="1.5" strokeDasharray="3 3" />
+              <line x1="30" y1="60" x2="590" y2="60" stroke={chart.mist} strokeWidth="1.5" strokeDasharray="3 3" />
+              <line x1="30" y1="100" x2="590" y2="100" stroke={chart.mist} strokeWidth="1.5" strokeDasharray="3 3" />
+              <line x1="30" y1="140" x2="590" y2="140" stroke={chart.mist} strokeWidth="1.5" />
 
               {/* Area Fill Under Curve */}
               <path d={dayDistribution.areaD} fill="url(#trendAreaGrad)" />
 
               {/* Smooth Spline Stroke Line */}
-              <path d={dayDistribution.pathD} fill="none" stroke="#4F46E5" strokeWidth="3" strokeLinecap="round" />
+              <path d={dayDistribution.pathD} fill="none" stroke={chart.info} strokeWidth="3" strokeLinecap="round" />
 
               {/* Data Point Circles */}
               {dayDistribution.points.map((pt, i) => (
-                <circle key={i} cx={pt.x} cy={pt.y} r="4.5" fill="#4F46E5" stroke="#FFFFFF" strokeWidth="2" />
+                <circle key={i} cx={pt.x} cy={pt.y} r="4.5" fill={chart.info} stroke={chart.white} strokeWidth="2" />
               ))}
             </svg>
 

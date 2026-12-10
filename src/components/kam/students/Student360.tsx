@@ -1,5 +1,7 @@
 "use client";
 
+import { chart } from "@/lib/chartPalette";
+
 import React, { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/apiFetch";
@@ -477,11 +479,11 @@ export const Student360: React.FC<Student360Props> = ({ studentId, collegeId, on
                       <AreaChart data={progressTrend} margin={{ top: 5, right: 10, left: -25, bottom: 0 }}>
                         <defs>
                           <linearGradient id="colorStudentAtt" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="#4F46E5" stopOpacity={0.3}/>
-                            <stop offset="95%" stopColor="#4F46E5" stopOpacity={0.0}/>
+                            <stop offset="5%" stopColor={chart.info} stopOpacity={0.3}/>
+                            <stop offset="95%" stopColor={chart.info} stopOpacity={0.0}/>
                           </linearGradient>
                         </defs>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chart.hairline} />
                         <XAxis dataKey="month" tick={{ fontSize: 9, fontWeight: 700 }} tickLine={false} />
                         <YAxis domain={[0, 100]} tick={{ fontSize: 9 }} tickLine={false} tickFormatter={v => `${v}%`} />
                         <Tooltip
@@ -494,7 +496,7 @@ export const Student360: React.FC<Student360Props> = ({ studentId, collegeId, on
                           }}
                           formatter={(v: any) => [`${v}%`, "Attendance"]}
                         />
-                        <Area type="monotone" dataKey="attendancePct" stroke="#4F46E5" strokeWidth={2.5} fillOpacity={1} fill="url(#colorStudentAtt)" />
+                        <Area type="monotone" dataKey="attendancePct" stroke={chart.info} strokeWidth={2.5} fillOpacity={1} fill="url(#colorStudentAtt)" />
                       </AreaChart>
                     </ResponsiveContainer>
                   ) : (
@@ -693,7 +695,7 @@ export const Student360: React.FC<Student360Props> = ({ studentId, collegeId, on
 
                         {ach.event_name && (
                           <div className="p-2 rounded-xl bg-slate-50 border border-slate-100 text-[11px] font-semibold text-slate-700 flex items-center gap-1.5">
-                            <Sparkles className="h-3.5 w-3.5 text-[#4F46E5] shrink-0" />
+                            <Sparkles className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
                             <span className="truncate">Event: <strong className="text-slate-900">{ach.event_name}</strong></span>
                           </div>
                         )}
@@ -773,7 +775,7 @@ export const Student360: React.FC<Student360Props> = ({ studentId, collegeId, on
                   <div className="p-4 rounded-xl border border-amber-200 bg-gradient-to-br from-amber-50/30 via-white to-orange-50/20 shadow-xs space-y-3">
                     <div className="flex items-start justify-between">
                       <div className="flex items-center gap-2.5">
-                        <div className="h-8 w-8 rounded-lg bg-[#FFA116] text-slate-950 flex items-center justify-center font-black text-xs shadow-xs">
+                        <div className="h-8 w-8 rounded-lg text-slate-950 flex items-center justify-center font-black text-xs shadow-xs" style={{ backgroundColor: chart.leetcode }}>
                           LC
                         </div>
                         <div>
@@ -842,7 +844,7 @@ export const Student360: React.FC<Student360Props> = ({ studentId, collegeId, on
                   <div className="p-4 rounded-xl border border-emerald-200 bg-gradient-to-br from-emerald-50/30 via-white to-teal-50/20 shadow-xs space-y-3">
                     <div className="flex items-start justify-between">
                       <div className="flex items-center gap-2.5">
-                        <div className="h-8 w-8 rounded-lg bg-[#00EA64] text-slate-950 flex items-center justify-center font-black text-xs shadow-xs">
+                        <div className="h-8 w-8 rounded-lg text-slate-950 flex items-center justify-center font-black text-xs shadow-xs" style={{ backgroundColor: chart.codeforces }}>
                           HR
                         </div>
                         <div>

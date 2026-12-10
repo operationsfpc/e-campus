@@ -1,5 +1,7 @@
 "use client";
 
+import { chart } from "@/lib/chartPalette";
+
 import React, { useState, useMemo } from "react";
 import {
   Building2,
@@ -88,19 +90,19 @@ export interface KAMAnalyticsProps {
 }
 
 const RISK_COLORS = {
-  healthy: "#10b981",
-  atRisk: "#f59e0b",
-  critical: "#ef4444"
+  healthy: chart.emerald,
+  atRisk: chart.gold,
+  critical: chart.red
 };
 
 const CHART_PALETTE = [
-  "#6366f1",
-  "#8b5cf6",
+  chart.indigo,
+  chart.violet,
   "#ec4899",
-  "#f43f5e",
+  chart.rose,
   "#06b6d4",
-  "#10b981",
-  "#f59e0b"
+  chart.emerald,
+  chart.gold
 ];
 
 export const KAMAnalytics: React.FC<KAMAnalyticsProps> = ({
@@ -534,12 +536,12 @@ export const KAMAnalytics: React.FC<KAMAnalyticsProps> = ({
             <div className="h-60 sm:h-72 w-full pt-2 sm:pt-4">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={benchmarkChartData} margin={{ top: 10, right: 10, left: -20, bottom: 20 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                  <XAxis dataKey="name" tick={{ fontSize: 11, fontWeight: 700, fill: "#64748b" }} tickLine={false} />
-                  <YAxis domain={[0, 100]} tick={{ fontSize: 10, fill: "#94a3b8" }} tickLine={false} unit="%" />
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chart.mist} />
+                  <XAxis dataKey="name" tick={{ fontSize: 11, fontWeight: 700, fill: chart.inkMute }} tickLine={false} />
+                  <YAxis domain={[0, 100]} tick={{ fontSize: 10, fill: chart.inkSoft }} tickLine={false} unit="%" />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: "#0f172a",
+                      backgroundColor: chart.ink,
                       borderRadius: "12px",
                       border: "none",
                       color: "#fff",
@@ -555,9 +557,9 @@ export const KAMAnalytics: React.FC<KAMAnalyticsProps> = ({
                       return found?.fullName || label;
                     }}
                   />
-                  <ReferenceLine y={75} stroke="#ef4444" strokeDasharray="3 3" label={{ value: "75% Target", fill: "#ef4444", fontSize: 10, position: "top" }} />
-                  <Bar dataKey="attendance" fill="#4f46e5" radius={[6, 6, 0, 0]} maxBarSize={40} />
-                  <Bar dataKey="health" fill="#10b981" radius={[6, 6, 0, 0]} maxBarSize={40} />
+                  <ReferenceLine y={75} stroke={chart.red} strokeDasharray="3 3" label={{ value: "75% Target", fill: chart.red, fontSize: 10, position: "top" }} />
+                  <Bar dataKey="attendance" fill={chart.info} radius={[6, 6, 0, 0]} maxBarSize={40} />
+                  <Bar dataKey="health" fill={chart.emerald} radius={[6, 6, 0, 0]} maxBarSize={40} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -577,7 +579,7 @@ export const KAMAnalytics: React.FC<KAMAnalyticsProps> = ({
                 <select
                   value={sortBy}
                   onChange={e => setSortBy(e.target.value as any)}
-                  className="bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-lg px-2.5 py-1 text-xs font-bold text-slate-700 outline-none"
+                  className="bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-lg px-2.5 py-1 text-xs font-bold text-slate-700 outline-none"
                 >
                   <option value="attendance">Avg Attendance</option>
                   <option value="health">Health Score</option>
@@ -727,16 +729,16 @@ export const KAMAnalytics: React.FC<KAMAnalyticsProps> = ({
                 <AreaChart data={effectiveTrendData} margin={{ top: 10, right: 10, left: -20, bottom: 10 }}>
                   <defs>
                     <linearGradient id="kamTrendArea" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#4f46e5" stopOpacity={0.3} />
-                      <stop offset="95%" stopColor="#4f46e5" stopOpacity={0.0} />
+                      <stop offset="5%" stopColor={chart.info} stopOpacity={0.3} />
+                      <stop offset="95%" stopColor={chart.info} stopOpacity={0.0} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                  <XAxis dataKey="dateStr" tick={{ fontSize: 11, fontWeight: 700, fill: "#64748b" }} tickLine={false} />
-                  <YAxis domain={[50, 100]} tick={{ fontSize: 10, fill: "#94a3b8" }} tickLine={false} unit="%" />
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chart.mist} />
+                  <XAxis dataKey="dateStr" tick={{ fontSize: 11, fontWeight: 700, fill: chart.inkMute }} tickLine={false} />
+                  <YAxis domain={[50, 100]} tick={{ fontSize: 10, fill: chart.inkSoft }} tickLine={false} unit="%" />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: "#0f172a",
+                      backgroundColor: chart.ink,
                       borderRadius: "12px",
                       border: "none",
                       color: "#fff",
@@ -745,11 +747,11 @@ export const KAMAnalytics: React.FC<KAMAnalyticsProps> = ({
                     }}
                     formatter={(val: any) => [`${val}%`, "Attendance Rate"]}
                   />
-                  <ReferenceLine y={75} stroke="#ef4444" strokeDasharray="3 3" label={{ value: "75% Target", fill: "#ef4444", fontSize: 10, position: "top" }} />
+                  <ReferenceLine y={75} stroke={chart.red} strokeDasharray="3 3" label={{ value: "75% Target", fill: chart.red, fontSize: 10, position: "top" }} />
                   <Area
                     type="monotone"
                     dataKey="attendancePct"
-                    stroke="#4f46e5"
+                    stroke={chart.info}
                     strokeWidth={3}
                     fillOpacity={1}
                     fill="url(#kamTrendArea)"
@@ -816,7 +818,7 @@ export const KAMAnalytics: React.FC<KAMAnalyticsProps> = ({
                     </Pie>
                     <Tooltip
                       contentStyle={{
-                        backgroundColor: "#0f172a",
+                        backgroundColor: chart.ink,
                         borderRadius: "10px",
                         border: "none",
                         color: "#fff",

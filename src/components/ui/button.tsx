@@ -65,7 +65,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       warning:
         "bg-amber-400 text-slate-900 hover:bg-amber-500 shadow-xs hover:shadow-amber-400/20 focus-visible:ring-2 focus-visible:ring-amber-400/50 border-none",
       outline:
-        "border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#131317] text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-700 focus-visible:ring-2 focus-visible:ring-amber-500/30",
+        "border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[var(--surface-1)] text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-700 focus-visible:ring-2 focus-visible:ring-amber-500/30",
       ghost:
         "hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 focus-visible:ring-2 focus-visible:ring-amber-500/30 border-transparent",
       link:

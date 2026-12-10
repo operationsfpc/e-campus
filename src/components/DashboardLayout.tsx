@@ -1640,7 +1640,7 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
                       <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Issue Category</label>
                       <select
                         name="type"
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] dark:border-slate-700 bg-sunken dark:bg-slate-800 text-xs font-bold focus:outline-none focus:border-slate-700"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] dark:border-slate-700 bg-sunken dark:bg-slate-800 text-xs font-bold focus:outline-none focus:border-slate-700"
                         aria-label="Issue Category"
                       >
                         <option value="bug">Bug / Error Report</option>
@@ -1657,7 +1657,7 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
                         type="text"
                         defaultValue={getReporterDetails().contactInfo}
                         placeholder="e.g. +91 9876543210"
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] dark:border-slate-700 bg-sunken dark:bg-slate-800 text-xs outline-none focus:border-slate-700 font-medium"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] dark:border-slate-700 bg-sunken dark:bg-slate-800 text-xs outline-none focus:border-slate-700 font-medium"
                         aria-label="Contact Phone (Optional)"
                       />
                     </div>
@@ -1670,7 +1670,7 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
                       name="title"
                       type="text"
                       placeholder="e.g. Date of birth is incorrect in my profile"
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] dark:border-slate-700 bg-sunken dark:bg-slate-800 text-xs outline-none focus:border-slate-700 font-bold"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] dark:border-slate-700 bg-sunken dark:bg-slate-800 text-xs outline-none focus:border-slate-700 font-bold"
                       aria-label="Title / Summary"
                     />
                   </div>
@@ -1682,7 +1682,7 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
                       name="description"
                       rows={4}
                       placeholder="Describe what happened, what needs correction, and any error message you encountered..."
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] dark:border-slate-700 bg-sunken dark:bg-slate-800 text-xs outline-none focus:border-slate-700 font-medium resize-none"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] dark:border-slate-700 bg-sunken dark:bg-slate-800 text-xs outline-none focus:border-slate-700 font-medium resize-none"
                       aria-label="Detailed Description"
                     />
                   </div>

@@ -56,12 +56,31 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/context/ToastContext";
 import { useApp } from "@/context/AppContext";
-import { getCollegePeriodTimeSlots, isSubjectNameMatch, isCohortMatching, isSkillSubject } from "@/lib/utils";
+import { getCollegePeriodTimeSlots, isCohortMatching, isSkillSubject, parseCohort, parseTimeToMinutes, isTimeSlotMatch } from "@/lib/utils";
 import { Pagination } from "@/components/ui/Pagination";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Dialog } from "@/components/ui/dialog";
 
+const isExactSubjectMatch = (a?: string | null, b?: string | null): boolean => {
+  const n1 = String(a || "").toLowerCase().replace(/\s+/g, " ").trim();
+  const n2 = String(b || "").toLowerCase().replace(/\s+/g, " ").trim();
+  return Boolean(n1 && n2 && n1 === n2);
+};
+
+// Cohort matcher that never merges different sections (e.g. Section A vs Section B)
+const isCohortWithSectionMatch = (a?: string | null, b?: string | null): boolean => {
+  const s1 = String(a || "").trim();
+  const s2 = String(b || "").trim();
+  if (!s1 || !s2) return false;
+  if (s1.toLowerCase() === s2.toLowerCase()) return true;
+  const sec1 = parseCohort(s1).section || "";
+  const sec2 = parseCohort(s2).section || "";
+  if (sec1 !== sec2) return false;
+  return isCohortMatching(s1, s2);
+};
+
 export interface DailySessionTask {
+  slotId?: string;
   day: string;
   dayOrder?: string;
   /** "cam" = assigned via CAM daily config. Undefined when CAM has NOT set one — the UI then shows nothing. */
@@ -311,6 +330,202 @@ export function parseSessionPlan(raw: string | DailySessionTask[] | undefined): 
 }
 
 /* =========================================================================
+   MULTI-SELECT SEARCHABLE DROPDOWN (Course/Section & Subject)
+   ========================================================================= */
+interface ComboDropdownProps {
+  label: string;
+  values: string[];
+  activeValue?: string;
+  options: string[];
+  onChange: (vals: string[]) => void;
+  onFocusValue?: (val: string) => void;
+  placeholder?: string;
+  emptyMessage?: string;
+}
+
+const ComboDropdown: React.FC<ComboDropdownProps> = ({
+  label,
+  values,
+  activeValue,
+  options,
+  onChange,
+  onFocusValue,
+  placeholder = "Search...",
+  emptyMessage = "No options available"
+}) => {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDocClick = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onDocClick);
+    return () => document.removeEventListener("mousedown", onDocClick);
+  }, [open]);
+
+  const filtered = options.filter(opt =>
+    opt.toLowerCase().includes(query.trim().toLowerCase())
+  );
+
+  const allSelected = options.length > 0 && options.every(opt => values.includes(opt));
+
+  const toggleOption = (opt: string) => {
+    if (values.includes(opt)) {
+      if (values.length > 1) {
+        onChange(values.filter(v => v !== opt));
+      } else {
+        onFocusValue?.(opt);
+      }
+    } else {
+      onChange([...values, opt]);
+    }
+  };
+
+  const toggleAll = () => {
+    if (options.length === 0) return;
+    if (allSelected) {
+      onChange([activeValue && options.includes(activeValue) ? activeValue : options[0]]);
+    } else {
+      onChange(options);
+    }
+  };
+
+  return (
+    <div ref={containerRef} className="relative">
+      <div
+        role="button"
+        tabIndex={0}
+        aria-label={label}
+        aria-expanded={open}
+        onClick={() => setOpen(o => !o)}
+        onKeyDown={e => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            setOpen(o => !o);
+          }
+        }}
+        className="w-full min-h-[38px] p-1.5 bg-sunken dark:bg-[var(--surface-well)] border border-slate-200 dark:border-slate-800 inset-shadow-well hover:bg-white dark:hover:bg-[var(--surface-1)] rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 flex items-center justify-between gap-1.5 cursor-pointer"
+      >
+        <div className="flex flex-wrap items-center gap-1 flex-1 min-w-0">
+          {values.length === 0 ? (
+            <span className="text-slate-400 px-1.5 truncate font-medium">{placeholder}</span>
+          ) : (
+            values.map(val => {
+              const isFocused = activeValue ? val === activeValue : false;
+              return (
+                <span
+                  key={val}
+                  onClick={e => {
+                    if (onFocusValue && values.length > 1) {
+                      e.stopPropagation();
+                      onFocusValue(val);
+                    }
+                  }}
+                  title={values.length > 1 ? `Click to view/edit ${val}` : val}
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold border max-w-[200px] transition-colors ${
+                    isFocused
+                      ? "bg-zinc-900 text-amber-400 border-amber-500/60"
+                      : "bg-amber-100/80 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 border-amber-200/80 dark:border-amber-800/60 hover:border-amber-400"
+                  }`}
+                >
+                  <span className="truncate">{val}</span>
+                  {values.length > 1 && (
+                    <button
+                      type="button"
+                      aria-label={`Remove ${val}`}
+                      onClick={e => {
+                        e.stopPropagation();
+                        onChange(values.filter(v => v !== val));
+                      }}
+                      className="hover:text-rose-500 cursor-pointer leading-none ml-0.5"
+                    >
+                      ×
+                    </button>
+                  )}
+                </span>
+              );
+            })
+          )}
+        </div>
+        <ChevronDown className={`h-3.5 w-3.5 text-slate-400 shrink-0 mr-1 transition-transform ${open ? "rotate-180" : ""}`} />
+      </div>
+
+      {open && (
+        <div className="absolute z-50 mt-1.5 w-full min-w-[250px] bg-white dark:bg-[var(--surface-well)] border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl overflow-hidden">
+          <div className="p-2 border-b border-slate-100 dark:border-slate-800 flex items-center gap-1.5 bg-slate-50/70 dark:bg-[var(--surface-1)]">
+            <Search className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+            <input
+              type="text"
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+              placeholder={placeholder}
+              autoFocus
+              className="w-full bg-transparent text-xs font-medium text-slate-800 dark:text-slate-100 outline-none"
+            />
+            {options.length > 1 && (
+              <button
+                type="button"
+                onClick={toggleAll}
+                className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200 shrink-0 cursor-pointer"
+              >
+                {allSelected ? "Single" : `All (${options.length})`}
+              </button>
+            )}
+          </div>
+          <div className="max-h-60 overflow-y-auto py-1">
+            {filtered.length === 0 ? (
+              <div className="px-3 py-2.5 text-[11px] text-slate-400 text-center">
+                {options.length === 0 ? emptyMessage : "No matches found"}
+              </div>
+            ) : (
+              filtered.map(opt => {
+                const isSelected = values.includes(opt);
+                const isFocused = activeValue === opt;
+                return (
+                  <button
+                    key={opt}
+                    type="button"
+                    onClick={() => toggleOption(opt)}
+                    className={`w-full px-3 py-2 text-left text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                      isSelected
+                        ? "bg-amber-50/80 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200 font-bold"
+                        : "text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/60 font-medium"
+                    }`}
+                  >
+                    <span className="truncate flex items-center gap-1.5">
+                      <span>{opt}</span>
+                      {isFocused && values.length > 1 && (
+                        <span className="px-1.5 py-0.2 rounded text-[9px] font-black uppercase bg-zinc-900 text-amber-400">
+                          Viewing
+                        </span>
+                      )}
+                    </span>
+                    <span
+                      className={`h-4 w-4 rounded border flex items-center justify-center shrink-0 ${
+                        isSelected
+                          ? "bg-amber-500 border-amber-500 text-white"
+                          : "border-slate-300 dark:border-slate-600"
+                      }`}
+                    >
+                      {isSelected && <Check className="h-3 w-3" />}
+                    </span>
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+/* =========================================================================
    1. MENTOR WEEKLY PLAN STUDIO (Spreadsheet-Grade Teaching Period Roadmap)
    ========================================================================= */
 
@@ -348,7 +563,13 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
   // Selection state — sequential week purely based on submission history (1, 2, 3...)
   const [selectedWeek, setSelectedWeek] = useState<number>(1);
   const [selectedClass, setSelectedClass] = useState<string>(assignedClasses[0] || "Default Cohort");
+  const [selectedClasses, setSelectedClasses] = useState<string[]>(() =>
+    assignedClasses[0] ? [assignedClasses[0]] : []
+  );
   const [selectedSubject, setSelectedSubject] = useState<string>(assignedSubjects[0] || "General Subject");
+  const [selectedSubjects, setSelectedSubjects] = useState<string[]>(() =>
+    assignedSubjects[0] ? [assignedSubjects[0]] : []
+  );
   const [startDate, setStartDate] = useState<string>("");
   const [endDate, setEndDate] = useState<string>("");
   const [customDatesOverride, setCustomDatesOverride] = useState<boolean>(false);
@@ -429,10 +650,9 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
       .filter(p => {
         const classMatch = !selectedClass || selectedClass === "Default Cohort" || selectedClass === "All Classes" ||
           p.class_group.toLowerCase().trim() === selectedClass.toLowerCase().trim() ||
-          isCohortMatching(p.class_group, selectedClass);
+          isCohortWithSectionMatch(p.class_group, selectedClass);
         const subjectMatch = !selectedSubject || selectedSubject === "General Subject" || selectedSubject === "All Subjects" ||
-          p.subject.toLowerCase().trim() === selectedSubject.toLowerCase().trim() ||
-          isSubjectNameMatch(p.subject, selectedSubject);
+          isExactSubjectMatch(p.subject, selectedSubject);
         return classMatch && subjectMatch;
       })
       .sort((a, b) => a.week_number - b.week_number);
@@ -472,6 +692,114 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
       .finally(() => setDailyConfigsLoaded(true));
   }, [collegeId]);
 
+  // Helper to resolve canonical class label from a timetable slot (preserving separate `section`)
+  const formatSlotClassLabel = useCallback((slot: any): string => {
+    const cg = String(slot?.classGroup || slot?.class_group || "").trim();
+    const sec = String(slot?.section || "").trim().toUpperCase();
+    if (!cg) return "";
+    return sec && !parseCohort(cg).section ? `${cg} - ${sec}` : cg;
+  }, []);
+
+  // Mentor's available Course / Class & Section options:
+  // Strictly from mentor's Timetable slots + existing saved plans (fallback to assignedClasses only if neither exists).
+  const classOptions = useMemo(() => {
+    const seen = new Map<string, string>();
+    const addOption = (raw?: string | null) => {
+      const clean = String(raw || "").trim();
+      if (!clean || clean === "Default Cohort" || clean === "All Classes") return;
+      const key = clean.toLowerCase();
+      if (!seen.has(key)) seen.set(key, clean);
+    };
+
+    (slots || []).forEach((s: any) => {
+      if (mentorId && s.mentorId !== mentorId && s.mentor_id !== mentorId) return;
+      if (collegeId && s.college_id && s.college_id !== collegeId) return;
+      addOption(formatSlotClassLabel(s));
+    });
+
+    if (seen.size === 0) {
+      plans.forEach(p => addOption(p.class_group));
+    }
+    if (seen.size === 0) {
+      assignedClasses.forEach(addOption);
+      if (seen.size === 0 && department) addOption(department);
+    }
+
+    return Array.from(seen.values());
+  }, [slots, mentorId, collegeId, assignedClasses, plans, department, formatSlotClassLabel]);
+
+  // Existing method: resolve selectable subjects filtered by chosen Course / Class & Section(s)
+  // Strictly from mentor's Timetable slots + saved plans for those class(es); falls back to assignedSubjects only when slots/plans have none.
+  const getSubjectsForClasses = useCallback((targetClasses: string[]): string[] => {
+    const seen = new Map<string, string>();
+    const addSubject = (raw?: string | null) => {
+      const clean = String(raw || "").trim();
+      if (!clean || clean === "General Subject" || clean === "All Subjects") return;
+      const key = clean.toLowerCase();
+      if (!seen.has(key)) seen.set(key, clean);
+    };
+
+    const validTargets = targetClasses.filter(c => c && c !== "Default Cohort" && c !== "All Classes");
+    const matchesAnyClass = (candidate: string) => {
+      if (validTargets.length === 0) return true;
+      const candNorm = candidate.toLowerCase().trim();
+      return validTargets.some(cls =>
+        candNorm === cls.toLowerCase().trim() || isCohortWithSectionMatch(candidate, cls)
+      );
+    };
+
+    // 1. Subjects from mentor's timetable slots for selected class(es)
+    (slots || []).forEach((s: any) => {
+      if (mentorId && s.mentorId !== mentorId && s.mentor_id !== mentorId) return;
+      if (collegeId && s.college_id && s.college_id !== collegeId) return;
+      const slotCls = formatSlotClassLabel(s);
+      if (slotCls && matchesAnyClass(slotCls)) {
+        addSubject(s.course || s.subject);
+      }
+    });
+
+    // 2. Fallback to existing saved weekly plans ONLY when mentor has no timetable slots for selected class(es)
+    if (seen.size === 0) {
+      plans.forEach(p => {
+        if (p.class_group && matchesAnyClass(p.class_group)) {
+          addSubject(p.subject);
+        }
+      });
+    }
+
+    // 3. Fallback to assignedSubjects ONLY when mentor has no slots or saved plans for selected class(es)
+    if (seen.size === 0) {
+      const targetSemNums = new Set(
+        validTargets
+          .map(c => c.toLowerCase().match(/sem(?:ester)?\s*([0-9ivx]+)/i)?.[1] || "")
+          .filter(Boolean)
+      );
+      assignedSubjects.forEach(subName => {
+        if (targetSemNums.size === 0) {
+          addSubject(subName);
+          return;
+        }
+        const subObj = subjectsList.find(s => s.name.toLowerCase().trim() === subName.toLowerCase().trim());
+        const subSem = subObj?.semester?.toLowerCase().match(/sem(?:ester)?\s*([0-9ivx]+)/i)?.[1] || "";
+        if (!subSem || targetSemNums.has(subSem)) {
+          addSubject(subName);
+        }
+      });
+    }
+
+    if (seen.size === 0) {
+      assignedSubjects.forEach(addSubject);
+      plans.forEach(p => addSubject(p.subject));
+    }
+
+    return Array.from(seen.values());
+  }, [slots, mentorId, collegeId, plans, assignedSubjects, subjectsList, formatSlotClassLabel]);
+
+  const subjectOptions = useMemo(() => {
+    const base = selectedClasses.length > 0 ? selectedClasses : (selectedClass ? [selectedClass] : []);
+    return getSubjectsForClasses(base);
+  }, [getSubjectsForClasses, selectedClasses, selectedClass]);
+
   // Helper to resolve Day Order for a date. Returns an EMPTY order when the
   // CAM has not assigned one for that date — we must NOT auto-generate a
   // fallback "Day N" value; only show what CAM actually set.
@@ -486,16 +814,86 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
     return { order: "", source: "none" };
   }, [dailyConfigsMap]);
 
-  // 1. Helper to build default tasks for each working day in the week
-  const buildDefaultTasksForWeek = useCallback((customStartDate?: string): DailySessionTask[] => {
+  // Helper for Excel & auto-filled sheets: returns CAM day order when configured,
+  // or projects the Day 1..N cycle cleanly when CM hasn't configured that date yet.
+  const resolveDayOrderForExcel = useCallback((dateStr: string, dayName: string): { order: string; isHoliday: boolean; source: "cam" | "auto" } => {
+    if (dateStr && dailyConfigsMap.has(dateStr)) {
+      const cfg = dailyConfigsMap.get(dateStr);
+      const isHoliday = cfg?.day_type === "holiday" || cfg?.daytype === "holiday";
+      if (isHoliday) {
+        return { order: "None / Holiday", isHoliday: true, source: "cam" };
+      }
+      const dOrder = cfg?.day_order || cfg?.dayorder;
+      if (dOrder && dOrder !== "None") {
+        return { order: dOrder, isHoliday: false, source: "cam" };
+      }
+    }
+
+    // Project from the latest configured working Day Order prior to `dateStr`
+    const cycleLen = Math.max(1, workingDaysCount);
+    if (dateStr) {
+      const priorWorkingEntries = Array.from(dailyConfigsMap.entries())
+        .filter(([d, c]) => {
+          if (d >= dateStr) return false;
+          const isHol = c?.day_type === "holiday" || c?.daytype === "holiday";
+          const ord = String(c?.day_order || c?.dayorder || "");
+          return !isHol && /^Day \d+$/i.test(ord);
+        })
+        .sort(([a], [b]) => b.localeCompare(a));
+
+      if (priorWorkingEntries.length > 0) {
+        const [anchorDate, anchorCfg] = priorWorkingEntries[0];
+        const anchorMatch = String(anchorCfg.day_order || anchorCfg.dayorder).match(/^Day (\d+)$/i);
+        if (anchorMatch) {
+          let orderIdx = (parseInt(anchorMatch[1], 10) - 1) % cycleLen;
+          const cursor = new Date(anchorDate + "T00:00:00");
+          const target = new Date(dateStr + "T00:00:00");
+          if (!isNaN(cursor.getTime()) && !isNaN(target.getTime())) {
+            let guard = 0;
+            while (cursor < target && guard < 120) {
+              cursor.setDate(cursor.getDate() + 1);
+              guard++;
+              const y = cursor.getFullYear();
+              const m = String(cursor.getMonth() + 1).padStart(2, "0");
+              const dayNum = String(cursor.getDate()).padStart(2, "0");
+              const dKey = `${y}-${m}-${dayNum}`;
+              const cfg = dailyConfigsMap.get(dKey);
+              const isHol = cfg?.day_type === "holiday" || cfg?.daytype === "holiday";
+              if (cursor.getDay() !== 0 && !isHol) {
+                orderIdx = (orderIdx + 1) % cycleLen;
+              }
+            }
+            return { order: `Day ${orderIdx + 1}`, isHoliday: false, source: "auto" };
+          }
+        }
+      }
+    }
+
+    const dayIdx = availableDays.indexOf(dayName);
+    const fallbackOrderNum = dayIdx >= 0 ? (dayIdx % cycleLen) + 1 : 1;
+    return { order: `Day ${fallbackOrderNum}`, isHoliday: false, source: "auto" };
+  }, [dailyConfigsMap, workingDaysCount, availableDays]);
+
+  // 1. Helper to build default tasks for each working day in the week (supports 1 or more periods/day)
+  const buildDefaultTasksForWeek = useCallback((
+    customStartDate?: string,
+    targetClass?: string,
+    targetSubject?: string,
+    includeAutoDayOrder: boolean = false
+  ): DailySessionTask[] => {
     const mondayStr = customStartDate || startDate || getMondayOfCurrentWeek();
+    const cls = targetClass ?? selectedClass;
+    const subj = targetSubject ?? selectedSubject;
     const newTasks: DailySessionTask[] = [];
+    const workingDatesFallback: { dayName: string; dateStr: string; dayOrder: string; dayOrderSource?: "cam" }[] = [];
 
     availableDays.forEach((dayName) => {
       const dateStr = getDateForDay(dayName, mondayStr);
       const dailyCfg = dailyConfigsMap.get(dateStr);
       const isHoliday = dailyCfg?.day_type === "holiday" || dailyCfg?.daytype === "holiday";
-      const resolved = resolveDayOrderDetailed(dateStr, dayName);
+      const resolved = includeAutoDayOrder
+        ? resolveDayOrderForExcel(dateStr, dayName)
+        : resolveDayOrderDetailed(dateStr, dayName);
       const rawDayOrder = resolved.order;
       const dayOrderSource = resolved.source === "cam" ? "cam" as const : undefined;
 
@@ -515,43 +913,47 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
         return;
       }
 
-      if (dayOrderSource !== "cam") {
-        return; // Skip if Day Order is not set by CAM
-      }
-
-      // Map Day Order to timetable schedule day (e.g. Day 1 -> Monday)
-      const mappedTimetableDay = getMappedDayFromDayOrder(rawDayOrder, dayName);
-
-      // Find mentor slots for this mapped Day Order
-      const daySlots = (slots || []).filter(s => {
-        if (s.mentorId !== mentorId && (s as any).mentor_id !== mentorId) return false;
-        if (collegeId && s.college_id && s.college_id !== collegeId) return false;
-        return s.day === mappedTimetableDay;
+      workingDatesFallback.push({
+        dayName,
+        dateStr,
+        dayOrder: rawDayOrder,
+        dayOrderSource
       });
 
-      // Filter by subject/class if specified (with fuzzy matching support)
+      // Map CAM Day Order to timetable weekday when set; otherwise fall back to calendar weekday
+      const mappedTimetableDay = rawDayOrder ? getMappedDayFromDayOrder(rawDayOrder, dayName) : dayName;
+
+      // Find mentor slots for this mapped Day Order, sorted chronologically
+      const daySlots = (slots || [])
+        .filter(s => {
+          if (s.mentorId !== mentorId && (s as any).mentor_id !== mentorId) return false;
+          if (collegeId && s.college_id && s.college_id !== collegeId) return false;
+          return String(s.day || "").toLowerCase().trim() === mappedTimetableDay.toLowerCase().trim();
+        })
+        .sort((a, b) => parseTimeToMinutes(a.time || "") - parseTimeToMinutes(b.time || ""));
+
+      // Filter by subject/class (preserving section matching)
       const matchingSubjectSlots = daySlots.filter(s => {
         const slotCourse = s.course || (s as any).subject || "";
-        const slotClass = s.classGroup || (s as any).class_group || "";
+        const slotClass = formatSlotClassLabel(s);
 
-        const matchesSubject = !selectedSubject ||
-          selectedSubject === "General Subject" ||
-          selectedSubject === "All Subjects" ||
-          slotCourse.toLowerCase().trim() === selectedSubject.toLowerCase().trim() ||
-          isSubjectNameMatch(slotCourse, selectedSubject);
+        const matchesSubject = !subj ||
+          subj === "General Subject" ||
+          subj === "All Subjects" ||
+          isExactSubjectMatch(slotCourse, subj);
 
-        const matchesClass = !selectedClass ||
-          selectedClass === "Default Cohort" ||
-          selectedClass === "All Classes" ||
-          slotClass.toLowerCase().trim() === selectedClass.toLowerCase().trim() ||
-          isCohortMatching(slotClass, selectedClass);
+        const matchesClass = !cls ||
+          cls === "Default Cohort" ||
+          cls === "All Classes" ||
+          slotClass.toLowerCase().trim() === cls.toLowerCase().trim() ||
+          isCohortWithSectionMatch(slotClass, cls);
 
         return matchesSubject && matchesClass;
       });
 
       const slotsToUse = matchingSubjectSlots.length > 0 ? matchingSubjectSlots : (
-        (!selectedSubject || selectedSubject === "General Subject" || selectedSubject === "All Subjects") &&
-        (!selectedClass || selectedClass === "Default Cohort" || selectedClass === "All Classes")
+        (!subj || subj === "General Subject" || subj === "All Subjects") &&
+        (!cls || cls === "Default Cohort" || cls === "All Classes")
           ? daySlots
           : []
       );
@@ -559,6 +961,7 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
       if (slotsToUse.length > 0) {
         slotsToUse.forEach((slot, sIdx) => {
           newTasks.push({
+            slotId: slot.id,
             day: dayName,
             dayOrder: rawDayOrder || undefined,
             dayOrderSource,
@@ -574,11 +977,80 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
       }
     });
 
-    return newTasks;
-  }, [availableDays, resolvedPeriodSlots, resolveDayOrderDetailed, startDate, slots, mentorId, collegeId, selectedSubject, selectedClass, dailyConfigsMap]);
+    // If the mentor has NO timetable slots at all in the system, generate 1 default period
+    // per working day as a blank starter; when timetable slots exist, show only real timetable periods.
+    const hasAnyMentorSlots = (slots || []).some(s =>
+      (!mentorId || s.mentorId === mentorId || (s as any).mentor_id === mentorId) &&
+      (!collegeId || !s.college_id || s.college_id === collegeId)
+    );
+    if (newTasks.length === 0 && !hasAnyMentorSlots && workingDatesFallback.length > 0) {
+      workingDatesFallback.forEach((wd, idx) => {
+        newTasks.push({
+          day: wd.dayName,
+          dayOrder: wd.dayOrder || undefined,
+          dayOrderSource: wd.dayOrderSource,
+          date: wd.dateStr,
+          periodSlot: resolvedPeriodSlots[idx % resolvedPeriodSlots.length] || "Period 1",
+          topic: "",
+          objectives: "",
+          teachingMode: "Theory",
+          materialUrl: "",
+          status: "Planned"
+        });
+      });
+    }
 
-  const generateDefaultTasksForWeek = useCallback((customStartDate?: string) => {
-    setDailyTasks(buildDefaultTasksForWeek(customStartDate));
+    return newTasks;
+  }, [availableDays, resolvedPeriodSlots, resolveDayOrderDetailed, resolveDayOrderForExcel, startDate, slots, mentorId, collegeId, selectedSubject, selectedClass, dailyConfigsMap, formatSlotClassLabel]);
+
+  // Merge saved/typed task content onto authoritative timetable slots so periods/times always match the mentor's timetable
+  const mergeTasksWithTimetable = useCallback((savedTasks: DailySessionTask[], timetableTasks: DailySessionTask[]): DailySessionTask[] => {
+    if (timetableTasks.length === 0) return savedTasks;
+    const usedSavedIdx = new Set<number>();
+    const merged = timetableTasks.map(tt => {
+      const ttTime = (tt.periodSlot || "").toLowerCase().trim();
+      let idx = savedTasks.findIndex((st, i) => !usedSavedIdx.has(i) && tt.slotId && st.slotId === tt.slotId && st.date === tt.date);
+      if (idx === -1) {
+        idx = savedTasks.findIndex((st, i) =>
+          !usedSavedIdx.has(i) &&
+          (!st.slotId || !tt.slotId || st.slotId === tt.slotId) &&
+          st.date === tt.date &&
+          (st.periodSlot || "").toLowerCase().trim() === ttTime
+        );
+      }
+      if (idx === -1) {
+        idx = savedTasks.findIndex((st, i) =>
+          !usedSavedIdx.has(i) &&
+          !st.slotId &&
+          st.date === tt.date &&
+          Boolean(st.topic?.trim())
+        );
+      }
+      if (idx !== -1) {
+        usedSavedIdx.add(idx);
+        const st = savedTasks[idx];
+        return {
+          ...tt,
+          topic: st.topic || "",
+          objectives: st.objectives || "",
+          teachingMode: st.teachingMode || tt.teachingMode,
+          materialUrl: st.materialUrl || "",
+          status: st.status || tt.status
+        };
+      }
+      return tt;
+    });
+    // Only preserve manually-added extra period rows (no slotId); drop rows with a foreign slotId from other subjects
+    savedTasks.forEach((st, i) => {
+      if (!usedSavedIdx.has(i) && !st.slotId && st.topic && st.topic.trim().length > 0) {
+        merged.push(st);
+      }
+    });
+    return merged;
+  }, []);
+
+  const generateDefaultTasksForWeek = useCallback((customStartDate?: string, targetClass?: string, targetSubject?: string) => {
+    setDailyTasks(buildDefaultTasksForWeek(customStartDate, targetClass, targetSubject, false));
   }, [buildDefaultTasksForWeek]);
 
   // 2. Load plan for a specific week number, cohort, and subject
@@ -595,8 +1067,8 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
     const match = currentPlans.find(
       p =>
         p.week_number === targetWeek &&
-        (!cls || cls === "Default Cohort" || cls === "All Classes" || p.class_group.toLowerCase().trim() === cls.toLowerCase().trim() || isCohortMatching(p.class_group, cls)) &&
-        (!subj || subj === "General Subject" || subj === "All Subjects" || p.subject.toLowerCase().trim() === subj.toLowerCase().trim() || isSubjectNameMatch(p.subject, subj))
+        (!cls || cls === "Default Cohort" || cls === "All Classes" || p.class_group.toLowerCase().trim() === cls.toLowerCase().trim() || isCohortWithSectionMatch(p.class_group, cls)) &&
+        (!subj || subj === "General Subject" || subj === "All Subjects" || isExactSubjectMatch(p.subject, subj))
     );
 
     if (match) {
@@ -611,24 +1083,29 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
       setUnitName(match.unit || `Unit ${Math.min(5, Math.ceil(targetWeek / 3))}`);
 
       const loadedTasks = parseSessionPlan(match.session_plan);
+      const timetableTasks = buildDefaultTasksForWeek(match.start_date, cls, subj, false);
       if (loadedTasks.length > 0) {
-        setDailyTasks(
-          loadedTasks.map(t => {
-            const date = t.date || getDateForDay(t.day, match.start_date);
-            const resolved = resolveDayOrderDetailed(date, t.day);
-            const isCamFromConfig = resolved.source === "cam" && resolved.order && resolved.order !== "None";
-            const isCamSaved = t.dayOrder && t.dayOrder !== "None" && (t.dayOrderSource === "cam" || (t as any).dayOrderSource === "cam");
+        const normalizedLoaded = loadedTasks.map(t => {
+          const date = t.date || getDateForDay(t.day, match.start_date);
+          const resolved = resolveDayOrderDetailed(date, t.day);
+          const isCamFromConfig = resolved.source === "cam" && resolved.order && resolved.order !== "None";
+          const isCamSaved = t.dayOrder && t.dayOrder !== "None" && (t.dayOrderSource === "cam" || (t as any).dayOrderSource === "cam");
 
-            return {
-              ...t,
-              date,
-              dayOrder: isCamFromConfig ? resolved.order : (isCamSaved ? t.dayOrder : undefined),
-              dayOrderSource: (isCamFromConfig || isCamSaved) ? ("cam" as const) : undefined
-            };
-          })
+          return {
+            ...t,
+            date,
+            dayOrder: isCamFromConfig ? resolved.order : (isCamSaved ? t.dayOrder : undefined),
+            dayOrderSource: (isCamFromConfig || isCamSaved) ? ("cam" as const) : undefined
+          };
+        });
+        const isDraft = !match.status || match.status === "Draft";
+        setDailyTasks(
+          isDraft && timetableTasks.length > 0
+            ? mergeTasksWithTimetable(normalizedLoaded, timetableTasks)
+            : normalizedLoaded
         );
       } else {
-        generateDefaultTasksForWeek(match.start_date);
+        setDailyTasks(timetableTasks);
       }
     } else {
       // New sequential week creation (auto derived from previous logs/plans)
@@ -647,7 +1124,7 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
       const calculatedEnd = weekWindow.end;
       setStartDate(calculatedStart);
       setEndDate(calculatedEnd);
-      generateDefaultTasksForWeek(calculatedStart);
+      generateDefaultTasksForWeek(calculatedStart, cls, subj);
     }
   }, [selectedClass, selectedSubject, plans, workingDaysCount, resolveDayOrderDetailed, generateDefaultTasksForWeek]);
 
@@ -667,10 +1144,9 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
     const matched = plans.filter(p => {
       const classMatch = !selectedClass || selectedClass === "Default Cohort" || selectedClass === "All Classes" ||
         p.class_group.toLowerCase().trim() === selectedClass.toLowerCase().trim() ||
-        isCohortMatching(p.class_group, selectedClass);
+        isCohortWithSectionMatch(p.class_group, selectedClass);
       const subjectMatch = !selectedSubject || selectedSubject === "General Subject" || selectedSubject === "All Subjects" ||
-        p.subject.toLowerCase().trim() === selectedSubject.toLowerCase().trim() ||
-        isSubjectNameMatch(p.subject, selectedSubject);
+        isExactSubjectMatch(p.subject, selectedSubject);
       return classMatch && subjectMatch;
     }).sort((a, b) => a.week_number - b.week_number);
 
@@ -678,6 +1154,7 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
     const selectionSignature = [
       selectedClass,
       selectedSubject,
+      `slots:${(slots || []).length}`,
       ...matched.map(p => `${p.id}:${p.week_number}:${p.status}:${p.updated_at || p.created_at || ""}`)
     ].join("|");
     if (lastPlanAutoSelectRef.current === selectionSignature) return;
@@ -701,79 +1178,72 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
     }
   }, [plansLoaded, dailyConfigsLoaded, selectedClass, selectedSubject, plans, loadPlanForWeek]);
 
-  // Keep dropdown options updated when props arrive
+  // Keep dropdown options updated when slots/plans/props arrive
   useEffect(() => {
-    if (assignedClasses.length > 0 && (!selectedClass || selectedClass === "Default Cohort")) {
-      setSelectedClass(assignedClasses[0]);
+    if (classOptions.length > 0 && (!selectedClass || selectedClass === "Default Cohort" || !classOptions.includes(selectedClass))) {
+      const nextCls = classOptions[0];
+      setSelectedClass(nextCls);
+      setSelectedClasses(prev => (prev.length > 0 && prev.some(c => classOptions.includes(c)) ? prev.filter(c => classOptions.includes(c)) : [nextCls]));
     }
-  }, [assignedClasses, selectedClass]);
+  }, [classOptions, selectedClass]);
 
   useEffect(() => {
-    if (assignedSubjects.length > 0 && (!selectedSubject || selectedSubject === "General Subject")) {
-      setSelectedSubject(assignedSubjects[0]);
+    if (subjectOptions.length > 0 && (!selectedSubject || selectedSubject === "General Subject" || !subjectOptions.includes(selectedSubject))) {
+      const nextSubj = subjectOptions[0];
+      setSelectedSubject(nextSubj);
+      setSelectedSubjects(prev => (prev.length > 0 && prev.some(s => subjectOptions.includes(s)) ? prev.filter(s => subjectOptions.includes(s)) : [nextSubj]));
     }
-  }, [assignedSubjects, selectedSubject]);
+  }, [subjectOptions, selectedSubject]);
 
-  // When Class changes
-  const handleClassChange = (newClass: string) => {
+  // Helper to resolve initial week & load plan for any (cls, subj) pair
+  const selectAndLoadClassSubject = useCallback((nextClass: string, nextSubject: string) => {
     isDirtyRef.current = false;
-    setSelectedClass(newClass);
+    setSelectedClass(nextClass);
+    setSelectedSubject(nextSubject);
+
     const matched = plans.filter(p => {
-      const classMatch = !newClass || newClass === "Default Cohort" || newClass === "All Classes" ||
-        p.class_group.toLowerCase().trim() === newClass.toLowerCase().trim() ||
-        isCohortMatching(p.class_group, newClass);
-      const subjectMatch = !selectedSubject || selectedSubject === "General Subject" || selectedSubject === "All Subjects" ||
-        p.subject.toLowerCase().trim() === selectedSubject.toLowerCase().trim() ||
-        isSubjectNameMatch(p.subject, selectedSubject);
+      const classMatch = !nextClass || nextClass === "Default Cohort" || nextClass === "All Classes" ||
+        p.class_group.toLowerCase().trim() === nextClass.toLowerCase().trim() ||
+        isCohortWithSectionMatch(p.class_group, nextClass);
+      const subjectMatch = !nextSubject || nextSubject === "General Subject" || nextSubject === "All Subjects" ||
+        isExactSubjectMatch(p.subject, nextSubject);
       return classMatch && subjectMatch;
     }).sort((a, b) => a.week_number - b.week_number);
 
     if (matched.length === 0) {
       setSelectedWeek(1);
-      loadPlanForWeek(1, newClass, selectedSubject, plans);
+      loadPlanForWeek(1, nextClass, nextSubject, plans);
     } else {
       const activeDraft = matched.find(p => p.status === "Draft" || p.status === "Needs Revision");
       if (activeDraft) {
         setSelectedWeek(activeDraft.week_number);
-        loadPlanForWeek(activeDraft.week_number, newClass, selectedSubject, plans);
+        loadPlanForWeek(activeDraft.week_number, nextClass, nextSubject, plans);
       } else {
         const highestWk = Math.max(...matched.map(p => p.week_number));
         const nextWk = highestWk + 1;
         setSelectedWeek(nextWk);
-        loadPlanForWeek(nextWk, newClass, selectedSubject, plans);
+        loadPlanForWeek(nextWk, nextClass, nextSubject, plans);
       }
     }
+  }, [plans, loadPlanForWeek]);
+
+  // When Class changes
+  const handleClassChange = (newClass: string) => {
+    const validSubjects = getSubjectsForClasses([newClass]);
+    const nextSubject = validSubjects.includes(selectedSubject)
+      ? selectedSubject
+      : (validSubjects[0] || selectedSubject);
+    if (nextSubject !== selectedSubject) {
+      setSelectedSubjects(validSubjects.filter(s => selectedSubjects.includes(s)).length > 0
+        ? selectedSubjects.filter(s => validSubjects.includes(s))
+        : (nextSubject ? [nextSubject] : []));
+    }
+    selectAndLoadClassSubject(newClass, nextSubject);
   };
 
   // When Subject changes
   const handleSubjectChange = (newSubject: string) => {
-    isDirtyRef.current = false;
-    setSelectedSubject(newSubject);
-    const matched = plans.filter(p => {
-      const classMatch = !selectedClass || selectedClass === "Default Cohort" || selectedClass === "All Classes" ||
-        p.class_group.toLowerCase().trim() === selectedClass.toLowerCase().trim() ||
-        isCohortMatching(p.class_group, selectedClass);
-      const subjectMatch = !newSubject || newSubject === "General Subject" || newSubject === "All Subjects" ||
-        p.subject.toLowerCase().trim() === newSubject.toLowerCase().trim() ||
-        isSubjectNameMatch(p.subject, newSubject);
-      return classMatch && subjectMatch;
-    }).sort((a, b) => a.week_number - b.week_number);
-
-    if (matched.length === 0) {
-      setSelectedWeek(1);
-      loadPlanForWeek(1, selectedClass, newSubject, plans);
-    } else {
-      const activeDraft = matched.find(p => p.status === "Draft" || p.status === "Needs Revision");
-      if (activeDraft) {
-        setSelectedWeek(activeDraft.week_number);
-        loadPlanForWeek(activeDraft.week_number, selectedClass, newSubject, plans);
-      } else {
-        const highestWk = Math.max(...matched.map(p => p.week_number));
-        const nextWk = highestWk + 1;
-        setSelectedWeek(nextWk);
-        loadPlanForWeek(nextWk, selectedClass, newSubject, plans);
-      }
-    }
+    selectAndLoadClassSubject(selectedClass, newSubject);
   };
 
   // When Start Date changes manually (Updates dates but preserves sequential week number!)
@@ -851,153 +1321,320 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
     });
   };
 
-  // ─── EXCEL TEMPLATE DOWNLOAD — ExcelJS (styled, engine-quality) ───
+  // Add another period on the same day (1 day can have 1 or more periods)
+  const addPeriodAfterIndex = (idx: number) => {
+    isDirtyRef.current = true;
+    setDailyTasks(prev => {
+      const refTask = prev[idx];
+      if (!refTask) return prev;
+      const usedSlotsForDay = new Set(
+        prev.filter(t => t.date === refTask.date).map(t => t.periodSlot || "")
+      );
+      const nextSlot = resolvedPeriodSlots.find(s => !usedSlotsForDay.has(s))
+        || resolvedPeriodSlots[usedSlotsForDay.size % resolvedPeriodSlots.length]
+        || `Period ${usedSlotsForDay.size + 1}`;
+      const newTask: DailySessionTask = {
+        day: refTask.day,
+        dayOrder: refTask.dayOrder,
+        dayOrderSource: refTask.dayOrderSource,
+        date: refTask.date,
+        periodSlot: nextSlot,
+        topic: "",
+        objectives: "",
+        teachingMode: refTask.teachingMode || "Theory",
+        materialUrl: "",
+        status: "Planned"
+      };
+      const next = [...prev];
+      next.splice(idx + 1, 0, newTask);
+      return next;
+    });
+  };
+
+  // Remove an extra period row (keeps at least 1 period per day unless it's an added duplicate)
+  const removePeriodAt = (idx: number) => {
+    isDirtyRef.current = true;
+    setDailyTasks(prev => prev.filter((_, i) => i !== idx));
+  };
+
+  // Build unique <= 31 char Excel sheet name preserving distinguishing suffixes (e.g. Lab, section)
+  const makeUniqueSheetName = (cls: string, subj: string, used: Set<string>): string => {
+    const clean = (s: string) => s.replace(/[\\/*?:\[\]]/g, " ").replace(/\s+/g, " ").trim();
+    const parsedCls = parseCohort(cls);
+    const deptShort = clean(parsedCls.courseName || cls.split("-")[0] || cls).slice(0, 8);
+    const semNum = parsedCls.semester > 0 ? String(parsedCls.semester) : "";
+    const secTag = parsedCls.section ? `-${parsedCls.section}` : "";
+    const shortCls = clean(`${deptShort}${semNum ? ` S${semNum}` : ""}${secTag}`).slice(0, 12);
+
+    const subjClean = clean(subj).replace(/\bwith\b/gi, "").replace(/\s+/g, " ").trim();
+    const maxSubjLen = Math.max(10, 31 - shortCls.length - 3);
+    let shortSubj = subjClean;
+    if (shortSubj.length > maxSubjLen) {
+      const hasLab = /\blab\b/i.test(shortSubj);
+      if (hasLab) {
+        const stem = shortSubj.replace(/\blab\b/i, "").trim().slice(0, Math.max(4, maxSubjLen - 4)).trim();
+        shortSubj = `${stem} Lab`;
+      } else {
+        shortSubj = shortSubj.slice(0, maxSubjLen).trim();
+      }
+    }
+
+    const rawBase = `${shortSubj} - ${shortCls}`.trim() || "Weekly Plan";
+    let candidate = rawBase.slice(0, 31);
+    let counter = 2;
+    while (used.has(candidate.toLowerCase()) || ["info", "summary"].includes(candidate.toLowerCase())) {
+      const suffix = ` ${counter++}`;
+      candidate = `${rawBase.slice(0, 31 - suffix.length)}${suffix}`;
+    }
+    used.add(candidate.toLowerCase());
+    return candidate;
+  };
+
+  // ─── EXCEL TEMPLATE DOWNLOAD — Single Workbook with All Selected Sheets & Auto Day Orders ───
   const handleDownloadTemplate = async () => {
     try {
       const ExcelJS = (await import("exceljs")).default;
 
-      const templateTasks = dailyTasks.length > 0
-        ? dailyTasks
-        : availableDays.map((day, idx) => {
-            const date = getDateForDay(day, startDate);
-            const resolved = resolveDayOrderDetailed(date, day);
-            return {
-              day,
-              dayOrder: resolved.order || undefined,
-              dayOrderSource: resolved.source === "cam" ? "cam" as const : undefined,
-              date,
-              periodSlot: resolvedPeriodSlots[idx % resolvedPeriodSlots.length] || `Period ${idx + 1}`,
-              topic: "",
-              objectives: "",
-              teachingMode: "Theory" as const,
-              materialUrl: "",
-              status: "Planned" as const
-            };
-          });
+      const targetClasses = selectedClasses.length > 0 ? selectedClasses : [selectedClass];
+      const targetSubjects = selectedSubjects.length > 0 ? selectedSubjects : [selectedSubject];
 
+      // Build valid (class, subject) pairs, putting active (selectedClass, selectedSubject) first
+      const pairMap = new Map<string, { cls: string; subj: string }>();
+      const addPair = (cls: string, subj: string) => {
+        if (!cls || !subj) return;
+        const key = `${cls.toLowerCase().trim()}||${subj.toLowerCase().trim()}`;
+        if (!pairMap.has(key)) pairMap.set(key, { cls, subj });
+      };
+
+      const activeClassValidSubjs = getSubjectsForClasses([selectedClass]);
+      if (
+        activeClassValidSubjs.some(
+          vs => isExactSubjectMatch(vs, selectedSubject)
+        )
+      ) {
+        addPair(selectedClass, selectedSubject);
+      }
+      for (const cls of targetClasses) {
+        const validSubjs = getSubjectsForClasses([cls]);
+        const matchedSubjs = targetSubjects.filter(s =>
+          validSubjs.some(vs => isExactSubjectMatch(vs, s))
+        );
+        matchedSubjs.forEach(subj => addPair(cls, subj));
+      }
+      if (pairMap.size === 0) {
+        addPair(selectedClass, selectedSubject);
+      }
+
+      const pairs = Array.from(pairMap.values());
       const wb = new ExcelJS.Workbook();
       wb.creator = mentorName || "FACE Prep E-Campus";
       wb.created = new Date();
 
-      // ── Sheet 1: Weekly Teaching Plan ──
-      const wsPlan = wb.addWorksheet("Weekly Teaching Plan", {
-        views: [{ state: "frozen", xSplit: 0, ySplit: 2 }]
-      });
-
-      // Columns: Date | Day Order | Week | Period Slot | Topic Planned * | Description
-      wsPlan.columns = [
-        { key: "date",      width: 18 },
-        { key: "dayOrder",  width: 14 },
-        { key: "week",      width: 12 },
-        { key: "period",    width: 28 },
-        { key: "topic",     width: 44 },
-        { key: "desc",      width: 54 }
-      ];
-
-      // ── Row 1: Title banner ──
-      wsPlan.mergeCells("A1:F1");
-      const titleCell = wsPlan.getCell("A1");
-      titleCell.value = `Weekly Teaching Plan  ·  ${selectedSubject}  ·  ${selectedClass}`;
-      titleCell.font   = { name: "Calibri", size: 13, bold: true, color: { argb: "FFFFFFFF" } };
-      titleCell.alignment = { vertical: "middle", horizontal: "center" };
-      titleCell.fill   = { type: "pattern", pattern: "solid", fgColor: { argb: "FF3730A3" } };
-      wsPlan.getRow(1).height = 30;
-
-      // ── Row 2: Column headers ──
-      const COLS = ["Date", "Day Order", "Week", "Period Slot", "Topic Planned *", "Description"];
-      const headerRow = wsPlan.getRow(2);
-      headerRow.height = 22;
-      COLS.forEach((h, ci) => {
-        const cell = headerRow.getCell(ci + 1);
-        cell.value = h;
-        cell.font  = { name: "Calibri", size: 10, bold: true, color: { argb: "FFFFFFFF" } };
-        cell.fill  = { type: "pattern", pattern: "solid", fgColor: { argb: "FF4F46E5" } };
-        cell.alignment = { vertical: "middle", horizontal: "center", wrapText: true };
-        cell.border = {
-          top:    { style: "thin",   color: { argb: "FF6366F1" } },
-          bottom: { style: "medium", color: { argb: "FFFFFFFF" } },
-          left:   { style: "thin",   color: { argb: "FF6366F1" } },
-          right:  { style: "thin",   color: { argb: "FF6366F1" } }
-        };
-      });
-
-      // ── Data rows ──
+      const usedSheetNames = new Set<string>();
+      const sheetIndexRows: Array<{ sheetName: string; cls: string; subj: string; week: string; count: number }> = [];
       const weekLabel = `Week ${selectedWeek}`;
+      const COLS = ["Date", "Day", "Day Order", "Week", "Period", "Time of Period", "Topic Planned *", "Description"];
+      const periodDropdownFormula = resolvedPeriodSlots.length > 0
+        ? `"${resolvedPeriodSlots.map(s => s.replace(/"/g, "")).join(",")}"`
+        : "";
 
-      templateTasks.forEach((t, idx) => {
-        const row = wsPlan.getRow(idx + 3);
-        row.height = 20;
+      pairs.forEach(({ cls, subj }) => {
+        const isActivePair =
+          cls.toLowerCase().trim() === selectedClass.toLowerCase().trim() &&
+          subj.toLowerCase().trim() === selectedSubject.toLowerCase().trim();
 
-        const rowData: (string)[] = [
-          t.date || getDateForDay(t.day, startDate),
-          t.dayOrder || "",
-          weekLabel,
-          t.periodSlot || resolvedPeriodSlots[idx % resolvedPeriodSlots.length] || `Period ${idx + 1}`,
-          t.topic || "",   // Pre-fills if topic already planned; otherwise blank for mentor entry
-          t.objectives || (t as any).description || "" // Pre-fills objectives/description if present
+        const existingPlan = plans.find(p =>
+          p.week_number === selectedWeek &&
+          (p.class_group.toLowerCase().trim() === cls.toLowerCase().trim() || isCohortWithSectionMatch(p.class_group, cls)) &&
+          isExactSubjectMatch(p.subject, subj)
+        );
+
+        const baseStartDate = isActivePair
+          ? (startDate || existingPlan?.start_date || computeWeekWindow(selectedWeek, undefined, workingDaysCount).start)
+          : (existingPlan?.start_date || startDate || computeWeekWindow(selectedWeek, undefined, workingDaysCount).start);
+
+        const timetableTasks = buildDefaultTasksForWeek(baseStartDate, cls, subj, true);
+        const hasActiveTypedTopics = isActivePair && dailyTasks.some(t => t.topic && t.topic.trim().length > 0);
+        let rawTasks: DailySessionTask[] = [];
+        if (hasActiveTypedTopics) {
+          rawTasks = timetableTasks.length > 0 ? mergeTasksWithTimetable(dailyTasks, timetableTasks) : dailyTasks;
+        } else if (existingPlan) {
+          const parsed = parseSessionPlan(existingPlan.session_plan);
+          rawTasks = timetableTasks.length > 0
+            ? mergeTasksWithTimetable(parsed, timetableTasks)
+            : (parsed.length > 0 ? parsed : timetableTasks);
+        } else {
+          rawTasks = timetableTasks;
+        }
+
+        // Ensure every row has proper Date, Day, Day Order & Time of Period data automatically
+        const templateTasks = rawTasks.map((t, idx) => {
+          const rowDate = t.date || getDateForDay(t.day, baseStartDate);
+          const dt = rowDate ? new Date(rowDate + "T00:00:00") : null;
+          const rowDay = t.day || (dt && !isNaN(dt.getTime())
+            ? ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][dt.getDay()]
+            : "Monday");
+          const autoResolved = resolveDayOrderForExcel(rowDate, rowDay);
+          const resolvedOrder = t.dayOrder && t.dayOrder !== "None"
+            ? t.dayOrder
+            : autoResolved.order;
+          const resolvedTime = t.periodSlot || resolvedPeriodSlots[idx % resolvedPeriodSlots.length] || `Period ${idx + 1}`;
+          return {
+            ...t,
+            day: rowDay,
+            date: rowDate,
+            dayOrder: resolvedOrder,
+            periodSlot: resolvedTime
+          };
+        });
+
+        const sheetName = makeUniqueSheetName(cls, subj, usedSheetNames);
+        const wsPlan = wb.addWorksheet(sheetName, {
+          views: [{ state: "frozen", xSplit: 0, ySplit: 2 }]
+        });
+
+        wsPlan.columns = [
+          { key: "date",     width: 15 },
+          { key: "day",      width: 13 },
+          { key: "dayOrder", width: 15 },
+          { key: "week",     width: 11 },
+          { key: "periodNo", width: 10 },
+          { key: "period",   width: 24 },
+          { key: "topic",    width: 44 },
+          { key: "desc",     width: 54 }
         ];
 
-        const isAlt = idx % 2 !== 0;
+        // Row 1: Title banner (stores full Subject · Class for lossless round-trip)
+        wsPlan.mergeCells("A1:H1");
+        const titleCell = wsPlan.getCell("A1");
+        titleCell.value = `Weekly Teaching Plan  ·  ${subj}  ·  ${cls}`;
+        titleCell.font = { name: "Calibri", size: 13, bold: true, color: { argb: "FFFFFFFF" } };
+        titleCell.alignment = { vertical: "middle", horizontal: "center" };
+        titleCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF3730A3" } };
+        wsPlan.getRow(1).height = 30;
 
-        rowData.forEach((val, ci) => {
-          const cell = row.getCell(ci + 1);
-          cell.value = val;
-          cell.font  = { name: "Calibri", size: 10 };
-          cell.alignment = { vertical: "middle", horizontal: ci < 4 ? "center" : "left", wrapText: true };
+        // Row 2: Column headers
+        const headerRow = wsPlan.getRow(2);
+        headerRow.height = 22;
+        COLS.forEach((h, ci) => {
+          const cell = headerRow.getCell(ci + 1);
+          cell.value = h;
+          cell.font = { name: "Calibri", size: 10, bold: true, color: { argb: "FFFFFFFF" } };
+          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF4F46E5" } };
+          cell.alignment = { vertical: "middle", horizontal: "center", wrapText: true };
           cell.border = {
-            top:    { style: "hair", color: { argb: "FFE2E8F0" } },
-            bottom: { style: "hair", color: { argb: "FFE2E8F0" } },
-            left:   { style: "hair", color: { argb: "FFE2E8F0" } },
-            right:  { style: "hair", color: { argb: "FFE2E8F0" } }
+            top:    { style: "thin",   color: { argb: "FF6366F1" } },
+            bottom: { style: "medium", color: { argb: "FFFFFFFF" } },
+            left:   { style: "thin",   color: { argb: "FF6366F1" } },
+            right:  { style: "thin",   color: { argb: "FF6366F1" } }
           };
+        });
 
-          // Editable columns (Topic & Description) → amber tint + italic placeholder hint
-          if (ci >= 4) {
-            cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFFBEB" } };
-            cell.font = { name: "Calibri", size: 10, italic: true, color: { argb: "FF92400E" } };
-          } else {
-            cell.fill = {
-              type: "pattern", pattern: "solid",
-              fgColor: { argb: isAlt ? "FFF5F3FF" : "FFFFFFFF" }
+        // Data rows with per-day P1, P2... numbering
+        templateTasks.forEach((t, idx) => {
+          const row = wsPlan.getRow(idx + 3);
+          row.height = 20;
+          const dayPeriodNo = templateTasks.slice(0, idx + 1).filter(x => x.date === t.date).length;
+
+          const rowData: string[] = [
+            t.date || "",
+            t.day || "",
+            t.dayOrder || "",
+            weekLabel,
+            `P${dayPeriodNo}`,
+            t.periodSlot || "",
+            t.topic || "",
+            t.objectives || (t as any).description || ""
+          ];
+
+          const isAlt = idx % 2 !== 0;
+
+          rowData.forEach((val, ci) => {
+            const cell = row.getCell(ci + 1);
+            cell.value = val;
+            cell.font = { name: "Calibri", size: 10 };
+            cell.alignment = { vertical: "middle", horizontal: ci < 6 ? "center" : "left", wrapText: true };
+            cell.border = {
+              top:    { style: "hair", color: { argb: "FFE2E8F0" } },
+              bottom: { style: "hair", color: { argb: "FFE2E8F0" } },
+              left:   { style: "hair", color: { argb: "FFE2E8F0" } },
+              right:  { style: "hair", color: { argb: "FFE2E8F0" } }
+            };
+
+            if (ci >= 6) {
+              cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFFBEB" } };
+              cell.font = { name: "Calibri", size: 10, italic: true, color: { argb: "FF92400E" } };
+            } else {
+              cell.fill = {
+                type: "pattern",
+                pattern: "solid",
+                fgColor: { argb: isAlt ? "FFF5F3FF" : "FFFFFFFF" }
+              };
+            }
+          });
+        });
+
+        // Add Time of Period dropdown validation for existing + extra same-day period rows
+        if (periodDropdownFormula && periodDropdownFormula.length <= 255) {
+          const maxValidationRow = Math.max(templateTasks.length + 15, 30);
+          for (let r = 3; r <= maxValidationRow; r++) {
+            wsPlan.getCell(r, 6).dataValidation = {
+              type: "list",
+              allowBlank: true,
+              showErrorMessage: false,
+              formulae: [periodDropdownFormula]
             };
           }
-        });
+        }
+
+        sheetIndexRows.push({ sheetName, cls, subj, week: weekLabel, count: templateTasks.length });
       });
 
-      // ── Sheet 2: Info ──
+      // ── Info & Sheet Index Worksheet ──
       const wsInfo = wb.addWorksheet("Info");
       wsInfo.columns = [
-        { key: "guide",   width: 24 },
-        { key: "details", width: 52 }
+        { key: "col1", width: 28 },
+        { key: "col2", width: 32 },
+        { key: "col3", width: 28 },
+        { key: "col4", width: 12 },
+        { key: "col5", width: 14 }
       ];
 
-      // Info header row
       const infoHdr = wsInfo.getRow(1);
       infoHdr.height = 20;
       ["Field", "Value"].forEach((h, ci) => {
         const c = infoHdr.getCell(ci + 1);
         c.value = h;
-        c.font  = { bold: true, color: { argb: "FFFFFFFF" } };
-        c.fill  = { type: "pattern", pattern: "solid", fgColor: { argb: "FF3730A3" } };
+        c.font = { bold: true, color: { argb: "FFFFFFFF" } };
+        c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF3730A3" } };
         c.alignment = { vertical: "middle" };
       });
 
       const infoData: [string, string][] = [
         ["Faculty Name",   mentorName || "—"],
         ["Campus",         collegeName || collegeId || "—"],
-        ["Class / Cohort", selectedClass],
-        ["Subject",        selectedSubject],
         ["Week",           weekLabel],
-        ["Period Count",   String(templateTasks.length)],
-        ["Instructions",   "Fill only the 'Topic Planned *' and 'Description' columns (highlighted amber). Do not edit any other column. Upload back into Weekly Plan Studio."]
+        ["Total Sheets",   String(sheetIndexRows.length)],
+        ["Instructions",   "Fill 'Topic Planned *' and 'Description' on each sheet (add rows with the same Date if a day has more periods). Do not modify the 'Info' sheet. Upload this single file back into Weekly Plan Studio."]
       ];
 
       infoData.forEach(([guide, details]) => {
-        const r = wsInfo.addRow({ guide, details });
+        const r = wsInfo.addRow([guide, details]);
         r.height = 18;
         r.getCell(1).font = { name: "Calibri", size: 10, bold: true };
         r.getCell(2).font = { name: "Calibri", size: 10 };
         r.getCell(2).alignment = { wrapText: true };
+      });
+
+      wsInfo.addRow([]);
+      const idxHdr = wsInfo.addRow(["Sheet Name", "Class / Cohort", "Subject", "Week", "Period Count"]);
+      idxHdr.height = 20;
+      idxHdr.eachCell((c: any) => {
+        c.font = { name: "Calibri", size: 10, bold: true, color: { argb: "FFFFFFFF" } };
+        c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF4F46E5" } };
+      });
+      sheetIndexRows.forEach(item => {
+        wsInfo.addRow([item.sheetName, item.cls, item.subj, item.week, item.count]);
       });
 
       // ── Write buffer → native Blob download ──
@@ -1008,20 +1645,27 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      const safeSubject = selectedSubject.replace(/[^a-zA-Z0-9]/g, "_");
-      a.download = `Weekly_Plan_Template_Week_${selectedWeek}_${safeSubject}.xlsx`;
+      const safeLabel = pairs.length > 1
+        ? `${pairs.length}_Sections`
+        : selectedSubject.replace(/[^a-zA-Z0-9]/g, "_");
+      a.download = `Weekly_Plan_Template_Week_${selectedWeek}_${safeLabel}.xlsx`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
 
-      toast("Styled Excel template downloaded successfully.", "success");
+      toast(
+        pairs.length > 1
+          ? `Downloaded single Excel workbook with ${pairs.length} sheets & automatic Day Orders.`
+          : "Styled Excel template downloaded successfully.",
+        "success"
+      );
     } catch (err: any) {
       toast("Failed to download template: " + err.message, "error");
     }
   };
 
-  // ─── EXCEL BULK UPLOAD (ROBUST DATE & DAY ORDER PARSING) ───
+  // ─── EXCEL BULK UPLOAD (SINGLE/MULTI-SHEET WORKBOOK + MULTI-PERIOD PER DAY) ───
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -1033,56 +1677,231 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
         const XLSX = await import("xlsx");
         const bstr = evt.target?.result;
         const wb = XLSX.read(bstr, { type: "binary" });
-        const sheetName = wb.SheetNames.includes("Weekly Teaching Plan")
-          ? "Weekly Teaching Plan"
-          : wb.SheetNames[0];
-        const ws = wb.Sheets[sheetName];
 
-        // range: 1 → skip row 0 (title banner from ExcelJS template);
-        // row 1 (our "Date / Day Order / Week / Period Slot / Topic / Description" header) becomes keys
-        const rawRows: any[] = XLSX.utils.sheet_to_json(ws, { defval: "", range: 1 });
-
-        if (!rawRows || rawRows.length === 0) {
-          toast("Uploaded file contains no rows.", "error");
-          return;
+        // 1. Parse Sheet Index from "Info" worksheet if present
+        const sheetMetaMap = new Map<string, { cls: string; subj: string }>();
+        if (wb.Sheets["Info"]) {
+          const infoRows: any[][] = XLSX.utils.sheet_to_json(wb.Sheets["Info"], { header: 1, defval: "" });
+          const idxHeaderRow = infoRows.findIndex(
+            r => String(r[0] || "").trim() === "Sheet Name" && String(r[1] || "").trim() === "Class / Cohort"
+          );
+          if (idxHeaderRow !== -1) {
+            infoRows.slice(idxHeaderRow + 1).forEach(r => {
+              const sName = String(r[0] || "").trim();
+              const cls = String(r[1] || "").trim();
+              const subj = String(r[2] || "").trim();
+              if (sName && cls && subj) {
+                sheetMetaMap.set(sName, { cls, subj });
+              }
+            });
+          }
         }
 
-        // Compute updates outside setDailyTasks to avoid setState-during-render
-        let updateCount = 0;
-        const pendingUpdates: { idx: number; topic: string; objectives: string }[] = [];
+        const planSheets = wb.SheetNames.filter(n => !["Info", "Summary"].includes(n));
+        const targetSheetNames = planSheets.length > 0 ? planSheets : [wb.SheetNames[0]];
 
-        // We need a snapshot of current tasks to match against — capture it first
-        setDailyTasks(prev => {
-          const updatedTasks = [...prev];
+        const getDayNameFromDate = (dateStr: string) => {
+          const dt = new Date(dateStr + "T00:00:00");
+          if (isNaN(dt.getTime())) return "Monday";
+          return ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][dt.getDay()] || "Monday";
+        };
+
+        const mergeRowsIntoTasks = (baseTasks: DailySessionTask[], rawRows: any[]) => {
+          const updatedTasks = baseTasks.map(t => ({ ...t }));
+          const matchedIndices = new Set<number>();
+          let updatedCount = 0;
 
           rawRows.forEach((row) => {
+            const rawSlotId = String(row["Slot ID"] || row["slotId"] || "").trim();
             const rawDate = row["Date"] || row["Date (YYYY-MM-DD)"] || "";
             const dateVal = parseExcelDate(rawDate);
-            const periodSlot = String(row["Period Slot"] || "").trim();
+            const periodSlot = String(row["Time of Period"] || row["Period Slot"] || "").trim();
+            const rawDayOrder = String(row["Day Order"] || "").trim();
+            const topic = String(row["Topic Planned *"] || row["Topic Planned"] || row["Topic"] || "").trim();
+            const objectives = String(row["Description"] || row["Objectives"] || "").trim();
+            if (!topic && !objectives) return;
 
-            if (dateVal && periodSlot) {
-              const matchIdx = updatedTasks.findIndex(t => t.date === dateVal && t.periodSlot === periodSlot);
-              if (matchIdx !== -1) {
-                const topic = String(row["Topic Planned *"] || row["Topic Planned"] || row["Topic"] || "").trim();
-                if (topic) {
-                  updatedTasks[matchIdx] = {
-                    ...updatedTasks[matchIdx],
-                    topic,
-                    objectives: String(row["Description"] || row["Objectives"] || "").trim()
-                  };
-                  updateCount++;
-                  pendingUpdates.push({ idx: matchIdx, topic, objectives: updatedTasks[matchIdx].objectives });
+            let matchIdx = -1;
+            if (rawSlotId && dateVal) {
+              matchIdx = updatedTasks.findIndex(
+                (t, idx) => !matchedIndices.has(idx) && String(t.slotId || "") === rawSlotId && t.date === dateVal
+              );
+            }
+            if (matchIdx === -1 && dateVal && periodSlot) {
+              matchIdx = updatedTasks.findIndex(
+                (t, idx) =>
+                  !matchedIndices.has(idx) &&
+                  t.date === dateVal &&
+                  (String(t.periodSlot || "").toLowerCase().trim() === periodSlot.toLowerCase().trim() ||
+                    isTimeSlotMatch(String(t.periodSlot || ""), periodSlot))
+              );
+            }
+            // Only fall back to date-only match when the Excel row has NO Time of Period specified
+            if (matchIdx === -1 && dateVal && !periodSlot) {
+              matchIdx = updatedTasks.findIndex((t, idx) => !matchedIndices.has(idx) && t.date === dateVal);
+            }
+
+            if (matchIdx !== -1) {
+              matchedIndices.add(matchIdx);
+              updatedTasks[matchIdx] = {
+                ...updatedTasks[matchIdx],
+                ...(periodSlot ? { periodSlot } : {}),
+                ...(rawDayOrder && !updatedTasks[matchIdx].dayOrder ? { dayOrder: rawDayOrder } : {}),
+                topic: topic || updatedTasks[matchIdx].topic,
+                objectives: objectives || updatedTasks[matchIdx].objectives
+              };
+              if (topic) updatedCount++;
+            } else if (dateVal && topic) {
+              // Extra period added in Excel for this day (1 day with 1+ periods)
+              const dayName = getDayNameFromDate(dateVal);
+              const resolvedCam = resolveDayOrderDetailed(dateVal, dayName);
+              const resolvedExcel = resolveDayOrderForExcel(dateVal, dayName);
+              const insertTask: DailySessionTask = {
+                ...(rawSlotId ? { slotId: rawSlotId } : {}),
+                day: dayName,
+                dayOrder: resolvedCam.source === "cam" ? resolvedCam.order : (rawDayOrder || resolvedExcel.order),
+                dayOrderSource: resolvedCam.source === "cam" ? "cam" : undefined,
+                date: dateVal,
+                periodSlot: periodSlot || resolvedPeriodSlots[0] || "Period 1",
+                topic,
+                objectives,
+                teachingMode: "Theory",
+                materialUrl: "",
+                status: "Planned"
+              };
+
+              // Insert in chronological Time-of-Period order within that date
+              const insertMin = parseTimeToMinutes(insertTask.periodSlot || "");
+              const dateIndices = updatedTasks
+                .map((t, idx) => ({ t, idx }))
+                .filter(item => item.t.date === dateVal);
+              if (dateIndices.length > 0) {
+                const afterItem = dateIndices.find(item => parseTimeToMinutes(item.t.periodSlot || "") > insertMin);
+                if (afterItem) {
+                  updatedTasks.splice(afterItem.idx, 0, insertTask);
+                } else {
+                  updatedTasks.splice(dateIndices[dateIndices.length - 1].idx + 1, 0, insertTask);
                 }
+              } else {
+                updatedTasks.push(insertTask);
               }
+              updatedCount++;
             }
           });
 
-          return updatedTasks;
-        });
+          return { updatedTasks, updatedCount };
+        };
 
-        // Toast AFTER state update (not inside the updater) — safe from setState-during-render
+        let activeUpdatedCount = 0;
+        let savedOtherSheets = 0;
+        let skippedVerifiedSheets = 0;
+
+        for (const sName of targetSheetNames) {
+          const ws = wb.Sheets[sName];
+          if (!ws) continue;
+
+          const aoa: any[][] = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+          if (!aoa || aoa.length === 0) continue;
+
+          // Determine (sheetClass, sheetSubject) from Info index → Row 1 banner → active selection
+          let meta = sheetMetaMap.get(sName);
+          if (!meta) {
+            const banner = String(aoa[0]?.[0] || "");
+            const bannerParts = banner.split("·").map(p => p.trim());
+            if (bannerParts.length >= 3 && bannerParts[0].toLowerCase().includes("weekly teaching plan")) {
+              meta = { subj: bannerParts[1], cls: bannerParts.slice(2).join(" · ") };
+            }
+          }
+          const sheetClass = meta?.cls || selectedClass;
+          const sheetSubject = meta?.subj || selectedSubject;
+
+          // Auto-detect whether Row 0 is title banner (range: 1) or headers (range: 0)
+          const row0Text = aoa[0].map(c => String(c || "").toLowerCase()).join("|");
+          const startRow = row0Text.includes("date") && row0Text.includes("topic") ? 0 : 1;
+          const rawRows: any[] = XLSX.utils.sheet_to_json(ws, { defval: "", range: startRow });
+          if (!rawRows || rawRows.length === 0) continue;
+
+          const isActiveSheet =
+            sheetClass.toLowerCase().trim() === selectedClass.toLowerCase().trim() &&
+            sheetSubject.toLowerCase().trim() === selectedSubject.toLowerCase().trim();
+
+          if (isActiveSheet) {
+            const seed = dailyTasks.length > 0
+              ? dailyTasks
+              : buildDefaultTasksForWeek(startDate, sheetClass, sheetSubject, true);
+            const res = mergeRowsIntoTasks(seed, rawRows);
+            activeUpdatedCount += res.updatedCount;
+            setDailyTasks(res.updatedTasks);
+            isDirtyRef.current = true;
+          } else {
+            const existingOther = plans.find(p =>
+              p.week_number === selectedWeek &&
+              (p.class_group.toLowerCase().trim() === sheetClass.toLowerCase().trim() || isCohortWithSectionMatch(p.class_group, sheetClass)) &&
+              isExactSubjectMatch(p.subject, sheetSubject)
+            );
+            if (existingOther?.status === "Verified") {
+              skippedVerifiedSheets++;
+              continue;
+            }
+
+            const weekWin = computeWeekWindow(selectedWeek, undefined, workingDaysCount);
+            const targetStart = existingOther?.start_date || startDate || weekWin.start;
+            const targetEnd = existingOther?.end_date || endDate || weekWin.end;
+            const existingTasks = existingOther ? parseSessionPlan(existingOther.session_plan) : [];
+            const timetableSeed = buildDefaultTasksForWeek(targetStart, sheetClass, sheetSubject, true);
+            const seed = timetableSeed.length > 0
+              ? (existingTasks.length > 0 ? mergeTasksWithTimetable(existingTasks, timetableSeed) : timetableSeed)
+              : existingTasks;
+            const { updatedTasks, updatedCount } = mergeRowsIntoTasks(seed, rawRows);
+            if (updatedCount === 0) continue;
+
+            const saveRes = await apiFetch("/api/weekly-plan", {
+              method: "POST",
+              body: {
+                id: existingOther?.id || undefined,
+                collegeId,
+                mentorId,
+                mentorName,
+                department: department || "",
+                subject: sheetSubject,
+                classGroup: sheetClass,
+                weekNumber: selectedWeek,
+                startDate: targetStart,
+                endDate: targetEnd,
+                unit: existingOther?.unit || `Unit ${Math.min(5, Math.ceil(selectedWeek / 3))}`,
+                sessionPlan: updatedTasks,
+                teachingMode: "Offline",
+                status: existingOther?.status === "Needs Revision" ? "Needs Revision" : "Draft"
+              }
+            });
+            if (saveRes?.success) {
+              savedOtherSheets++;
+            }
+          }
+        }
+
+        if (savedOtherSheets > 0) {
+          await queryClient.invalidateQueries({ queryKey: ["weekly-plan"] });
+          if (typeof window !== "undefined") {
+            window.dispatchEvent(new CustomEvent("fp_weekly_plan_updated"));
+          }
+        }
+
         setTimeout(() => {
-          toast(`Imported plan successfully (${updateCount} periods updated).`, updateCount > 0 ? "success" : "warning");
+          if (activeUpdatedCount === 0 && savedOtherSheets === 0) {
+            toast(
+              skippedVerifiedSheets > 0
+                ? `${skippedVerifiedSheets} verified sheet(s) skipped (already approved). No editable rows updated.`
+                : "No filled topic rows matched in the uploaded file.",
+              "warning"
+            );
+          } else {
+            const parts: string[] = [];
+            if (activeUpdatedCount > 0) parts.push(`${activeUpdatedCount} period(s) loaded in studio`);
+            if (savedOtherSheets > 0) parts.push(`${savedOtherSheets} additional section sheet(s) saved as Draft`);
+            if (skippedVerifiedSheets > 0) parts.push(`${skippedVerifiedSheets} approved sheet(s) kept locked`);
+            toast(`Imported successfully: ${parts.join(", ")}.`, "success");
+          }
         }, 0);
 
       } catch (err: any) {
@@ -1177,7 +1996,9 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
   // Load a plan from the history archive table
   const handleOpenFromArchive = (plan: WeeklyPlanRecord) => {
     setSelectedClass(plan.class_group);
+    setSelectedClasses(prev => (prev.includes(plan.class_group) ? prev : [...prev, plan.class_group]));
     setSelectedSubject(plan.subject);
+    setSelectedSubjects(prev => (prev.includes(plan.subject) ? prev : [...prev, plan.subject]));
     setSelectedWeek(plan.week_number);
     loadPlanForWeek(plan.week_number, plan.class_group, plan.subject, plans);
     studioTopRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -1190,10 +2011,9 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
       if (archiveFilterScope === "current") {
         const classMatch = !selectedClass || selectedClass === "Default Cohort" || selectedClass === "All Classes" ||
           p.class_group.toLowerCase().trim() === selectedClass.toLowerCase().trim() ||
-          isCohortMatching(p.class_group, selectedClass);
+          isCohortWithSectionMatch(p.class_group, selectedClass);
         const subjectMatch = !selectedSubject || selectedSubject === "General Subject" || selectedSubject === "All Subjects" ||
-          p.subject.toLowerCase().trim() === selectedSubject.toLowerCase().trim() ||
-          isSubjectNameMatch(p.subject, selectedSubject);
+          isExactSubjectMatch(p.subject, selectedSubject);
         if (!classMatch || !subjectMatch) return false;
       }
       if (archiveSearch.trim()) {
@@ -1348,7 +2168,7 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
           const subj = subjectsList.find((s: any) => s.name.toLowerCase().trim() === selectedSubject.toLowerCase().trim());
           const isSkill = (subj?.type || "").toLowerCase() === "skill" || isSkillSubject(subj || selectedSubject);
           if (!isSkill) return null;
-          const verdict = plans.find(p => p.week_number === selectedWeek)?.skill_verdict;
+          const verdict = matchingPlans.find(p => p.week_number === selectedWeek)?.skill_verdict;
           if (!verdict || verdict.verdict === "pending") {
             return (
               <div className="mt-3 p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-center gap-2.5">
@@ -1464,50 +2284,60 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
 
         {/* ─── Context Configuration Panel ─── */}
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5 pt-3.5 mt-3.5 border-t border-slate-100 items-end">
-          {/* Cohort / Class Group */}
+          {/* Course / Class & Section (Multi-Select Searchable Dropdown) */}
           <div>
             <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">
-              Class / Cohort
+              Course / Class &amp; Section
             </label>
-            <select
-              aria-label="Class / Cohort"
-              value={selectedClass}
-              onChange={e => handleClassChange(e.target.value)}
-              className="w-full p-2 bg-sunken dark:bg-[#181820] border border-slate-200 dark:border-slate-800 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
-            >
-              {assignedClasses.length > 0 ? (
-                assignedClasses.map(c => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))
-              ) : (
-                <option value={selectedClass}>{selectedClass}</option>
-              )}
-            </select>
+            <ComboDropdown
+              label="Course / Class & Section"
+              values={selectedClasses}
+              activeValue={selectedClass}
+              options={classOptions}
+              onFocusValue={val => handleClassChange(val)}
+              onChange={vals => {
+                setSelectedClasses(vals);
+                const validSubjs = getSubjectsForClasses(vals);
+                const nextSelectedSubjs = selectedSubjects.filter(s => validSubjs.includes(s));
+                const ensuredSubjs = nextSelectedSubjs.length > 0
+                  ? nextSelectedSubjs
+                  : (validSubjs[0] ? [validSubjs[0]] : []);
+                if (ensuredSubjs.length > 0) setSelectedSubjects(ensuredSubjs);
+
+                if (vals.length > 0 && !vals.includes(selectedClass)) {
+                  handleClassChange(vals[0]);
+                } else if (vals.length > 0 && ensuredSubjs[0] && !validSubjs.includes(selectedSubject)) {
+                  handleSubjectChange(ensuredSubjs[0]);
+                }
+              }}
+              placeholder="Select course / section..."
+              emptyMessage="No classes or sections assigned"
+            />
           </div>
 
-          {/* Subject */}
+          {/* Subject (Filtered by Selected Course / Section) */}
           <div>
             <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">
               Subject
             </label>
-            <select
-              aria-label="Subject"
-              value={selectedSubject}
-              onChange={e => handleSubjectChange(e.target.value)}
-              className="w-full p-2 bg-sunken dark:bg-[#181820] border border-slate-200 dark:border-slate-800 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
-            >
-              {assignedSubjects.length > 0 ? (
-                assignedSubjects.map(s => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))
-              ) : (
-                <option value={selectedSubject}>{selectedSubject}</option>
-              )}
-            </select>
+            <ComboDropdown
+              label="Subject"
+              values={selectedSubjects}
+              activeValue={selectedSubject}
+              options={subjectOptions}
+              onFocusValue={val => handleSubjectChange(val)}
+              onChange={vals => {
+                setSelectedSubjects(vals);
+                if (vals.length > 0 && !vals.includes(selectedSubject)) {
+                  handleSubjectChange(vals[0]);
+                } else if (vals.length > selectedSubjects.length) {
+                  const newlyAdded = vals.find(v => !selectedSubjects.includes(v));
+                  if (newlyAdded) handleSubjectChange(newlyAdded);
+                }
+              }}
+              placeholder="Select subject..."
+              emptyMessage="No subjects mapped for selected class"
+            />
           </div>
 
           {/* Teaching Dates Popup Trigger */}
@@ -1592,7 +2422,7 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
                     aria-label="End Date"
                     value={endDate}
                     onChange={e => setEndDate(e.target.value)}
-                    className="w-full p-2 bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl text-xs font-semibold text-slate-700 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
+                    className="w-full p-2 bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl text-xs font-semibold text-slate-700 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
                   />
                 </div>
               </div>
@@ -1777,12 +2607,18 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
                   </TableCell>
                 </TableRow>
               ) : (
-                dailyTasks.map((task, idx) => (
+                dailyTasks.map((task, idx) => {
+                  const dayPeriodNum = dailyTasks.slice(0, idx + 1).filter(t => t.date === task.date).length;
+                  const sameDayCount = dailyTasks.filter(t => t.date === task.date).length;
+                  const isLastForDay = idx === dailyTasks.length - 1 || dailyTasks[idx + 1]?.date !== task.date;
+                  const isHolidayRow = task.periodSlot === "Holiday" || task.dayOrder?.toLowerCase().includes("holiday");
+
+                  return (
                   <TableRow key={idx} className="hover:bg-slate-50/80 transition-colors">
                     {/* # */}
                     <TableCell className="py-2 px-3 text-center">
                       <span className="inline-flex items-center justify-center h-6 w-6 rounded-lg bg-amber-50 text-amber-700 font-black text-[11px] border border-amber-200">
-                        P{idx + 1}
+                        P{dayPeriodNum}
                       </span>
                     </TableCell>
 
@@ -1823,13 +2659,49 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
 
                     {/* Period Slot */}
                     <TableCell className="py-2.5 px-3">
-                      <span
-                        className="inline-flex items-center gap-1.5 font-bold text-slate-700 text-xs bg-slate-50 border border-slate-200/80 px-2.5 py-1 rounded-lg whitespace-nowrap"
-                        title="Assigned timetable period slot"
-                      >
-                        <Clock className="h-3 w-3 text-slate-400 shrink-0" />
-                        <span>{task.periodSlot || resolvedPeriodSlots[idx % resolvedPeriodSlots.length] || `Period ${idx + 1}`}</span>
-                      </span>
+                      <div className="flex items-center gap-1.5">
+                        {isEditable && !isHolidayRow && !task.slotId ? (
+                          <select
+                            aria-label={`Period slot for ${task.date || task.day} P${dayPeriodNum}`}
+                            value={task.periodSlot || resolvedPeriodSlots[idx % resolvedPeriodSlots.length] || `Period ${dayPeriodNum}`}
+                            onChange={e => updateDailyTask(idx, "periodSlot", e.target.value)}
+                            className="p-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-700 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
+                          >
+                            {Array.from(new Set([...resolvedPeriodSlots, task.periodSlot].filter(Boolean))).map(ps => (
+                              <option key={ps} value={ps}>{ps}</option>
+                            ))}
+                          </select>
+                        ) : (
+                          <span
+                            className="inline-flex items-center gap-1.5 font-bold text-slate-700 text-xs bg-slate-50 border border-slate-200/80 px-2.5 py-1 rounded-lg whitespace-nowrap"
+                            title="Assigned timetable period slot"
+                          >
+                            <Clock className="h-3 w-3 text-slate-400 shrink-0" />
+                            <span>{task.periodSlot || resolvedPeriodSlots[idx % resolvedPeriodSlots.length] || `Period ${dayPeriodNum}`}</span>
+                          </span>
+                        )}
+                        {isEditable && !isHolidayRow && isLastForDay && (
+                          <button
+                            type="button"
+                            onClick={() => addPeriodAfterIndex(idx)}
+                            title={`Add another period on ${task.date || task.day}`}
+                            className="h-6 px-1.5 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-[10px] font-black inline-flex items-center gap-0.5 cursor-pointer shrink-0"
+                          >
+                            <Plus className="h-3 w-3" />
+                            <span>Period</span>
+                          </button>
+                        )}
+                        {isEditable && !isHolidayRow && sameDayCount > 1 && !task.slotId && (
+                          <button
+                            type="button"
+                            onClick={() => removePeriodAt(idx)}
+                            title="Remove added period"
+                            className="h-6 w-6 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 inline-flex items-center justify-center cursor-pointer shrink-0"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        )}
+                      </div>
                     </TableCell>
 
                     {/* Topic Planned */}
@@ -1881,7 +2753,7 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
                           placeholder="Description"
                           value={task.objectives}
                           onChange={e => updateDailyTask(idx, "objectives", e.target.value)}
-                          className="w-full p-1.5 bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-lg text-[11px] font-medium text-slate-700 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
+                          className="w-full p-1.5 bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-lg text-[11px] font-medium text-slate-700 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
                         />
                       )}
                     </TableCell>
@@ -1898,7 +2770,8 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
                       </span>
                     </TableCell>
                   </TableRow>
-                ))
+                  );
+                })
               )}
             </TableBody>
           </Table>
@@ -1952,7 +2825,7 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
                 value={archiveSearch}
                 onChange={e => setArchiveSearch(e.target.value)}
                 placeholder="Search archive..."
-                className="pl-8 pr-3 py-1 bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl text-xs font-semibold text-slate-700 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 w-36"
+                className="pl-8 pr-3 py-1 bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl text-xs font-semibold text-slate-700 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 w-36"
               />
             </div>
           </div>
@@ -2313,8 +3186,40 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
       });
 
       const wb = XLSX.utils.book_new();
-      const ws = XLSX.utils.json_to_sheet(rows);
-      XLSX.utils.book_append_sheet(wb, ws, "Weekly Plans");
+      const usedNames = new Set<string>();
+      const grouped = new Map<string, { label: string; rows: any[] }>();
+      filteredPlans.forEach((p, pIdx) => {
+        const key = `${(p.class_group || "").toLowerCase().trim()}||${(p.subject || "").toLowerCase().trim()}`;
+        if (!grouped.has(key)) {
+          grouped.set(key, { label: `${p.subject || "Subject"} - ${p.class_group || "Class"}`, rows: [] });
+        }
+        const startIdx = rows.findIndex(r => r["Plan ID"] === p.id);
+        // Collect rows belonging to this plan
+        const planTasks = parseSessionPlan(p.session_plan);
+        const count = Math.max(1, planTasks.length);
+        if (startIdx !== -1) {
+          grouped.get(key)!.rows.push(...rows.slice(startIdx, startIdx + count));
+        } else if (pIdx === 0 && rows.length > 0) {
+          grouped.get(key)!.rows.push(...rows);
+        }
+      });
+
+      if (grouped.size > 1) {
+        grouped.forEach(({ label, rows: grpRows }) => {
+          const clean = label.replace(/[\\/*?:\[\]]/g, " ").replace(/\s+/g, " ").trim();
+          let name = clean.slice(0, 31) || "Sheet";
+          let n = 2;
+          while (usedNames.has(name.toLowerCase())) {
+            const suf = ` ${n++}`;
+            name = `${clean.slice(0, 31 - suf.length)}${suf}`;
+          }
+          usedNames.add(name.toLowerCase());
+          XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(grpRows), name);
+        });
+      } else {
+        const ws = XLSX.utils.json_to_sheet(rows);
+        XLSX.utils.book_append_sheet(wb, ws, "Weekly Plans");
+      }
       XLSX.writeFile(wb, `Weekly_Plans_${new Date().toISOString().split("T")[0]}.xlsx`);
       toast("Exported weekly plans to Excel.", "success");
     } catch (err: any) {
@@ -2470,7 +3375,7 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
                 aria-label="Campus / College"
                 value={selectedCollege}
                 onChange={e => setSelectedCollege(e.target.value)}
-                className="w-full p-2 bg-sunken dark:bg-[#181820] border border-slate-200 dark:border-slate-800 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
+                className="w-full p-2 bg-sunken dark:bg-[var(--surface-well)] border border-slate-200 dark:border-slate-800 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
               >
                 <option value="all">All Campuses</option>
                 {allColleges.map(c => (
@@ -2490,7 +3395,7 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
               aria-label="Academic Week"
               value={selectedWeek}
               onChange={e => setSelectedWeek(e.target.value)}
-              className="w-full p-2 bg-sunken dark:bg-[#181820] border border-slate-200 dark:border-slate-800 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
+              className="w-full p-2 bg-sunken dark:bg-[var(--surface-well)] border border-slate-200 dark:border-slate-800 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
             >
               <option value="all">All Academic Weeks</option>
               {Array.from({ length: 16 }, (_, i) => i + 1).map(w => (
@@ -2509,7 +3414,7 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
               aria-label="SME Status"
               value={selectedStatus}
               onChange={e => setSelectedStatus(e.target.value)}
-              className="w-full p-2 bg-sunken dark:bg-[#181820] border border-slate-200 dark:border-slate-800 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
+              className="w-full p-2 bg-sunken dark:bg-[var(--surface-well)] border border-slate-200 dark:border-slate-800 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
             >
               <option value="all">All Statuses</option>
               <option value="Submitted">Submitted (Pending SME Review)</option>
@@ -2531,7 +3436,7 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
                 placeholder="Search mentor, subject, cohort..."
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl text-xs font-medium text-slate-800 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
+                className="w-full pl-9 pr-3 py-2 bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl text-xs font-medium text-slate-800 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
               />
             </div>
           </div>
@@ -2976,7 +3881,7 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
                   placeholder="Write your remarks, feedback, or approval note..."
                   value={feedbackInput}
                   onChange={e => setFeedbackInput(e.target.value)}
-                  className="w-full p-3 bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl text-xs text-slate-800 outline-none focus:ring-1 focus:ring-amber-400"
+                  className="w-full p-3 bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl text-xs text-slate-800 outline-none focus:ring-1 focus:ring-amber-400"
                 />
               </div>
 

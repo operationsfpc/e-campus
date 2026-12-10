@@ -60,6 +60,7 @@ import { SkillTrackerPanel } from "./SkillTrackerPanel";
 import { DemoEvalCriteriaPanel, EvaluationChecklist, ChecklistEntry } from "./DemoEvalCriteriaPanel";
 import { SMEProfileTab } from "@/components/sme/SMEProfileTab";
 import SMEReallocationPlanner from "@/components/sme/SMEReallocationPlanner";
+import { SidebarNavItem } from "@/components/dashboard/SidebarNavItem";
 import {
   MAX_CRITERION_MARKS,
   roundMarks,
@@ -1330,35 +1331,19 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
 
           {/* 5 Primary Sidebar Navigation Tabs */}
           <nav className="sidebar-role-sme space-y-1.5 py-1">
-            {sidebarNavItems.map(item => {
-              const Icon = item.icon;
-              const isActive = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onMouseEnter={() => prefetchRoleTab(queryClient, "sme", item.id, {})}
-                  onClick={() => handleTabChange(item.id as any)}
-                  title={isCollapsed ? item.label : undefined}
-                  className={`w-full flex items-center transition-all duration-150 cursor-pointer rounded-xl font-bold ${isCollapsed ? "justify-center px-0 py-3" : "justify-between px-3.5 py-2.5 text-xs"
-                    } ${isActive
-                      ? "sidebar-active-item bg-zinc-900 text-white shadow-xs border border-white/10 dark:bg-zinc-900 dark:text-white"
-                      : "text-slate-600 hover:text-slate-900 hover:bg-zinc-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-white/5"
-                    }`}
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <Icon className={`h-4 w-4 shrink-0 ${isActive ? "text-amber-400" : "text-slate-400 dark:text-slate-500"}`} />
-                    {!isCollapsed && <span className="truncate">{item.label}</span>}
-                  </div>
-                  {item.count > 0 && (
-                    <span className={`text-[9px] font-extrabold px-2 py-0.5 rounded-full shrink-0 ${isActive ? "bg-amber-500 text-zinc-950 font-black" : "bg-zinc-900 text-white"
-                      }`}>
-                      {item.count}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
+            {sidebarNavItems.map(item => (
+              <SidebarNavItem
+                key={item.id}
+                id={item.id}
+                label={item.label}
+                icon={item.icon}
+                active={activeTab === item.id}
+                collapsed={isCollapsed}
+                count={item.count}
+                onHover={(id) => prefetchRoleTab(queryClient, "sme", id, {})}
+                onSelect={(id) => handleTabChange(id as any)}
+              />
+            ))}
           </nav>
         </div>
 
@@ -2739,7 +2724,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                     <div>
                       <label className="text-[9px] font-black uppercase text-slate-400 block mb-1.5">Reason for Reallocation</label>
                       <select value={swapReason} onChange={e => setSwapReason(e.target.value)}
-                        className="w-full px-3 py-2 rounded-lg border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] dark:border-slate-700 bg-sunken dark:bg-slate-800 text-xs text-slate-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 font-bold cursor-pointer"
+                        className="w-full px-3 py-2 rounded-lg border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] dark:border-slate-700 bg-sunken dark:bg-slate-800 text-xs text-slate-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 font-bold cursor-pointer"
                         aria-label="Reason for Reallocation">
                         <option value="CM Approved Mentor Leave">CM Approved Mentor Leave</option>
                         <option value="SME Unavailable">SME Unavailable</option>
@@ -2750,7 +2735,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                     <div>
                       <label className="text-[9px] font-black uppercase text-slate-400 block mb-1.5">Remarks (Optional)</label>
                       <textarea rows={3} value={swapRemarks} onChange={e => setSwapRemarks(e.target.value)} placeholder="Provide context..."
-                        className="w-full px-3 py-2 rounded-lg border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] dark:border-slate-700 bg-sunken dark:bg-slate-800 text-xs text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
+                        className="w-full px-3 py-2 rounded-lg border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] dark:border-slate-700 bg-sunken dark:bg-slate-800 text-xs text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
                         aria-label="Remarks (Optional)" />
                     </div>
                     <div className="flex items-center justify-between gap-2 pt-2">
@@ -2922,7 +2907,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                       value={comments}
                       onChange={e => setComments(e.target.value)}
                       placeholder="Provide feedback on course knowledge, presentation delivery, confidence, student interaction..."
-                      className="w-full px-3 py-2 rounded-lg border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] dark:border-slate-700 bg-sunken dark:bg-slate-800 text-xs text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] dark:border-slate-700 bg-sunken dark:bg-slate-800 text-xs text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
                       aria-label="Pedagogical Comments &amp; Feedback"
                     />
                   </div>

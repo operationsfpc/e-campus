@@ -467,7 +467,7 @@ export function SkillReportPanel({ collegeId, collegeName }: { collegeId: string
           type="button"
           onClick={handleDownload}
           disabled={downloading || !batches || batches.length === 0}
-          className="px-5 py-2 rounded-lg bg-gradient-to-r from-[#4F46E5] to-amber-500 hover:from-amber-500 hover:to-zinc-900 text-white text-xs font-black shadow-sm disabled:opacity-50 cursor-pointer flex items-center gap-2"
+          className="px-5 py-2 rounded-lg bg-gradient-to-r from-indigo-600 to-amber-500 hover:from-amber-500 hover:to-zinc-900 text-white text-xs font-black shadow-sm disabled:opacity-50 cursor-pointer flex items-center gap-2"
         >
           {downloading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
           {downloading ? "Generating Deck…" : "Download PPTX Report"}

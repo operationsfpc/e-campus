@@ -41,7 +41,7 @@ export function AlertDialogContent({ className, children, ...props }: React.HTML
       role="alertdialog"
       aria-modal="true"
       className={cn(
-        "relative z-10 w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain bg-white dark:bg-[#131317] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-card-lg p-4 sm:p-6 space-y-4 animate-scaleUp",
+        "relative z-10 w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain bg-white dark:bg-[var(--surface-1)] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-card-lg p-4 sm:p-6 space-y-4 animate-scaleUp",
         className
       )}
       {...props}

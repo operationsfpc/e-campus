@@ -84,7 +84,7 @@ export const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>
         className={cn(
           "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-bold transition-all outline-none cursor-pointer select-none",
           isSelected
-            ? "bg-white dark:bg-[#131317] text-slate-900 dark:text-white shadow-xs font-black border border-slate-200/60 dark:border-slate-700/60"
+            ? "bg-white dark:bg-[var(--surface-1)] text-slate-900 dark:text-white shadow-xs font-black border border-slate-200/60 dark:border-slate-700/60"
             : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/40",
           className
         )}

@@ -103,7 +103,7 @@ export function DataTable<T extends Record<string, any>>({
                 setCurrentPage(1);
               }}
               placeholder={searchPlaceholder}
-              className="w-full pl-9 pr-3 py-1.5 text-xs bg-white dark:bg-[#131317] border border-slate-200 dark:border-slate-800 rounded-xl font-medium text-slate-800 dark:text-slate-200 placeholder-slate-400 outline-none focus:border-[#4F46E5] transition-colors shadow-xs"
+              className="w-full pl-9 pr-3 py-1.5 text-xs bg-white dark:bg-[var(--surface-1)] border border-slate-200 dark:border-slate-800 rounded-xl font-medium text-slate-800 dark:text-slate-200 placeholder-slate-400 outline-none focus:border-indigo-600 transition-colors shadow-xs"
             />
           </div>
           <span className="text-[11px] font-bold text-slate-400 shrink-0">
@@ -113,7 +113,7 @@ export function DataTable<T extends Record<string, any>>({
       )}
 
       {/* Table Surface */}
-      <div className="rounded-2xl border border-slate-100 dark:border-slate-800/80 bg-white dark:bg-[#131317] shadow-card overflow-hidden">
+      <div className="rounded-2xl border border-slate-100 dark:border-slate-800/80 bg-white dark:bg-[var(--surface-1)] shadow-card overflow-hidden">
         <Table>
           <TableHeader>
             <TableRow>

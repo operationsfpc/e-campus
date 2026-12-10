@@ -232,7 +232,7 @@ export function UserProfileBar({ onOpenChangePassword }: UserProfileBarProps) {
         ref={triggerRef}
         type="button"
         onClick={handleToggle}
-        className="flex h-9 items-center gap-2 px-2.5 sm:px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200/80 focus:bg-white dark:focus:bg-[#131317] dark:border-slate-700 hover:bg-white dark:hover:bg-slate-700/80 transition-all cursor-pointer shadow-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/40"
+        className="flex h-9 items-center gap-2 px-2.5 sm:px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200/80 focus:bg-white dark:focus:bg-[var(--surface-1)] dark:border-slate-700 hover:bg-white dark:hover:bg-slate-700/80 transition-all cursor-pointer shadow-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/40"
         aria-haspopup="menu"
         aria-expanded={isOpen}
         aria-controls="profile-menu"

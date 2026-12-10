@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "predev": "node scripts/generate-pg-column-case.mjs",
-    "dev": "next dev -H 0.0.0.0",
+    "dev": "node -e \"const fs=require('fs'),{spawn}=require('child_process');if(fs.existsSync('.env.updated')){for(const l of fs.readFileSync('.env.updated','utf8').split('\\n')){const t=l.trim(),i=t.indexOf('=');if(i>0&&!t.startsWith('#')){let v=t.slice(i+1).trim();const c0=v.charCodeAt(0),c1=v.charCodeAt(v.length-1);if((c0===34&&c1===34)||(c0===39&&c1===39))v=v.slice(1,-1);process.env[t.slice(0,i).trim()]=v;}}}spawn(process.execPath,[require.resolve('next/dist/bin/next'),'dev','-H','0.0.0.0'],{stdio:'inherit'}).on('exit',c=>process.exit(c??0));\"",
+    "dev:local": "next dev -H 0.0.0.0",
     "dev:https": "next dev -H 0.0.0.0 --experimental-https",
     "dev:webpack": "next dev -H 0.0.0.0 --webpack",
     "dev:turbo": "next dev -H 0.0.0.0",

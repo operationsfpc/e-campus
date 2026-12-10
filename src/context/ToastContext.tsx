@@ -307,7 +307,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         >
           <div className="flex items-center gap-1.5" aria-hidden="true">
             <div className="h-2.5 w-2.5 rounded-full bg-indigo-400 animate-bounce" style={{ animationDelay: "0s", animationDuration: "0.8s" }} />
-            <div className="h-2.5 w-2.5 rounded-full bg-[#4F46E5] animate-bounce" style={{ animationDelay: "0.15s", animationDuration: "0.8s" }} />
+            <div className="h-2.5 w-2.5 rounded-full bg-indigo-600 animate-bounce" style={{ animationDelay: "0.15s", animationDuration: "0.8s" }} />
             <div className="h-2.5 w-2.5 rounded-full bg-rose-400 animate-bounce" style={{ animationDelay: "0.30s", animationDuration: "0.8s" }} />
           </div>
           <span className="text-xs font-bold tracking-wide text-slate-100">{actionMessage || "Processing request..."}</span>

@@ -89,7 +89,7 @@ export function DrawerContent({ children, className }: { children: React.ReactNo
       />
       <div
         className={cn(
-          "fixed bottom-0 left-0 right-0 z-[61] flex flex-col max-h-[90vh] rounded-t-2xl border-t border-slate-200 dark:border-slate-700 bg-white dark:bg-[#131317] shadow-card-lg animate-slide-in-right",
+          "fixed bottom-0 left-0 right-0 z-[61] flex flex-col max-h-[90vh] rounded-t-2xl border-t border-slate-200 dark:border-slate-700 bg-white dark:bg-[var(--surface-1)] shadow-card-lg animate-slide-in-right",
           className
         )}
       >

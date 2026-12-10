@@ -2168,4 +2168,208 @@ export function parseCourseSectionLabel(
   return { courseName: raw, section: "" };
 }
 
+/** Parses a JSON-encoded map (`{"1":"R1"}`, `{"A":"R1"}`, `{"1-A":"R1"}`) or returns null. */
+export function parseCourseJsonMap(raw?: string | null): Record<string, string> | null {
+  if (!raw) return null;
+  const trimmed = String(raw).trim();
+  if (!trimmed.startsWith("{")) return null;
+  try {
+    const parsed = JSON.parse(trimmed);
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      const out: Record<string, string> = {};
+      for (const [k, v] of Object.entries(parsed)) {
+        if (v !== null && v !== undefined && String(v).trim() !== "") {
+          out[String(k)] = String(v).trim();
+        }
+      }
+      return out;
+    }
+  } catch (_) {}
+  return null;
+}
+
+/** Resolves the designated room for a course given optional year, semester, section, and shift. */
+export function resolveCourseRoomForCohort(
+  defaultRoom?: string | null,
+  opts: { year?: number; semester?: string; section?: string; shift?: string; fallback?: string } = {}
+): string {
+  const fallback = opts.fallback ?? "";
+  if (!defaultRoom) return fallback;
+  const rawRoom = String(defaultRoom).trim();
+  if (!rawRoom) return fallback;
+
+  const sem = opts.semester || "";
+  const yr = opts.year && opts.year > 0
+    ? opts.year
+    : (() => {
+        const num = parseInt(sem.replace(/\D/g, "") || "0", 10);
+        if (!num) return 1;
+        return /sem/i.test(sem) || num > 4 ? Math.ceil(num / 2) : num;
+      })();
+  const sec = (opts.section || "").trim().toUpperCase();
+
+  let roomValStr = rawRoom;
+  if (rawRoom.startsWith("{") || rawRoom.startsWith("[")) {
+    try {
+      const parsed = JSON.parse(rawRoom);
+      if (Array.isArray(parsed)) {
+        roomValStr = String(parsed[yr - 1] || parsed[0] || "");
+      } else if (parsed && typeof parsed === "object") {
+        const keyCandidates = [
+          sec ? `${yr}-${sec}` : "",
+          sec ? `${yr}_${sec}` : "",
+          sec || "",
+          String(yr),
+          `Year ${yr}`,
+          `year_${yr}`,
+          sem,
+          "default",
+          "1"
+        ].filter(Boolean);
+        let picked = "";
+        for (const k of keyCandidates) {
+          if (parsed[k] && String(parsed[k]).trim()) {
+            picked = String(parsed[k]).trim();
+            break;
+          }
+        }
+        if (!picked) {
+          const firstVal = Object.values(parsed).find(v => v && String(v).trim());
+          picked = firstVal ? String(firstVal).trim() : "";
+        }
+        roomValStr = picked;
+      }
+    } catch (_) {
+      roomValStr = rawRoom;
+    }
+  }
+
+  if (roomValStr.includes("/") || roomValStr.toLowerCase().includes("shift")) {
+    const activeSh = opts.shift || "general";
+    const parts = roomValStr.split("/");
+    const isShift2 = activeSh === "shift_2" || activeSh.toLowerCase().includes("2");
+    let matchedPart = "";
+    for (const part of parts) {
+      const partLower = part.toLowerCase();
+      if (isShift2 && (partLower.includes("shift 2") || partLower.includes("shift_2") || partLower.includes("shift2"))) {
+        matchedPart = part;
+        break;
+      }
+      if (!isShift2 && (partLower.includes("shift 1") || partLower.includes("shift_1") || partLower.includes("shift1"))) {
+        matchedPart = part;
+        break;
+      }
+    }
+    if (!matchedPart) matchedPart = parts[0] || roomValStr;
+    const cleanCode = matchedPart.replace(/\(.*\)/g, "").replace(/[^a-zA-Z0-9\-_ ]/g, "").trim().split(" ")[0];
+    if (cleanCode) return cleanCode;
+  }
+
+  return roomValStr.replace(/[\[\]"]/g, "").trim() || fallback;
+}
+
+/** Formats a single or JSON-mapped room string for UI summaries. */
+export function formatCourseRoomsSummary(defaultRoom?: string | null): string {
+  if (!defaultRoom) return "None";
+  const map = parseCourseJsonMap(defaultRoom);
+  if (!map) return defaultRoom;
+  const entries = Object.entries(map);
+  if (entries.length === 0) return "None";
+  return entries
+    .map(([k, v]) => {
+      const ym = k.match(/^(\d+)-([A-Za-z0-9]+)$/);
+      if (ym) return `Y${ym[1]} Sec ${ym[2].toUpperCase()}: ${v}`;
+      if (/^\d+$/.test(k)) return `Year ${k}: ${v}`;
+      return `Sec ${k.toUpperCase()}: ${v}`;
+    })
+    .join(" | ");
+}
+
+/** Resolves Batch Incharge `{ id, name }` for a specific year/semester/section. */
+export function resolveCourseInchargeForCohort(
+  inchargeId?: string | null,
+  inchargeName?: string | null,
+  opts: { year?: number; semester?: string; section?: string } = {}
+): { id: string; name: string } {
+  const idMap = parseCourseJsonMap(inchargeId);
+  const nameMap = parseCourseJsonMap(inchargeName);
+
+  if (!idMap && !nameMap) {
+    return { id: (inchargeId || "").trim(), name: (inchargeName || "").trim() };
+  }
+
+  const sem = opts.semester || "";
+  const yr = opts.year && opts.year > 0
+    ? opts.year
+    : (() => {
+        const num = parseInt(sem.replace(/\D/g, "") || "0", 10);
+        if (!num) return 0;
+        return /sem/i.test(sem) || num > 4 ? Math.ceil(num / 2) : num;
+      })();
+  const sec = (opts.section || "").trim().toUpperCase();
+
+  const keys = [
+    yr && sec ? `${yr}-${sec}` : "",
+    yr && sec ? `${yr}_${sec}` : "",
+    sec || "",
+    yr ? String(yr) : "",
+    "default"
+  ].filter(Boolean);
+
+  const pick = (m: Record<string, string> | null) => {
+    if (!m) return "";
+    for (const k of keys) {
+      if (m[k]) return m[k];
+    }
+    return Object.values(m)[0] || "";
+  };
+
+  return {
+    id: idMap ? pick(idMap) : (inchargeId || "").trim(),
+    name: nameMap ? pick(nameMap) : (inchargeName || "").trim()
+  };
+}
+
+/** Formats a single or JSON-mapped Batch Incharge name string for UI summaries. */
+export function formatCourseInchargeSummary(inchargeName?: string | null): string {
+  if (!inchargeName) return "";
+  const map = parseCourseJsonMap(inchargeName);
+  if (!map) return inchargeName;
+  const entries = Object.entries(map);
+  if (entries.length === 0) return "";
+  return entries
+    .map(([k, v]) => {
+      const ym = k.match(/^(\d+)-([A-Za-z0-9]+)$/);
+      if (ym) return `Y${ym[1]} Sec ${ym[2].toUpperCase()}: ${v}`;
+      if (/^\d+$/.test(k)) return `Year ${k}: ${v}`;
+      return `Sec ${k.toUpperCase()}: ${v}`;
+    })
+    .join(" | ");
+}
+
+/** Returns true if a mentor is assigned as Batch Incharge (either globally or for any section/year). */
+export function doesMentorMatchIncharge(
+  inchargeId?: string | null,
+  inchargeName?: string | null,
+  mentorId?: string,
+  mentorName?: string
+): boolean {
+  const mId = (mentorId || "").trim();
+  const mName = (mentorName || "").trim().toLowerCase();
+  const idMap = parseCourseJsonMap(inchargeId);
+  const nameMap = parseCourseJsonMap(inchargeName);
+
+  if (mId) {
+    if (idMap ? Object.values(idMap).includes(mId) : inchargeId === mId) return true;
+  }
+  if (mName) {
+    if (nameMap
+      ? Object.values(nameMap).some(n => n.trim().toLowerCase() === mName)
+      : (inchargeName || "").trim().toLowerCase() === mName) {
+      return true;
+    }
+  }
+  return false;
+}
+
 

@@ -36,7 +36,7 @@ export function StatCard({
 }: StatCardProps) {
   if (isLoading) {
     return (
-      <div className="p-4 rounded-2xl border border-slate-100 dark:border-slate-800/80 bg-white dark:bg-[#131317] space-y-3 shadow-card">
+      <div className="p-4 rounded-2xl border border-slate-100 dark:border-slate-800/80 bg-white dark:bg-[var(--surface-1)] space-y-3 shadow-card">
         <div className="flex items-center justify-between">
           <Skeleton className="h-3 w-24" />
           <Skeleton className="h-8 w-8 rounded-lg" />
@@ -48,7 +48,7 @@ export function StatCard({
   }
 
   const iconTints: Record<StatCardColor, string> = {
-    brand: "bg-[#4F46E5]/10 text-[#4F46E5] dark:text-[#818CF8] border-[#4F46E5]/20",
+    brand: "bg-indigo-600/10 text-indigo-600 dark:text-indigo-400 border-indigo-600/20",
     indigo: "bg-amber-50 dark:bg-zinc-900/40 text-amber-500 dark:text-amber-400 border-amber-200 dark:border-zinc-800",
     emerald: "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800",
     amber: "bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-800",
@@ -60,7 +60,7 @@ export function StatCard({
     <div
       onClick={onClick}
       className={cn(
-        "p-4 rounded-2xl border border-slate-100 dark:border-slate-800/80 bg-white dark:bg-[#131317]",
+        "p-4 rounded-2xl border border-slate-100 dark:border-slate-800/80 bg-white dark:bg-[var(--surface-1)]",
         "shadow-card hover:shadow-card-lg hover:border-slate-300 dark:hover:border-slate-700 transition-all duration-200",
         onClick && "cursor-pointer active:scale-[0.99]",
         className

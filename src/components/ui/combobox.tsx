@@ -224,9 +224,9 @@ export function Combobox({
           }
         }}
         className={cn(
-          "w-full flex items-center justify-between px-3.5 py-2 min-h-[36px] bg-white dark:bg-[#181820] shadow-2xs border border-slate-200/90 dark:border-slate-800 rounded-2xl text-xs font-bold text-slate-800 dark:text-slate-200 transition-all cursor-pointer outline-none",
+          "w-full flex items-center justify-between px-3.5 py-2 min-h-[36px] bg-white dark:bg-[var(--surface-well)] shadow-2xs border border-slate-200/90 dark:border-slate-800 rounded-2xl text-xs font-bold text-slate-800 dark:text-slate-200 transition-all cursor-pointer outline-none",
           "hover:border-slate-300 dark:hover:border-slate-700 focus-visible:ring-2 focus-visible:ring-amber-500/20 focus-visible:border-amber-500",
-          open && "bg-white dark:bg-[#131317] border-amber-500 ring-2 ring-amber-500/20",
+          open && "bg-white dark:bg-[var(--surface-1)] border-amber-500 ring-2 ring-amber-500/20",
           disabled && "opacity-50 cursor-not-allowed"
         )}
       >
@@ -257,7 +257,7 @@ export function Combobox({
           aria-labelledby={label ? labelId : undefined}
           aria-label={label ? undefined : accessibleName}
           tabIndex={-1}
-          className="absolute left-0 top-full mt-1.5 w-full min-w-[220px] bg-white dark:bg-[#181820] border border-slate-100 dark:border-slate-800 rounded-2xl shadow-xl z-[200] overflow-hidden p-1.5 animate-scaleUp"
+          className="absolute left-0 top-full mt-1.5 w-full min-w-[220px] bg-white dark:bg-[var(--surface-well)] border border-slate-100 dark:border-slate-800 rounded-2xl shadow-xl z-[200] overflow-hidden p-1.5 animate-scaleUp"
         >
           {searchable && availableOptions.length > 5 && (
             <div className="p-2 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-black/20">
@@ -276,7 +276,7 @@ export function Combobox({
                     setActiveIndex(0);
                   }}
                   placeholder={searchPlaceholder}
-                  className="w-full pl-8 pr-2.5 py-1 text-xs bg-white dark:bg-[#131317] border border-slate-200 dark:border-slate-800 rounded-lg outline-none font-medium text-slate-800 dark:text-slate-100 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
+                  className="w-full pl-8 pr-2.5 py-1 text-xs bg-white dark:bg-[var(--surface-1)] border border-slate-200 dark:border-slate-800 rounded-lg outline-none font-medium text-slate-800 dark:text-slate-100 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
                 />
               </div>
             </div>

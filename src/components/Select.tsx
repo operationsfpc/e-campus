@@ -41,7 +41,7 @@ export const Select: React.FC<SelectProps> = ({
           id={selectId}
           {...rest}
           className={cn(
-            "w-full appearance-none bg-white dark:bg-[#181820] border border-slate-200/90 dark:border-slate-800 rounded-2xl pl-3.5 pr-9 py-2 h-9 text-xs",
+            "w-full appearance-none bg-white dark:bg-[var(--surface-well)] border border-slate-200/90 dark:border-slate-800 rounded-2xl pl-3.5 pr-9 py-2 h-9 text-xs",
             "font-bold text-slate-800 dark:text-slate-100 cursor-pointer shadow-2xs",
             "hover:border-slate-300 dark:hover:border-slate-700",
             "focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500",
@@ -54,7 +54,7 @@ export const Select: React.FC<SelectProps> = ({
             <option
               key={opt.value}
               value={opt.value}
-              className="bg-white dark:bg-[#181820] text-slate-800 dark:text-slate-100 font-semibold"
+              className="bg-white dark:bg-[var(--surface-well)] text-slate-800 dark:text-slate-100 font-semibold"
             >
               {opt.label}
             </option>

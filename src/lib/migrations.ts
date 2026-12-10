@@ -1128,6 +1128,10 @@ const migrations: Migration[] = [
           ALTER TABLE courses ADD COLUMN IF NOT EXISTS incharge_mentor_name TEXT;
           ALTER TABLE departments ADD COLUMN IF NOT EXISTS incharge_mentor_id TEXT;
           ALTER TABLE departments ADD COLUMN IF NOT EXISTS incharge_mentor_name TEXT;
+          ALTER TABLE courses ALTER COLUMN incharge_mentor_id TYPE TEXT;
+          ALTER TABLE courses ALTER COLUMN incharge_mentor_name TYPE TEXT;
+          ALTER TABLE departments ALTER COLUMN incharge_mentor_id TYPE TEXT;
+          ALTER TABLE departments ALTER COLUMN incharge_mentor_name TYPE TEXT;
         `).catch((err: any) => console.warn("[migrations] batch_incharge_columns:", err?.message || err));
       } else {
         await db.exec("ALTER TABLE courses ADD COLUMN incharge_mentor_id TEXT;").catch(() => {});

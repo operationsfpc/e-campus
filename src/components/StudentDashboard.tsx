@@ -1,5 +1,7 @@
 "use client";
 
+import { chart } from "@/lib/chartPalette";
+
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useApp, Slot, StudentAttendance } from "@/context/AppContext";
@@ -9,6 +11,7 @@ import { qk } from "@/lib/queryKeys";
 import { getLocalDateStr } from "@/lib/localDate";
 import { getServerNow, getServerDateStr, isPastServerDeadline } from "@/lib/serverTime";
 import { getExamTimeRange, getExamTimelineStatus } from "@/lib/examScheduleTime";
+import { resolveCourseInchargeForCohort } from "@/lib/utils";
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "./Button";
 import {
@@ -56,6 +59,7 @@ import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from "@
 import { CourseInfoButton } from "./CourseInfoModal";
 import { StudentMonthlyNpsCard } from "@/components/student/StudentMonthlyNpsCard";
 import { StudentODPanel } from "@/components/student/StudentODPanel";
+import { SidebarNavItem } from "@/components/dashboard/SidebarNavItem";
 
 // Library Books Interface
 interface BookItem {
@@ -91,7 +95,7 @@ const LeetCodeLogo: React.FC<{ className?: string }> = ({ className = "h-5 w-5" 
     />
     <path
       d="M9.833 11.233a1.38 1.38 0 0 0-1.38 1.38 1.38 1.38 0 0 0 1.38 1.38h11.78a1.38 1.38 0 0 0 1.38-1.38 1.38 1.38 0 0 0-1.38-1.38h-11.78z"
-      fill="#FFFFFF"
+      fill={chart.white}
     />
   </svg>
 );
@@ -758,22 +762,30 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
       return studentDept && cName === studentDept;
     });
 
-    if (matchedCourse?.incharge_mentor_name) {
-      return {
-        id: matchedCourse.incharge_mentor_id || "",
-        name: matchedCourse.incharge_mentor_name,
-        courseName: matchedCourse.name
-      };
-    }
-
-    if (matchedCourse?.incharge_mentor_id) {
-      const m = (mentors || []).find(men => men.id === matchedCourse.incharge_mentor_id);
-      if (m?.name) {
+    if (matchedCourse) {
+      const secMatch = (currentStudent.classGroup || "").match(/(?:sec(?:tion)?\s*[-:]?\s*|[-–]\s*)([A-Za-z0-9]{1,3})$/i);
+      const studentSec = currentStudent.section || (secMatch ? secMatch[1] : "");
+      const resolved = resolveCourseInchargeForCohort(
+        matchedCourse.incharge_mentor_id,
+        matchedCourse.incharge_mentor_name,
+        { semester: currentStudent.semester || "", section: studentSec }
+      );
+      if (resolved.name) {
         return {
-          id: m.id,
-          name: m.name,
+          id: resolved.id,
+          name: resolved.name,
           courseName: matchedCourse.name
         };
+      }
+      if (resolved.id) {
+        const m = (mentors || []).find(men => men.id === resolved.id);
+        if (m?.name) {
+          return {
+            id: m.id,
+            name: m.name,
+            courseName: matchedCourse.name
+          };
+        }
       }
     }
 
@@ -1501,43 +1513,24 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                   { id: "fees", label: "Fees", icon: CreditCard },
                   { id: "on_duty", label: "On Duty", icon: CalendarDays },
                   { id: "profile", label: "My Profile", icon: User }
-                ].map((tab) => {
-                  const Icon = tab.icon;
-                  const isActive = activeTab === tab.id || (tab.id === "materials" && activeTab === "library");
-                  const count = getNotificationCount(tab.id);
-                  return (
-                    <a
-                      key={tab.id}
-                      href={`/student/${tab.id}`}
-                      onClick={(e) => {
-                        if (e.ctrlKey || e.metaKey || e.button === 1) return;
-                        e.preventDefault();
-                        if (tab.id === "tracker") {
-                          setStudentTrackerCategory("skill");
-                        }
-                        setActiveTab(tab.id as typeof activeTab);
-                      }}
-                      className={`w-full flex items-center rounded-xl text-xs font-bold tracking-tight transition-all duration-200 cursor-pointer group ${isCollapsed ? "justify-center px-0 py-3" : "justify-start gap-3 px-3.5 py-2.5 text-left"
-                        } ${isActive
-                          ? "sidebar-active-item bg-zinc-900 text-white ring-1 ring-inset ring-zinc-800 font-extrabold shadow-sm dark:bg-zinc-900 dark:text-white"
-                          : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 dark:text-slate-300 dark:hover:text-white dark:hover:bg-white/10"
-                        }`}
-                    >
-                      <div className="relative flex items-center justify-center">
-                        <Icon className={`h-4.5 w-4.5 shrink-0 transition-colors ${isActive ? "text-amber-400" : "text-slate-400 group-hover:text-amber-500"}`} />
-                        {isCollapsed && count > 0 && (
-                          <span className="absolute -top-1.5 -right-1.5 block h-2.5 w-2.5 rounded-full bg-rose-500 ring-2 ring-white" />
-                        )}
-                      </div>
-                      {!isCollapsed && <span>{tab.label}</span>}
-                      {!isCollapsed && count > 0 && (
-                        <span className={`ml-auto text-[10px] font-bold px-2 py-0.5 rounded-full ${isActive ? "bg-amber-500 text-zinc-950 font-black" : "bg-rose-500 text-white"}`}>
-                          {count}
-                        </span>
-                      )}
-                    </a>
-                  );
-                })}
+                ].map((tab) => (
+                  <SidebarNavItem
+                    key={tab.id}
+                    id={tab.id}
+                    label={tab.label}
+                    icon={tab.icon}
+                    active={activeTab === tab.id || (tab.id === "materials" && activeTab === "library")}
+                    collapsed={isCollapsed}
+                    href={`/student/${tab.id}`}
+                    count={getNotificationCount(tab.id)}
+                    onSelect={(id) => {
+                      if (id === "tracker") {
+                        setStudentTrackerCategory("skill");
+                      }
+                      setActiveTab(id as typeof activeTab);
+                    }}
+                  />
+                ))}
               </nav>
             </div>
 
@@ -1563,7 +1556,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
       })()}
 
       {/* Mobile Bottom Navigation — visible only on small screens */}
-      <nav className="sidebar-role-student flex md:hidden fixed bottom-0 inset-x-0 z-50 mobile-bottom-nav">
+      <nav className="sidebar-role-student flex md:hidden fixed bottom-0 inset-x-0 z-50 mobile-bottom-nav safe-area-bottom" aria-label="Student sections">
         <div className="flex w-full justify-around items-center py-2 px-0.5">
           {[
             { id: "dashboard", label: "Home", icon: Activity },
@@ -2368,7 +2361,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
             || effectiveWeekDates[0];
 
           return (
-            <div className="bg-white dark:bg-[#101015] border border-slate-100 dark:border-white/5 rounded-2xl p-4 md:p-6 space-y-4 shadow-card">
+            <div className="bg-white dark:bg-[var(--surface-0)] border border-slate-100 dark:border-white/5 rounded-2xl p-4 md:p-6 space-y-4 shadow-card">
               <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 dark:border-white/5 pb-3">
                 <div>
                   <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wider">Weekly Class Timetable</h2>
@@ -2420,7 +2413,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                             ? "bg-amber-600 text-white border-amber-600 shadow-sm"
                             : isToday
                             ? "bg-amber-50 text-amber-900 border-amber-300 dark:bg-amber-950/30 dark:text-amber-200 dark:border-amber-800"
-                            : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 dark:bg-[#141419] dark:text-slate-300 dark:border-white/10"
+                            : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 dark:bg-[var(--surface-well)] dark:text-slate-300 dark:border-white/10"
                         }`}
                       >
                         <span className={`text-xs font-extrabold uppercase leading-none ${isSelected ? "text-white" : "text-slate-900 dark:text-white"}`}>
@@ -2603,7 +2596,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                             const locationStr = cellData.slot.location ? cellData.slot.location : "Classroom";
 
                             return (
-                              <div key={`m-slot-${time}`} className="p-3.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#1c1c26] shadow-xs space-y-2">
+                              <div key={`m-slot-${time}`} className="p-3.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[var(--surface-2)] shadow-xs space-y-2">
                                 <div className="flex items-center justify-between">
                                   <span className="text-xs font-bold text-slate-500 dark:text-slate-400 font-mono">
                                     {formatTimeLabel(time)}
@@ -2650,13 +2643,13 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                 <table className="w-full table-fixed border-collapse text-left min-w-[800px]">
                   <thead>
                     <tr className="text-xs text-slate-500 dark:text-slate-300 font-bold uppercase">
-                      <th className="sticky top-0 left-0 z-30 p-4 w-[12%] text-slate-700 dark:text-slate-200 bg-slate-100/95 dark:bg-[#141419] backdrop-blur-xs border-r border-b border-slate-200 dark:border-white/5">Day / Date</th>
+                      <th className="sticky top-0 left-0 z-30 p-4 w-[12%] text-slate-700 dark:text-slate-200 bg-slate-100/95 dark:bg-[var(--surface-well)] backdrop-blur-xs border-r border-b border-slate-200 dark:border-white/5">Day / Date</th>
                       {(() => {
                         let slotCounter = 0;
                         return rows.map((col, idx) => {
                           if (col.type === "break" || col.type === "lunch") {
                             return (
-                              <th key={idx} className="sticky top-0 z-20 p-4 text-xs font-bold text-slate-400 dark:text-slate-400 uppercase tracking-wider text-center select-none bg-slate-50/95 dark:bg-[#0f0f14] backdrop-blur-xs border-b border-slate-200 dark:border-white/5 w-[8%]">
+                              <th key={idx} className="sticky top-0 z-20 p-4 text-xs font-bold text-slate-400 dark:text-slate-400 uppercase tracking-wider text-center select-none bg-slate-50/95 dark:bg-[var(--surface-0)] backdrop-blur-xs border-b border-slate-200 dark:border-white/5 w-[8%]">
                                 <div>{col.label}</div>
                                 <div className="text-[10px] text-slate-400 dark:text-slate-400 font-normal mt-0.5">{formatTimeLabel(col.timeRange)}</div>
                               </th>
@@ -2665,7 +2658,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                           if (col.type === "slot") {
                             slotCounter++;
                             return (
-                              <th key={col.time} className="sticky top-0 z-20 p-4 text-xs font-bold text-slate-700 dark:text-slate-200 bg-slate-50/95 dark:bg-[#141419] backdrop-blur-xs border-b border-slate-200 dark:border-white/5 w-[12%]">
+                              <th key={col.time} className="sticky top-0 z-20 p-4 text-xs font-bold text-slate-700 dark:text-slate-200 bg-slate-50/95 dark:bg-[var(--surface-well)] backdrop-blur-xs border-b border-slate-200 dark:border-white/5 w-[12%]">
                                 <div>Period {slotCounter}</div>
                                 <div className="text-[11px] text-slate-400 dark:text-slate-400 font-normal mt-0.5">{formatTimeLabel(col.time)}</div>
                               </th>
@@ -2676,7 +2669,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                       })()}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-white/5 bg-white dark:bg-[#101015]">
+                  <tbody className="divide-y divide-slate-100 dark:divide-white/5 bg-white dark:bg-[var(--surface-0)]">
                     {effectiveWeekDates.map((date) => {
                       const dayConfig = dailyConfigsList.find((c: any) => c.dateStr === date.dateStr);
                       const isHighlighted = highlightedDate === date.dateStr;
@@ -2691,7 +2684,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                             }`}
                         >
                           {/* First Cell: Day / Date */}
-                          <td className="sticky left-0 z-10 p-3 text-xs font-bold text-slate-700 dark:text-slate-200 border-r border-slate-200 dark:border-white/5 bg-slate-50/95 dark:bg-[#141419] backdrop-blur-xs align-middle">
+                          <td className="sticky left-0 z-10 p-3 text-xs font-bold text-slate-700 dark:text-slate-200 border-r border-slate-200 dark:border-white/5 bg-slate-50/95 dark:bg-[var(--surface-well)] backdrop-blur-xs align-middle">
                             <div className="flex flex-col justify-center items-center">
                               <span className="text-sm font-black text-slate-900 dark:text-white leading-none">{date.day}</span>
                               <span className="text-[10px] text-slate-400 font-extrabold uppercase mt-1 leading-none">{date.formatted}</span>
@@ -2781,7 +2774,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                               const slotTiming = mySlot?.slot_start_time || interviewForSlot.preferred_start_time || "Time TBA";
 
                               return (
-                                <td key={time} className="p-1.5 h-24 border-r border-slate-100 dark:border-white/5 last:border-r-0 align-top bg-white dark:bg-[#101015]">
+                                <td key={time} className="p-1.5 h-24 border-r border-slate-100 dark:border-white/5 last:border-r-0 align-top bg-white dark:bg-[var(--surface-0)]">
                                   <div className={`h-full flex flex-col justify-between p-2 rounded-xl border text-xs shadow-xs transition-all ${isCompleted
                                     ? "bg-emerald-50/80 border-emerald-300 text-emerald-950"
                                     : "bg-amber-50/80 border-amber-200 text-zinc-900 hover:shadow-sm"
@@ -2907,13 +2900,13 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                             }
 
                             return (
-                              <td key={time} className="p-1.5 h-24 border-r border-slate-100 dark:border-white/5 last:border-r-0 align-top bg-white dark:bg-[#101015]">
+                              <td key={time} className="p-1.5 h-24 border-r border-slate-100 dark:border-white/5 last:border-r-0 align-top bg-white dark:bg-[var(--surface-0)]">
                                 {!cellData || !cellData.slot ? (
                                   <div className="h-full flex items-center justify-center text-xs text-slate-400 italic border border-dashed border-slate-100 rounded-xl bg-slate-50/30">
                                     Free Period
                                   </div>
                                 ) : (
-                                  <div className="h-full flex flex-col justify-between p-2 rounded-xl border border-slate-100 dark:border-white/8 bg-slate-50/20 dark:bg-[#1c1c26] shadow-sm relative overflow-hidden">
+                                  <div className="h-full flex flex-col justify-between p-2 rounded-xl border border-slate-100 dark:border-white/8 bg-slate-50/20 dark:bg-[var(--surface-2)] shadow-sm relative overflow-hidden">
                                     <div className="space-y-1">
                                       <div className="text-xs font-extrabold text-amber-600 truncate" title={cellData.handover?.course || cellData.slot.course}>
                                         {cellData.handover?.course || cellData.slot.course}
@@ -2928,7 +2921,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                                     </div>
 
                                     <div className="flex justify-between items-center text-[10px] mt-2 border-t border-slate-100 pt-1.5">
-                                      <span className="flex items-center gap-0.5 text-slate-500 dark:text-slate-300 font-semibold bg-white dark:bg-[#1c1c26] border border-slate-200 dark:border-white/10 px-1 rounded">
+                                      <span className="flex items-center gap-0.5 text-slate-500 dark:text-slate-300 font-semibold bg-white dark:bg-[var(--surface-2)] border border-slate-200 dark:border-white/10 px-1 rounded">
                                         <MapPin className="h-2 w-2 shrink-0" />
                                         {cellData.slot.location ? cellData.slot.location.split(" ")[0] : "Class"}
                                       </span>
@@ -4271,13 +4264,13 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                         </div>
                         <div>
                           <label className="text-[11px] font-bold text-slate-600 block mb-1">Amount (₹)</label>
-                          <input aria-label="Amount (₹)" type="number" value={feePayAmount} onChange={e => setFeePayAmount(e.target.value)} max={feePayModal.amount - feePayModal.paid_amount} placeholder="Enter amount" className="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-sunken dark:bg-[#181820] inset-shadow-well text-sm font-medium focus:outline-none focus:bg-white dark:focus:bg-[#131317] focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500" />
+                          <input aria-label="Amount (₹)" type="number" value={feePayAmount} onChange={e => setFeePayAmount(e.target.value)} max={feePayModal.amount - feePayModal.paid_amount} placeholder="Enter amount" className="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-sunken dark:bg-[var(--surface-well)] inset-shadow-well text-sm font-medium focus:outline-none focus:bg-white dark:focus:bg-[var(--surface-1)] focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500" />
                         </div>
                         <div>
                           <label className="text-[11px] font-bold text-slate-600 block mb-1">Payment Method</label>
                           <div className="grid grid-cols-2 gap-2">
                             {["online", "card"].map(m => (
-                              <button key={m} type="button" onClick={() => setFeePayMethod(m)} className={`py-2 rounded-xl text-xs font-bold transition-all cursor-pointer border capitalize ${feePayMethod === m ? "bg-slate-900 text-white border-slate-900 shadow-xs" : "bg-sunken text-slate-600 border-slate-200 inset-shadow-well hover:bg-white dark:hover:bg-[#131317]"}`}>{m === "online" ? "UPI / Net Banking" : "Card Payment"}</button>
+                              <button key={m} type="button" onClick={() => setFeePayMethod(m)} className={`py-2 rounded-xl text-xs font-bold transition-all cursor-pointer border capitalize ${feePayMethod === m ? "bg-slate-900 text-white border-slate-900 shadow-xs" : "bg-sunken text-slate-600 border-slate-200 inset-shadow-well hover:bg-white dark:hover:bg-[var(--surface-1)]"}`}>{m === "online" ? "UPI / Net Banking" : "Card Payment"}</button>
                             ))}
                           </div>
                         </div>
@@ -4842,7 +4835,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                           aria-label="Select Skill Subject"
                           value={studentTrackerSubject}
                           onChange={(e) => setStudentTrackerSubject(e.target.value)}
-                          className="w-full text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-amber-500 bg-white dark:bg-[#181820] text-slate-800 dark:text-slate-100"
+                          className="w-full text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-amber-500 bg-white dark:bg-[var(--surface-well)] text-slate-800 dark:text-slate-100"
                         >
                           {assignedMentorSubjects.map(subject => (
                             <option key={subject} value={subject}>{subject}</option>
@@ -5514,7 +5507,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                         <select aria-label="Blood Group"
                           value={editBloodGroup}
                           onChange={e => setEditBloodGroup(e.target.value)}
-                          className="w-full px-3 py-1.5 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-[#181820] text-xs font-bold focus:ring-1 focus:ring-amber-500 outline-none text-slate-800 dark:text-slate-100 cursor-pointer"
+                          className="w-full px-3 py-1.5 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-[var(--surface-well)] text-xs font-bold focus:ring-1 focus:ring-amber-500 outline-none text-slate-800 dark:text-slate-100 cursor-pointer"
                         >
                           <option value="">Select Group</option>
                           {["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"].map(bg => (
@@ -5675,7 +5668,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                         <select aria-label="Medium of Study"
                           value={editMedium}
                           onChange={e => setEditMedium(e.target.value)}
-                          className="w-full px-3 py-1.5 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-[#181820] text-xs font-bold focus:ring-1 focus:ring-amber-500 outline-none text-slate-800 dark:text-slate-100 cursor-pointer"
+                          className="w-full px-3 py-1.5 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-[var(--surface-well)] text-xs font-bold focus:ring-1 focus:ring-amber-500 outline-none text-slate-800 dark:text-slate-100 cursor-pointer"
                         >
                           <option value="">Select Medium</option>
                           <option value="English">English</option>
@@ -5928,7 +5921,8 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                           href={codingStatsData?.leetcode?.profileUrl || contestData?.leetcode?.contestUrl || "https://leetcode.com"}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="px-3 py-1.5 rounded-lg bg-[#FFA116] hover:bg-amber-500 text-slate-950 text-xs font-black transition-all flex items-center gap-1 shadow-2xs"
+                          className="px-3 py-1.5 rounded-lg hover:bg-amber-500 text-slate-950 text-xs font-black transition-all flex items-center gap-1 shadow-2xs"
+                          style={{ backgroundColor: chart.leetcode }}
                         >
                           <span>Open Profile</span>
                           <ExternalLink className="h-3 w-3" />
@@ -5998,7 +5992,8 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                           href={codingStatsData?.hackerrank?.profileUrl || contestData?.hackerrank?.contestUrl || "https://www.hackerrank.com/contests"}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="px-3 py-1.5 rounded-lg bg-[#00EA64] hover:bg-emerald-400 text-slate-950 text-xs font-black transition-all flex items-center gap-1 shadow-2xs"
+                          className="px-3 py-1.5 rounded-lg hover:bg-emerald-400 text-slate-950 text-xs font-black transition-all flex items-center gap-1 shadow-2xs"
+                          style={{ backgroundColor: chart.codeforces }}
                         >
                           <span>Open Contest</span>
                           <ExternalLink className="h-3 w-3" />

@@ -1,3 +1,4 @@
+import { chart } from "@/lib/chartPalette";
 export const maxDuration = 120;
 
 import { NextResponse } from "next/server";
@@ -716,8 +717,8 @@ export async function POST(request: Request) {
           } else {
             zip.file(`ppt/media/${media}`, await renderDistributionChartPNG({
               bars: [
-                { label: "Problems Assigned", value: m.technical.problemsAssigned, color: "#94a3b8" },
-                { label: "Avg Problems Solved", value: m.technical.problemsSolvedAvg, color: "#6366f1" }
+                { label: "Problems Assigned", value: m.technical.problemsAssigned, color: chart.inkSoft },
+                { label: "Avg Problems Solved", value: m.technical.problemsSolvedAvg, color: chart.indigo }
               ]
             }));
           }
@@ -737,11 +738,11 @@ export async function POST(request: Request) {
           zip.file(`ppt/media/${media}`, await renderDistributionChartPNG({
             bars: [
               { label: "A1 (Beginner)", value: m.communication.a1, color: "#f87171" },
-              { label: "A2 (Elementary)", value: m.communication.a2, color: "#fbbf24" },
+              { label: "A2 (Elementary)", value: m.communication.a2, color: chart.amber },
               { label: "B1 (Intermediate)", value: m.communication.b1, color: "#60a5fa" },
               { label: "B2 (Upper-Int.)", value: m.communication.b2, color: "#34d399" },
-              { label: "C1+", value: m.communication.c1, color: "#10b981" },
-              { label: "Absent / Unassessed", value: m.communication.absent, color: "#cbd5e1" }
+              { label: "C1+", value: m.communication.c1, color: chart.emerald },
+              { label: "Absent / Unassessed", value: m.communication.absent, color: chart.line }
             ]
           }));
         }
@@ -750,9 +751,9 @@ export async function POST(request: Request) {
         for (const media of await getChartMediaForSlide(zip, slot.acad)) {
           zip.file(`ppt/media/${media}`, await renderDistributionChartPNG({
             bars: [
-              { label: "Below 40%", value: m.academic.below40, color: "#ef4444" },
-              { label: "40–60%", value: m.academic.between40and60, color: "#f59e0b" },
-              { label: "Above 60%", value: m.academic.above60, color: "#22c55e" }
+              { label: "Below 40%", value: m.academic.below40, color: chart.red },
+              { label: "40–60%", value: m.academic.between40and60, color: chart.gold },
+              { label: "Above 60%", value: m.academic.above60, color: chart.green }
             ]
           }));
         }

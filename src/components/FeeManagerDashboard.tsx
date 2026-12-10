@@ -1,5 +1,7 @@
 "use client";
 
+import { chart } from "@/lib/chartPalette";
+
 import React, { useState, useEffect, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/apiFetch";
@@ -22,6 +24,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from "@/components/ui/table";
 import { Dialog, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Pagination } from "@/components/ui/Pagination";
+import { SidebarNavItem } from "@/components/dashboard/SidebarNavItem";
 
 interface StudentFee {
   id: string;
@@ -1091,27 +1094,17 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
         <div className="flex flex-col flex-1 min-h-0 overflow-y-auto pr-0.5">
           {/* Nav items */}
           <nav className={`sidebar-role-fee-manager py-2 space-y-1 ${isCollapsed ? "px-1" : "px-4"}`}>
-            {tabs.map(({ id, label, icon: Icon }) => {
-              const isActive = activeTab === id;
-              return (
-                <button
-                  key={id}
-                  onClick={() => setActiveTab(id)}
-                  className={`w-full flex items-center rounded-md text-xs font-bold tracking-tight transition-all duration-200 cursor-pointer ${
-                    isCollapsed ? "justify-center px-0 py-3" : "justify-start gap-3 px-4 py-3 text-left"
-                  } ${
-                    isActive
-                      ? "sidebar-active-item"
-                      : "text-slate-500 hover:text-slate-900 hover:bg-slate-50"
-                  }`}
-                >
-                  <div className="relative flex items-center justify-center">
-                    <Icon className={`h-4.5 w-4.5 shrink-0 ${isActive ? "text-amber-400" : "text-slate-400 group-hover:text-slate-600"}`} />
-                  </div>
-                  {!isCollapsed && <span>{label}</span>}
-                </button>
-              );
-            })}
+            {tabs.map(({ id, label, icon }) => (
+              <SidebarNavItem
+                key={id}
+                id={id}
+                label={label}
+                icon={icon}
+                active={activeTab === id}
+                collapsed={isCollapsed}
+                onSelect={(tabId) => setActiveTab(tabId as any)}
+              />
+            ))}
           </nav>
         </div>
 
@@ -1137,7 +1130,7 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
       {/* Main Content Workspace */}
       <main className="flex-1 flex flex-col overflow-hidden pb-20 md:pb-0">
         {/* Floating Header */}
-        <header className="mx-3 md:mx-8 mt-4 md:mt-6 mb-2 px-5 py-4 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white/80 dark:bg-[#131317]/80 backdrop-blur-md flex flex-wrap items-center justify-between gap-4 shrink-0 shadow-xs">
+        <header className="mx-3 md:mx-8 mt-4 md:mt-6 mb-2 px-5 py-4 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white/80 dark:bg-[var(--surface-1)]/80 backdrop-blur-md flex flex-wrap items-center justify-between gap-4 shrink-0 shadow-xs">
           <div>
             <h1 className="text-sm font-black text-slate-900 dark:text-slate-100 uppercase tracking-wider flex items-center gap-2">
               <span>
@@ -1199,7 +1192,7 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
                   setFilterFromDate(d.toISOString().split("T")[0]);
                   setFilterToDate(to);
                 }}
-                className="px-2.5 py-1 rounded-xl text-[11px] font-bold border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-[#181820] hover:bg-slate-50 text-slate-700 dark:text-slate-300 shadow-2xs cursor-pointer transition-all active:scale-95"
+                className="px-2.5 py-1 rounded-xl text-[11px] font-bold border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-[var(--surface-well)] hover:bg-slate-50 text-slate-700 dark:text-slate-300 shadow-2xs cursor-pointer transition-all active:scale-95"
               >
                 Last 7 Days
               </button>
@@ -1212,7 +1205,7 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
                   setFilterFromDate(from);
                   setFilterToDate(to);
                 }}
-                className="px-2.5 py-1 rounded-xl text-[11px] font-bold border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-[#181820] hover:bg-slate-50 text-slate-700 dark:text-slate-300 shadow-2xs cursor-pointer transition-all active:scale-95"
+                className="px-2.5 py-1 rounded-xl text-[11px] font-bold border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-[var(--surface-well)] hover:bg-slate-50 text-slate-700 dark:text-slate-300 shadow-2xs cursor-pointer transition-all active:scale-95"
               >
                 This Month
               </button>
@@ -1226,7 +1219,7 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
                   setFilterFromDate(d.toISOString().split("T")[0]);
                   setFilterToDate(to);
                 }}
-                className="px-2.5 py-1 rounded-xl text-[11px] font-bold border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-[#181820] hover:bg-slate-50 text-slate-700 dark:text-slate-300 shadow-2xs cursor-pointer transition-all active:scale-95"
+                className="px-2.5 py-1 rounded-xl text-[11px] font-bold border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-[var(--surface-well)] hover:bg-slate-50 text-slate-700 dark:text-slate-300 shadow-2xs cursor-pointer transition-all active:scale-95"
               >
                 Last 30 Days
               </button>
@@ -1339,7 +1332,7 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
                     <h3 className="text-xl font-black text-slate-900 dark:text-slate-100 mt-1">
                       {fmt(reportsData.todayRevenue)}
                     </h3>
-                    <p className="text-[10px] font-extrabold text-[#22c55e] mt-2 flex items-center gap-1">
+                    <p className="text-[10px] font-extrabold text-green-500 mt-2 flex items-center gap-1">
                       <TrendingUp className="h-3 w-3" /> Live collection speed
                     </p>
                   </div>
@@ -1380,22 +1373,22 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
                       <text x="30" y="154" textAnchor="end" className="text-[9px] font-bold fill-slate-500">0</text>
 
                       {reportsData.paidLinePath && (
-                        <path d={reportsData.paidLinePath} fill="none" stroke="#10b981" strokeWidth="3.5" strokeLinecap="round" />
+                        <path d={reportsData.paidLinePath} fill="none" stroke={chart.emerald} strokeWidth="3.5" strokeLinecap="round" />
                       )}
                       {reportsData.pendingLinePath && (
-                        <path d={reportsData.pendingLinePath} fill="none" stroke="#f59e0b" strokeWidth="3.5" strokeLinecap="round" />
+                        <path d={reportsData.pendingLinePath} fill="none" stroke={chart.gold} strokeWidth="3.5" strokeLinecap="round" />
                       )}
 
                       {reportsData.paidPoints.map((pt, idx) => (
                         <g key={idx}>
-                          <polygon points={`${pt.x},${pt.y - 4} ${pt.x + 4},${pt.y} ${pt.x},${pt.y + 4} ${pt.x - 4},${pt.y}`} fill="#10b981" stroke="#0f172a" strokeWidth="1.5" />
+                          <polygon points={`${pt.x},${pt.y - 4} ${pt.x + 4},${pt.y} ${pt.x},${pt.y + 4} ${pt.x - 4},${pt.y}`} fill="${chart.emerald}" stroke="${chart.ink}" strokeWidth="1.5" />
                           <text x={pt.x} y={pt.y - 8} textAnchor="middle" className="text-[9px] font-black fill-white">{pt.val}</text>
                         </g>
                       ))}
 
                       {reportsData.pendingPoints.map((pt, idx) => (
                         <g key={idx}>
-                          <circle cx={pt.x} cy={pt.y} r="4" fill="#f59e0b" stroke="#0f172a" strokeWidth="1.5" />
+                          <circle cx={pt.x} cy={pt.y} r="4" fill={chart.gold} stroke={chart.ink} strokeWidth="1.5" />
                           <text x={pt.x} y={pt.y - 8} textAnchor="middle" className="text-[9px] font-black fill-white">{pt.val}</text>
                         </g>
                       ))}
@@ -1531,7 +1524,7 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
             <div className="space-y-6 animate-fadeIn">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {collegeStats.map((col) => (
-                  <Card key={col.id} className="overflow-hidden flex flex-col justify-between border border-slate-100/80 dark:border-slate-800/80 bg-white dark:bg-[#131317] hover:shadow-card-lg transition-all duration-300">
+                  <Card key={col.id} className="overflow-hidden flex flex-col justify-between border border-slate-100/80 dark:border-slate-800/80 bg-white dark:bg-[var(--surface-1)] hover:shadow-card-lg transition-all duration-300">
                     <div>
                       {/* Modern Top Header Card */}
                       <div className="p-6 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800">
@@ -1556,7 +1549,7 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
 
                       {/* Clean Modern 3-Column Metric Grid */}
                       <div className="p-6 grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#181820] text-center border border-slate-100 dark:border-slate-800/80">
+                        <div className="p-4 rounded-xl bg-slate-50 dark:bg-[var(--surface-well)] text-center border border-slate-100 dark:border-slate-800/80">
                           <span className="text-[9px] font-black text-slate-400 uppercase block mb-1 tracking-wider">Target Fees</span>
                           <span className="text-sm font-black text-slate-800 dark:text-slate-200">{fmt(col.totalFees)}</span>
                         </div>
@@ -1643,7 +1636,7 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
                       setFilterDept("all");
                       setFilterYear("all");
                     }}
-                    className="px-3 py-2 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] dark:border-slate-800 bg-sunken dark:bg-[#181820] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 cursor-pointer"
+                    className="px-3 py-2 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] dark:border-slate-800 bg-sunken dark:bg-[var(--surface-well)] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 cursor-pointer"
                   >
                     <option value="all">All Colleges</option>
                     {(summaryData?.colleges || []).map((c) => (
@@ -1655,7 +1648,7 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
                     aria-label="Filter Department"
                     value={filterDept}
                     onChange={(e) => setFilterDept(e.target.value)}
-                    className="px-3 py-2 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] dark:border-slate-800 bg-sunken dark:bg-[#181820] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 cursor-pointer"
+                    className="px-3 py-2 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] dark:border-slate-800 bg-sunken dark:bg-[var(--surface-well)] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 cursor-pointer"
                   >
                     <option value="all">All Departments</option>
                     {uniqueDepartments.map((dept) => (
@@ -1668,7 +1661,7 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
                     aria-label="Filter Academic Year"
                     value={filterYear}
                     onChange={(e) => setFilterYear(e.target.value)}
-                    className="px-3 py-2 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] dark:border-slate-800 bg-sunken dark:bg-[#181820] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 cursor-pointer"
+                    className="px-3 py-2 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] dark:border-slate-800 bg-sunken dark:bg-[var(--surface-well)] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 cursor-pointer"
                   >
                     <option value="all">All Academic Years</option>
                     {uniqueYears.map((yr) => (
@@ -1680,7 +1673,7 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
                     aria-label="Filter Fee Status"
                     value={filterFeeStatus}
                     onChange={(e) => setFilterFeeStatus(e.target.value)}
-                    className="px-3 py-2 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] dark:border-slate-800 bg-sunken dark:bg-[#181820] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 cursor-pointer"
+                    className="px-3 py-2 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] dark:border-slate-800 bg-sunken dark:bg-[var(--surface-well)] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 cursor-pointer"
                   >
                     <option value="all">All Statuses</option>
                     <option value="paid">Paid</option>
@@ -1793,7 +1786,7 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
 
                           {/* Expanded Student Fee Ledger Details */}
                           {isExpanded && (
-                            <div className="p-5 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-[#181820]/50 space-y-4 animate-fadeIn">
+                            <div className="p-5 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-[var(--surface-well)]/50 space-y-4 animate-fadeIn">
                               <div className="flex items-center justify-between">
                                 <h4 className="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-2">
                                   <Receipt className="h-3.5 w-3.5 text-amber-500" />
@@ -1812,7 +1805,7 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
 
                               {/* Create New Fee Form */}
                               {!readOnly && addingStudentFeeId === student.id && (
-                                <Card className="p-4 border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131317] space-y-3">
+                                <Card className="p-4 border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--surface-1)] space-y-3">
                                   <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
                                     <span className="text-xs font-black text-slate-900 dark:text-slate-100">Add New Semester Fee Record</span>
                                     <button onClick={() => setAddingStudentFeeId(null)} aria-label="Close add fee form" className="text-slate-400 hover:text-slate-600 cursor-pointer">
@@ -1857,7 +1850,7 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
                                         aria-label="Status"
                                         value={newStatus}
                                         onChange={(e) => setNewStatus(e.target.value)}
-                                        className="w-full h-9 sm:h-8 px-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#131317] text-xs font-bold cursor-pointer"
+                                        className="w-full h-9 sm:h-8 px-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[var(--surface-1)] text-xs font-bold cursor-pointer"
                                       >
                                         <option value="paid">Paid</option>
                                         <option value="partial">Partial</option>
@@ -1896,7 +1889,7 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
                                   {studentFees.map((fee) => {
                                     const isEditingThis = editingFeeId === fee.id;
                                     return (
-                                      <div key={fee.id} className="p-4 rounded-2xl border border-slate-100 dark:border-slate-800 bg-white dark:bg-[#131317] space-y-3 shadow-card">
+                                      <div key={fee.id} className="p-4 rounded-2xl border border-slate-100 dark:border-slate-800 bg-white dark:bg-[var(--surface-1)] space-y-3 shadow-card">
                                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                           <div className="flex items-center gap-3">
                                             <div className="h-8 w-8 rounded-lg bg-amber-50 dark:bg-amber-950/30 flex items-center justify-center text-amber-700 dark:text-amber-400 font-black text-xs border border-amber-200/80">
@@ -1997,7 +1990,7 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
                                                   aria-label="Status"
                                                   value={editStatus}
                                                   onChange={(e) => setEditStatus(e.target.value)}
-                                                  className="w-full h-8 px-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#131317] text-xs font-bold"
+                                                  className="w-full h-8 px-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[var(--surface-1)] text-xs font-bold"
                                                 >
                                                   <option value="paid">Paid</option>
                                                   <option value="partial">Partial</option>
@@ -2181,11 +2174,11 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
               <div className="p-4 bg-emerald-500/10 border border-emerald-500/20 rounded-xl space-y-2 text-center">
                 <p className="text-xs font-black text-emerald-600 dark:text-emerald-400">{uploadResult.message}</p>
                 <div className="grid grid-cols-2 gap-4 mt-2">
-                  <div className="p-3 bg-white dark:bg-[#181820] rounded-xl border border-emerald-500/20">
+                  <div className="p-3 bg-white dark:bg-[var(--surface-well)] rounded-xl border border-emerald-500/20">
                     <span className="text-2xl font-black text-emerald-600 dark:text-emerald-400 block">{uploadResult.processedCount}</span>
                     <span className="text-[9px] text-slate-400 font-black uppercase tracking-wider">Processed Records</span>
                   </div>
-                  <div className="p-3 bg-white dark:bg-[#181820] rounded-xl border border-amber-500/20">
+                  <div className="p-3 bg-white dark:bg-[var(--surface-well)] rounded-xl border border-amber-500/20">
                     <span className="text-2xl font-black text-amber-600 block">{uploadResult.skippedCount}</span>
                     <span className="text-[9px] text-slate-400 font-black uppercase tracking-wider">Skipped Rows</span>
                   </div>
@@ -2210,7 +2203,7 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
             </div>
           ) : uploadStep === 1 ? (
             <div className="space-y-5 text-xs font-semibold">
-              <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#181820] border border-slate-200 dark:border-slate-800 space-y-3">
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-[var(--surface-well)] border border-slate-200 dark:border-slate-800 space-y-3">
                 <div className="flex justify-between items-center border-b border-slate-200 dark:border-slate-800 pb-2">
                   <span className="text-[10px] font-black text-slate-900 dark:text-slate-100 uppercase tracking-wider">Download Pre-filled Excel Template</span>
                   <span className="text-[9px] text-slate-400 font-bold">Auto-fills student names &amp; registration numbers</span>
@@ -2223,7 +2216,7 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
                       aria-label="College"
                       value={selectedTemplateCollege}
                       onChange={(e) => setSelectedTemplateCollege(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#181820] font-bold outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 cursor-pointer"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--surface-well)] font-bold outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 cursor-pointer"
                     >
                       {availableColleges.map((colName) => (
                         <option key={colName} value={colName}>{colName}</option>
@@ -2237,7 +2230,7 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
                       aria-label="Department"
                       value={selectedTemplateDept}
                       onChange={(e) => setSelectedTemplateDept(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#181820] font-bold outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 cursor-pointer"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--surface-well)] font-bold outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 cursor-pointer"
                     >
                       {availableDepartments.map((dept) => (
                         <option key={dept} value={dept}>{dept}</option>
@@ -2263,7 +2256,7 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
 
               <div className="space-y-1">
                 <label className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Excel File Upload</label>
-                <div className="border-2 border-dashed border-slate-200 inset-shadow-well dark:border-slate-800 hover:border-amber-500 rounded-xl p-8 text-center bg-sunken/50 dark:bg-[#181820]/50 relative cursor-pointer group transition-colors">
+                <div className="border-2 border-dashed border-slate-200 inset-shadow-well dark:border-slate-800 hover:border-amber-500 rounded-xl p-8 text-center bg-sunken/50 dark:bg-[var(--surface-well)]/50 relative cursor-pointer group transition-colors">
                   <input
                     type="file"
                     accept=".xlsx, .xls, .csv"
@@ -2279,7 +2272,7 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
             </div>
           ) : (
             <div className="space-y-4 text-xs font-semibold">
-              <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#181820] border border-slate-100 dark:border-slate-800 space-y-3">
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-[var(--surface-well)] border border-slate-100 dark:border-slate-800 space-y-3">
                 <div className="flex justify-between items-center">
                   <span className="text-[10px] font-black text-slate-900 dark:text-slate-100 uppercase tracking-wider">Excel Field Mapping</span>
                   <span className="text-[9px] text-slate-400 font-bold">Auto-matched columns</span>
@@ -2307,7 +2300,7 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
                           aria-label={`Map column for ${label}`}
                           value={selectedIdx}
                           onChange={(e) => handleMappingChange(key, Number(e.target.value))}
-                          className="px-2 py-0.5 rounded bg-white dark:bg-[#131317] border border-slate-200 dark:border-slate-800 text-[10px] outline-none font-bold max-w-[130px] truncate"
+                          className="px-2 py-0.5 rounded bg-white dark:bg-[var(--surface-1)] border border-slate-200 dark:border-slate-800 text-[10px] outline-none font-bold max-w-[130px] truncate"
                         >
                           <option value={-1}>— Skip —</option>
                           {sheetHeaders.map((h, idx) => (

@@ -1,5 +1,7 @@
 "use client";
 
+import { chart } from "@/lib/chartPalette";
+
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useApp } from "../context/AppContext";
@@ -268,7 +270,7 @@ const CapacityMetricsBar = ({
 // ─── Score Slider ─────────────────────────────────────────────────────────────
 
 const ScoreSlider = ({
-  label, value, onChange, color = "#4F46E5"
+  label, value, onChange, color = chart.info
 }: { label: string; value: number; onChange: (v: number) => void; color?: string }) => (
   <div className="bg-slate-50/70 border border-slate-100 rounded-xl p-3.5 space-y-2 shadow-xs">
     <div className="flex justify-between items-center">
@@ -294,8 +296,8 @@ const isCandidatePlaceholder = (name?: string) =>
 
 // ─── Mentor Free-Time Timeline ─────────────────────────────────────────────
 
-const BRAND_PINK = "#4F46E5";
-const BRAND_PEACH = "#7C3AED";
+const BRAND_PINK = chart.info;
+const BRAND_PEACH = chart.violet600;
 
 /** Converts "9.00 AM" style to total minutes from midnight */
 function slotToMinutes(t: string): number {
@@ -400,7 +402,7 @@ const MentorFreeTimeTimeline = ({
 
   const kindStyle: Record<string, string> = {
     busy:   "bg-rose-400/80",
-    booked: "bg-[#4F46E5]",
+    booked: "bg-indigo-600",
     free:   "bg-emerald-400/70",
   };
 
@@ -2628,7 +2630,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
       <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-[#4F46E5] mb-1">
+            <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-indigo-600 mb-1">
               <Award className="w-3.5 h-3.5" />
               FACE PREP E-CAMPUS • INTERVIEW MODULE
             </div>
@@ -2660,7 +2662,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                     onClick={() => setActiveTab(tab.key)}
                     className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
                       activeTab === tab.key
-                        ? "bg-white shadow-2xs border border-slate-200/80 text-[#4F46E5]"
+                        ? "bg-white shadow-2xs border border-slate-200/80 text-indigo-600"
                         : "text-slate-500 hover:text-slate-700"
                     }`}
                   >
@@ -2682,13 +2684,13 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                     onClick={() => setActiveTab(tab.key)}
                     className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
                       activeTab === tab.key
-                        ? "bg-white shadow-2xs border border-slate-200/80 text-[#4F46E5]"
+                        ? "bg-white shadow-2xs border border-slate-200/80 text-indigo-600"
                         : "text-slate-500 hover:text-slate-700"
                     }`}
                   >
                     {tab.icon}{tab.label}
                     {tab.count != null && tab.count > 0 && (
-                      <span className="bg-[#4F46E5] text-white text-[9px] font-black px-1.5 py-0.5 rounded-full">
+                      <span className="bg-indigo-600 text-white text-[9px] font-black px-1.5 py-0.5 rounded-full">
                         {tab.count}
                       </span>
                     )}
@@ -2702,7 +2704,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                 <button
                   onClick={() => setActiveTab("overview")}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                    activeTab === "overview" ? "bg-white shadow-2xs border border-slate-200/80 text-[#4F46E5]" : "text-slate-500"
+                    activeTab === "overview" ? "bg-white shadow-2xs border border-slate-200/80 text-indigo-600" : "text-slate-500"
                   }`}
                 >
                   <ShieldCheck className="w-3 h-3" />Overview
@@ -2710,7 +2712,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                 <button
                   onClick={() => setActiveTab("calendar")}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                    activeTab === "calendar" ? "bg-white shadow-2xs border border-slate-200/80 text-[#4F46E5]" : "text-slate-500"
+                    activeTab === "calendar" ? "bg-white shadow-2xs border border-slate-200/80 text-indigo-600" : "text-slate-500"
                   }`}
                 >
                   <Calendar className="w-3 h-3" />Calendar
@@ -2729,7 +2731,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
               <span>Export (.xlsx)</span>
             </button>
 
-            <button onClick={() => interviewsQuery.refetch()} className="p-1.5 rounded-lg text-slate-400 hover:text-[#4F46E5] hover:bg-white transition-all border border-transparent hover:border-slate-200 cursor-pointer" title="Refresh">
+            <button onClick={() => interviewsQuery.refetch()} className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-white transition-all border border-transparent hover:border-slate-200 cursor-pointer" title="Refresh">
               <RefreshCw className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -2740,7 +2742,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
       {isMentor && activeTab === "raise" && (
         <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card">
           <div className="flex items-center gap-2 mb-5">
-            <BookOpen className="w-4 h-4 text-[#4F46E5]" />
+            <BookOpen className="w-4 h-4 text-indigo-600" />
             <h2 className="text-sm font-black text-slate-800">Raise New Interview Request</h2>
           </div>
 
@@ -2765,7 +2767,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                     onClick={() => setActiveMode(mode)}
                     className={`flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-extrabold transition-all ${
                       activeMode === mode
-                        ? "bg-white shadow-2xs border border-slate-200/80 text-[#4F46E5]"
+                        ? "bg-white shadow-2xs border border-slate-200/80 text-indigo-600"
                         : "text-slate-500 hover:text-slate-700"
                     }`}
                   >
@@ -2779,13 +2781,13 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                 {/* Subject */}
                 <div className="space-y-1">
                   <label className="text-[10px] text-slate-400 uppercase font-bold tracking-wider block">
-                    Subject <span className="text-[#4F46E5]">(Assigned Only)</span>
+                    Subject <span className="text-indigo-600">(Assigned Only)</span>
                   </label>
                   <select
                     aria-label="Subject (Assigned Only)"
                     value={selectedSubject}
                     onChange={e => setSelectedSubject(e.target.value)}
-                    className="w-full p-2.5 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-[#181820] text-xs font-semibold text-slate-800 dark:text-slate-100 focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 outline-none cursor-pointer"
+                    className="w-full p-2.5 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-[var(--surface-well)] text-xs font-semibold text-slate-800 dark:text-slate-100 focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 outline-none cursor-pointer"
                   >
                     {mentorSubjects.length === 0
                       ? <option value="">No non-Tamil subjects assigned</option>
@@ -2801,7 +2803,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                     aria-label="Class / Cohort"
                     value={selectedClassGroup}
                     onChange={e => setSelectedClassGroup(e.target.value)}
-                    className="w-full p-2.5 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-[#181820] text-xs font-semibold text-slate-800 dark:text-slate-100 focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 outline-none cursor-pointer"
+                    className="w-full p-2.5 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-[var(--surface-well)] text-xs font-semibold text-slate-800 dark:text-slate-100 focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 outline-none cursor-pointer"
                   >
                     {mentorClasses.map(c => {
                       const formatted = c === "III BCA" ? "BCA - Semester 5" : (c.includes("Sem") || c.includes("Year") ? c : `${c} - Semester 5`);
@@ -2813,7 +2815,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                 {/* Target Date */}
                 <div className="space-y-1">
                   <label className="text-[10px] text-slate-400 uppercase font-bold tracking-wider block">
-                    Target Date <span className="text-[#4F46E5]">(Min +2 Days)</span>
+                    Target Date <span className="text-indigo-600">(Min +2 Days)</span>
                   </label>
                   <input
                     type="date" min={minTargetDate} value={targetDate}
@@ -2901,7 +2903,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
               <div className="flex items-center gap-3">
                 <h2 className="text-sm font-black text-slate-800 flex items-center gap-2">
-                  <Calendar className="w-4 h-4 text-[#4F46E5]" />
+                  <Calendar className="w-4 h-4 text-indigo-600" />
                   {calendarViewFilter === "today" 
                     ? `Today's Schedule & Marking — ${getTodayLocalStr()}`
                     : `Interview Schedule Calendar & Marking — ${calendarMonth.toLocaleDateString("en-US", { month: "long", year: "numeric" })}`}
@@ -2914,7 +2916,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                   <button
                     onClick={() => setCalendarViewFilter("all")}
                     className={`px-3 py-1 rounded-md transition-all cursor-pointer ${
-                      calendarViewFilter === "all" ? "bg-white text-[#4F46E5] shadow-2xs font-extrabold" : "text-slate-600 hover:text-slate-900"
+                      calendarViewFilter === "all" ? "bg-white text-indigo-600 shadow-2xs font-extrabold" : "text-slate-600 hover:text-slate-900"
                     }`}
                   >
                     Full Month Grid
@@ -2925,7 +2927,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                       setSelectedCalendarDate(getTodayLocalStr());
                     }}
                     className={`px-3 py-1 rounded-md transition-all cursor-pointer ${
-                      calendarViewFilter === "today" ? "bg-[#4F46E5] text-white shadow-2xs font-extrabold" : "text-slate-600 hover:text-slate-900"
+                      calendarViewFilter === "today" ? "bg-indigo-600 text-white shadow-2xs font-extrabold" : "text-slate-600 hover:text-slate-900"
                     }`}
                   >
                     Today Only ({scheduledInterviewsByDate[getTodayLocalStr()]?.length || 0})
@@ -2950,7 +2952,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                         setCalendarMonth(today);
                         setSelectedCalendarDate(getTodayLocalStr());
                       }}
-                      className="px-3 py-1 rounded-lg bg-[#4F46E5] text-white hover:bg-[#4338CA] text-xs font-extrabold transition-all cursor-pointer shadow-2xs"
+                      className="px-3 py-1 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 text-xs font-extrabold transition-all cursor-pointer shadow-2xs"
                     >
                       Today
                     </button>
@@ -2992,7 +2994,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                     onClick={() => setSelectedCalendarDate(day.dateStr)}
                     className={`min-h-[105px] p-2 rounded-xl border transition-all cursor-pointer flex flex-col justify-between ${
                       isSelected
-                        ? "border-[#4F46E5] bg-pink-50/40 ring-2 ring-[#4F46E5]/40 shadow-xs"
+                        ? "border-indigo-600 bg-pink-50/40 ring-2 ring-indigo-600/40 shadow-xs"
                         : dayExamInfo
                         ? "bg-amber-50/30 border-amber-200 hover:border-amber-200"
                         : day.isCurrentMonth
@@ -3003,7 +3005,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                     <div className="flex items-center justify-between">
                       <span className={`text-xs font-extrabold ${
                         isToday
-                          ? "bg-[#4F46E5] text-white px-2 py-0.5 rounded-full text-[10px] shadow-xs"
+                          ? "bg-indigo-600 text-white px-2 py-0.5 rounded-full text-[10px] shadow-xs"
                           : day.isCurrentMonth ? "text-slate-700" : "text-slate-300"
                       }`}>
                         {day.dayNum}
@@ -3015,7 +3017,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                           </span>
                         )}
                         {dayInterviews.length > 0 && (
-                          <span className="text-[9px] font-black bg-[#4F46E5]/10 text-[#4F46E5] px-1.5 py-0.5 rounded-full border border-[#4F46E5]/20">
+                          <span className="text-[9px] font-black bg-indigo-600/10 text-indigo-600 px-1.5 py-0.5 rounded-full border border-indigo-600/20">
                             {dayInterviews.length}
                           </span>
                         )}
@@ -3070,7 +3072,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                 {/* Modal Header */}
                 <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                   <div className="flex items-center gap-2.5">
-                    <div className="p-2 rounded-xl bg-pink-50 text-[#4F46E5] border border-pink-200/60">
+                    <div className="p-2 rounded-xl bg-pink-50 text-indigo-600 border border-pink-200/60">
                       <Calendar className="w-5 h-5" />
                     </div>
                     <div>
@@ -3078,7 +3080,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                         Scheduled Interviews & Session Details
                       </h3>
                       <p className="text-xs text-slate-500 font-medium">
-                        Target Date: <span className="text-[#4F46E5] font-bold">{selectedCalendarDate}</span>
+                        Target Date: <span className="text-indigo-600 font-bold">{selectedCalendarDate}</span>
                       </p>
                     </div>
                   </div>
@@ -3168,7 +3170,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                 {/* Modal Header */}
                 <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                   <div className="flex items-center gap-2.5">
-                    <div className="p-2 rounded-xl bg-pink-50 text-[#4F46E5] border border-pink-200/60">
+                    <div className="p-2 rounded-xl bg-pink-50 text-indigo-600 border border-pink-200/60">
                       <Sparkles className="w-5 h-5" />
                     </div>
                     <div>
@@ -3176,7 +3178,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                         Regional Priority Split & Overflow Calculator
                       </h3>
                       <p className="text-xs text-slate-500 font-medium">
-                        15 Min / Student Rule — <span className="text-[#4F46E5] font-bold">{activeSplitInterview.subject}</span> ({activeSplitInterview.student_count || 10} Students)
+                        15 Min / Student Rule — <span className="text-indigo-600 font-bold">{activeSplitInterview.subject}</span> ({activeSplitInterview.student_count || 10} Students)
                       </p>
                     </div>
                   </div>
@@ -3193,7 +3195,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                 <div className="overflow-y-auto pr-1 space-y-3 flex-1 max-h-[60vh]">
                   {isLoadingSplit ? (
                     <div className="p-10 text-center text-xs font-semibold text-slate-500 flex items-center justify-center gap-2">
-                      <Loader2 className="w-4 h-4 animate-spin text-[#4F46E5]" /> Calculating optimal regional mentor slots & free period availability...
+                      <Loader2 className="w-4 h-4 animate-spin text-indigo-600" /> Calculating optimal regional mentor slots & free period availability...
                     </div>
                   ) : splitPreviewResult ? (
                     <div className="space-y-3">
@@ -3225,7 +3227,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                             </div>
                             <div className="text-xs text-slate-500 flex flex-wrap items-center gap-x-4 gap-y-1">
                               <span>Campus: <strong className="text-slate-700">{alloc.target_college_name}</strong></span>
-                              <span>Time Window: <strong className="text-[#4F46E5]">{alloc.start_time} - {alloc.end_time}</strong></span>
+                              <span>Time Window: <strong className="text-indigo-600">{alloc.start_time} - {alloc.end_time}</strong></span>
                             </div>
                           </div>
                         ))}
@@ -3276,7 +3278,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
 
           {isLoading ? (
             <div className="bg-white border border-slate-100 rounded-2xl p-10 text-center text-sm text-slate-400 flex items-center justify-center gap-2 shadow-card">
-              <Loader2 className="w-4 h-4 animate-spin text-[#4F46E5]" /> Loading session records...
+              <Loader2 className="w-4 h-4 animate-spin text-indigo-600" /> Loading session records...
             </div>
           ) : scopedInterviewsList.length === 0 ? (
             <div className="bg-white border border-slate-100 rounded-2xl p-10 text-center shadow-card">
@@ -3339,9 +3341,9 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                         </div>
                         <div className="font-black text-slate-800 text-sm">{req.subject}</div>
                         <div className="text-xs text-slate-500 flex flex-wrap gap-x-4 gap-y-0.5 font-medium">
-                          <span className="flex items-center gap-1"><GraduationCap className="w-3 h-3 text-[#4F46E5]" />{req.class_group || "All Classes"}</span>
-                          <span className="flex items-center gap-1"><Calendar className="w-3 h-3 text-[#4F46E5]" />{req.target_date || "Date TBD"}</span>
-                          <span className="flex items-center gap-1"><Users className="w-3 h-3 text-[#4F46E5]" />
+                          <span className="flex items-center gap-1"><GraduationCap className="w-3 h-3 text-indigo-600" />{req.class_group || "All Classes"}</span>
+                          <span className="flex items-center gap-1"><Calendar className="w-3 h-3 text-indigo-600" />{req.target_date || "Date TBD"}</span>
+                          <span className="flex items-center gap-1"><Users className="w-3 h-3 text-indigo-600" />
                             {reqStudents.length > 0 ? `${evaluatedCount}/${reqStudents.length} Evaluated` : "Count Pending CM"}
                           </span>
                           {req.type === "internal" ? (
@@ -3428,7 +3430,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                               Evaluation Progress: {evaluatedCount} of {reqStudents.length} Students ({progressPct}%)
                             </div>
                             <div className="w-full bg-slate-100 h-2 rounded-full mt-2 overflow-hidden max-w-md">
-                              <div className="bg-[#4F46E5] h-full rounded-full transition-all duration-500" style={{ width: `${progressPct}%` }} />
+                              <div className="bg-indigo-600 h-full rounded-full transition-all duration-500" style={{ width: `${progressPct}%` }} />
                             </div>
                           </div>
                         </div>
@@ -3440,7 +3442,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                           <div className="lg:col-span-5 bg-white border border-slate-100 rounded-2xl p-4 space-y-3 shadow-card">
                             <div className="flex items-center justify-between pb-2 border-b border-slate-100">
                               <span className="text-xs font-black text-slate-800 flex items-center gap-1.5">
-                                <Users className="w-3.5 h-3.5 text-[#4F46E5]" /> Student Roster ({activeStudentsList.length})
+                                <Users className="w-3.5 h-3.5 text-indigo-600" /> Student Roster ({activeStudentsList.length})
                               </span>
                             </div>
 
@@ -3464,7 +3466,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                                   onClick={() => setStudentStatusFilter(f)}
                                   className={`flex-1 py-1 rounded-md uppercase transition-all ${
                                     studentStatusFilter === f
-                                      ? "bg-white shadow-2xs text-[#4F46E5] font-black"
+                                      ? "bg-white shadow-2xs text-indigo-600 font-black"
                                       : "text-slate-500 hover:text-slate-700"
                                   }`}
                                 >
@@ -3578,7 +3580,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                                 <div className="p-3 bg-slate-50 rounded-xl border border-slate-100 space-y-2.5">
                                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                                     <div className="flex items-center gap-1.5 text-slate-700 font-bold">
-                                      <Clock className="w-3.5 h-3.5 text-[#4F46E5]" />
+                                      <Clock className="w-3.5 h-3.5 text-indigo-600" />
                                       <span>Scheduled Window:</span>
                                       <span className="font-mono text-slate-900 bg-white px-2 py-0.5 rounded border border-slate-200">
                                         {(() => {
@@ -3651,7 +3653,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                                 <div className="space-y-3">
                                   <div className="flex items-center justify-between">
                                     <span className="text-xs font-black text-slate-800 flex items-center gap-1.5">
-                                      <HelpCircle className="w-3.5 h-3.5 text-[#4F46E5]" /> Structured Question Ratings
+                                      <HelpCircle className="w-3.5 h-3.5 text-indigo-600" /> Structured Question Ratings
                                     </span>
                                     <span className="text-[10px] text-slate-400 font-bold">{evalQuestions.length} Questions</span>
                                   </div>
@@ -3689,9 +3691,9 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                                           <input aria-label="Question rating"
                                             type="range" min={1} max={10} value={qItem.score}
                                             onChange={e => handleUpdateQuestion(qItem.id, "score", Number(e.target.value))}
-                                            className="flex-1 cursor-pointer h-1.5 rounded-full appearance-none bg-slate-200 accent-[#4F46E5]"
+                                            className="flex-1 cursor-pointer h-1.5 rounded-full appearance-none bg-slate-200 accent-indigo-600"
                                           />
-                                          <span className="text-xs font-black text-[#4F46E5] shrink-0">{qItem.score} / 10</span>
+                                          <span className="text-xs font-black text-indigo-600 shrink-0">{qItem.score} / 10</span>
                                         </div>
                                       </div>
                                     ))}
@@ -3720,10 +3722,10 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
 
                                 {/* ── OVERALL CORE SKILLS SCORING SLIDERS ── */}
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
-                                  <ScoreSlider label="Communication Skill" value={commScore} onChange={setCommScore} color="#4F46E5" />
-                                  <ScoreSlider label="Content Knowledge" value={contentScore} onChange={setContentScore} color="#7C3AED" />
-                                  <ScoreSlider label="Technical Problem Solving" value={techScore} onChange={setTechScore} color="#6366f1" />
-                                  <ScoreSlider label="Confidence & Presentation" value={confidenceScore} onChange={setConfidenceScore} color="#f59e0b" />
+                                  <ScoreSlider label="Communication Skill" value={commScore} onChange={setCommScore} color={chart.info} />
+                                  <ScoreSlider label="Content Knowledge" value={contentScore} onChange={setContentScore} color={chart.violet600} />
+                                  <ScoreSlider label="Technical Problem Solving" value={techScore} onChange={setTechScore} color={chart.indigo} />
+                                  <ScoreSlider label="Confidence & Presentation" value={confidenceScore} onChange={setConfidenceScore} color={chart.gold} />
                                 </div>
 
                                 {/* Overall Remarks */}
@@ -3774,7 +3776,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
         <div className="space-y-4">
           {isLoading ? (
             <div className="bg-white border border-slate-100 rounded-2xl p-10 text-center text-sm text-slate-400 flex items-center justify-center gap-2 shadow-card">
-              <Loader2 className="w-4 h-4 animate-spin text-[#4F46E5]" /> Loading requests...
+              <Loader2 className="w-4 h-4 animate-spin text-indigo-600" /> Loading requests...
             </div>
           ) : pendingRequests.length === 0 ? (
             <div className="bg-white border border-slate-100 rounded-2xl p-10 text-center shadow-card">
@@ -3803,9 +3805,9 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                       </div>
                       <div className="font-black text-slate-800">{req.subject}</div>
                       <div className="text-xs text-slate-500 flex flex-wrap gap-x-4 gap-y-0.5">
-                        <span className="flex items-center gap-1"><GraduationCap className="w-3 h-3 text-[#4F46E5]" />{req.class_group || "All Classes"}</span>
-                        <span className="flex items-center gap-1"><Calendar className="w-3 h-3 text-[#4F46E5]" />{req.target_date}</span>
-                        <span className="flex items-center gap-1"><UserCheck className="w-3 h-3 text-[#4F46E5]" />Requested by {req.mentor_name}</span>
+                        <span className="flex items-center gap-1"><GraduationCap className="w-3 h-3 text-indigo-600" />{req.class_group || "All Classes"}</span>
+                        <span className="flex items-center gap-1"><Calendar className="w-3 h-3 text-indigo-600" />{req.target_date}</span>
+                        <span className="flex items-center gap-1"><UserCheck className="w-3 h-3 text-indigo-600" />Requested by {req.mentor_name}</span>
                       </div>
                       {req.topics && (
                         <p className="text-[11px] text-slate-400"><strong className="text-slate-600">Topics:</strong> {req.topics}</p>
@@ -4209,7 +4211,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                               <div className="space-y-4">
                                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 pb-3">
                                   <h3 className="text-xs font-black text-slate-800 flex items-center gap-2">
-                                    <Users className="w-4 h-4 text-[#4F46E5]" />
+                                    <Users className="w-4 h-4 text-indigo-600" />
                                     Map Available Faculty Mentors During Free Periods — {req.subject}
                                   </h3>
                                   <span className="text-[10px] font-extrabold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg">
@@ -4228,7 +4230,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                                         <button
                                           type="button"
                                           onClick={() => setCamStudentCount(totalAssignedCandidates)}
-                                          className="text-[9px] font-black text-[#4F46E5] hover:underline cursor-pointer flex items-center gap-1"
+                                          className="text-[9px] font-black text-indigo-600 hover:underline cursor-pointer flex items-center gap-1"
                                           title="Sync total student count with configured periods across all mentors"
                                         >
                                           <Sparkles className="w-3 h-3" /> Auto-Calc ({totalAssignedCandidates})
@@ -4252,7 +4254,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                                   {/* Quick Period Selector (Auto-selects free faculty for that period) */}
                                   <div className="space-y-1.5">
                                     <label className="text-[10px] text-slate-500 uppercase font-extrabold tracking-wider block">
-                                      Quick Period Selector <span className="text-[#4F46E5]">(Auto-Selects Free Faculty)</span>
+                                      Quick Period Selector <span className="text-indigo-600">(Auto-Selects Free Faculty)</span>
                                     </label>
                                     <select
                                       aria-label="Quick Period Selector (Auto-Selects Free Faculty)"
@@ -4378,7 +4380,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                                         type="button"
                                         onClick={() => setShowAllCampusMentors(false)}
                                         className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
-                                          !showAllCampusMentors ? "bg-white text-[#4F46E5] shadow-2xs font-black" : "text-slate-500 hover:text-slate-800"
+                                          !showAllCampusMentors ? "bg-white text-indigo-600 shadow-2xs font-black" : "text-slate-500 hover:text-slate-800"
                                         }`}
                                       >
                                         Subject Faculty ({subjectMentors.length})
@@ -4387,7 +4389,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                                         type="button"
                                         onClick={() => setShowAllCampusMentors(true)}
                                         className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
-                                          showAllCampusMentors ? "bg-white text-[#4F46E5] shadow-2xs font-black" : "text-slate-500 hover:text-slate-800"
+                                          showAllCampusMentors ? "bg-white text-indigo-600 shadow-2xs font-black" : "text-slate-500 hover:text-slate-800"
                                         }`}
                                       >
                                         All Campus Faculty ({campusMentors.length})
@@ -4654,7 +4656,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                                     <div className="space-y-3 pt-3 border-t border-slate-200/80">
                                       <div className="flex items-center justify-between">
                                         <span className="text-xs font-black text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-                                          <Users className="w-3.5 h-3.5 text-[#4F46E5]" /> Priority Cohort Allocation ({cohortStudents.length} Enrolled)
+                                          <Users className="w-3.5 h-3.5 text-indigo-600" /> Priority Cohort Allocation ({cohortStudents.length} Enrolled)
                                         </span>
                                         <span className="text-[10px] font-bold text-slate-500">
                                           Allocated: <strong className="text-amber-500 font-extrabold">{selectedList.length}</strong> • Remaining: <strong className="text-amber-600 font-extrabold">{remainingList.length}</strong>
@@ -4775,7 +4777,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
 
           {isLoading ? (
             <div className="bg-white border border-slate-100 rounded-2xl p-10 text-center text-sm text-slate-400 flex items-center justify-center gap-2 shadow-card">
-              <Loader2 className="w-4 h-4 animate-spin text-[#4F46E5]" /> Loading...
+              <Loader2 className="w-4 h-4 animate-spin text-indigo-600" /> Loading...
             </div>
           ) : scopedInterviewsList.length === 0 ? (
             <div className="bg-white border border-slate-100 rounded-2xl p-10 text-center shadow-card">
@@ -4881,7 +4883,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
 
           {isLoading ? (
             <div className="bg-white border border-slate-100 rounded-2xl p-10 text-center text-sm text-slate-400 flex items-center justify-center gap-2 shadow-card">
-              <Loader2 className="w-4 h-4 animate-spin text-[#4F46E5]" /> Loading region data...
+              <Loader2 className="w-4 h-4 animate-spin text-indigo-600" /> Loading region data...
             </div>
           ) : scopedInterviewsList.length === 0 ? (
             <div className="bg-white border border-slate-100 rounded-2xl p-10 text-center shadow-card">
@@ -4892,7 +4894,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
             <div className="bg-white border border-slate-100 rounded-2xl shadow-card overflow-hidden">
               <div className="px-5 py-4 border-b border-slate-200">
                 <h3 className="text-sm font-black text-slate-800 flex items-center gap-2">
-                  <ShieldCheck className="w-4 h-4 text-[#4F46E5]" />
+                  <ShieldCheck className="w-4 h-4 text-indigo-600" />
                   Region Interview Summary
                 </h3>
               </div>

@@ -346,7 +346,7 @@ export default function LndLiveDemoTable({
   return (
     <div className="space-y-5">
       {/* ── TOP FILTER SURFACE ── */}
-      <div className="bg-white dark:bg-[#131317] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
+      <div className="bg-white dark:bg-[var(--surface-1)] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3.5">
           <div className="flex items-center gap-2.5">
             <div className="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400">

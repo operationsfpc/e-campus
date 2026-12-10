@@ -138,7 +138,7 @@ export function EvaluationChecklist({
   if (criteria.length === 0) return null;
 
   return (
-    <div className="space-y-2 p-3.5 bg-[#4F46E5]/5 dark:bg-[#4F46E5]/10 rounded-xl border border-[#4F46E5]/20 dark:border-[#4F46E5]/30">
+    <div className="space-y-2 p-3.5 bg-indigo-600/5 dark:bg-indigo-600/10 rounded-xl border border-indigo-600/20 dark:border-indigo-600/30">
       <span className="text-[9.5px] font-black uppercase text-slate-500 dark:text-slate-400 tracking-wider block mb-2">
         Compliance Checklist — {department} (unmet items escalate to KAM / CM)
       </span>
@@ -161,10 +161,10 @@ export function EvaluationChecklist({
                   onChange={(e) =>
                     onChange(entries.map((x) => x.criterionId === entry.criterionId ? { ...x, met: e.target.checked } : x))
                   }
-                  className="h-4 w-4 rounded accent-[#4F46E5] cursor-pointer"
+                  className="h-4 w-4 rounded accent-indigo-600 cursor-pointer"
                 />
               ) : (
-                <Target className="h-3.5 w-3.5 text-[#4F46E5] dark:text-[#818CF8] shrink-0" />
+                <Target className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
               )}
               <span>
                 {entry.label}
@@ -256,7 +256,7 @@ export function DemoEvalCriteriaPanel({
               onClick={() => setSelectedDept(d)}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
                 selectedDept === d
-                  ? "bg-gradient-to-r from-[#4F46E5] to-[#7C3AED] text-white shadow-md shadow-[#4F46E5]/20"
+                  ? "bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-600/20"
                   : "bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold"
               }`}
             >
@@ -277,7 +277,7 @@ export function DemoEvalCriteriaPanel({
         {loading ? (
           <div className="py-8 text-center text-xs font-bold text-slate-400 italic">Loading criteria…</div>
         ) : criteria.length === 0 ? (
-          <div className="py-8 text-center text-xs font-bold text-slate-400 italic bg-white dark:bg-[#131317] border border-slate-100 dark:border-slate-800 rounded-2xl">
+          <div className="py-8 text-center text-xs font-bold text-slate-400 italic bg-white dark:bg-[var(--surface-1)] border border-slate-100 dark:border-slate-800 rounded-2xl">
             No criteria configured for {selectedDept} yet.
           </div>
         ) : (
@@ -288,7 +288,7 @@ export function DemoEvalCriteriaPanel({
                 className={`p-3.5 rounded-xl border flex flex-col md:flex-row md:items-center justify-between gap-3 transition-all ${
                   c.is_system === 1
                     ? "border-slate-200/60 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/20"
-                    : "border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#131317] hover:border-[#4F46E5]/40"
+                    : "border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[var(--surface-1)] hover:border-indigo-600/40"
                 }`}
               >
                 {editingId === c.id ? (
@@ -336,15 +336,15 @@ export function DemoEvalCriteriaPanel({
                   <>
                     <div className="flex items-center gap-2.5 min-w-0">
                       {c.type === "checkbox" ? (
-                        <CheckSquare className={`h-4 w-4 shrink-0 ${c.is_system === 1 ? "text-slate-400" : "text-[#4F46E5] dark:text-[#818CF8]"}`} />
+                        <CheckSquare className={`h-4 w-4 shrink-0 ${c.is_system === 1 ? "text-slate-400" : "text-indigo-600 dark:text-indigo-400"}`} />
                       ) : (
-                        <Target className={`h-4 w-4 shrink-0 ${c.is_system === 1 ? "text-slate-400" : "text-[#7C3AED]"}`} />
+                        <Target className={`h-4 w-4 shrink-0 ${c.is_system === 1 ? "text-slate-400" : "text-violet-600"}`} />
                       )}
                       <span className={`text-xs font-black truncate ${c.is_system === 1 ? "text-slate-600 dark:text-slate-300" : "text-slate-900 dark:text-white"}`}>{c.label}</span>
                       <span
                         className={`px-2 py-0.5 rounded-md text-[8.5px] font-black uppercase shrink-0 ${
                           c.type === "checkbox"
-                            ? "bg-[#4F46E5]/10 text-[#4F46E5] dark:text-[#818CF8] border border-[#4F46E5]/20"
+                            ? "bg-indigo-600/10 text-indigo-600 dark:text-indigo-400 border border-indigo-600/20"
                             : "bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-900"
                         }`}>
                         {c.type === "checkbox" ? "Manual" : `≥ ${c.threshold}/${c.scale ?? 5}`}
@@ -365,7 +365,7 @@ export function DemoEvalCriteriaPanel({
                               setEditLabel(c.label);
                               setEditThreshold(String(c.threshold ?? ""));
                             }}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-[#4F46E5] hover:bg-[#4F46E5]/10 cursor-pointer transition-all"
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-600/10 cursor-pointer transition-all"
                             title="Edit"
                           >
                             <Pencil className="h-3.5 w-3.5" />

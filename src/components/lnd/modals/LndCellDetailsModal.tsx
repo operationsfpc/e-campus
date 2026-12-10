@@ -52,7 +52,7 @@ export default function LndCellDetailsModal({
           </button>
   
           <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
-            <div className="p-1.5 rounded-lg bg-[#4F46E5]/10 text-[#4F46E5]">
+            <div className="p-1.5 rounded-lg bg-indigo-600/10 text-indigo-600">
               <Calendar className="h-4.5 w-4.5" />
             </div>
             <div>
@@ -119,7 +119,7 @@ export default function LndCellDetailsModal({
                     className={`flex items-center justify-between p-3 rounded-xl border text-xs font-bold cursor-pointer transition-all hover:bg-slate-50 dark:hover:bg-slate-800 ${isFree
                       ? "bg-emerald-50/40 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300"
                       : isDemo
-                        ? "bg-[#4F46E5]/10 dark:bg-[#4F46E5]/20 border-[#4F46E5]/30 text-[#4F46E5] dark:text-[#818CF8]"
+                        ? "bg-indigo-600/10 dark:bg-indigo-600/20 border-indigo-600/30 text-indigo-600 dark:text-indigo-400"
                         : isPreview
                           ? "bg-amber-50/30 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300"
                           : isBlocked
@@ -138,7 +138,7 @@ export default function LndCellDetailsModal({
                     <span className={`px-2 py-0.5 rounded-lg text-[9px] font-black uppercase shrink-0 ${isFree
                       ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
                       : isDemo
-                        ? "bg-[#4F46E5]/20 text-[#4F46E5] dark:text-[#818CF8]"
+                        ? "bg-indigo-600/20 text-indigo-600 dark:text-indigo-400"
                         : isPreview
                           ? "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300"
                           : isBlocked

@@ -25,7 +25,7 @@ export function TableSurface({
   return (
     <div
       className={cn(
-        "overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-card dark:border-slate-800/80 dark:bg-[#131317]",
+        "overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-card dark:border-slate-800/80 dark:bg-[var(--surface-1)]",
         className
       )}
     >
@@ -33,7 +33,7 @@ export function TableSurface({
         containerClassName={cn("overflow-x-auto", containerClassName)}
         className={cn(
           stickyHeader &&
-            "[&_thead]:sticky [&_thead]:top-0 [&_thead]:z-10 [&_thead]:bg-sunken dark:[&_thead]:bg-[#181820]",
+            "[&_thead]:sticky [&_thead]:top-0 [&_thead]:z-10 [&_thead]:bg-sunken dark:[&_thead]:bg-[var(--surface-well)]",
           tableClassName
         )}
       >

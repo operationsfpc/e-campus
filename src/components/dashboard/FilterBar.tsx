@@ -72,7 +72,7 @@ export function FilterBar({
   return (
     <div
       className={cn(
-        "p-3 rounded-2xl border border-slate-100 dark:border-slate-800/80 bg-white dark:bg-[#131317] shadow-card flex flex-wrap items-center justify-between gap-3",
+        "p-3 rounded-2xl border border-slate-100 dark:border-slate-800/80 bg-white dark:bg-[var(--surface-1)] shadow-card flex flex-wrap items-center justify-between gap-3",
         className
       )}
     >
@@ -87,7 +87,7 @@ export function FilterBar({
               value={searchValue || ""}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder={searchPlaceholder}
-              className="w-full pl-9 pr-8 py-1.5 text-xs bg-sunken dark:bg-[#181820] border border-slate-200 inset-shadow-well dark:border-slate-800 rounded-2xl font-medium text-slate-800 dark:text-slate-200 placeholder-slate-400 outline-none focus:bg-white dark:focus:bg-[#131317] focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-colors"
+              className="w-full pl-9 pr-8 py-1.5 text-xs bg-sunken dark:bg-[var(--surface-well)] border border-slate-200 inset-shadow-well dark:border-slate-800 rounded-2xl font-medium text-slate-800 dark:text-slate-200 placeholder-slate-400 outline-none focus:bg-white dark:focus:bg-[var(--surface-1)] focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-colors"
             />
             {searchValue && (
               <button
@@ -120,7 +120,7 @@ export function FilterBar({
         {/* Date Filter */}
         {showDateFilter && (
           <div className="flex items-center gap-2 flex-wrap">
-            <div className="flex items-center gap-2 border border-slate-200 dark:border-slate-800 rounded-2xl px-3 py-1.5 bg-slate-50 dark:bg-[#181820] text-xs font-bold text-slate-700 dark:text-slate-300">
+            <div className="flex items-center gap-2 border border-slate-200 dark:border-slate-800 rounded-2xl px-3 py-1.5 bg-slate-50 dark:bg-[var(--surface-well)] text-xs font-bold text-slate-700 dark:text-slate-300">
               <Calendar className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400 shrink-0" />
               <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">From:</span>
               <input
@@ -158,7 +158,7 @@ export function FilterBar({
                   if (onToDateChange) onToDateChange(to);
                   else if (onDateChange) onDateChange(from);
                 }}
-                className="px-2.5 py-1 rounded-xl text-[11px] font-bold border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#181820] hover:bg-slate-50 text-slate-700 dark:text-slate-300 shadow-2xs cursor-pointer transition-all active:scale-95"
+                className="px-2.5 py-1 rounded-xl text-[11px] font-bold border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--surface-well)] hover:bg-slate-50 text-slate-700 dark:text-slate-300 shadow-2xs cursor-pointer transition-all active:scale-95"
               >
                 Last 7 Days
               </button>
@@ -172,7 +172,7 @@ export function FilterBar({
                   if (onToDateChange) onToDateChange(to);
                   else if (onDateChange) onDateChange(from);
                 }}
-                className="px-2.5 py-1 rounded-xl text-[11px] font-bold border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#181820] hover:bg-slate-50 text-slate-700 dark:text-slate-300 shadow-2xs cursor-pointer transition-all active:scale-95"
+                className="px-2.5 py-1 rounded-xl text-[11px] font-bold border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--surface-well)] hover:bg-slate-50 text-slate-700 dark:text-slate-300 shadow-2xs cursor-pointer transition-all active:scale-95"
               >
                 This Month
               </button>
@@ -188,7 +188,7 @@ export function FilterBar({
                   if (onToDateChange) onToDateChange(to);
                   else if (onDateChange) onDateChange(from);
                 }}
-                className="px-2.5 py-1 rounded-xl text-[11px] font-bold border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#181820] hover:bg-slate-50 text-slate-700 dark:text-slate-300 shadow-2xs cursor-pointer transition-all active:scale-95"
+                className="px-2.5 py-1 rounded-xl text-[11px] font-bold border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--surface-well)] hover:bg-slate-50 text-slate-700 dark:text-slate-300 shadow-2xs cursor-pointer transition-all active:scale-95"
               >
                 Last 30 Days
               </button>

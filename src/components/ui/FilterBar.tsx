@@ -45,7 +45,7 @@ export function FilterBar({
   return (
     <div
       className={cn(
-        "rounded-2xl border border-slate-100 dark:border-white/5 bg-white dark:bg-[#101015] shadow-card p-3 sm:p-3.5 space-y-2.5",
+        "rounded-2xl border border-slate-100 dark:border-white/5 bg-white dark:bg-[var(--surface-0)] shadow-card p-3 sm:p-3.5 space-y-2.5",
         className
       )}
     >
@@ -61,7 +61,7 @@ export function FilterBar({
                 onChange={(e) => onSearchChange(e.target.value)}
                 placeholder={searchPlaceholder}
                 aria-label={searchPlaceholder}
-                className="w-full pl-8.5 pr-8 py-2 min-h-[38px] rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/60 dark:bg-[#141419] text-xs font-bold text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all"
+                className="w-full pl-8.5 pr-8 py-2 min-h-[38px] rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/60 dark:bg-[var(--surface-well)] text-xs font-bold text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all"
               />
               {searchValue && (
                 <button
@@ -90,7 +90,7 @@ export function FilterBar({
                 "md:hidden min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer",
                 mobileExpanded || activeCount > 0
                   ? "bg-amber-50 border-amber-300 text-amber-900 dark:bg-amber-950/30 dark:border-amber-800 dark:text-amber-200"
-                  : "bg-slate-50 border-slate-200 text-slate-700 dark:bg-[#141419] dark:border-white/10 dark:text-slate-300"
+                  : "bg-slate-50 border-slate-200 text-slate-700 dark:bg-[var(--surface-well)] dark:border-white/10 dark:text-slate-300"
               )}
             >
               <SlidersHorizontal className="h-3.5 w-3.5" />

@@ -473,12 +473,12 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
       {/* ── DESKTOP FLOATING SIDEBAR (Minimal 7-Pillar Executive Navigation) ── */}
       <aside
         className={`hidden md:flex shrink-0 flex-col justify-between sticky top-6 z-30 floating-sidebar transition-all duration-300 ${
-          isCollapsed ? "w-20 p-2.5" : "w-[270px] p-3.5"
+          isCollapsed ? "w-20 p-3" : "w-64 p-5"
         }`}
       >
         <div className="flex flex-col flex-1 overflow-hidden">
           {/* Sidebar Nav Items */}
-          <nav className={`sidebar-role-kam py-1 space-y-1.5 overflow-y-auto max-h-[calc(100dvh-11rem)] custom-scrollbar ${isCollapsed ? "px-0.5" : "px-1.5"}`}>
+          <nav className={`sidebar-role-kam py-1 space-y-1.5 overflow-y-auto custom-scrollbar ${isCollapsed ? "px-1" : "px-3"}`}>
             {KAM_PILLARS.map(pillar => {
               const Icon = pillar.icon;
               const isPillarActive = currentPillar.id === pillar.id;
@@ -498,7 +498,7 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
                     isCollapsed ? "justify-center px-0 py-3" : "justify-between px-3 py-2.5 text-left"
                   } ${
                     isPillarActive
-                      ? "bg-zinc-900 text-white ring-1 ring-inset ring-zinc-800 font-extrabold shadow-sm dark:bg-zinc-900 dark:text-white"
+                      ? "sidebar-active-item"
                       : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 dark:text-slate-300 dark:hover:text-white dark:hover:bg-white/10 font-bold ring-1 ring-inset ring-transparent"
                   }`}
                   title={isCollapsed ? pillar.label : undefined}
@@ -580,7 +580,7 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
       </aside>
 
       {/* ── MOBILE BOTTOM NAVIGATION (Minimal 5 Destinations) ── */}
-      <nav className="sidebar-role-kam flex md:hidden fixed bottom-0 inset-x-0 z-50 mobile-bottom-nav bg-white dark:bg-zinc-900 border-t border-slate-200 dark:border-zinc-800">
+      <nav className="sidebar-role-kam flex md:hidden fixed bottom-0 inset-x-0 z-50 mobile-bottom-nav safe-area-bottom" aria-label="KAM sections">
         <div className="flex w-full items-stretch justify-around px-1">
           {kamMobileNavTabs.map(t => {
             const Icon = t.icon;

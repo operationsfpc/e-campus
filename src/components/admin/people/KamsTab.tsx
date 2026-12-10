@@ -1,5 +1,7 @@
 "use client";
 
+import { chart } from "@/lib/chartPalette";
+
 import React, { useState } from "react";
 import {
   Briefcase,
@@ -364,13 +366,13 @@ export const KamsTab: React.FC<KamsTabProps> = ({
                 <>
                   <div className="relative flex-shrink-0">
                     <svg width="90" height="90" viewBox="0 0 90 90">
-                      <circle cx="45" cy="45" r="34" fill="none" stroke="#e5e7eb" strokeWidth="12" />
+                      <circle cx="45" cy="45" r="34" fill="none" stroke={chart.zinc200} strokeWidth="12" />
                       <circle
                         cx="45"
                         cy="45"
                         r="34"
                         fill="none"
-                        stroke="#6366f1"
+                        stroke={chart.indigo}
                         strokeWidth="12"
                         strokeDasharray={`${Math.round(C * activePct)} ${Math.round(C)}`}
                         strokeDashoffset={Math.round(C * 0.25)}
@@ -381,7 +383,7 @@ export const KamsTab: React.FC<KamsTabProps> = ({
                         cy="45"
                         r="34"
                         fill="none"
-                        stroke="#f59e0b"
+                        stroke={chart.gold}
                         strokeWidth="12"
                         strokeDasharray={`${Math.round(C * leavePct)} ${Math.round(C)}`}
                         strokeDashoffset={Math.round(-(C * activePct - C * 0.25))}
@@ -392,7 +394,7 @@ export const KamsTab: React.FC<KamsTabProps> = ({
                         cy="45"
                         r="34"
                         fill="none"
-                        stroke="#f43f5e"
+                        stroke={chart.rose}
                         strokeWidth="12"
                         strokeDasharray={`${Math.round(C * inactivePct)} ${Math.round(C)}`}
                         strokeDashoffset={Math.round(-(C * (activePct + leavePct) - C * 0.25))}

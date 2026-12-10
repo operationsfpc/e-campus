@@ -52,7 +52,7 @@ export default function LndStatsHeader({
       aria-label="L&D allocation summary"
       className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
     >
-      <div className="rounded-2xl border border-slate-100 dark:border-slate-800/80 bg-white/80 dark:bg-[#131317]/80 p-4 flex flex-col gap-2 shadow-card">
+      <div className="rounded-2xl border border-slate-100 dark:border-slate-800/80 bg-white/80 dark:bg-[var(--surface-1)]/80 p-4 flex flex-col gap-2 shadow-card">
         <span className="text-[9.5px] font-black uppercase tracking-wider text-slate-400">
           Demo Allocation Progress
         </span>
@@ -78,7 +78,7 @@ export default function LndStatsHeader({
         </span>
       </div>
 
-      <div className="rounded-2xl border border-slate-100 dark:border-slate-800/80 bg-white/80 dark:bg-[#131317]/80 p-4 flex flex-col gap-2 shadow-card">
+      <div className="rounded-2xl border border-slate-100 dark:border-slate-800/80 bg-white/80 dark:bg-[var(--surface-1)]/80 p-4 flex flex-col gap-2 shadow-card">
         <span className="text-[9.5px] font-black uppercase tracking-wider text-slate-400">
           Evaluator Capacity
         </span>
@@ -109,7 +109,7 @@ export default function LndStatsHeader({
         } ${
           actionRequired > 0
             ? "border-amber-200/80 dark:border-amber-800/50 bg-amber-50/60 dark:bg-amber-950/20"
-            : "border-slate-200/80 dark:border-slate-800/80 bg-white/80 dark:bg-[#131317]/80"
+            : "border-slate-200/80 dark:border-slate-800/80 bg-white/80 dark:bg-[var(--surface-1)]/80"
         }`}
         title={onActionRequiredClick ? "Click to view Reallocation Queue in Demos tab" : undefined}
       >
@@ -131,7 +131,7 @@ export default function LndStatsHeader({
         </span>
       </div>
 
-      <div className="rounded-2xl border border-slate-100 dark:border-slate-800/80 bg-white/80 dark:bg-[#131317]/80 p-4 flex flex-col gap-2 shadow-card">
+      <div className="rounded-2xl border border-slate-100 dark:border-slate-800/80 bg-white/80 dark:bg-[var(--surface-1)]/80 p-4 flex flex-col gap-2 shadow-card">
         <span className="text-[9.5px] font-black uppercase tracking-wider text-slate-400">
           Faculty Quota Status
         </span>

@@ -63,7 +63,7 @@ export const Pagination: React.FC<PaginationProps> = ({
           onPageSizeChange(Number(e.target.value));
           onPageChange(1);
         }}
-        className="cursor-pointer rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] bg-sunken px-2.5 py-1.5 h-9 sm:h-8 text-xs font-bold text-slate-700 focus:border-amber-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/30 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+        className="cursor-pointer rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] bg-sunken px-2.5 py-1.5 h-9 sm:h-8 text-xs font-bold text-slate-700 focus:border-amber-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/30 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
       >
         {sizes.map((opt) => (
           <option key={opt} value={opt}>

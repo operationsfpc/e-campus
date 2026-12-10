@@ -1,5 +1,7 @@
 "use client";
 
+import { chart } from "@/lib/chartPalette";
+
 import React, { useState, useEffect, useMemo, useDeferredValue, useRef, useTransition, useCallback } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useApp, Slot, Mentor, ApprovedHandover, Holiday } from "@/context/AppContext";
@@ -84,10 +86,11 @@ const MentorWeeklyPlanStudio = dynamic(() => import("./WeeklyPlanStudio").then(m
 const SkillTrackerPanel = dynamic(() => import("./SkillTrackerPanel").then(m => m.SkillTrackerPanel), { ssr: false });
 
 import { CourseInfoButton } from "./CourseInfoModal";
-import { formatDate, formatTimeLabel, isSubjectNameMatch, resolveClassGroupDetailsFromState, parseDbDate, isCohortMatching, isCohortMatch, getDeptFromClassGroup, evaluateDailyStudentAttendance, isExamDate, isSkillSubject, isAcademicSubject, calculateWeekOffsetForDate, isSlotOverlappingExamWindow, parseTimeToMinutes, mapDayOrderToDayName, isTimeSlotMatch } from "@/lib/utils";
+import { formatDate, formatTimeLabel, isSubjectNameMatch, resolveClassGroupDetailsFromState, parseDbDate, isCohortMatching, isCohortMatch, parseCohort, getDeptFromClassGroup, evaluateDailyStudentAttendance, isExamDate, isSkillSubject, isAcademicSubject, calculateWeekOffsetForDate, isSlotOverlappingExamWindow, parseTimeToMinutes, mapDayOrderToDayName, isTimeSlotMatch, doesMentorMatchIncharge } from "@/lib/utils";
 import { Pagination } from "@/components/ui/Pagination";
 import { ActionMenu } from "@/components/ui/ActionMenu";
 import { Dialog } from "@/components/ui/dialog";
+import { SidebarNavItem } from "@/components/dashboard/SidebarNavItem";
 import { StudentLogStudio } from "./mentor/StudentLogStudio";
 
 const formatPunchTime = (timeStr?: string | null) => {
@@ -368,7 +371,7 @@ const MentorPunchWidget: React.FC<{ mentor: Mentor }> = ({ mentor }) => {
               value={latePunchExplanation}
               onChange={e => setLatePunchExplanation(e.target.value)}
               placeholder="Reason for late punch (e.g. Bus delay, field assignment...)"
-              className="flex-1 w-full text-xs font-medium px-3 py-1.5 rounded-lg border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] focus:outline-none focus:border-rose-400 bg-sunken/50 text-slate-800 placeholder:text-slate-400"
+              className="flex-1 w-full text-xs font-medium px-3 py-1.5 rounded-lg border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] focus:outline-none focus:border-rose-400 bg-sunken/50 text-slate-800 placeholder:text-slate-400"
             />
             <button
               type="button"
@@ -1069,7 +1072,7 @@ const MentorStudyMaterialsStudio: React.FC<MentorStudyMaterialsStudioProps> = ({
                   value={formSubject}
                   onChange={(e) => setFormSubject(e.target.value)}
                   required
-                  className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#181820] font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
+                  className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--surface-well)] font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
                   aria-label="Course Subject"
                 >
                   <option value="" disabled>Select Subject</option>
@@ -1087,7 +1090,7 @@ const MentorStudyMaterialsStudio: React.FC<MentorStudyMaterialsStudioProps> = ({
                 <select
                   value={formClassGroup}
                   onChange={(e) => setFormClassGroup(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#181820] font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
+                  className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--surface-well)] font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
                   aria-label="Target Class / Cohort (Optional)"
                 >
                   <option value="">All Students (General / Enrolled)</option>
@@ -1107,7 +1110,7 @@ const MentorStudyMaterialsStudio: React.FC<MentorStudyMaterialsStudioProps> = ({
                     value={formUnit}
                     onChange={(e) => setFormUnit(parseInt(e.target.value, 10) || 1)}
                     required
-                    className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#181820] font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
+                    className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--surface-well)] font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
                     aria-label="Curriculum Unit"
                   >
                     {[1, 2, 3, 4, 5].map(u => (
@@ -1124,7 +1127,7 @@ const MentorStudyMaterialsStudio: React.FC<MentorStudyMaterialsStudioProps> = ({
                     value={formType}
                     onChange={(e) => setFormType(e.target.value)}
                     required
-                    className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#181820] font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
+                    className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--surface-well)] font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
                     aria-label="Material Type"
                   >
                     <option value="notes">Lecture Notes (PDF / Doc)</option>
@@ -1998,13 +2001,19 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
       rawItems = currentMentor.classes.split(/,|\n/).map((c: string) => c.trim()).filter(Boolean);
     }
 
-    // Fallback 1: Check slots assigned to this mentor
-    if (rawItems.length === 0 && currentMentor?.id) {
+    // Merge timetable slots assigned to this mentor so all sections/classes are always available
+    if (currentMentor?.id) {
       const slotClasses = slots
-        .filter(s => s.mentorId === currentMentor.id)
-        .map(s => s.classGroup)
-        .filter((cg): cg is string => Boolean(cg));
-      rawItems = Array.from(new Set(slotClasses));
+        .filter(s => s.mentorId === currentMentor.id && s.classGroup)
+        .map(s => {
+          const cg = s.classGroup!.trim();
+          const sec = (s.section || "").trim().toUpperCase();
+          if (sec && !parseCohort(cg).section) {
+            return `${cg} - ${sec}`;
+          }
+          return cg;
+        });
+      rawItems = Array.from(new Set([...rawItems, ...slotClasses]));
     }
 
     // Fallback 2: Check active student class groups in students table
@@ -2060,14 +2069,15 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
       const shiftKey = lower.includes("shift 1") || lower.includes("shift_1") ? "s1" : lower.includes("shift 2") || lower.includes("shift_2") ? "s2" : "";
       const deptKey = lower.includes("cs") || lower.includes("computer") ? "cs" : lower.includes("ds") || lower.includes("data") ? "ds" : lower.includes("it") ? "it" : lower.includes("com") ? "com" : lower.slice(0, 10);
 
-      const sig = `${deptKey}_${shiftKey}_${semKey}`;
+      const secKey = parseCohort(item).section || "";
+      const sig = `${deptKey}_${shiftKey}_${semKey}_${secKey}`;
       if (!seenSignatures.has(sig)) {
         seenSignatures.add(sig);
         cleaned.push(item);
       }
     }
     return cleaned;
-  }, [currentMentor, slots, coursesList]);
+  }, [currentMentor, slots, coursesList, students]);
 
   const mentorSubjects = useMemo(() => {
     let rawSubjects: string[] = [];
@@ -2075,13 +2085,13 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
       rawSubjects = currentMentor.subjects.split(/,|\n/).map((s: string) => s.trim()).filter(Boolean);
     }
 
-    // Fallback 1: Check slots assigned to this mentor
-    if (rawSubjects.length === 0 && currentMentor?.id) {
+    // Merge subjects from slots assigned to this mentor
+    if (currentMentor?.id) {
       const slotSubjs = slots
         .filter(s => s.mentorId === currentMentor.id)
         .map(s => s.course)
         .filter(Boolean);
-      rawSubjects = Array.from(new Set(slotSubjs));
+      rawSubjects = Array.from(new Set([...rawSubjects, ...slotSubjs]));
     }
 
     // Fallback 2: Check subjects matching mentor's department in subjectsList
@@ -2811,13 +2821,9 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
   // Batches for which this mentor is designated Batch Incharge (Faculty Coordinator)
   const inchargeBatches = useMemo(() => {
     if (!currentMentor) return [];
-    const mId = currentMentor.id;
-    const mName = (currentMentor.name || "").trim().toLowerCase();
-    return (coursesList || []).filter(c => {
-      const idMatch = c.incharge_mentor_id && c.incharge_mentor_id === mId;
-      const nameMatch = c.incharge_mentor_name && c.incharge_mentor_name.trim().toLowerCase() === mName;
-      return idMatch || nameMatch;
-    });
+    return (coursesList || []).filter(c =>
+      doesMentorMatchIncharge(c.incharge_mentor_id, c.incharge_mentor_name, currentMentor.id, currentMentor.name)
+    );
   }, [coursesList, currentMentor]);
 
   // Mentor timetable shift is derived from their slots, not a fixed profile field
@@ -4110,42 +4116,20 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                     ) : (
                       sIdx > 0 && <div className="my-1.5 border-t border-slate-100/80 dark:border-slate-800" />
                     )}
-                    {section.items.map(t => {
-                      const Icon = t.icon;
-                      const isActive = activeTab === t.id;
-                      const count = getNotificationCount(t.id);
-                      return (
-                        <a
-                          key={t.id}
-                          href={`/mentor/${t.id}`}
-                          title={isCollapsed ? t.label : undefined}
-                          onMouseEnter={() => prefetchRoleTab(queryClient, "mentor", t.id, { collegeId: mentorCollegeId, mentorId: currentMentor?.id || "" })}
-                          onClick={(e) => {
-                            if (e.ctrlKey || e.metaKey || e.button === 1) return;
-                            e.preventDefault();
-                            setActiveTab(t.id as any);
-                          }}
-                          className={`w-full flex items-center rounded-xl text-xs font-bold tracking-tight transition-all duration-200 cursor-pointer group ${isCollapsed ? "justify-center px-0 py-2.5" : "justify-start gap-3 px-3 py-2 text-left"
-                            } ${isActive
-                              ? "sidebar-active-item bg-zinc-900 text-white ring-1 ring-inset ring-zinc-800 font-extrabold shadow-sm dark:bg-zinc-900 dark:text-white"
-                              : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 dark:text-slate-300 dark:hover:text-white dark:hover:bg-white/10"
-                            }`}
-                        >
-                          <div className="relative flex items-center justify-center">
-                            <Icon className={`h-4.5 w-4.5 shrink-0 transition-colors ${isActive ? "text-amber-400" : "text-slate-400 group-hover:text-amber-500"}`} />
-                            {isCollapsed && count > 0 && (
-                              <span className="absolute -top-1.5 -right-1.5 block h-2.5 w-2.5 rounded-full bg-rose-500 ring-2 ring-white dark:ring-zinc-900" />
-                            )}
-                          </div>
-                          {!isCollapsed && <span className="truncate">{t.label}</span>}
-                          {!isCollapsed && count > 0 && (
-                            <span className={`ml-auto text-[10px] font-bold px-2 py-0.5 rounded-full ${isActive ? "bg-amber-500 text-zinc-950 font-black" : "bg-rose-500 text-white"}`}>
-                              {count}
-                            </span>
-                          )}
-                        </a>
-                      );
-                    })}
+                    {section.items.map(t => (
+                      <SidebarNavItem
+                        key={t.id}
+                        id={t.id}
+                        label={t.label}
+                        icon={t.icon}
+                        active={activeTab === t.id}
+                        collapsed={isCollapsed}
+                        href={`/mentor/${t.id}`}
+                        count={getNotificationCount(t.id)}
+                        onHover={(id) => prefetchRoleTab(queryClient, "mentor", id, { collegeId: mentorCollegeId, mentorId: currentMentor?.id || "" })}
+                        onSelect={(id) => setActiveTab(id as any)}
+                      />
+                    ))}
                   </div>
                 ))}
               </nav>
@@ -4183,7 +4167,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
         ];
         const isBottomTab = ["home", "timetable", "attendance", "tracker"].includes(activeTab);
         return (
-          <nav className="sidebar-role-mentor flex md:hidden fixed bottom-0 inset-x-0 z-50 mobile-bottom-nav safe-area-bottom">
+          <nav className="sidebar-role-mentor flex md:hidden fixed bottom-0 inset-x-0 z-50 mobile-bottom-nav safe-area-bottom" aria-label="Mentor sections">
             <div className="flex w-full justify-around items-center py-2 px-1">
               {tabs.map(t => {
                 const Icon = t.icon;
@@ -6377,10 +6361,10 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                               {/* SVG circular progress ring */}
                               <div className="shrink-0 relative w-11 h-11">
                                 <svg className="w-11 h-11 -rotate-90" viewBox="0 0 40 40">
-                                  <circle cx="20" cy="20" r="16" fill="none" stroke={isGood ? "#d1fae5" : "#fee2e2"} strokeWidth="4" />
+                                  <circle cx="20" cy="20" r="16" fill="none" stroke={isGood ? "#d1fae5" : chart.redSoft} strokeWidth="4" />
                                   <circle
                                     cx="20" cy="20" r="16" fill="none"
-                                    stroke={isGood ? "#10b981" : "#f43f5e"}
+                                    stroke={isGood ? chart.emerald : chart.rose}
                                     strokeWidth="4"
                                     strokeDasharray={circumference}
                                     strokeDashoffset={dashOffset}
@@ -6825,7 +6809,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                       placeholder="e.g. Attending conference / Medical leave..."
                       value={reasonText}
                       onChange={(e) => setReasonText(e.target.value)}
-                      className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl p-2.5 text-xs text-slate-800 focus:outline-none focus:border-slate-900"
+                      className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl p-2.5 text-xs text-slate-800 focus:outline-none focus:border-slate-900"
                       aria-label="Reason for Handover"
                     />
                   </div>
@@ -7920,7 +7904,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                           const bestMatch = mentorClasses.find(c => c.toLowerCase().includes(newDept.toLowerCase()));
                           if (bestMatch) setTrackerClassGroup(bestMatch);
                         }}
-                        className="w-full text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 bg-white dark:bg-[#181820] text-slate-800 dark:text-slate-100 cursor-pointer"
+                        className="w-full text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 bg-white dark:bg-[var(--surface-well)] text-slate-800 dark:text-slate-100 cursor-pointer"
                         aria-label="Department"
                       >
                         {deptOptions.map(d => <option key={d} value={d}>{d}</option>)}
@@ -7944,7 +7928,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                           ) || mentorClasses.find(c => c.toLowerCase().includes(activeDept.toLowerCase()));
                           if (bestMatch) setTrackerClassGroup(bestMatch);
                         }}
-                        className="w-full text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 bg-white dark:bg-[#181820] text-slate-800 dark:text-slate-100 cursor-pointer"
+                        className="w-full text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 bg-white dark:bg-[var(--surface-well)] text-slate-800 dark:text-slate-100 cursor-pointer"
                         aria-label="Semester"
                       >
                         {finalSemOptions.map(s => <option key={s} value={s}>{s}</option>)}
@@ -7957,7 +7941,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                       <select
                         value={activeSubj}
                         onChange={(e) => setTrackerSubject(e.target.value)}
-                        className="w-full text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 bg-white dark:bg-[#181820] text-slate-800 dark:text-slate-100 cursor-pointer"
+                        className="w-full text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 bg-white dark:bg-[var(--surface-well)] text-slate-800 dark:text-slate-100 cursor-pointer"
                         aria-label="Subject"
                       >
                         {subjectOptions.length === 0 ? (
@@ -7976,7 +7960,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                         onChange={(e) => {
                           setTrackerWeek(parseInt(e.target.value, 10));
                         }}
-                        className="w-full text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 bg-white dark:bg-[#181820] text-slate-800 dark:text-slate-100 cursor-pointer"
+                        className="w-full text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 bg-white dark:bg-[var(--surface-well)] text-slate-800 dark:text-slate-100 cursor-pointer"
                         aria-label="Week"
                       >
                         {Array.from({ length: 15 }, (_, i) => i + 1).map(wk => (
@@ -8621,7 +8605,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                                   value={trackerTaskName}
                                   onChange={(e) => setTrackerTaskName(e.target.value)}
                                   placeholder="e.g. Experiment 1: SQL Join Operations"
-                                  className="w-full text-xs font-semibold px-4 py-3 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 bg-sunken text-slate-800"
+                                  className="w-full text-xs font-semibold px-4 py-3 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 bg-sunken text-slate-800"
                                   aria-label="Task Name / Description"
                                 />
                               </div>
@@ -8654,7 +8638,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                                       value={trackerTaskPdf}
                                       onChange={(e) => setTrackerTaskPdf(e.target.value)}
                                       placeholder="e.g. https://drive.google.com/..."
-                                      className="w-full text-xs font-semibold px-4 py-3 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 bg-sunken text-slate-800"
+                                      className="w-full text-xs font-semibold px-4 py-3 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 bg-sunken text-slate-800"
                                       aria-label="Reference PDF URL / Drive Link"
                                     />
                                   </div>
@@ -9244,7 +9228,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                         <select aria-label="Unit filter"
                           value={acadTrackerUnitFilter}
                           onChange={e => setAcadTrackerUnitFilter(e.target.value)}
-                          className="px-3 py-1.5 bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-2xl text-xs font-bold text-slate-700 outline-none cursor-pointer"
+                          className="px-3 py-1.5 bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-2xl text-xs font-bold text-slate-700 outline-none cursor-pointer"
                         >
                           <option value="all">All Units</option>
                           <option value="Unit 1">Unit 1</option>
@@ -11643,7 +11627,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                 <select
                   value={demoSwapReason}
                   onChange={(e) => setDemoSwapReason(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] dark:border-slate-700 bg-sunken dark:bg-slate-800 text-xs text-slate-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 font-bold"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] dark:border-slate-700 bg-sunken dark:bg-slate-800 text-xs text-slate-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 font-bold"
                   aria-label="Reason for Swap"
                 >
                   <option value="I am unavailable">I am unavailable</option>
@@ -11661,7 +11645,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                   value={demoSwapRemarks}
                   onChange={(e) => setDemoSwapRemarks(e.target.value)}
                   placeholder="Describe details for peer mentor review..."
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] dark:border-slate-700 bg-sunken dark:bg-slate-800 text-xs text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] dark:border-slate-700 bg-sunken dark:bg-slate-800 text-xs text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
                   aria-label="Remarks (Optional)"
                 />
               </div>

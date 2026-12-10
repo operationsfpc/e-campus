@@ -31,7 +31,7 @@ export const Command = React.forwardRef<HTMLDivElement, CommandProps>(
         <div
           ref={ref}
           className={cn(
-            "flex h-full w-full flex-col overflow-hidden rounded-2xl bg-white dark:bg-[#131317] border border-slate-200 dark:border-slate-800 shadow-card text-slate-800 dark:text-slate-200",
+            "flex h-full w-full flex-col overflow-hidden rounded-2xl bg-white dark:bg-[var(--surface-1)] border border-slate-200 dark:border-slate-800 shadow-card text-slate-800 dark:text-slate-200",
             className
           )}
           {...props}

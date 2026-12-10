@@ -74,7 +74,7 @@ export async function POST(request: Request) {
           type: type || "SKILL",
           college_id: college_id || null,
           year: calculatedYear,
-          weekly_hours: parseInt(weekly_hours, 10) || 4,
+          weekly_hours: Number.isFinite(Number(weekly_hours)) && Number(weekly_hours) >= 0 ? parseInt(weekly_hours, 10) : 4,
           subject_group: subject_group || "General",
           shift: shift || "general"
         };
@@ -128,7 +128,7 @@ export async function POST(request: Request) {
     }
 
     const newId = generateId("sub");
-    const weeklyHoursVal = parseInt(weekly_hours, 10) || 4;
+    const weeklyHoursVal = Number.isFinite(Number(weekly_hours)) && Number(weekly_hours) >= 0 ? parseInt(weekly_hours, 10) : 4;
     const shiftVal = shift || "general";
 
     await db.run(
@@ -182,7 +182,7 @@ export async function PUT(request: Request) {
       else if (semester.includes("7") || semester.includes("8")) calculatedYear = "Year 4";
     }
 
-    const weeklyHoursVal = parseInt(weekly_hours, 10) || 4;
+    const weeklyHoursVal = Number.isFinite(Number(weekly_hours)) && Number(weekly_hours) >= 0 ? parseInt(weekly_hours, 10) : 4;
     const shiftVal = shift || "general";
 
     await db.run(

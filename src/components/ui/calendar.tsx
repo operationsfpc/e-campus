@@ -68,7 +68,7 @@ export function Calendar({
   for (let d = 1; d <= daysInMonth; d++) cells.push(new Date(viewYear, viewMonth, d));
 
   return (
-    <div className={cn("p-4 bg-white dark:bg-[#131317] rounded-2xl border border-slate-100 dark:border-slate-800 shadow-card w-[280px] font-sans select-none", className)}>
+    <div className={cn("p-4 bg-white dark:bg-[var(--surface-1)] rounded-2xl border border-slate-100 dark:border-slate-800 shadow-card w-[280px] font-sans select-none", className)}>
       {/* Header */}
       <div className="flex items-center justify-between mb-3">
         <button

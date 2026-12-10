@@ -56,7 +56,7 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({
       type="button"
       aria-label={ariaLabel}
       className={cn(
-        "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141419] text-slate-700 dark:text-slate-200 text-xs font-bold shadow-2xs hover:bg-slate-50 dark:hover:bg-white/5 transition-all cursor-pointer min-h-[36px]",
+        "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[var(--surface-well)] text-slate-700 dark:text-slate-200 text-xs font-bold shadow-2xs hover:bg-slate-50 dark:hover:bg-white/5 transition-all cursor-pointer min-h-[36px]",
         resolvedTriggerClassName
       )}
     >
@@ -69,7 +69,7 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({
       aria-label={ariaLabel}
       title={triggerLabel}
       className={cn(
-        "inline-flex items-center justify-center h-9 w-9 min-h-[36px] min-w-[36px] rounded-xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-[#141419] text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 transition-all cursor-pointer shadow-2xs",
+        "inline-flex items-center justify-center h-9 w-9 min-h-[36px] min-w-[36px] rounded-xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-[var(--surface-well)] text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 transition-all cursor-pointer shadow-2xs",
         resolvedTriggerClassName
       )}
     >

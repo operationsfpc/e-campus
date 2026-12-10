@@ -1,3 +1,4 @@
+import { chart } from "@/lib/chartPalette";
 import nodemailer from "nodemailer";
 import { getDb } from "./db";
 import { fetchWithTimeout, MAIL_FETCH_TIMEOUT_MS } from "./net";
@@ -25,7 +26,7 @@ export type BadgeColor = "indigo" | "emerald" | "amber" | "rose" | "purple";
 const BADGE_STYLES: Record<BadgeColor, { bg: string; text: string; border: string; label: string }> = {
   indigo: { bg: "#fdf2f8", text: "#db2777", border: "#fbcfe8", label: "Information" },
   emerald: { bg: "#ecfdf5", text: "#047857", border: "#d1fae5", label: "Approved" },
-  amber: { bg: "#fef3c7", text: "#b45309", border: "#fde68a", label: "Action Required" },
+  amber: { bg: chart.goldPale, text: "#b45309", border: chart.goldSoft, label: "Action Required" },
   rose: { bg: "#fff1f2", text: "#be123c", border: "#ffe4e6", label: "Compliance Notice" },
   purple: { bg: "#faf5ff", text: "#6b21a8", border: "#e9d5ff", label: "SME Rating" },
 };
@@ -66,7 +67,7 @@ export function renderEmailShell({
       (item, idx) => `
       <tr style="border-bottom: 1px solid #f1f5f9; ${idx === details.length - 1 ? "border-bottom: none;" : ""}">
         <td style="padding: 12px 18px; font-weight: 700; color: #64748b; width: 140px; font-size: 12.5px; text-align: left; text-transform: uppercase; letter-spacing: 0.03em;">${item.label}</td>
-        <td style="padding: 12px 18px; color: ${item.highlight ? badgeStyle.text : "#0f172a"}; font-weight: ${item.highlight ? "800" : "600"}; font-size: 13.5px; text-align: left;">${item.value}</td>
+        <td style="padding: 12px 18px; color: ${item.highlight ? badgeStyle.text : chart.ink}; font-weight: ${item.highlight ? "800" : "600"}; font-size: 13.5px; text-align: left;">${item.value}</td>
       </tr>
     `
     )

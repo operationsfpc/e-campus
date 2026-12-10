@@ -1,5 +1,7 @@
 "use client";
 
+import { chart } from "@/lib/chartPalette";
+
 import React from "react";
 import {
   Users,
@@ -81,8 +83,8 @@ export const KAMOverview: React.FC<KAMOverviewProps> = ({
       <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-44 overflow-visible">
         <defs>
           <linearGradient id="trendGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#0F172A" stopOpacity="0.08" />
-            <stop offset="100%" stopColor="#0F172A" stopOpacity="0.0" />
+            <stop offset="0%" stopColor={chart.ink} stopOpacity="0.08" />
+            <stop offset="100%" stopColor={chart.ink} stopOpacity="0.0" />
           </linearGradient>
         </defs>
         {/* Horizontal Grid lines */}
@@ -90,7 +92,7 @@ export const KAMOverview: React.FC<KAMOverviewProps> = ({
           const y = height - padding - ((val - minVal) / (maxVal - minVal)) * (height - 2 * padding);
           return (
             <g key={val}>
-              <line x1={padding} y1={y} x2={width - padding} y2={y} stroke="#e2e8f0" strokeDasharray="3 3" />
+              <line x1={padding} y1={y} x2={width - padding} y2={y} stroke={chart.hairline} strokeDasharray="3 3" />
               <text x={padding - 5} y={y + 3} textAnchor="end" className="text-[9px] fill-slate-400 font-bold">
                 {val}%
               </text>
@@ -99,7 +101,7 @@ export const KAMOverview: React.FC<KAMOverviewProps> = ({
         })}
         {/* Area fill & line */}
         <path d={areaD} fill="url(#trendGrad)" />
-        <path d={pathD} fill="none" stroke="#0F172A" strokeWidth="2" strokeLinecap="round" />
+        <path d={pathD} fill="none" stroke={chart.ink} strokeWidth="2" strokeLinecap="round" />
         {/* Points */}
         {points.map((p, i) => (
           <circle

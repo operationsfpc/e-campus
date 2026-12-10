@@ -116,7 +116,7 @@ export default function LndFilterBar({
   ], [smes]);
 
   return (
-    <div className="relative z-30 bg-white/90 dark:bg-[#131317]/90 border border-slate-100 dark:border-slate-800/80 p-4 rounded-2xl shadow-card backdrop-blur-md flex flex-col gap-3.5 w-full">
+    <div className="relative z-30 bg-white/90 dark:bg-[var(--surface-1)]/90 border border-slate-100 dark:border-slate-800/80 p-4 rounded-2xl shadow-card backdrop-blur-md flex flex-col gap-3.5 w-full">
       {/* Row 1 — filters: labelled, searchable, keyboard-operable comboboxes */}
       <div className="flex flex-col lg:flex-row lg:items-end gap-3">
         <div className="flex flex-1 flex-col sm:flex-row flex-wrap gap-3">
@@ -170,7 +170,7 @@ export default function LndFilterBar({
             <div
               role="group"
               aria-labelledby="lnd-week-control-label"
-              className="mt-1 flex items-center gap-1 p-1 bg-slate-50 dark:bg-[#181820] border border-slate-200 dark:border-slate-800 rounded-2xl"
+              className="mt-1 flex items-center gap-1 p-1 bg-slate-50 dark:bg-[var(--surface-well)] border border-slate-200 dark:border-slate-800 rounded-2xl"
             >
               <Button
                 variant="outline"
@@ -279,7 +279,7 @@ export default function LndFilterBar({
             onClick={() => onGridDisplayMode("master")}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-black transition-all cursor-pointer ${
               gridDisplayMode === "master"
-                ? "bg-white dark:bg-[#131317] text-zinc-900 dark:text-zinc-100 shadow-2xs ring-1 ring-inset ring-amber-500/40"
+                ? "bg-white dark:bg-[var(--surface-1)] text-zinc-900 dark:text-zinc-100 shadow-2xs ring-1 ring-inset ring-amber-500/40"
                 : "text-slate-500 hover:text-slate-900 dark:hover:text-white"
             }`}
           >
@@ -292,7 +292,7 @@ export default function LndFilterBar({
             onClick={() => onGridDisplayMode("periods")}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-black transition-all cursor-pointer ${
               gridDisplayMode === "periods"
-                ? "bg-white dark:bg-[#131317] text-zinc-900 dark:text-zinc-100 shadow-2xs ring-1 ring-inset ring-amber-500/40"
+                ? "bg-white dark:bg-[var(--surface-1)] text-zinc-900 dark:text-zinc-100 shadow-2xs ring-1 ring-inset ring-amber-500/40"
                 : "text-slate-500 hover:text-slate-900 dark:hover:text-white"
             }`}
           >

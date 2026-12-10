@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { X, Layers, AlertCircle, Loader2, ShieldAlert } from "lucide-react";
 import { useApp, Department } from "@/context/AppContext";
+import { parseCourseJsonMap } from "@/lib/utils";
 import { Dialog } from "@/components/ui/dialog";
 
 export interface CourseModalProps {
@@ -218,36 +219,54 @@ export const CourseModal: React.FC<CourseModalProps> = ({
     }
   };
 
+  const sectionList = useMemo(() => {
+    return Array.from(new Set(
+      (form.sections || "").split(/[,;/]+/).map(s => s.trim().toUpperCase()).filter(Boolean)
+    ));
+  }, [form.sections]);
+
   // Room allocation per year
   const [showYearWiseRooms, setShowYearWiseRooms] = useState(false);
 
   useEffect(() => {
-    if (editingCourse?.default_room && editingCourse.default_room.startsWith("{")) {
-      try {
-        const parsed = JSON.parse(editingCourse.default_room);
-        const values = Object.values(parsed).filter(Boolean);
-        const unique = new Set(values);
-        setShowYearWiseRooms(unique.size > 1);
-      } catch (_) {
-        setShowYearWiseRooms(false);
-      }
+    const parsed = parseCourseJsonMap(editingCourse?.default_room);
+    if (parsed) {
+      const keys = Object.keys(parsed);
+      const hasYearKey = keys.some(k => /^\d+-/.test(k)) || new Set(Object.values(parsed)).size > 1 && keys.every(k => /^\d+$/.test(k));
+      setShowYearWiseRooms(hasYearKey);
     } else {
       setShowYearWiseRooms(false);
     }
   }, [editingCourse, isOpen]);
 
+  const parsedRoomMap = useMemo(() => parseCourseJsonMap(form.default_room) || {}, [form.default_room]);
+
+  const getRoomForKey = (key: string, fallbackKey?: string): string => {
+    if (!form.default_room) return "";
+    if (!form.default_room.trim().startsWith("{")) return form.default_room;
+    return parsedRoomMap[key] || (fallbackKey ? parsedRoomMap[fallbackKey] : "") || "";
+  };
+
+  const handleRoomKeyChange = (key: string, roomVal: string) => {
+    const next: Record<string, string> = { ...parsedRoomMap };
+    if (roomVal.trim()) {
+      next[key] = roomVal;
+    } else {
+      delete next[key];
+    }
+    setForm(prev => ({
+      ...prev,
+      default_room: Object.keys(next).length > 0 ? JSON.stringify(next) : ""
+    }));
+  };
+
   const primaryRoom = useMemo(() => {
     if (!form.default_room) return "";
     if (form.default_room.startsWith("{")) {
-      try {
-        const parsed = JSON.parse(form.default_room);
-        return parsed[1] || Object.values(parsed)[0] || "";
-      } catch (_) {
-        return form.default_room;
-      }
+      return parsedRoomMap["1"] || Object.values(parsedRoomMap)[0] || "";
     }
     return form.default_room;
-  }, [form.default_room]);
+  }, [form.default_room, parsedRoomMap]);
 
   const handleSingleRoomChange = (roomVal: string) => {
     const numYears = Number(form.years || 3);
@@ -262,18 +281,58 @@ export const CourseModal: React.FC<CourseModalProps> = ({
   };
 
   const handleYearRoomChange = (yearNum: number, roomVal: string) => {
-    let currentRooms: Record<number, string> = {};
-    try {
-      if (form.default_room && form.default_room.startsWith("{")) {
-        currentRooms = JSON.parse(form.default_room);
-      } else if (form.default_room && yearNum === 1) {
-        currentRooms = { 1: form.default_room };
-      }
-    } catch (_) {}
-    currentRooms[yearNum] = roomVal;
+    const currentRooms: Record<string, string> = { ...parsedRoomMap };
+    if (!form.default_room?.trim().startsWith("{") && form.default_room && yearNum === 1) {
+      currentRooms["1"] = form.default_room;
+    }
+    if (roomVal.trim()) {
+      currentRooms[String(yearNum)] = roomVal;
+    } else {
+      delete currentRooms[String(yearNum)];
+    }
     setForm(prev => ({
       ...prev,
-      default_room: JSON.stringify(currentRooms)
+      default_room: Object.keys(currentRooms).length > 0 ? JSON.stringify(currentRooms) : ""
+    }));
+  };
+
+  const parsedInchargeIdMap = useMemo(() => {
+    const m = parseCourseJsonMap(form.incharge_mentor_id);
+    if (m) return m;
+    if (form.incharge_mentor_id && sectionList.length > 0) {
+      const seeded: Record<string, string> = {};
+      sectionList.forEach(sec => { seeded[sec] = form.incharge_mentor_id; });
+      return seeded;
+    }
+    return {};
+  }, [form.incharge_mentor_id, sectionList]);
+
+  const parsedInchargeNameMap = useMemo(() => {
+    const m = parseCourseJsonMap(form.incharge_mentor_name);
+    if (m) return m;
+    if (form.incharge_mentor_name && sectionList.length > 0) {
+      const seeded: Record<string, string> = {};
+      sectionList.forEach(sec => { seeded[sec] = form.incharge_mentor_name; });
+      return seeded;
+    }
+    return {};
+  }, [form.incharge_mentor_name, sectionList]);
+
+  const handleSectionInchargeChange = (sec: string, selectedId: string) => {
+    const selectedMentor = campusMentors.find(m => m.id === selectedId);
+    const nextIds: Record<string, string> = { ...parsedInchargeIdMap };
+    const nextNames: Record<string, string> = { ...parsedInchargeNameMap };
+    if (selectedId) {
+      nextIds[sec] = selectedId;
+      nextNames[sec] = selectedMentor ? selectedMentor.name : (nextNames[sec] || "");
+    } else {
+      delete nextIds[sec];
+      delete nextNames[sec];
+    }
+    setForm(prev => ({
+      ...prev,
+      incharge_mentor_id: Object.keys(nextIds).length > 0 ? JSON.stringify(nextIds) : "",
+      incharge_mentor_name: Object.keys(nextNames).length > 0 ? JSON.stringify(nextNames) : ""
     }));
   };
 
@@ -424,7 +483,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
                   aria-label="Assigned Campus"
                   value={form.college_id}
                   onChange={(e) => setForm(prev => ({ ...prev, college_id: e.target.value }))}
-                  className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl px-3.5 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-slate-800 cursor-pointer"
+                  className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3.5 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-slate-800 cursor-pointer"
                 >
                   <option value="">— Select Campus —</option>
                   {colleges.map(c => (
@@ -502,7 +561,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
                 aria-label="Course Duration"
                 value={form.years}
                 onChange={(e) => handleYearsChange(Number(e.target.value))}
-                className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl px-3 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer text-slate-800"
+                className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer text-slate-800"
               >
                 <option value={1}>1 Year (2 Semesters)</option>
                 <option value={2}>2 Years (4 Semesters - Masters / PG)</option>
@@ -521,7 +580,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
                 aria-label="Status"
                 value={form.status}
                 onChange={(e) => setForm(prev => ({ ...prev, status: e.target.value as any }))}
-                className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl px-3 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer text-slate-800"
+                className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer text-slate-800"
               >
                 <option value="Active">Active</option>
                 <option value="Inactive">Inactive</option>
@@ -537,7 +596,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
                 aria-label="Shift Offering"
                 value={form.default_shift}
                 onChange={(e) => setForm(prev => ({ ...prev, default_shift: e.target.value }))}
-                className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl px-3 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer text-slate-800"
+                className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer text-slate-800"
               >
                 <option value="general">General Shift</option>
                 <option value="shift_1">Shift 1 (Day)</option>
@@ -558,7 +617,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
                 placeholder="Leave blank if no sections, or enter e.g. A, B"
                 value={form.sections}
                 onChange={(e) => setForm(prev => ({ ...prev, sections: e.target.value.toUpperCase() }))}
-                className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl px-3.5 py-2 font-bold uppercase focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-slate-800"
+                className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3.5 py-2 font-bold uppercase focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-slate-800"
               />
             </div>
 
@@ -572,7 +631,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
                 aria-label="Semester / Batch Start Date"
                 value={form.start_date}
                 onChange={(e) => handleStartDateChange(e.target.value)}
-                className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl px-3.5 py-1.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-slate-800 text-xs"
+                className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3.5 py-1.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-slate-800 text-xs"
               />
             </div>
 
@@ -585,7 +644,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
                 aria-label="Semester / Batch End Date"
                 value={form.end_date}
                 onChange={(e) => setForm(prev => ({ ...prev, end_date: e.target.value }))}
-                className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl px-3.5 py-1.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-slate-800 text-xs"
+                className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3.5 py-1.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-slate-800 text-xs"
               />
             </div>
 
@@ -600,7 +659,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
                 placeholder="e.g. 2026"
                 value={form.start_year}
                 onChange={(e) => setForm(prev => ({ ...prev, start_year: e.target.value }))}
-                className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl px-3.5 py-1.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-slate-800 text-xs"
+                className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3.5 py-1.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-slate-800 text-xs"
               />
             </div>
 
@@ -614,12 +673,12 @@ export const CourseModal: React.FC<CourseModalProps> = ({
                 placeholder="e.g. 2029"
                 value={form.end_year}
                 onChange={(e) => setForm(prev => ({ ...prev, end_year: e.target.value }))}
-                className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl px-3.5 py-1.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-slate-800 text-xs"
+                className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3.5 py-1.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-slate-800 text-xs"
               />
             </div>
 
             {/* Classroom / Room Allocation */}
-            <div className={`space-y-2 ${showYearWiseRooms ? "sm:col-span-2" : ""} border-t border-slate-100 pt-3 mt-1`}>
+            <div className={`space-y-2 ${showYearWiseRooms || sectionList.length > 0 ? "sm:col-span-2" : ""} border-t border-slate-100 pt-3 mt-1`}>
               <div className="flex items-center justify-between">
                 <div>
                   <h4 className="text-[10px] font-black text-amber-600 dark:text-amber-400 uppercase tracking-wider">
@@ -627,8 +686,8 @@ export const CourseModal: React.FC<CourseModalProps> = ({
                   </h4>
                   <p className="text-[10px] text-slate-400 font-medium">
                     {showYearWiseRooms
-                      ? "Custom room specified per academic year"
-                      : "Designated classroom for this course"}
+                      ? (sectionList.length > 0 ? "Custom room per academic year & section" : "Custom room specified per academic year")
+                      : (sectionList.length > 0 ? "Designated room per section" : "Designated classroom for this course")}
                   </p>
                 </div>
                 <button
@@ -636,11 +695,11 @@ export const CourseModal: React.FC<CourseModalProps> = ({
                   onClick={() => setShowYearWiseRooms(prev => !prev)}
                   className="text-[10px] font-bold text-amber-600 dark:text-amber-400 hover:text-amber-700 underline cursor-pointer bg-transparent border-0 p-0"
                 >
-                  {showYearWiseRooms ? "Single Room" : "+ Customize per Year"}
+                  {showYearWiseRooms ? (sectionList.length > 0 ? "Section-wise Only" : "Single Room") : "+ Customize per Year"}
                 </button>
               </div>
 
-              {!showYearWiseRooms ? (
+              {!showYearWiseRooms && sectionList.length === 0 ? (
                 <div>
                   <input
                     type="text"
@@ -648,8 +707,64 @@ export const CourseModal: React.FC<CourseModalProps> = ({
                     placeholder="e.g. Room 101, Lab 3, Hall A"
                     value={primaryRoom}
                     onChange={(e) => handleSingleRoomChange(e.target.value)}
-                    className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl px-3.5 py-1.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-slate-800 text-xs"
+                    className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3.5 py-1.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-slate-800 text-xs"
                   />
+                  {campusRoomSuggestions.length > 0 && (
+                    <datalist id={`rooms-suggest-modal-${form.college_id || "none"}`}>
+                      {campusRoomSuggestions.map(r => (
+                        <option key={r} value={r} />
+                      ))}
+                    </datalist>
+                  )}
+                </div>
+              ) : !showYearWiseRooms && sectionList.length > 0 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  {sectionList.map(sec => (
+                    <div key={sec} className="space-y-1">
+                      <label className="text-[9.5px] text-slate-500 font-bold block uppercase tracking-wider">
+                        Section {sec} Room
+                      </label>
+                      <input
+                        type="text"
+                        list={`rooms-suggest-modal-${form.college_id || "none"}`}
+                        placeholder={`e.g. Room for Section ${sec}`}
+                        value={getRoomForKey(sec, `1-${sec}`)}
+                        onChange={(e) => handleRoomKeyChange(sec, e.target.value)}
+                        className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3.5 py-1.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-slate-800 text-xs"
+                      />
+                    </div>
+                  ))}
+                  {campusRoomSuggestions.length > 0 && (
+                    <datalist id={`rooms-suggest-modal-${form.college_id || "none"}`}>
+                      {campusRoomSuggestions.map(r => (
+                        <option key={r} value={r} />
+                      ))}
+                    </datalist>
+                  )}
+                </div>
+              ) : sectionList.length > 0 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  {Array.from({ length: Number(form.years || 3) }, (_, idx) => {
+                    const yearNum = idx + 1;
+                    return sectionList.map(sec => {
+                      const key = `${yearNum}-${sec}`;
+                      return (
+                        <div key={key} className="space-y-1">
+                          <label className="text-[9.5px] text-slate-500 font-bold block uppercase tracking-wider">
+                            Year {yearNum} — Section {sec} Room
+                          </label>
+                          <input
+                            type="text"
+                            list={`rooms-suggest-modal-${form.college_id || "none"}`}
+                            placeholder={`Room for Y${yearNum} Sec ${sec}`}
+                            value={getRoomForKey(key, sec) || getRoomForKey(String(yearNum))}
+                            onChange={(e) => handleRoomKeyChange(key, e.target.value)}
+                            className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3.5 py-1.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-slate-800 text-xs"
+                          />
+                        </div>
+                      );
+                    });
+                  })}
                   {campusRoomSuggestions.length > 0 && (
                     <datalist id={`rooms-suggest-modal-${form.college_id || "none"}`}>
                       {campusRoomSuggestions.map(r => (
@@ -662,15 +777,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                   {Array.from({ length: Number(form.years || 3) }, (_, idx) => {
                     const yearNum = idx + 1;
-                    let currentRoom = "";
-                    try {
-                      if (form.default_room && form.default_room.startsWith("{")) {
-                        const parsed = JSON.parse(form.default_room);
-                        currentRoom = parsed[yearNum] || "";
-                      } else if (form.default_room && yearNum === 1) {
-                        currentRoom = form.default_room;
-                      }
-                    } catch (_) {}
+                    const currentRoom = getRoomForKey(String(yearNum));
 
                     return (
                       <div key={yearNum} className="space-y-1">
@@ -683,7 +790,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
                           placeholder={`e.g. Room for Year ${yearNum}`}
                           value={currentRoom}
                           onChange={(e) => handleYearRoomChange(yearNum, e.target.value)}
-                          className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl px-3.5 py-1.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-slate-800 text-xs"
+                          className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3.5 py-1.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-slate-800 text-xs"
                         />
                       </div>
                     );
@@ -700,47 +807,81 @@ export const CourseModal: React.FC<CourseModalProps> = ({
               )}
             </div>
 
-            {/* Batch Incharge Dropdown (Beside Classroom Allocation) */}
-            <div className={`space-y-2 ${showYearWiseRooms ? "sm:col-span-2" : ""} border-t border-slate-100 pt-3 mt-1`}>
+            {/* Batch Incharge Dropdown (Section-wise when sections exist) */}
+            <div className={`space-y-2 ${showYearWiseRooms || sectionList.length > 0 ? "sm:col-span-2" : ""} border-t border-slate-100 pt-3 mt-1`}>
               <div className="flex items-center justify-between">
                 <div>
                   <h4 className="text-[10px] font-black text-amber-700 dark:text-amber-400 uppercase tracking-wider">
-                    Batch Incharge
+                    Batch Incharge {sectionList.length > 0 ? "(Section-wise)" : ""}
                   </h4>
                   <p className="text-[10px] text-slate-400 font-medium">
-                    Faculty coordinator from this campus
+                    {sectionList.length > 0
+                      ? "Assign a faculty coordinator for each section"
+                      : "Faculty coordinator from this campus"}
                   </p>
                 </div>
               </div>
 
-              <div>
-                <select
-                  aria-label="Batch Incharge"
-                  value={form.incharge_mentor_id}
-                  onChange={(e) => {
-                    const selectedId = e.target.value;
-                    const selectedMentor = campusMentors.find(m => m.id === selectedId);
-                    setForm(prev => ({
-                      ...prev,
-                      incharge_mentor_id: selectedId,
-                      incharge_mentor_name: selectedMentor ? selectedMentor.name : ""
-                    }));
-                  }}
-                  className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl px-3.5 py-1.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-400/80 focus:border-amber-400 text-slate-800 text-xs cursor-pointer"
-                >
-                  <option value="">— Select Batch Incharge (Optional) —</option>
-                  {form.incharge_mentor_id && !campusMentors.some(m => m.id === form.incharge_mentor_id) && (
-                    <option value={form.incharge_mentor_id}>
-                      {form.incharge_mentor_name || "Current Incharge"}
-                    </option>
-                  )}
-                  {campusMentors.map(m => (
-                    <option key={m.id} value={m.id}>
-                      {m.name} {m.department ? `(${m.department})` : ""}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              {sectionList.length > 0 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  {sectionList.map(sec => {
+                    const secVal = parsedInchargeIdMap[sec] || "";
+                    const secName = parsedInchargeNameMap[sec] || "";
+                    return (
+                      <div key={sec} className="space-y-1">
+                        <label className="text-[9.5px] text-slate-500 font-bold block uppercase tracking-wider">
+                          Section {sec} Incharge
+                        </label>
+                        <select
+                          aria-label={`Section ${sec} Batch Incharge`}
+                          value={secVal}
+                          onChange={(e) => handleSectionInchargeChange(sec, e.target.value)}
+                          className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3.5 py-1.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-400/80 focus:border-amber-400 text-slate-800 text-xs cursor-pointer"
+                        >
+                          <option value="">— Select Section {sec} Incharge —</option>
+                          {secVal && !campusMentors.some(m => m.id === secVal) && (
+                            <option value={secVal}>{secName || "Current Incharge"}</option>
+                          )}
+                          {campusMentors.map(m => (
+                            <option key={m.id} value={m.id}>
+                              {m.name} {m.department ? `(${m.department})` : ""}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div>
+                  <select
+                    aria-label="Batch Incharge"
+                    value={form.incharge_mentor_id}
+                    onChange={(e) => {
+                      const selectedId = e.target.value;
+                      const selectedMentor = campusMentors.find(m => m.id === selectedId);
+                      setForm(prev => ({
+                        ...prev,
+                        incharge_mentor_id: selectedId,
+                        incharge_mentor_name: selectedMentor ? selectedMentor.name : ""
+                      }));
+                    }}
+                    className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3.5 py-1.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-400/80 focus:border-amber-400 text-slate-800 text-xs cursor-pointer"
+                  >
+                    <option value="">— Select Batch Incharge (Optional) —</option>
+                    {form.incharge_mentor_id && !campusMentors.some(m => m.id === form.incharge_mentor_id) && (
+                      <option value={form.incharge_mentor_id}>
+                        {form.incharge_mentor_name || "Current Incharge"}
+                      </option>
+                    )}
+                    {campusMentors.map(m => (
+                      <option key={m.id} value={m.id}>
+                        {m.name} {m.department ? `(${m.department})` : ""}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
             </div>
 
             {/* Description */}
@@ -754,7 +895,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
                 value={form.description}
                 onChange={(e) => setForm(prev => ({ ...prev, description: e.target.value }))}
                 rows={2}
-                className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl px-3.5 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-slate-800 resize-none"
+                className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3.5 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-slate-800 resize-none"
               />
             </div>
 

@@ -222,7 +222,7 @@ export const StudentDirectory: React.FC<StudentDirectoryProps> = ({
               placeholder="Search name, roll no, reg no…"
               value={search}
               onChange={e => setSearch(e.target.value)}
-              className="w-full pl-9 pr-8 py-1.5 text-xs font-semibold bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-2xl focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
+              className="w-full pl-9 pr-8 py-1.5 text-xs font-semibold bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-2xl focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
             />
             {search && (
               <button

@@ -162,8 +162,8 @@ export function AdminSidebar({
         onFocus={() => prefetchRoleTab(queryClient, "admin", item.id, {})}
         className={`relative w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-left transition-colors cursor-pointer ${
           isActive
-            ? "bg-zinc-900 font-extrabold text-white shadow-xs"
-            : `hover:bg-slate-100/70 hover:text-slate-900 ${
+            ? "sidebar-active-item"
+            : `hover:bg-slate-100/80 hover:text-slate-900 dark:hover:bg-white/10 dark:hover:text-white ${
                 primary ? "font-semibold text-slate-700" : "font-medium text-slate-600"
               }`
         }`}
@@ -174,9 +174,6 @@ export function AdminSidebar({
           }`}
         />
         <span className="truncate text-[13px] leading-5">{item.label}</span>
-        {isActive && (
-          <span className="absolute top-1/2 left-0 h-4 w-[3px] -translate-y-1/2 rounded-r-full bg-amber-500" />
-        )}
       </button>
     );
   };
@@ -272,7 +269,7 @@ export function AdminSidebar({
               }}
               className={`w-full flex items-center justify-center rounded-lg py-2.5 transition-colors cursor-pointer ${
                 hasActiveItem
-                  ? "bg-zinc-900 text-amber-400"
+                  ? "sidebar-active-item"
                   : "text-slate-500 hover:bg-slate-50 hover:text-slate-800"
               }`}
             >

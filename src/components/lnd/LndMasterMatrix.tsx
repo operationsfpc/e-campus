@@ -66,8 +66,8 @@ export default function LndMasterMatrix({
     : weekDates.filter(d => d.dateStr === mobileSelectedDate);
 
   return (
-    <div className="bg-white/90 dark:bg-[#131317]/90 border border-slate-100 dark:border-slate-800/80 rounded-2xl shadow-card overflow-hidden backdrop-blur-md">
-      <div className="px-5 py-3 bg-gradient-to-r from-slate-50 to-white dark:from-slate-900/90 dark:to-[#131317] border-b border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+    <div className="bg-white/90 dark:bg-[var(--surface-1)]/90 border border-slate-100 dark:border-slate-800/80 rounded-2xl shadow-card overflow-hidden backdrop-blur-md">
+      <div className="px-5 py-3 bg-gradient-to-r from-slate-50 to-white dark:from-slate-900/90 dark:to-[var(--surface-1)] border-b border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
         <div>
           <div className="text-xs font-black text-slate-800 dark:text-white uppercase tracking-wider">
             Unified Evaluator Matrix
@@ -160,7 +160,7 @@ export default function LndMasterMatrix({
                           : "bg-slate-100/80 text-slate-600 dark:bg-slate-800/70 dark:text-slate-300"
                       }`}
                     >
-                      <span className={info.isHoliday ? "" : "text-[#4F46E5] dark:text-[#818CF8]"}>{info.dayOrder}</span>
+                      <span className={info.isHoliday ? "" : "text-indigo-600 dark:text-indigo-400"}>{info.dayOrder}</span>
                       <span className="text-slate-400 dark:text-slate-500"> · {date.day.slice(0, 3)} ({date.formatted})</span>
                       <span className="text-slate-400 dark:text-slate-500">
                         {info.isHoliday ? " · campus closed" : ` · ${info.periods} timetable period${info.periods === 1 ? "" : "s"}`}

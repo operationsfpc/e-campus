@@ -1,5 +1,7 @@
 "use client";
 
+import { chart } from "@/lib/chartPalette";
+
 import React, { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -232,10 +234,10 @@ export const CAMPlacementPanel: React.FC<CAMPlacementPanelProps> = ({
   // Recharts Data 1: Package Tiers Donut (matching Attendance Risk Tiers Donut)
   const pkgTiers = summary.packageTiers || { superDream: 0, dream: 0, regular: 0 };
   const packageTierDonutData = [
-    { name: "Super Dream (≥8 LPA)", value: pkgTiers.superDream || 0, color: "#8b5cf6" },
-    { name: "Dream (5–8 LPA)", value: pkgTiers.dream || 0, color: "#3b82f6" },
+    { name: "Super Dream (≥8 LPA)", value: pkgTiers.superDream || 0, color: chart.violet },
+    { name: "Dream (5–8 LPA)", value: pkgTiers.dream || 0, color: chart.blue },
     { name: "Regular (<5 LPA)", value: pkgTiers.regular || 0, color: "#06b6d4" },
-    { name: "Awaiting Offer", value: Math.max(0, summary.totalStudents - summary.uniquePlacedCount), color: "#94a3b8" }
+    { name: "Awaiting Offer", value: Math.max(0, summary.totalStudents - summary.uniquePlacedCount), color: chart.inkSoft }
   ].filter(d => d.value > 0);
 
   // Recharts Data 2: Top Recruiters Bar Chart (matching Shortage by Cohort Bar Chart)
@@ -383,21 +385,21 @@ export const CAMPlacementPanel: React.FC<CAMPlacementPanelProps> = ({
             {topCompaniesBarData.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={topCompaniesBarData} margin={{ top: 10, right: 10, left: -20, bottom: 20 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chart.hairline} />
                   <XAxis
                     dataKey="company"
-                    tick={{ fontSize: 10, fill: "#64748b", fontWeight: 600 }}
+                    tick={{ fontSize: 10, fill: chart.inkMute, fontWeight: 600 }}
                     interval={0}
                     angle={-20}
                     textAnchor="end"
                   />
-                  <YAxis tick={{ fontSize: 10, fill: "#64748b" }} allowDecimals={false} />
+                  <YAxis tick={{ fontSize: 10, fill: chart.inkMute }} allowDecimals={false} />
                   <Tooltip
                     contentStyle={{ borderRadius: "8px", fontSize: "11px", fontWeight: "bold", border: "1px solid #e2e8f0" }}
                     formatter={(value: any, _, item: any) => [`${value} offers (Max: ${item.payload.maxCtc} LPA)`, "Offers"]}
                     labelFormatter={(label: any) => `Recruiter: ${label}`}
                   />
-                  <Bar dataKey="offers" fill="#3b82f6" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="offers" fill={chart.blue} radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             ) : (
@@ -420,7 +422,7 @@ export const CAMPlacementPanel: React.FC<CAMPlacementPanelProps> = ({
             aria-label="Passing Year / Batch"
             value={selectedPassingYear}
             onChange={e => setSelectedPassingYear(e.target.value)}
-            className="w-full p-2 bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl text-xs font-bold text-slate-800 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
+            className="w-full p-2 bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl text-xs font-bold text-slate-800 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
           >
             <option value="all">All Passing Years</option>
             {availableYears.map(yr => (
@@ -440,7 +442,7 @@ export const CAMPlacementPanel: React.FC<CAMPlacementPanelProps> = ({
             aria-label="Degree / Stream"
             value={selectedDegree}
             onChange={e => setSelectedDegree(e.target.value)}
-            className="w-full p-2 bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl text-xs font-bold text-slate-800 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
+            className="w-full p-2 bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl text-xs font-bold text-slate-800 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
           >
             <option value="all">All Degrees ({availableDegrees.length})</option>
             {availableDegrees.map(deg => (
@@ -460,7 +462,7 @@ export const CAMPlacementPanel: React.FC<CAMPlacementPanelProps> = ({
             aria-label="Placement & Arrear Filter"
             value={selectedStatusFilter}
             onChange={e => setSelectedStatusFilter(e.target.value)}
-            className="w-full p-2 bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl text-xs font-bold text-slate-800 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
+            className="w-full p-2 bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl text-xs font-bold text-slate-800 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
           >
             <option value="all">All Students</option>
             <option value="placed">Placed Only ({summary.uniquePlacedCount})</option>
@@ -483,7 +485,7 @@ export const CAMPlacementPanel: React.FC<CAMPlacementPanelProps> = ({
               placeholder="Roll no, name, degree..."
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-3 py-2 bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl text-xs font-medium text-slate-800 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
+              className="w-full pl-9 pr-3 py-2 bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl text-xs font-medium text-slate-800 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
             />
           </div>
         </div>

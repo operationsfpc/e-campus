@@ -65,7 +65,7 @@ const Checkbox = React.forwardRef<HTMLButtonElement, CheckboxProps>(
             sz.box,
             isOn || isIndeterminate
               ? "bg-zinc-900 border-zinc-900 dark:bg-zinc-100 dark:border-zinc-100"
-              : "border-slate-300 dark:border-slate-600 bg-white dark:bg-[#131317] hover:border-amber-400",
+              : "border-slate-300 dark:border-slate-600 bg-white dark:bg-[var(--surface-1)] hover:border-amber-400",
             className
           )}
           {...props}

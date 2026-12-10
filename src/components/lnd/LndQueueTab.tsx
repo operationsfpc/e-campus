@@ -196,7 +196,7 @@ export default function LndQueueTab({
   return (
     <div className="space-y-6">
       {/* ── TOP SECTION HEADER & SUB-VIEW TABS ── */}
-      <div className="bg-white/80 dark:bg-[#131317]/80 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4.5 shadow-card backdrop-blur-md space-y-4">
+      <div className="bg-white/80 dark:bg-[var(--surface-1)]/80 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4.5 shadow-card backdrop-blur-md space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
@@ -278,7 +278,7 @@ export default function LndQueueTab({
       {subView === "queue" && (
         <div className="space-y-6">
           {totalPendingActionCount === 0 ? (
-            <div className="p-12 text-center rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 bg-white/60 dark:bg-[#131317]/60 space-y-3">
+            <div className="p-12 text-center rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 bg-white/60 dark:bg-[var(--surface-1)]/60 space-y-3">
               <div className="h-12 w-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto">
                 <CheckCircle2 className="h-6 w-6" />
               </div>
@@ -633,7 +633,7 @@ export default function LndQueueTab({
 
       {/* ── SUB-VIEW 3: RESOLUTION & AUDIT TRACK ── */}
       {subView === "history" && (
-        <div className="bg-white/90 dark:bg-[#131317]/90 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 shadow-card space-y-4">
+        <div className="bg-white/90 dark:bg-[var(--surface-1)]/90 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 shadow-card space-y-4">
           <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
             <div>
               <h3 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">

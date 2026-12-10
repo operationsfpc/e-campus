@@ -23,7 +23,7 @@ const TableHeader = React.forwardRef<
   HTMLTableSectionElement,
   React.HTMLAttributes<HTMLTableSectionElement>
 >(({ className, ...props }, ref) => (
-  <thead ref={ref} className={cn("sticky top-0 z-10 [&_tr]:border-b border-slate-100 dark:border-slate-800 bg-slate-50/95 dark:bg-[#131317]/95 backdrop-blur-xs", className)} {...props} />
+  <thead ref={ref} className={cn("sticky top-0 z-10 [&_tr]:border-b border-slate-100 dark:border-slate-800 bg-slate-50/95 dark:bg-[var(--surface-1)]/95 backdrop-blur-xs", className)} {...props} />
 ));
 TableHeader.displayName = "TableHeader";
 

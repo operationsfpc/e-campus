@@ -57,7 +57,7 @@ export async function POST(request: Request) {
 
     let resolvedInchargeId = incharge_mentor_id !== undefined ? (incharge_mentor_id || null) : null;
     let resolvedInchargeName = incharge_mentor_name !== undefined ? (incharge_mentor_name || null) : null;
-    if (resolvedInchargeId && !resolvedInchargeName) {
+    if (resolvedInchargeId && !String(resolvedInchargeId).trim().startsWith("{") && !resolvedInchargeName) {
       const mRow = await db.get("SELECT name FROM mentors WHERE id = ?", [resolvedInchargeId]).catch(() => null);
       resolvedInchargeName = mRow?.name || null;
     }
@@ -414,7 +414,7 @@ export async function PUT(request: Request) {
 
     let resolvedInchargeId = incharge_mentor_id !== undefined ? (incharge_mentor_id || null) : (currentCourse.incharge_mentor_id || null);
     let resolvedInchargeName = incharge_mentor_name !== undefined ? (incharge_mentor_name || null) : (currentCourse.incharge_mentor_name || null);
-    if (resolvedInchargeId && (!resolvedInchargeName || incharge_mentor_id !== currentCourse.incharge_mentor_id)) {
+    if (resolvedInchargeId && !String(resolvedInchargeId).trim().startsWith("{") && (!resolvedInchargeName || incharge_mentor_id !== currentCourse.incharge_mentor_id)) {
       const mRow = await db.get("SELECT name FROM mentors WHERE id = ?", [resolvedInchargeId]).catch(() => null);
       if (mRow?.name) resolvedInchargeName = mRow.name;
     }
@@ -551,36 +551,42 @@ export async function PUT(request: Request) {
         );
       }
 
-      const campusFilterSql = targetCollegeId ? " AND (college_id = ? OR college_id IS NULL)" : "";
-      const campusFilterArgs = targetCollegeId ? [targetCollegeId] : [];
+      if (cleanName !== oldName) {
+        const campusFilterSql = targetCollegeId ? " AND (college_id = ? OR college_id IS NULL)" : "";
+        const campusFilterArgs = targetCollegeId ? [targetCollegeId] : [];
 
-      // 2. Cascade rename to mentors table (scoped by campus)
-      await tx.run(`UPDATE mentors SET department = ? WHERE department = ?${campusFilterSql}`, cleanName, oldName, ...campusFilterArgs);
+        // 2. Cascade rename to mentors table (scoped by campus)
+        await tx.run(`UPDATE mentors SET department = ? WHERE department = ?${campusFilterSql}`, cleanName, oldName, ...campusFilterArgs);
 
-      // 3. Cascade rename to subjects table (scoped by campus)
-      await tx.run(`UPDATE subjects SET department = ? WHERE department = ?${campusFilterSql}`, cleanName, oldName, ...campusFilterArgs);
+        // 3. Cascade rename to subjects table (scoped by campus)
+        await tx.run(`UPDATE subjects SET department = ? WHERE department = ?${campusFilterSql}`, cleanName, oldName, ...campusFilterArgs);
 
-      // 4. Cascade rename to slots table (exact & suffixed classGroup, scoped by campus)
-      await tx.run(`UPDATE slots SET department = ? WHERE department = ?${campusFilterSql}`, cleanName, oldName, ...campusFilterArgs);
-      await tx.run(`UPDATE slots SET classgroup = ? WHERE classgroup = ?${campusFilterSql}`, cleanName, oldName, ...campusFilterArgs);
-      await tx.run(
-        `UPDATE slots SET classgroup = REPLACE(classgroup, ?, ?) WHERE classgroup LIKE ?${campusFilterSql}`,
-        oldName, cleanName, `${oldName} - %`, ...campusFilterArgs
-      );
+        // 4. Cascade rename to slots table (exact & suffixed classGroup, scoped by campus)
+        await tx.run(`UPDATE slots SET department = ? WHERE department = ?${campusFilterSql}`, cleanName, oldName, ...campusFilterArgs);
+        await tx.run(`UPDATE slots SET classgroup = ? WHERE classgroup = ?${campusFilterSql}`, cleanName, oldName, ...campusFilterArgs);
+        await tx.run(
+          `UPDATE slots SET classgroup = REPLACE(classgroup, ?, ?) WHERE classgroup LIKE ?${campusFilterSql}`,
+          oldName, cleanName, `${oldName} - %`, ...campusFilterArgs
+        );
 
-      // 5. Cascade rename to handover_requests.classGroup where it contains the old department (scoped by campus)
-      await tx.run(
-        `UPDATE handover_requests SET classgroup = REPLACE(classgroup, ?, ?) WHERE classgroup LIKE ?${campusFilterSql}`,
-        oldName, cleanName, `${oldName}%`, ...campusFilterArgs
-      );
+        // 5. Cascade rename to handover_requests.classGroup (handover_requests has no college_id column; scope via slots/mentors)
+        const handoverCampusSql = targetCollegeId
+          ? " AND (slotid IN (SELECT id FROM slots WHERE college_id = ? OR college_id IS NULL) OR requestorid IN (SELECT id FROM mentors WHERE college_id = ? OR college_id IS NULL))"
+          : "";
+        const handoverCampusArgs = targetCollegeId ? [targetCollegeId, targetCollegeId] : [];
+        await tx.run(
+          `UPDATE handover_requests SET classgroup = REPLACE(classgroup, ?, ?) WHERE classgroup LIKE ?${handoverCampusSql}`,
+          oldName, cleanName, `${oldName}%`, ...handoverCampusArgs
+        );
 
-      // 6. Cascade rename in students table department & classgroup fields (scoped by campus)
-      await tx.run(`UPDATE students SET department = ? WHERE department = ?${campusFilterSql}`, cleanName, oldName, ...campusFilterArgs);
-      await tx.run(`UPDATE students SET classgroup = ? WHERE classgroup = ?${campusFilterSql}`, cleanName, oldName, ...campusFilterArgs);
-      await tx.run(
-        `UPDATE students SET classgroup = REPLACE(classgroup, ?, ?) WHERE classgroup LIKE ?${campusFilterSql}`,
-        oldName, cleanName, `${oldName} - %`, ...campusFilterArgs
-      );
+        // 6. Cascade rename in students table department & classgroup fields (scoped by campus)
+        await tx.run(`UPDATE students SET department = ? WHERE department = ?${campusFilterSql}`, cleanName, oldName, ...campusFilterArgs);
+        await tx.run(`UPDATE students SET classgroup = ? WHERE classgroup = ?${campusFilterSql}`, cleanName, oldName, ...campusFilterArgs);
+        await tx.run(
+          `UPDATE students SET classgroup = REPLACE(classgroup, ?, ?) WHERE classgroup LIKE ?${campusFilterSql}`,
+          oldName, cleanName, `${oldName} - %`, ...campusFilterArgs
+        );
+      }
     });
 
     cacheDel("slots:");

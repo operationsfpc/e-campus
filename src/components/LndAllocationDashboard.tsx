@@ -56,6 +56,7 @@ import { Pagination } from "./ui/Pagination";
 import { usePagination } from "../hooks/usePagination";
 import { useLndGridModel } from "../hooks/useLndGridModel";
 import { mentorGroupOf } from "../lib/lndFilterOptions";
+import { SidebarNavItem } from "@/components/dashboard/SidebarNavItem";
 
 const EMPTY_DAILY_CONFIGS = new Map<string, any>();
 
@@ -946,43 +947,34 @@ export function LndAllocationDashboard() {
 
           {/* Navigation Tabs */}
           <nav className="sidebar-role-lnd py-4 space-y-1.5">
-            <button
-              onClick={() => setActiveTab("matrix")}
-              className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeTab === "matrix"
-                ? "sidebar-active-item font-black border-none"
-                : "text-slate-600 hover:text-slate-900 hover:bg-zinc-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-white/5"
-                }`}
-            >
-              <LayoutDashboard className="h-4 w-4 shrink-0" />
-              {!isCollapsed && <span>Dashboard</span>}
-            </button>
-
-            <button
-              onClick={() => setActiveTab("rules")}
-              className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeTab === "rules"
-                ? "sidebar-active-item font-black border-none"
-                : "text-slate-600 hover:text-slate-900 hover:bg-zinc-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-white/5"
-                }`}
-            >
-              <Settings className="h-4 w-4 shrink-0" />
-              {!isCollapsed && <span>Settings</span>}
-            </button>
-
-            <button
-              onClick={() => setActiveTab("queue")}
-              className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-xs font-bold transition-all cursor-pointer relative ${activeTab === "queue"
-                ? "sidebar-active-item font-black border-none"
-                : "text-slate-600 hover:text-slate-900 hover:bg-zinc-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-white/5"
-                }`}
-            >
-              <RefreshCw className="h-4 w-4 shrink-0" />
-              {!isCollapsed && <span>Demos</span>}
-              {((demoSwapRequests?.filter((r: any) => r.status === "pending").length || 0) + (demoReallocations?.filter((r: any) => r.status === "pending").length || 0)) > 0 && (
-                <span className="ml-auto px-2 py-0.5 bg-rose-500 text-white rounded-full text-[9px] font-black">
-                  {(demoSwapRequests?.filter((r: any) => r.status === "pending").length || 0) + (demoReallocations?.filter((r: any) => r.status === "pending").length || 0)}
-                </span>
-              )}
-            </button>
+            <SidebarNavItem
+              id="matrix"
+              label="Dashboard"
+              icon={LayoutDashboard}
+              active={activeTab === "matrix"}
+              collapsed={isCollapsed}
+              onSelect={() => setActiveTab("matrix")}
+            />
+            <SidebarNavItem
+              id="rules"
+              label="Settings"
+              icon={Settings}
+              active={activeTab === "rules"}
+              collapsed={isCollapsed}
+              onSelect={() => setActiveTab("rules")}
+            />
+            <SidebarNavItem
+              id="queue"
+              label="Demos"
+              icon={RefreshCw}
+              active={activeTab === "queue"}
+              collapsed={isCollapsed}
+              count={
+                (demoSwapRequests?.filter((r: any) => r.status === "pending").length || 0) +
+                (demoReallocations?.filter((r: any) => r.status === "pending").length || 0)
+              }
+              onSelect={() => setActiveTab("queue")}
+            />
           </nav>
         </div>
 
@@ -1008,7 +1000,7 @@ export function LndAllocationDashboard() {
 
       {/* Mobile bottom navigation — the sidebar is hidden below md */}
       <nav
-        className="sidebar-role-lnd fixed bottom-0 inset-x-0 z-50 flex md:hidden mobile-bottom-nav"
+        className="sidebar-role-lnd fixed bottom-0 inset-x-0 z-50 flex md:hidden mobile-bottom-nav safe-area-bottom"
         aria-label="L&D workspace sections"
       >
         <div className="flex w-full items-center justify-around px-1 py-2">
@@ -1081,7 +1073,7 @@ export function LndAllocationDashboard() {
                   <Button
                     variant="outline"
                     size="default"
-                    icon={<FileSpreadsheet className="h-4 w-4 text-[#7C3AED]" aria-hidden="true" />}
+                    icon={<FileSpreadsheet className="h-4 w-4 text-violet-600" aria-hidden="true" />}
                     onClick={handleExportDemoSchedule}
                   >
                     Export Active
@@ -1165,7 +1157,7 @@ export function LndAllocationDashboard() {
             {gridDisplayMode === "master" ? (
               <div className="space-y-6">
                 {activeGridSmes.length === 0 && (
-                  <div className="p-8 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/70 dark:bg-[#131317]/70 text-center space-y-3">
+                  <div className="p-8 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/70 dark:bg-[var(--surface-1)]/70 text-center space-y-3">
                     <div className="mx-auto h-10 w-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
                       <Users className="h-5 w-5 text-slate-400" aria-hidden="true" />
                     </div>
@@ -1243,7 +1235,7 @@ export function LndAllocationDashboard() {
             )}
 
             {/*REAL-TIME FACULTY WEEKLY L&D HOURS & QUOTA MONITOR (WEB UI) */}
-            <div className="bg-white/90 dark:bg-[#131317]/90 border border-slate-100 dark:border-slate-800/80 rounded-2xl p-5 shadow-card space-y-4 backdrop-blur-md">
+            <div className="bg-white/90 dark:bg-[var(--surface-1)]/90 border border-slate-100 dark:border-slate-800/80 rounded-2xl p-5 shadow-card space-y-4 backdrop-blur-md">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800/80 pb-3">
                 <div className="flex items-center gap-2.5">
                   <div className="p-2 rounded-xl bg-amber-50 dark:bg-zinc-900/40 text-amber-500 dark:text-amber-400">

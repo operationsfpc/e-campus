@@ -1,5 +1,7 @@
 "use client";
 
+import { chart } from "@/lib/chartPalette";
+
 import React, { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -30,7 +32,7 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { isAnyPendingCmRequest } from "@/lib/requestStatus";
 
-const PIE_COLORS = ["#f59e0b", "#10b981", "#6366f1", "#f43f5e", "#8b5cf6", "#14b8a6"];
+const PIE_COLORS = [chart.gold, chart.emerald, chart.indigo, chart.rose, chart.violet, chart.teal];
 
 function ChartCard({
   title,
@@ -891,13 +893,13 @@ export function OversightHub() {
               ) : (
                 <ResponsiveContainer width="100%" height={220}>
                   <BarChart data={handoverData.byCampus} margin={{ top: 4, right: 8, left: -20, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                    <XAxis dataKey="name" tick={{ fontSize: 9, fill: "#94a3b8" }} interval={0} angle={-20} textAnchor="end" height={50} />
-                    <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: "#94a3b8" }} />
+                    <CartesianGrid strokeDasharray="3 3" stroke={chart.mist} />
+                    <XAxis dataKey="name" tick={{ fontSize: 9, fill: chart.inkSoft }} interval={0} angle={-20} textAnchor="end" height={50} />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: chart.inkSoft }} />
                     <Tooltip contentStyle={{ fontSize: 11, borderRadius: 8, border: "1px solid #e2e8f0" }} />
                     <Legend wrapperStyle={{ fontSize: 10 }} />
-                    <Bar dataKey="Pending" fill="#f59e0b" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="Approved" fill="#10b981" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="Pending" fill={chart.gold} radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="Approved" fill={chart.emerald} radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               )}
@@ -927,9 +929,9 @@ export function OversightHub() {
                   <ResponsiveContainer width="45%" height={200}>
                     <BarChart data={ticketData.byCampus} layout="vertical" margin={{ top: 0, right: 10, left: 0, bottom: 0 }}>
                       <XAxis type="number" allowDecimals={false} hide />
-                      <YAxis type="category" dataKey="name" tick={{ fontSize: 9, fill: "#94a3b8" }} width={80} />
+                      <YAxis type="category" dataKey="name" tick={{ fontSize: 9, fill: chart.inkSoft }} width={80} />
                       <Tooltip contentStyle={{ fontSize: 11, borderRadius: 8 }} />
-                      <Bar dataKey="Tickets" fill="#f43f5e" radius={[0, 4, 4, 0]} barSize={14} />
+                      <Bar dataKey="Tickets" fill={chart.rose} radius={[0, 4, 4, 0]} barSize={14} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -950,11 +952,11 @@ export function OversightHub() {
               ) : (
                 <ResponsiveContainer width="100%" height={220}>
                   <BarChart data={interviewData.byStatus} margin={{ top: 4, right: 8, left: -20, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                    <XAxis dataKey="name" tick={{ fontSize: 9, fill: "#94a3b8" }} interval={0} angle={-15} textAnchor="end" height={45} />
-                    <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: "#94a3b8" }} />
+                    <CartesianGrid strokeDasharray="3 3" stroke={chart.mist} />
+                    <XAxis dataKey="name" tick={{ fontSize: 9, fill: chart.inkSoft }} interval={0} angle={-15} textAnchor="end" height={45} />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: chart.inkSoft }} />
                     <Tooltip contentStyle={{ fontSize: 11, borderRadius: 8 }} />
-                    <Bar dataKey="value" name="Interviews" fill="#8b5cf6" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="value" name="Interviews" fill={chart.violet} radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               )}
@@ -970,13 +972,13 @@ export function OversightHub() {
               ) : (
                 <ResponsiveContainer width="100%" height={220}>
                   <BarChart data={workloadData} layout="vertical" margin={{ top: 0, right: 12, left: 10, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" horizontal={false} />
-                    <XAxis type="number" allowDecimals={false} tick={{ fontSize: 10, fill: "#94a3b8" }} />
-                    <YAxis type="category" dataKey="name" tick={{ fontSize: 9, fill: "#94a3b8" }} width={90} />
+                    <CartesianGrid strokeDasharray="3 3" stroke={chart.mist} horizontal={false} />
+                    <XAxis type="number" allowDecimals={false} tick={{ fontSize: 10, fill: chart.inkSoft }} />
+                    <YAxis type="category" dataKey="name" tick={{ fontSize: 9, fill: chart.inkSoft }} width={90} />
                     <Tooltip contentStyle={{ fontSize: 11, borderRadius: 8 }} />
                     <Bar dataKey="hours" name="Slot-hours" radius={[0, 4, 4, 0]} barSize={12}>
                       {workloadData.map((d, i) => (
-                        <Cell key={i} fill={d.overloaded ? "#f43f5e" : d.underloaded ? "#f59e0b" : "#14b8a6"} />
+                        <Cell key={i} fill={d.overloaded ? chart.rose : d.underloaded ? chart.gold : chart.teal} />
                       ))}
                     </Bar>
                   </BarChart>
@@ -1000,13 +1002,13 @@ export function OversightHub() {
               ) : (
                 <ResponsiveContainer width="100%" height={220}>
                   <BarChart data={syllabusData} layout="vertical" margin={{ top: 0, right: 20, left: 10, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" horizontal={false} />
-                    <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 10, fill: "#94a3b8" }} unit="%" />
-                    <YAxis type="category" dataKey="name" tick={{ fontSize: 9, fill: "#94a3b8" }} width={110} />
+                    <CartesianGrid strokeDasharray="3 3" stroke={chart.mist} horizontal={false} />
+                    <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 10, fill: chart.inkSoft }} unit="%" />
+                    <YAxis type="category" dataKey="name" tick={{ fontSize: 9, fill: chart.inkSoft }} width={110} />
                     <Tooltip contentStyle={{ fontSize: 11, borderRadius: 8 }} />
                     <Bar dataKey="pct" name="Completed" radius={[0, 4, 4, 0]} barSize={12}>
                       {syllabusData.map((d, i) => (
-                        <Cell key={i} fill={d.pct >= 60 ? "#10b981" : d.pct >= 30 ? "#f59e0b" : "#f43f5e"} />
+                        <Cell key={i} fill={d.pct >= 60 ? chart.emerald : d.pct >= 30 ? chart.gold : chart.rose} />
                       ))}
                     </Bar>
                   </BarChart>
@@ -1024,13 +1026,13 @@ export function OversightHub() {
               ) : (
                 <ResponsiveContainer width="100%" height={220}>
                   <BarChart data={skillData} margin={{ top: 4, right: 8, left: -20, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                    <XAxis dataKey="name" tick={{ fontSize: 9, fill: "#94a3b8" }} interval={0} angle={-20} textAnchor="end" height={50} />
-                    <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: "#94a3b8" }} />
+                    <CartesianGrid strokeDasharray="3 3" stroke={chart.mist} />
+                    <XAxis dataKey="name" tick={{ fontSize: 9, fill: chart.inkSoft }} interval={0} angle={-20} textAnchor="end" height={50} />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: chart.inkSoft }} />
                     <Tooltip contentStyle={{ fontSize: 11, borderRadius: 8 }} />
                     <Legend wrapperStyle={{ fontSize: 10 }} />
-                    <Bar dataKey="avg" name="Avg Score" fill="#10b981" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="entries" name="Entries" fill="#6366f1" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="avg" name="Avg Score" fill={chart.emerald} radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="entries" name="Entries" fill={chart.indigo} radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               )}
@@ -1057,7 +1059,7 @@ export function OversightHub() {
             value={rejectionReason}
             onChange={(e) => setRejectionReason(e.target.value)}
             placeholder="Explain why this request is being rejected (e.g. Schedule conflict, insufficient notice, policy violation)..."
-            className="w-full text-xs p-3 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500 font-medium bg-sunken"
+            className="w-full text-xs p-3 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500 font-medium bg-sunken"
           />
         </div>
 
