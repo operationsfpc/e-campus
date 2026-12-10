@@ -713,6 +713,13 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
       return false;
     }
 
+    // Strict section matching when both student and slot specify a section
+    const studentSec = (currentStudent.section || "").trim().toUpperCase();
+    const slotSec = (s.section || "").trim().toUpperCase();
+    if (studentSec && slotSec && studentSec !== slotSec) {
+      return false;
+    }
+
     // A. Direct or normalized classGroup match
     if (s.classGroup) {
       if (normalizeClassGroup(s.classGroup) === studentGroupNorm) return true;

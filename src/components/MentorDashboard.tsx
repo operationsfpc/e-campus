@@ -520,9 +520,13 @@ const MentorStudyMaterialsStudio: React.FC<MentorStudyMaterialsStudioProps> = ({
     });
   };
 
+  const hasInitializedSubjectRef = useRef(false);
   useEffect(() => {
-    if (mentorSubjects.length > 0 && !selectedSubject) {
-      setSelectedSubject(mentorSubjects[0]);
+    if (!hasInitializedSubjectRef.current && mentorSubjects.length > 0) {
+      hasInitializedSubjectRef.current = true;
+      if (!selectedSubject) {
+        setSelectedSubject(mentorSubjects[0]);
+      }
     }
   }, [mentorSubjects, selectedSubject]);
 
@@ -2109,6 +2113,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
 
   const [trackerDept, setTrackerDept] = useState<string>("");
   const [trackerSem, setTrackerSem] = useState<string>("");
+  const [trackerSection, setTrackerSection] = useState<string>("");
   const [trackerClassGroup, setTrackerClassGroup] = useState<string>("");
   const [trackerSubject, setTrackerSubject] = useState<string>("");
   const [trackerWeek, setTrackerWeek] = useState<number>(1);
@@ -3901,20 +3906,26 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
       const semLower = activeSem.trim().toLowerCase();
       const semNum = semLower.match(/\d+/)?.[0];
 
-      if (sSem === semLower) return true;
-      if (semNum && (sSem.includes(`semester ${semNum}`) || sSem.includes(`sem ${semNum}`))) return true;
-      if (semNum && sClass.toLowerCase().includes(`semester ${semNum}`)) return true;
-      if (semNum) {
-        const yrNum = Math.ceil(parseInt(semNum, 10) / 2);
-        const romanYears = ["", "i", "ii", "iii", "iv"];
-        const roman = romanYears[yrNum];
-        if (roman && (sClass.toLowerCase().startsWith(`${roman} `) || sClass.toLowerCase().includes(` ${roman} `) || sDept.toLowerCase().startsWith(`${roman} `))) {
-          return true;
-        }
+      const semMatches =
+        sSem === semLower ||
+        Boolean(semNum && (sSem.includes(`semester ${semNum}`) || sSem.includes(`sem ${semNum}`))) ||
+        Boolean(semNum && sClass.toLowerCase().includes(`semester ${semNum}`)) ||
+        (() => {
+          if (!semNum) return false;
+          const yrNum = Math.ceil(parseInt(semNum, 10) / 2);
+          const romanYears = ["", "i", "ii", "iii", "iv"];
+          const roman = romanYears[yrNum];
+          return Boolean(roman && (sClass.toLowerCase().startsWith(`${roman} `) || sClass.toLowerCase().includes(` ${roman} `) || sDept.toLowerCase().startsWith(`${roman} `)));
+        })();
+      if (!semMatches) return false;
+
+      if (trackerSection) {
+        const sSec = (s.section || "").trim().toUpperCase();
+        if (sSec !== trackerSection.trim().toUpperCase()) return false;
       }
-      return false;
+      return true;
     });
-  }, [activeTab, students, currentMentor, trackerDept, trackerSem, coursesList, mentorClasses, subjectsList, mySlots]);
+  }, [activeTab, students, currentMentor, trackerDept, trackerSem, trackerSection, coursesList, mentorClasses, subjectsList, mySlots]);
 
   // --- Attendance Tab Memoizations — lifts IIFE work out of JSX ---
   // Match by slot ownership — markedBy is optional so we match slotId to mentor's slots
@@ -7886,10 +7897,10 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
 
           return (
             <div className="space-y-6 font-sans">
-              {/* Interactive 4-Dropdown Selector Bar: Department -> Semester -> Subject -> Week */}
+              {/* Interactive 5-Dropdown Selector Bar: Department -> Semester -> Section -> Subject -> Week */}
               <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card font-sans">
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 flex-1">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 flex-1">
                     {/* 1. Department */}
                     <div className="space-y-1">
                       <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Department</label>
@@ -7899,6 +7910,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                           const newDept = e.target.value;
                           setTrackerDept(newDept);
                           setTrackerSem("");
+                          setTrackerSection("");
                           setTrackerSubject("");
                           // Sync trackerClassGroup to best matching mentor class group
                           const bestMatch = mentorClasses.find(c => c.toLowerCase().includes(newDept.toLowerCase()));
@@ -7935,7 +7947,39 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                       </select>
                     </div>
 
-                    {/* 3. Subject */}
+                    {/* 3. Section (from DB students) */}
+                    {(() => {
+                      const sectionOptions = Array.from(
+                        new Set(
+                          students
+                            .filter(s => {
+                              if (currentMentor?.college_id && s.college_id !== currentMentor.college_id) return false;
+                              const sDept = (s.department || "").trim().toLowerCase();
+                              const sClass = (s.classGroup || "").trim().toLowerCase();
+                              const act = activeDept.trim().toLowerCase();
+                              return sDept === act || sClass.includes(act);
+                            })
+                            .map(s => (s.section || "").trim().toUpperCase())
+                            .filter(Boolean)
+                        )
+                      ).sort();
+                      return (
+                        <div className="space-y-1">
+                          <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Section</label>
+                          <select
+                            value={trackerSection}
+                            onChange={(e) => setTrackerSection(e.target.value)}
+                            className="w-full text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 bg-white dark:bg-[var(--surface-well)] text-slate-800 dark:text-slate-100 cursor-pointer"
+                            aria-label="Section"
+                          >
+                            <option value="">All Sections</option>
+                            {sectionOptions.map(sec => <option key={sec} value={sec}>Section {sec}</option>)}
+                          </select>
+                        </div>
+                      );
+                    })()}
+
+                    {/* 4. Subject */}
                     <div className="space-y-1">
                       <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Subject</label>
                       <select
