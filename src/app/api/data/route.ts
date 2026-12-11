@@ -19,6 +19,7 @@ function applyDataMigrations(): Promise<void> {
     await ensureMigration("audit_logs_extended_columns").catch(() => { });
     await ensureMigration("student_attendance_extended_columns").catch(() => { });
     await ensureMigration("student_od_approval_flow").catch(() => { });
+    await ensureMigration("sme_leaves_table").catch(() => { });
   })().catch((err) => {
     // Reset so the next request retries — don't permanently cache a failure.
     _migrationsApplied = null;
@@ -505,7 +506,25 @@ export async function GET(request: Request) {
       { sql: "SELECT 1 WHERE 1=0", params: [] },
       { sql: "SELECT 1 WHERE 1=0", params: [] },
       { sql: (isMentor || isLnd) ? `SELECT id, mentor_id, college_id, request_type, leave_category, start_date, end_date, reason, status FROM faculty_leave_requests WHERE status = 'approved' ORDER BY start_date DESC LIMIT ${CAPS.facultyLeaves}` : "SELECT 1 WHERE 1=0", params: [] },
-      { sql: "SELECT key, value FROM system_settings", params: [] }
+      { sql: "SELECT key, value FROM system_settings", params: [] },
+      {
+        sql: (needsDemo || isMentor || isSME || isCM)
+          ? (isMentor && userId
+            ? "SELECT * FROM demo_reallocation_requests WHERE mentor_id = ? ORDER BY created_at DESC LIMIT 100"
+            : isSME && userId
+            ? "SELECT * FROM demo_reallocation_requests WHERE sme_id = ? ORDER BY created_at DESC LIMIT 100"
+            : "SELECT * FROM demo_reallocation_requests ORDER BY created_at DESC LIMIT 200")
+          : "SELECT 1 WHERE 1=0",
+        params: (needsDemo || isMentor || isSME || isCM) && ((isMentor && userId) || (isSME && userId)) ? [userId] : []
+      },
+      {
+        sql: (needsDemo || isSME)
+          ? (isSME && userId
+            ? "SELECT * FROM sme_leaves WHERE sme_id = ? ORDER BY start_date DESC, created_at DESC LIMIT 100"
+            : "SELECT * FROM sme_leaves WHERE status = 'approved' ORDER BY start_date DESC, created_at DESC LIMIT 200")
+          : "SELECT 1 WHERE 1=0",
+        params: (needsDemo || isSME) && isSME && userId ? [userId] : []
+      }
     ];
 
     // Latency #2/#7: a background refresh (another user's change arriving over
@@ -540,7 +559,9 @@ export async function GET(request: Request) {
       campusManagers,
       kamUsers,
       facultyLeaves,
-      systemSettingsRows
+      systemSettingsRows,
+      demoReallocations,
+      smeLeaves
     ] = await db.multiQuery(queryDefs, failedSlices);
 
     // Throttle background demo reminder/missed scans to at most once every 60s per process
@@ -550,41 +571,6 @@ export async function GET(request: Request) {
       gDemo.__fpLastDemoScanAt = nowMs;
       processMissedDemoSessions(db).catch((e: any) => console.warn("[/api/data] missed demo scan:", e?.message));
       processUpcomingDemoReminders(db).catch((e: any) => console.warn("[/api/data] upcoming demo reminders scan:", e?.message));
-    }
-
-    // Query demo reallocation requests (for formal reschedule & reallocation tracking)
-    let demoReallocations: any[] = [];
-    if (needsDemo || isMentor || isSME || isCM) {
-      if (isMentor && userId) {
-        demoReallocations = await db.all(
-          "SELECT * FROM demo_reallocation_requests WHERE mentor_id = ? ORDER BY created_at DESC LIMIT 100",
-          [userId]
-        ).catch(() => []);
-      } else if (isSME && userId) {
-        demoReallocations = await db.all(
-          "SELECT * FROM demo_reallocation_requests WHERE sme_id = ? ORDER BY created_at DESC LIMIT 100",
-          [userId]
-        ).catch(() => []);
-      } else {
-        demoReallocations = await db.all(
-          "SELECT * FROM demo_reallocation_requests ORDER BY created_at DESC LIMIT 200"
-        ).catch(() => []);
-      }
-    }
-
-    let smeLeaves: any[] = [];
-    if (needsDemo || isSME) {
-      await ensureMigration("sme_leaves_table").catch(() => {});
-      if (isSME && userId) {
-        smeLeaves = await db.all(
-          "SELECT * FROM sme_leaves WHERE sme_id = ? ORDER BY start_date DESC, created_at DESC LIMIT 100",
-          [userId]
-        ).catch(() => []);
-      } else {
-        smeLeaves = await db.all(
-          "SELECT * FROM sme_leaves WHERE status = 'approved' ORDER BY start_date DESC, created_at DESC LIMIT 200"
-        ).catch(() => []);
-      }
     }
 
     const systemSettings: { mailing_enabled: boolean; attendance_lock_enabled: boolean;[key: string]: any } = {

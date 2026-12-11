@@ -34,7 +34,8 @@ export async function GET(request: Request) {
   // Fast non-blocking outbox poll mode: returns immediately so LiteSpeed / LSAPI
   // workers are never held open by long-lived EventSource connections.
   const url = new URL(request.url);
-  if (url.searchParams.get("mode") === "poll") {
+  const mode = url.searchParams.get("mode");
+  if (mode === "poll") {
     const since = (url.searchParams.get("since") || "").trim();
     try {
       const db = await getDb();
@@ -87,6 +88,12 @@ export async function GET(request: Request) {
         { headers: { "Cache-Control": "no-store" } }
       );
     }
+  }
+
+  // Terminate legacy SSE clients cleanly so cached browser tabs stop pinning
+  // LiteSpeed/LSAPI worker slots; SSE remains opt-in via ?mode=sse.
+  if (mode !== "sse") {
+    return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
   }
 
   const clientId = generateId("rtc");
