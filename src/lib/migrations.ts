@@ -1330,6 +1330,34 @@ const migrations: Migration[] = [
         CREATE UNIQUE INDEX IF NOT EXISTS idx_slots_room_day_time_shift_college_sem ON slots (college_id, LOWER(location), day, "time", shift, COALESCE(semester, ''));
       `).catch((err: any) => console.warn("[migrations] slots_mentor_and_room_index_semester_scoped error:", err?.message || err));
     }
+  },
+  {
+    name: "semester_date_configs_10_and_promotion_history",
+    run: async (db) => {
+      await db.exec(`
+        ALTER TABLE semester_date_configs DROP CONSTRAINT IF EXISTS semester_date_configs_semester_range;
+        ALTER TABLE semester_date_configs ADD CONSTRAINT semester_date_configs_semester_range CHECK (semester BETWEEN 1 AND 10);
+      `).catch((err: any) => console.warn("[migrations] semester_date_configs range update:", err?.message || err));
+
+      await db.exec(`
+        CREATE TABLE IF NOT EXISTS student_semester_history (
+          id VARCHAR(255) PRIMARY KEY,
+          student_id VARCHAR(255) NOT NULL,
+          college_id VARCHAR(255) NOT NULL,
+          course_id VARCHAR(255),
+          from_semester VARCHAR(64) NOT NULL,
+          to_semester VARCHAR(64) NOT NULL,
+          from_class_group VARCHAR(255),
+          to_class_group VARCHAR(255),
+          academic_year VARCHAR(32),
+          outcome VARCHAR(32) NOT NULL DEFAULT 'promoted',
+          promoted_by VARCHAR(255),
+          promoted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE INDEX IF NOT EXISTS idx_student_sem_history_student ON student_semester_history (student_id);
+        CREATE INDEX IF NOT EXISTS idx_student_sem_history_college ON student_semester_history (college_id, promoted_at DESC);
+      `).catch((err: any) => console.warn("[migrations] student_semester_history create:", err?.message || err));
+    }
   }
 ];
 

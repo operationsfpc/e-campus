@@ -85,7 +85,9 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
   // Scope roster to mentor's college and assigned class groups (all or selected)
   const mentorScopedStudents = useMemo(() => {
     const campusStudents = students.filter(
-      (s) => !collegeId || !s.college_id || s.college_id === collegeId
+      (s) =>
+        String(s.status || "Active").toLowerCase() !== "graduated" &&
+        (!collegeId || !s.college_id || s.college_id === collegeId)
     );
     if (mentorClassGroups.length === 0) return campusStudents;
     return campusStudents.filter((s) =>

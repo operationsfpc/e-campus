@@ -20,6 +20,8 @@ function applyDataMigrations(): Promise<void> {
     await ensureMigration("student_attendance_extended_columns").catch(() => { });
     await ensureMigration("student_od_approval_flow").catch(() => { });
     await ensureMigration("sme_leaves_table").catch(() => { });
+    await ensureMigration("semester_date_configurations").catch(() => { });
+    await ensureMigration("semester_date_configs_10_and_promotion_history").catch(() => { });
   })().catch((err) => {
     // Reset so the next request retries — don't permanently cache a failure.
     _migrationsApplied = null;
@@ -524,6 +526,16 @@ export async function GET(request: Request) {
             : "SELECT * FROM sme_leaves WHERE status = 'approved' ORDER BY start_date DESC, created_at DESC LIMIT 200")
           : "SELECT 1 WHERE 1=0",
         params: (needsDemo || isSME) && isSME && userId ? [userId] : []
+      },
+      {
+        sql: isFeeManager
+          ? "SELECT 1 WHERE 1=0"
+          : isKAM
+            ? `SELECT id, college_id, course_id, semester, academic_year, start_date::text AS start_date, end_date::text AS end_date, updated_at FROM semester_date_configs WHERE college_id IN ${kamInClause} ORDER BY academic_year DESC, course_id, semester LIMIT 5000`
+            : collegeId
+              ? "SELECT id, college_id, course_id, semester, academic_year, start_date::text AS start_date, end_date::text AS end_date, updated_at FROM semester_date_configs WHERE college_id = ? ORDER BY academic_year DESC, course_id, semester LIMIT 2000"
+              : "SELECT id, college_id, course_id, semester, academic_year, start_date::text AS start_date, end_date::text AS end_date, updated_at FROM semester_date_configs ORDER BY academic_year DESC, course_id, semester LIMIT 5000",
+        params: isFeeManager ? [] : isKAM ? [...kamCollegeIds] : collegeId ? [collegeId] : []
       }
     ];
 
@@ -561,7 +573,8 @@ export async function GET(request: Request) {
       facultyLeaves,
       systemSettingsRows,
       demoReallocations,
-      smeLeaves
+      smeLeaves,
+      semesterDates
     ] = await db.multiQuery(queryDefs, failedSlices);
 
     // Throttle background demo reminder/missed scans to at most once every 60s per process
@@ -727,6 +740,7 @@ export async function GET(request: Request) {
       kamUsers: stripSecrets(kamUsers || []),
       facultyLeaves: facultyLeaves || [],
       smeLeaves: smeLeaves || [],
+      semesterDates: semesterDates || [],
       systemSettings
     }, {
       headers: {

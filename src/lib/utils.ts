@@ -779,6 +779,34 @@ export function resolveStudentYearNumber(
   return cg ? parseCohort(cg).year : null;
 }
 
+/**
+ * Constructs a canonical classGroup string (preserving shift & section) used across
+ * student imports and semester promotions, e.g. "BCA - Semester 2 - A" or "BCA - Shift 1 - Semester 3 - B".
+ */
+export function buildCanonicalCohortGroup(opts: {
+  courseName: string;
+  semesterNumber: number;
+  shift?: string | null;
+  section?: string | null;
+}): string {
+  const course = (opts.courseName || "").trim();
+  const semNum = Math.max(1, Math.min(10, Math.round(opts.semesterNumber || 1)));
+  const rawShift = String(opts.shift || "").trim();
+  const shiftLabel = /shift[\s_]*1/i.test(rawShift)
+    ? "Shift 1"
+    : /shift[\s_]*2/i.test(rawShift)
+      ? "Shift 2"
+      : "";
+  const cleanSec = String(opts.section || "")
+    .replace(/^sec(?:tion)?\s*[-:]?\s*/i, "")
+    .trim()
+    .toUpperCase();
+  const base = shiftLabel
+    ? `${course} - ${shiftLabel} - Semester ${semNum}`
+    : `${course} - Semester ${semNum}`;
+  return cleanSec ? `${base} - ${cleanSec}` : base;
+}
+
 export function getDeptFromClassGroup(classGroup?: string): string {
   if (!classGroup) return "";
   const lower = classGroup.toLowerCase().trim();

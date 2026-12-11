@@ -6,6 +6,129 @@ import { requireAuth, Role } from "@/lib/authGuard";
 import { generateId } from "@/lib/id";
 import { canActOnCollege } from "@/lib/requestScope";
 import { cacheDel } from "@/lib/simpleCache";
+import { ensureMigration } from "@/lib/migrations";
+
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const ACADEMIC_YEAR_RE = /^\d{4}-\d{4}$/;
+
+function isValidIsoDate(val: unknown): val is string {
+  if (typeof val !== "string" || !ISO_DATE_RE.test(val)) return false;
+  const [y, m, d] = val.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return !Number.isNaN(dt.getTime()) && dt.getUTCFullYear() === y && dt.getUTCMonth() + 1 === m && dt.getUTCDate() === d;
+}
+
+type NormalizedSemesterSchedule = {
+  semester: number;
+  academic_year: string;
+  start_date: string;
+  end_date: string;
+};
+
+function validateSemesterSchedules(
+  rawSchedules: unknown,
+  totalSemesters: number,
+  requireAll: boolean
+): { error?: string; schedules: NormalizedSemesterSchedule[]; derivedStartDate?: string; derivedEndDate?: string } {
+  if (rawSchedules === undefined || rawSchedules === null) {
+    if (requireAll) {
+      return { error: `Please enter start and end dates for all ${totalSemesters} semesters.`, schedules: [] };
+    }
+    return { schedules: [] };
+  }
+  if (!Array.isArray(rawSchedules)) {
+    return { error: "Invalid semester_schedules payload.", schedules: [] };
+  }
+
+  const normalized: NormalizedSemesterSchedule[] = [];
+  const coveredSems = new Set<number>();
+
+  for (const row of rawSchedules) {
+    const sem = Number(row?.semester);
+    if (!Number.isInteger(sem) || sem < 1 || sem > totalSemesters) {
+      return { error: `Invalid semester number (${row?.semester}) for ${totalSemesters}-semester course.`, schedules: [] };
+    }
+    const start = String(row?.start_date || "").trim();
+    const end = String(row?.end_date || "").trim();
+    const ay = String(row?.academic_year || "").trim();
+
+    if (!start && !end) {
+      if (requireAll) {
+        return { error: `Please enter Start Date and End Date for Semester ${sem}.`, schedules: [] };
+      }
+      continue;
+    }
+    if (!start || !end) {
+      return { error: `Please provide both Start Date and End Date for Semester ${sem}.`, schedules: [] };
+    }
+    if (!isValidIsoDate(start) || !isValidIsoDate(end) || end < start) {
+      return { error: `Invalid date order for Semester ${sem} (End Date must be on or after Start Date).`, schedules: [] };
+    }
+    if (!ACADEMIC_YEAR_RE.test(ay) || Number(ay.slice(5)) !== Number(ay.slice(0, 4)) + 1) {
+      return { error: `Academic year for Semester ${sem} must use consecutive years (e.g. 2026-2027).`, schedules: [] };
+    }
+    coveredSems.add(sem);
+    normalized.push({ semester: sem, academic_year: ay, start_date: start, end_date: end });
+  }
+
+  if (requireAll) {
+    for (let s = 1; s <= totalSemesters; s++) {
+      if (!coveredSems.has(s)) {
+        return { error: `Please enter Start Date and End Date for Semester ${s}.`, schedules: [] };
+      }
+    }
+  }
+
+  const starts = normalized.map(s => s.start_date).sort();
+  const ends = normalized.map(s => s.end_date).sort();
+  return {
+    schedules: normalized,
+    derivedStartDate: starts[0],
+    derivedEndDate: ends[ends.length - 1],
+  };
+}
+
+async function upsertSemesterSchedules(
+  executor: { run: (sql: string, ...args: any[]) => Promise<any> },
+  collegeId: string,
+  courseId: string,
+  schedules: NormalizedSemesterSchedule[],
+  actorId?: string | null
+) {
+  if (!collegeId || !courseId || schedules.length === 0) return [];
+  const saved: any[] = [];
+  for (const s of schedules) {
+    const id = `${collegeId}:${courseId}:S${s.semester}:${s.academic_year}`;
+    await executor.run(
+      `INSERT INTO semester_date_configs
+       (id, college_id, course_id, semester, academic_year, start_date, end_date, updated_by, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+       ON CONFLICT (college_id, course_id, semester, academic_year) DO UPDATE SET
+         start_date = EXCLUDED.start_date,
+         end_date = EXCLUDED.end_date,
+         updated_by = EXCLUDED.updated_by,
+         updated_at = CURRENT_TIMESTAMP`,
+      id,
+      collegeId,
+      courseId,
+      s.semester,
+      s.academic_year,
+      s.start_date,
+      s.end_date,
+      actorId || null
+    );
+    saved.push({
+      id,
+      college_id: collegeId,
+      course_id: courseId,
+      semester: s.semester,
+      academic_year: s.academic_year,
+      start_date: s.start_date,
+      end_date: s.end_date
+    });
+  }
+  return saved;
+}
 
 // Courses are campus configuration, and DELETE cascades into slots, mentors,
 // students and their user accounts — so this route is staff-only. Other roles
@@ -67,6 +190,19 @@ export async function POST(request: Request) {
     }
 
     cleanName = name.trim();
+    const numericYears = years !== undefined ? Math.min(Math.max(Number(years) || 3, 1), 5) : 4;
+    const totalSemesters = numericYears * 2;
+    const scheduleValidation = validateSemesterSchedules(
+      body.semester_schedules,
+      totalSemesters,
+      Boolean(body.require_semester_schedules)
+    );
+    if (scheduleValidation.error) {
+      return NextResponse.json({ success: false, message: scheduleValidation.error }, { status: 400 });
+    }
+    const effectiveStartDate = scheduleValidation.derivedStartDate || start_date || "";
+    const effectiveEndDate = scheduleValidation.derivedEndDate || end_date || "";
+
     let targetCollegeId = college_id || null;
     if (!targetCollegeId) {
       // Ambiguous campus would silently fall through to the "college_id IS NULL"
@@ -224,8 +360,8 @@ export async function POST(request: Request) {
         established_year || "",
         status || "Active",
         years !== undefined ? Number(years) : 4,
-        start_date || "",
-        end_date || "",
+        effectiveStartDate,
+        effectiveEndDate,
         start_year || "",
         end_year || "",
         default_room || null,
@@ -354,6 +490,19 @@ export async function POST(request: Request) {
       }
     } catch (_) {}
 
+    let savedSemesterDates: any[] = [];
+    if (scheduleValidation.schedules.length > 0 && targetCollegeId) {
+      await ensureMigration("semester_date_configurations").catch(() => {});
+      await ensureMigration("semester_date_configs_10_and_promotion_history").catch(() => {});
+      savedSemesterDates = await upsertSemesterSchedules(
+        db,
+        targetCollegeId,
+        id,
+        scheduleValidation.schedules,
+        auth?.user?.id || null
+      );
+    }
+
     return NextResponse.json({
       success: true,
       message: "Course created successfully.",
@@ -366,8 +515,8 @@ export async function POST(request: Request) {
         established_year: established_year || "",
         status: status || "Active",
         years: years !== undefined ? Number(years) : 4,
-        start_date: start_date || "",
-        end_date: end_date || "",
+        start_date: effectiveStartDate,
+        end_date: effectiveEndDate,
         start_year: start_year || "",
         end_year: end_year || "",
         default_room: default_room || null,
@@ -376,7 +525,8 @@ export async function POST(request: Request) {
         sections: sections || null,
         incharge_mentor_id: resolvedInchargeId || null,
         incharge_mentor_name: resolvedInchargeName || null
-      }
+      },
+      semesterDates: savedSemesterDates
     });
   } catch (error: any) {
     console.error("API POST Courses error:", error);
@@ -447,7 +597,24 @@ export async function PUT(request: Request) {
     }
 
     const oldName = currentCourse.name;
+    const numericPutYears = years !== undefined ? Math.min(Math.max(Number(years) || 3, 1), 5) : Math.min(Math.max(Number(currentCourse.years || 3), 1), 5);
+    const putScheduleValidation = validateSemesterSchedules(
+      body.semester_schedules,
+      numericPutYears * 2,
+      Boolean(body.require_semester_schedules)
+    );
+    if (putScheduleValidation.error) {
+      return NextResponse.json({ success: false, message: putScheduleValidation.error }, { status: 400 });
+    }
+    const effectivePutStartDate = putScheduleValidation.derivedStartDate || (start_date !== undefined ? start_date : (currentCourse.start_date || ""));
+    const effectivePutEndDate = putScheduleValidation.derivedEndDate || (end_date !== undefined ? end_date : (currentCourse.end_date || ""));
 
+    if (putScheduleValidation.schedules.length > 0) {
+      await ensureMigration("semester_date_configurations").catch(() => {});
+      await ensureMigration("semester_date_configs_10_and_promotion_history").catch(() => {});
+    }
+
+    let savedPutSemesterDates: any[] = [];
     // Run cascade updates for course rename inside a PostgreSQL transaction
     await db.transaction(async (tx) => {
       // 1. Rename course in master list
@@ -480,8 +647,8 @@ export async function PUT(request: Request) {
         established_year !== undefined ? established_year : (currentCourse.established_year || ""),
         status || currentCourse.status || "Active",
         years !== undefined ? Number(years) : (currentCourse.years || 4),
-        start_date !== undefined ? start_date : (currentCourse.start_date || ""),
-        end_date !== undefined ? end_date : (currentCourse.end_date || ""),
+        effectivePutStartDate,
+        effectivePutEndDate,
         start_year !== undefined ? start_year : (currentCourse.start_year || ""),
         end_year !== undefined ? end_year : (currentCourse.end_year || ""),
         default_room !== undefined ? default_room : (currentCourse.default_room || null),
@@ -492,6 +659,16 @@ export async function PUT(request: Request) {
         resolvedInchargeName,
         currentCourse.id
       );
+
+      if (putScheduleValidation.schedules.length > 0 && targetCollegeId) {
+        savedPutSemesterDates = await upsertSemesterSchedules(
+          tx,
+          targetCollegeId,
+          currentCourse.id,
+          putScheduleValidation.schedules,
+          auth?.user?.id || null
+        );
+      }
 
       // Update or insert into departments gracefully without crashing transaction
       const existingDept = await tx.get(
@@ -602,8 +779,8 @@ export async function PUT(request: Request) {
         description: description !== undefined ? description : (currentCourse.description || ""),
         status: status || currentCourse.status || "Active",
         years: years !== undefined ? Number(years) : (currentCourse.years || 4),
-        start_date: start_date !== undefined ? start_date : (currentCourse.start_date || ""),
-        end_date: end_date !== undefined ? end_date : (currentCourse.end_date || ""),
+        start_date: effectivePutStartDate,
+        end_date: effectivePutEndDate,
         start_year: start_year !== undefined ? start_year : (currentCourse.start_year || ""),
         end_year: end_year !== undefined ? end_year : (currentCourse.end_year || ""),
         default_room: default_room !== undefined ? default_room : (currentCourse.default_room || null),
@@ -612,7 +789,8 @@ export async function PUT(request: Request) {
         sections: sections !== undefined ? sections : (currentCourse.sections || null),
         incharge_mentor_id: resolvedInchargeId || null,
         incharge_mentor_name: resolvedInchargeName || null
-      }
+      },
+      semesterDates: savedPutSemesterDates
     });
   } catch (error: any) {
     console.error("API PUT Courses error:", error);

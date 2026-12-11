@@ -151,6 +151,7 @@ export interface Student {
   semester?: string;
   shift?: string;
   section?: string;
+  status?: string;
 }
 
 export interface StudentAttendance {
@@ -364,6 +365,17 @@ export interface Department {
 }
 
 export type Course = Department;
+
+export interface SemesterDateConfig {
+  id: string;
+  college_id: string;
+  course_id: string;
+  semester: number;
+  academic_year: string;
+  start_date: string;
+  end_date: string;
+  updated_at?: string;
+}
 
 export interface AcademicTrackerEntry {
   id: string;
@@ -655,6 +667,8 @@ interface AppContextProps {
   campusIssues: any[];
   academicYears: string[];
   academicEvents: any[];
+  semesterDates: SemesterDateConfig[];
+  setSemesterDates: React.Dispatch<React.SetStateAction<SemesterDateConfig[]>>;
   facultyWorkloadLimits: { [key: string]: number };
   facultyShifts: { [key: string]: string };
   saveKamTask: (task: any) => Promise<{ success: boolean; task?: any; message?: string }>;
@@ -804,6 +818,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [campusIssues, setCampusIssues] = useState<any[]>([]);
   const [academicYears, setAcademicYears] = useState<string[]>([]);
   const [academicEvents, setAcademicEvents] = useState<any[]>([]);
+  const [semesterDates, setSemesterDates] = useState<SemesterDateConfig[]>([]);
   const [facultyWorkloadLimits, setFacultyWorkloadLimits] = useState<{ [key: string]: number }>({});
   const [facultyShifts, setFacultyShifts] = useState<{ [key: string]: string }>({});
   const [signupRequests, setSignupRequests] = useState<any[]>([]);
@@ -1028,6 +1043,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (data.campusIssues) setCampusIssues(data.campusIssues);
         if (data.academicYears) setAcademicYears(data.academicYears.map((ay: any) => typeof ay === "string" ? ay : ay.year || ay.year_name || ay.name || String(ay)));
         if (data.academicEvents) setAcademicEvents(data.academicEvents);
+        if (Array.isArray(data.semesterDates)) setSemesterDates(data.semesterDates);
         if (data.systemSettings) setSystemSettings(prev => ({ ...prev, ...data.systemSettings }));
 
         return {
@@ -3139,6 +3155,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             return [...prev, data.course];
           });
         }
+        if (Array.isArray(data.semesterDates) && data.semesterDates.length > 0) {
+          setSemesterDates(prev => {
+            const byId = new Map(prev.map(sd => [sd.id, sd]));
+            for (const sd of data.semesterDates) byId.set(sd.id, sd);
+            return Array.from(byId.values());
+          });
+        }
       }
       return data;
     } catch (e: any) {
@@ -3160,6 +3183,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (data.success) {
         const updatedCourse = data.course || course;
         setDepartmentsList(prev => prev.map(d => (d.id === course.id || d.name.toLowerCase() === course.name.toLowerCase()) ? { ...d, ...updatedCourse } : d));
+        if (Array.isArray(data.semesterDates) && data.semesterDates.length > 0) {
+          setSemesterDates(prev => {
+            const byId = new Map(prev.map(sd => [sd.id, sd]));
+            for (const sd of data.semesterDates) byId.set(sd.id, sd);
+            return Array.from(byId.values());
+          });
+        }
       }
       return data;
     } catch (e: any) {
@@ -4081,6 +4111,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     campusIssues,
     academicYears,
     academicEvents,
+    semesterDates,
+    setSemesterDates,
     facultyWorkloadLimits,
     facultyShifts,
     saveKamTask,
@@ -4165,6 +4197,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     campusIssues,
     academicYears,
     academicEvents,
+    semesterDates,
     facultyWorkloadLimits,
     facultyShifts,
     signupRequests,

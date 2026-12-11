@@ -36,6 +36,7 @@ export async function GET(request: Request) {
     }
 
     await ensureMigration("semester_date_configurations");
+    await ensureMigration("semester_date_configs_10_and_promotion_history").catch(() => {});
     const db = await getDb();
     const [courses, configurations] = await Promise.all([
       db.all(
@@ -63,6 +64,7 @@ export async function POST(request: Request) {
     const { auth, errorResponse } = await requireAuth(request, { allowedRoles: ["cm", "admin"] });
     if (errorResponse) return errorResponse;
     await ensureMigration("semester_date_configurations");
+    await ensureMigration("semester_date_configs_10_and_promotion_history").catch(() => {});
     const body = await request.json();
     const collegeId = String(body.college_id || "").trim();
     const courseId = String(body.course_id || "").trim();
@@ -71,7 +73,7 @@ export async function POST(request: Request) {
     const startDate = body.start_date;
     const endDate = body.end_date;
 
-    if (!collegeId || !courseId || !Number.isInteger(semester) || semester < 1 || semester > 8 ||
+    if (!collegeId || !courseId || !Number.isInteger(semester) || semester < 1 || semester > 10 ||
         !ACADEMIC_YEAR.test(academicYear) || !isValidDate(startDate) || !isValidDate(endDate) || endDate < startDate) {
       return NextResponse.json({ success: false, message: "Choose a course, semester, academic year, and valid ordered start/end dates." }, { status: 400 });
     }
@@ -88,7 +90,7 @@ export async function POST(request: Request) {
       [courseId, collegeId]
     );
     if (!course) return NextResponse.json({ success: false, message: "Selected course does not belong to this campus." }, { status: 404 });
-    const semesterLimit = Math.min(Math.max(Number(course.years || 3), 1), 4) * 2;
+    const semesterLimit = Math.min(Math.max(Number(course.years || 3), 1), 5) * 2;
     if (semester > semesterLimit) {
       return NextResponse.json({ success: false, message: `This course has ${semesterLimit} semesters.` }, { status: 400 });
     }
@@ -120,7 +122,7 @@ export async function DELETE(request: Request) {
     const courseId = String(body.course_id || "").trim();
     const semester = Number(body.semester);
     const academicYear = String(body.academic_year || "").trim();
-    if (!collegeId || !courseId || !Number.isInteger(semester) || semester < 1 || semester > 8 || !ACADEMIC_YEAR.test(academicYear)) {
+    if (!collegeId || !courseId || !Number.isInteger(semester) || semester < 1 || semester > 10 || !ACADEMIC_YEAR.test(academicYear)) {
       return NextResponse.json({ success: false, message: "Select a valid semester configuration." }, { status: 400 });
     }
     if (!canManageCollege(auth!.user, collegeId)) {

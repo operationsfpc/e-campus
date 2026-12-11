@@ -113,6 +113,10 @@ const SundayScheduleCard = dynamic(() => import("./admin/operations/SundaySchedu
   loading: () => <div className="p-8 text-center text-xs text-slate-400 font-bold">Loading Weekend Scheduling...</div>
 });
 
+const StudentPromotionModal = dynamic(() => import("./cam/StudentPromotionModal").then(mod => mod.StudentPromotionModal), {
+  ssr: false
+});
+
 const StudentNpsTab = dynamic(() => import("./admin/reports/StudentNpsTab").then(mod => mod.StudentNpsTab), {
   ssr: false,
   loading: () => <div className="p-8 text-center text-xs text-slate-400 font-bold">Loading Student Feedback...</div>
@@ -8640,6 +8644,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
     holidays,
     demoSessions,
     smes,
+    semesterDates,
   } = useApp();
   const { toast, confirm: showConfirm } = useToast();
 
@@ -9073,6 +9078,10 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
   const [studentYearFilter, setStudentYearFilter] = useState("all");
   const [studentDirSecFilter, setStudentDirSecFilter] = useState("all");
   const [studentShiftFilter, setStudentShiftFilter] = useState("all");
+  const [studentStatusFilter, setStudentStatusFilter] = useState<"active" | "graduated" | "all">("active");
+  const [showPromotionModal, setShowPromotionModal] = useState(false);
+  const [promotionInitialCourseId, setPromotionInitialCourseId] = useState<string>("");
+  const [promotionInitialFromSem, setPromotionInitialFromSem] = useState<number>(1);
   const [selectedStudentForDetail, setSelectedStudentForDetail] = useState<any | null>(null);
   const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
   const [studentListPage, setStudentListPage] = useState(1);
@@ -9080,7 +9089,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
 
   useEffect(() => {
     setStudentListPage(1);
-  }, [studentDirSearch, studentDirDeptFilter, studentYearFilter, studentDirSecFilter, studentShiftFilter, activeCollegeId]);
+  }, [studentDirSearch, studentDirDeptFilter, studentYearFilter, studentDirSecFilter, studentShiftFilter, studentStatusFilter, activeCollegeId]);
 
   // Attendance Directory & Date-Wise Monitoring States
   const [attendanceDate, setAttendanceDate] = useState(() => new Date(new Date().getTime() - new Date().getTimezoneOffset() * 60000).toISOString().split("T")[0]);
@@ -10752,6 +10761,10 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
     return students.filter(s => s.college_id === activeCollegeId);
   }, [students, activeCollegeId, isGlobalAllCampuses]);
 
+  const activeCollegeStudents = useMemo(() => {
+    return collegeStudents.filter(s => String(s.status || "Active").toLowerCase() !== "graduated");
+  }, [collegeStudents]);
+
   const isCampusShiftBased = useMemo(() => {
     const activeCollege = colleges.find(c => c.id === activeCollegeId);
     if (activeCollege && (activeCollege.has_shifts === 1 || activeCollege.has_shifts === 0)) {
@@ -11486,7 +11499,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
   /** Filtered students for the monitoring tab */
   const attMonitoringFiltered = useMemo(() => {
     const q = (deferredStudentSearch || "").trim().toLowerCase();
-    return collegeStudents.filter(s => {
+    return activeCollegeStudents.filter(s => {
       const matchesSearch = !q || s.name.toLowerCase().includes(q) ||
         (s.roll_number && s.roll_number.toLowerCase().includes(q)) ||
         s.id.toLowerCase().includes(q);
@@ -21286,7 +21299,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
             const selectedSemNum = parseInt((activeSemester || "").replace(/\D/g, "") || "0", 10);
             const selectedYear = Math.max(1, Math.ceil(selectedSemNum / 2));
 
-            const cohortStudents = collegeStudents.filter(s => {
+            const cohortStudents = activeCollegeStudents.filter(s => {
               if (activeSection && resolveRecordSection(s) !== activeSection) return false;
 
               const sDept = (s.department || "").toLowerCase().trim();
@@ -22427,6 +22440,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
 
             // Unified student matcher for selected course, section, and semester
             const matchesCohortStudent = (s: any) => {
+              if (String(s.status || "Active").toLowerCase() === "graduated") return false;
               if (s.college_id && activeCollegeId && activeCollegeId !== "all" && s.college_id !== activeCollegeId) return false;
               if (activeSection && resolveRecordSection(s) !== activeSection) return false;
               const sDept = (s.department || "").trim();
@@ -23420,6 +23434,25 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   </button>
 
                   {!readOnly && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const matchedC = studentDirDeptFilter !== "all"
+                          ? matchCanonicalCourse(studentDirDeptFilter, collegeCourses)
+                          : null;
+                        setPromotionInitialCourseId(matchedC?.id || collegeCourses[0]?.id || "");
+                        setPromotionInitialFromSem(1);
+                        setShowPromotionModal(true);
+                      }}
+                      className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-extrabold transition-all shadow-2xs cursor-pointer active:scale-95"
+                      title="Promote active students to the next semester or mark graduates"
+                    >
+                      <GraduationCap className="h-3.5 w-3.5 text-amber-600" />
+                      <span>Promote / Move Semester</span>
+                    </button>
+                  )}
+
+                  {!readOnly && (
                     <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl btn-gradient text-white text-xs font-bold transition-all shadow-sm cursor-pointer active:scale-95">
                       <Upload className="h-3.5 w-3.5" />
                       Import Students (Excel)
@@ -23433,6 +23466,72 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   )}
                 </div>
               </div>
+
+              {/* Semester Rollover / Due Promotion Banner */}
+              {!readOnly && (() => {
+                const todayIso = getLocalDateStr();
+                const campusDateConfigs = (semesterDates || []).filter(
+                  sd => (!activeCollegeId || activeCollegeId === "all" || sd.college_id === activeCollegeId) &&
+                    sd.end_date && String(sd.end_date).slice(0, 10) <= todayIso
+                );
+                const latestByCourseSem = new Map<string, typeof campusDateConfigs[number]>();
+                for (const sd of campusDateConfigs) {
+                  const key = `${sd.course_id}:${sd.semester}`;
+                  const existing = latestByCourseSem.get(key);
+                  if (!existing || String(sd.academic_year) > String(existing.academic_year)) {
+                    latestByCourseSem.set(key, sd);
+                  }
+                }
+                const dueCohorts: Array<{ courseId: string; courseName: string; semester: number; endDate: string; count: number }> = [];
+                latestByCourseSem.forEach((cfg) => {
+                  const courseObj = collegeCourses.find(c => c.id === cfg.course_id);
+                  if (!courseObj) return;
+                  const matchingCount = activeCollegeStudents.filter(st => {
+                    const matchedC = matchCanonicalCourse(st.department || st.classGroup || "", [courseObj]);
+                    if (!matchedC) return false;
+                    const stSemM = String(st.semester || "").match(/(\d+)/);
+                    const stSem = stSemM ? parseInt(stSemM[1], 10) : parseCohort(st.classGroup).semester;
+                    return stSem === Number(cfg.semester);
+                  }).length;
+                  if (matchingCount > 0) {
+                    dueCohorts.push({
+                      courseId: courseObj.id,
+                      courseName: courseObj.name,
+                      semester: Number(cfg.semester),
+                      endDate: String(cfg.end_date).slice(0, 10),
+                      count: matchingCount
+                    });
+                  }
+                });
+                if (dueCohorts.length === 0) return null;
+                return (
+                  <div className="bg-amber-50 border border-amber-300 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex items-start gap-2.5">
+                      <Calendar className="h-4 w-4 text-amber-700 mt-0.5 shrink-0" />
+                      <div>
+                        <div className="text-xs font-black text-amber-900 uppercase tracking-wider">
+                          Semester End Date Reached — Ready to Promote
+                        </div>
+                        <p className="text-xs text-amber-800 font-semibold mt-0.5">
+                          {dueCohorts.slice(0, 3).map(d => `${d.courseName} Sem ${d.semester} (${d.count} students, ended ${d.endDate})`).join(" • ")}
+                          {dueCohorts.length > 3 ? ` + ${dueCohorts.length - 3} more` : ""}
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPromotionInitialCourseId(dueCohorts[0].courseId);
+                        setPromotionInitialFromSem(dueCohorts[0].semester);
+                        setShowPromotionModal(true);
+                      }}
+                      className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold shadow-xs shrink-0 cursor-pointer"
+                    >
+                      Review &amp; Promote
+                    </button>
+                  </div>
+                );
+              })()}
 
               {/* Metric Summary Cards */}
               {(() => {
@@ -23579,8 +23678,22 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     </div>
                   )}
 
+                  {/* Status Filter (Active / Graduated / All) */}
+                  <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5">
+                    <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Status:</span>
+                    <select aria-label="Student status filter"
+                      value={studentStatusFilter}
+                      onChange={(e) => setStudentStatusFilter(e.target.value as any)}
+                      className="text-xs font-bold bg-transparent cursor-pointer outline-none text-slate-800"
+                    >
+                      <option value="active">Active</option>
+                      <option value="graduated">Graduated</option>
+                      <option value="all">All</option>
+                    </select>
+                  </div>
+
                   {/* Clear / Reset Filters button */}
-                  {(studentDirDeptFilter !== "all" || studentYearFilter !== "all" || studentDirSecFilter !== "all" || studentShiftFilter !== "all" || studentDirSearch) && (
+                  {(studentDirDeptFilter !== "all" || studentYearFilter !== "all" || studentDirSecFilter !== "all" || studentShiftFilter !== "all" || studentStatusFilter !== "active" || studentDirSearch) && (
                     <button
                       type="button"
                       onClick={() => {
@@ -23588,6 +23701,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         setStudentYearFilter("all");
                         setStudentDirSecFilter("all");
                         setStudentShiftFilter("all");
+                        setStudentStatusFilter("active");
                         setStudentDirSearch("");
                       }}
                       className="text-xs font-extrabold text-amber-500 hover:text-amber-800 px-2.5 py-1.5 rounded-xl hover:bg-amber-50 transition-colors cursor-pointer"
@@ -23696,7 +23810,12 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     const stSec = resolveRecordSection(s);
                     const matchSec = studentDirSecFilter === "all" || stSec === studentDirSecFilter;
 
-                    return matchSearch && matchDept && matchYear && matchSec && matchShift;
+                    const isGrad = String(s.status || "Active").toLowerCase() === "graduated";
+                    const matchStatus =
+                      studentStatusFilter === "all" ||
+                      (studentStatusFilter === "graduated" ? isGrad : !isGrad);
+
+                    return matchSearch && matchDept && matchYear && matchSec && matchShift && matchStatus;
                   });
 
                   const allFilteredIds = filtered.map(s => s.id);
@@ -23862,7 +23981,14 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                       ).name;
                                       return (
                                         <>
-                                          <div className="font-bold text-slate-800">{st.department || "General"}</div>
+                                          <div className="font-bold text-slate-800 flex items-center gap-1.5">
+                                            <span>{st.department || "General"}</span>
+                                            {String(st.status || "").toLowerCase() === "graduated" && (
+                                              <span className="px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-700 text-[9px] font-extrabold uppercase">
+                                                Graduated
+                                              </span>
+                                            )}
+                                          </div>
                                           <div className="text-[10px] text-amber-500 font-semibold">{yearLabel}</div>
                                           {st.classGroup && (
                                             <div className="text-[9.5px] text-slate-500 font-medium">{st.classGroup}</div>
@@ -27212,6 +27338,22 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
             </button>
           </div>
         </Dialog>
+      )}
+
+      {/* Student Promotion / Move Semester Modal */}
+      {showPromotionModal && (
+        <StudentPromotionModal
+          isOpen={showPromotionModal}
+          onClose={() => setShowPromotionModal(false)}
+          collegeId={activeCollegeId}
+          collegeName={activeCollegeName}
+          courses={collegeCourses}
+          students={collegeStudents}
+          semesterDates={semesterDates}
+          initialCourseId={promotionInitialCourseId}
+          initialFromSemester={promotionInitialFromSem}
+          onPromoted={async () => { await refreshData(); }}
+        />
       )}
 
       {/* Student Full Profile Detail Modal */}

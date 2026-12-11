@@ -3647,6 +3647,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
     // Initialize local attendance
     const slotSec = resolveRecordSection(slot);
     const classStudents = students.filter((s) => {
+      if (String(s.status || "Active").toLowerCase() === "graduated") return false;
       if (s.college_id && slot.college_id && s.college_id !== slot.college_id) return false;
       const stSec = resolveRecordSection(s);
       if (slotSec && stSec !== slotSec) return false;
@@ -3804,6 +3805,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
     if (!selectedCell?.slot) return [];
     const slotSec = resolveRecordSection(selectedCell.slot);
     return students.filter((student) => {
+      if (String(student.status || "Active").toLowerCase() === "graduated") return false;
       // Must match college scope first
       if (student.college_id && selectedCell.slot!.college_id && student.college_id !== selectedCell.slot!.college_id) return false;
       // Strict section isolation whenever the slot targets a section
@@ -3909,6 +3911,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
     const activeSem = trackerSem && finalSemOptions.includes(trackerSem) ? trackerSem : finalSemOptions[0] || "Semester 1";
 
     return students.filter(s => {
+      if (String(s.status || "Active").toLowerCase() === "graduated") return false;
       if (s.college_id && currentMentor?.college_id && s.college_id !== currentMentor.college_id) return false;
       const sDept = (s.department || "").trim();
       const sClass = (s.classGroup || "").trim();
@@ -9532,7 +9535,9 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                   ));
 
                   const acadCampusStudents = students.filter(
-                    s => !currentMentor?.college_id || !s.college_id || s.college_id === currentMentor.college_id
+                    s =>
+                      String(s.status || "Active").toLowerCase() !== "graduated" &&
+                      (!currentMentor?.college_id || !s.college_id || s.college_id === currentMentor.college_id)
                   );
                   const acadSectionOptions = getAvailableSectionsForCourse(
                     weeklyCourse || { name: activeWeeklyDept },

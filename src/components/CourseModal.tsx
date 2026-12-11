@@ -1,10 +1,23 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
-import { X, Layers, AlertCircle, Loader2, ShieldAlert } from "lucide-react";
+import { X, Layers, AlertCircle, Loader2, ShieldAlert, CalendarDays } from "lucide-react";
 import { useApp, Department } from "@/context/AppContext";
 import { parseCourseJsonMap } from "@/lib/utils";
 import { Dialog } from "@/components/ui/dialog";
+
+type SemesterScheduleRow = {
+  semester: number;
+  academic_year: string;
+  start_date: string;
+  end_date: string;
+};
+
+function defaultAcademicYearForSemester(baseStartYear: number, semesterNum: number): string {
+  const studyYearIdx = Math.floor((Math.max(1, semesterNum) - 1) / 2);
+  const ayStart = baseStartYear + studyYearIdx;
+  return `${ayStart}-${ayStart + 1}`;
+}
 
 export interface CourseModalProps {
   isOpen: boolean;
@@ -54,7 +67,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
   onSaved,
   onToast
 }) => {
-  const { colleges, departmentsList, mentors, createCourse, updateCourse } = useApp();
+  const { colleges, departmentsList, mentors, semesterDates, createCourse, updateCourse } = useApp();
 
   const currentYear = new Date().getFullYear();
   const targetCollegeId = defaultCollegeId || editingCourse?.college_id || colleges[0]?.id || "";
@@ -98,6 +111,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
   const [codeTouched, setCodeTouched] = useState(false);
   const [modalError, setModalError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [semesterSchedules, setSemesterSchedules] = useState<SemesterScheduleRow[]>([]);
 
   // Filter mentors strictly by this college/campus
   const campusMentors = useMemo(() => {
@@ -130,6 +144,32 @@ export const CourseModal: React.FC<CourseModalProps> = ({
         incharge_mentor_name: editingCourse.incharge_mentor_name || ""
       });
       setCodeTouched(true);
+      const baseYr = parseInt(String(editingCourse.start_year || currentYear), 10) || currentYear;
+      const existingBySem = new Map<number, SemesterScheduleRow>();
+      (semesterDates || [])
+        .filter(sd => sd.course_id === editingCourse.id && (!targetCollegeId || sd.college_id === targetCollegeId))
+        .forEach(sd => {
+          const semNum = Number(sd.semester);
+          if (!existingBySem.has(semNum) || String(sd.academic_year) > existingBySem.get(semNum)!.academic_year) {
+            existingBySem.set(semNum, {
+              semester: semNum,
+              academic_year: sd.academic_year,
+              start_date: String(sd.start_date || "").slice(0, 10),
+              end_date: String(sd.end_date || "").slice(0, 10)
+            });
+          }
+        });
+      setSemesterSchedules(
+        Array.from({ length: yrs * 2 }, (_, idx) => {
+          const semNum = idx + 1;
+          return existingBySem.get(semNum) || {
+            semester: semNum,
+            academic_year: defaultAcademicYearForSemester(baseYr, semNum),
+            start_date: "",
+            end_date: ""
+          };
+        })
+      );
     } else {
       setForm({
         id: "",
@@ -139,8 +179,8 @@ export const CourseModal: React.FC<CourseModalProps> = ({
         description: "",
         status: "Active",
         years: 3,
-        start_date: `${currentYear}-06-01`,
-        end_date: `${currentYear + 3}-05-31`,
+        start_date: "",
+        end_date: "",
         start_year: currentYear.toString(),
         end_year: (currentYear + 3).toString(),
         default_room: "",
@@ -150,8 +190,19 @@ export const CourseModal: React.FC<CourseModalProps> = ({
         incharge_mentor_name: ""
       });
       setCodeTouched(false);
+      setSemesterSchedules(
+        Array.from({ length: 6 }, (_, idx) => {
+          const semNum = idx + 1;
+          return {
+            semester: semNum,
+            academic_year: defaultAcademicYearForSemester(currentYear, semNum),
+            start_date: "",
+            end_date: ""
+          };
+        })
+      );
     }
-  }, [isOpen, editingCourse, targetCollegeId]);
+  }, [isOpen, editingCourse, targetCollegeId, semesterDates]);
 
   // Live duplicate checking against database/state for this campus
   const existingInCampus = useMemo(() => {
@@ -195,7 +246,36 @@ export const CourseModal: React.FC<CourseModalProps> = ({
       end_year: endYr.toString(),
       end_date: prev.start_date ? `${endYr}-05-31` : prev.end_date
     }));
+    const targetCount = Math.min(Math.max(val, 1), 5) * 2;
+    setSemesterSchedules(prev => {
+      const bySem = new Map(prev.map(r => [r.semester, r]));
+      return Array.from({ length: targetCount }, (_, idx) => {
+        const semNum = idx + 1;
+        return bySem.get(semNum) || {
+          semester: semNum,
+          academic_year: defaultAcademicYearForSemester(startYr, semNum),
+          start_date: "",
+          end_date: ""
+        };
+      });
+    });
   };
+
+  const updateSemesterSchedule = (semNum: number, patch: Partial<SemesterScheduleRow>) => {
+    setSemesterSchedules(prev => prev.map(row => row.semester === semNum ? { ...row, ...patch } : row));
+  };
+
+  const academicYearChoices = useMemo(() => {
+    const baseYr = parseInt(form.start_year, 10) || currentYear;
+    const choices = new Set<string>();
+    for (let y = baseYr - 2; y <= baseYr + Number(form.years || 3) + 1; y++) {
+      choices.add(`${y}-${y + 1}`);
+    }
+    semesterSchedules.forEach(s => {
+      if (s.academic_year) choices.add(s.academic_year);
+    });
+    return Array.from(choices).sort();
+  }, [form.start_year, form.years, currentYear, semesterSchedules]);
 
   // Handle Start Date change
   const handleStartDateChange = (val: string) => {
@@ -380,23 +460,55 @@ export const CourseModal: React.FC<CourseModalProps> = ({
       return;
     }
 
+    // Validate semester schedules (all required on new creation; no partial/invalid rows on edit)
+    const isNewCourse = !(editingCourse && form.id);
+    for (const row of semesterSchedules) {
+      const s = row.start_date.trim();
+      const e = row.end_date.trim();
+      const ay = row.academic_year.trim();
+      if (isNewCourse && (!s || !e)) {
+        setModalError(`Please enter both Start Date and End Date for Semester ${row.semester}.`);
+        return;
+      }
+      if ((s && !e) || (!s && e)) {
+        setModalError(`Please provide both Start Date and End Date for Semester ${row.semester}.`);
+        return;
+      }
+      if (s && e && e < s) {
+        setModalError(`Semester ${row.semester} End Date cannot be earlier than Start Date.`);
+        return;
+      }
+      if ((s && e) && (!/^\d{4}-\d{4}$/.test(ay) || Number(ay.slice(5)) !== Number(ay.slice(0, 4)) + 1)) {
+        setModalError(`Academic year for Semester ${row.semester} must use consecutive years (e.g. 2026-2027).`);
+        return;
+      }
+    }
+
+    const completedDates = semesterSchedules.filter(r => r.start_date && r.end_date);
+    const derivedStart = completedDates.map(r => r.start_date).sort()[0] || form.start_date || "";
+    const derivedEnd = completedDates.map(r => r.end_date).sort().slice(-1)[0] || form.end_date || "";
+
     setIsSubmitting(true);
     try {
       const finalCode = form.code.trim().toUpperCase() || generateCleanCode(cleanName);
       const isShiftSplit = form.default_shift === "both" || form.default_shift === "all";
 
-      const payload = {
+      const payload: any = {
         ...form,
         name: cleanName,
         code: finalCode,
         college_id: form.college_id || targetCollegeId,
         years: Number(form.years) || 3,
+        start_date: derivedStart,
+        end_date: derivedEnd,
         description: form.description?.trim() || "",
         default_shift: form.default_shift || "general",
         shift_based: isShiftSplit ? 1 : 0,
         sections: form.sections.split(/[,;/]+/).map(s => s.trim().toUpperCase()).filter(Boolean).join(","),
         incharge_mentor_id: form.incharge_mentor_id || null,
-        incharge_mentor_name: form.incharge_mentor_name || null
+        incharge_mentor_name: form.incharge_mentor_name || null,
+        semester_schedules: semesterSchedules,
+        require_semester_schedules: isNewCourse
       };
 
       let res;
@@ -621,33 +733,6 @@ export const CourseModal: React.FC<CourseModalProps> = ({
               />
             </div>
 
-            {/* Semester / Batch Dates */}
-            <div className="space-y-1">
-              <label className="text-[10px] text-slate-500 uppercase tracking-wider block font-bold">
-                Semester / Batch Start Date
-              </label>
-              <input
-                type="date"
-                aria-label="Semester / Batch Start Date"
-                value={form.start_date}
-                onChange={(e) => handleStartDateChange(e.target.value)}
-                className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3.5 py-1.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-slate-800 text-xs"
-              />
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-[10px] text-slate-500 uppercase tracking-wider block font-bold">
-                Semester / Batch End Date
-              </label>
-              <input
-                type="date"
-                aria-label="Semester / Batch End Date"
-                value={form.end_date}
-                onChange={(e) => setForm(prev => ({ ...prev, end_date: e.target.value }))}
-                className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3.5 py-1.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-slate-800 text-xs"
-              />
-            </div>
-
             {/* Batch Years */}
             <div className="space-y-1">
               <label className="text-[10px] text-slate-500 uppercase tracking-wider block font-bold">
@@ -675,6 +760,84 @@ export const CourseModal: React.FC<CourseModalProps> = ({
                 onChange={(e) => setForm(prev => ({ ...prev, end_year: e.target.value }))}
                 className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3.5 py-1.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-slate-800 text-xs"
               />
+            </div>
+
+            {/* Per-Semester Start & End Dates Builder */}
+            <div className="sm:col-span-2 space-y-2.5 border-t border-slate-100 pt-3 mt-1">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center gap-2">
+                  <CalendarDays className="h-4 w-4 text-amber-600" />
+                  <div>
+                    <h4 className="text-[10px] font-black text-amber-700 dark:text-amber-400 uppercase tracking-wider">
+                      Semester Schedule Dates ({semesterSchedules.length} Semesters){!editingCourse ? " *" : ""}
+                    </h4>
+                    <p className="text-[10px] text-slate-400 font-medium">
+                      {!editingCourse
+                        ? "Enter start and end dates for each semester; pick Academic Year per semester for concurrent cohorts."
+                        : "Review or update per-semester start and end dates (saved alongside campus Semester Dates)."}
+                    </p>
+                  </div>
+                </div>
+                <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800">
+                  {semesterSchedules.filter(r => r.start_date && r.end_date).length} / {semesterSchedules.length} Configured
+                </span>
+              </div>
+
+              <div className="rounded-xl border border-slate-200 bg-slate-50/70 divide-y divide-slate-200/80 max-h-64 overflow-y-auto">
+                {semesterSchedules.map((row) => {
+                  const isPartial = Boolean((row.start_date && !row.end_date) || (!row.start_date && row.end_date));
+                  const isInverted = Boolean(row.start_date && row.end_date && row.end_date < row.start_date);
+                  const studyYear = Math.ceil(row.semester / 2);
+                  return (
+                    <div
+                      key={row.semester}
+                      className={`p-2.5 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center ${isPartial || isInverted ? "bg-rose-50/70" : ""}`}
+                    >
+                      <div className="sm:col-span-3">
+                        <div className="text-xs font-extrabold text-slate-800">Semester {row.semester}</div>
+                        <div className="text-[9.5px] font-bold text-slate-400">Year {studyYear}</div>
+                      </div>
+                      <div className="sm:col-span-3">
+                        <label className="text-[9px] font-bold uppercase text-slate-400 block mb-0.5">Academic Year</label>
+                        <select
+                          aria-label={`Semester ${row.semester} Academic Year`}
+                          value={row.academic_year}
+                          onChange={(e) => updateSemesterSchedule(row.semester, { academic_year: e.target.value })}
+                          className="w-full bg-white border border-slate-200 rounded-lg px-2 py-1 text-[11px] font-bold text-slate-800 outline-none focus:border-amber-500 cursor-pointer"
+                        >
+                          {academicYearChoices.map(ay => (
+                            <option key={ay} value={ay}>{ay}</option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="sm:col-span-3">
+                        <label className="text-[9px] font-bold uppercase text-slate-400 block mb-0.5">
+                          Start Date{!editingCourse ? " *" : ""}
+                        </label>
+                        <input
+                          type="date"
+                          aria-label={`Semester ${row.semester} Start Date`}
+                          value={row.start_date}
+                          onChange={(e) => updateSemesterSchedule(row.semester, { start_date: e.target.value })}
+                          className="w-full bg-white border border-slate-200 rounded-lg px-2 py-1 text-[11px] font-bold text-slate-800 outline-none focus:border-amber-500"
+                        />
+                      </div>
+                      <div className="sm:col-span-3">
+                        <label className="text-[9px] font-bold uppercase text-slate-400 block mb-0.5">
+                          End Date{!editingCourse ? " *" : ""}
+                        </label>
+                        <input
+                          type="date"
+                          aria-label={`Semester ${row.semester} End Date`}
+                          value={row.end_date}
+                          onChange={(e) => updateSemesterSchedule(row.semester, { end_date: e.target.value })}
+                          className="w-full bg-white border border-slate-200 rounded-lg px-2 py-1 text-[11px] font-bold text-slate-800 outline-none focus:border-amber-500"
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
 
             {/* Classroom / Room Allocation */}
