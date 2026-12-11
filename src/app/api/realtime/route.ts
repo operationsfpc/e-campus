@@ -3,16 +3,78 @@ export const dynamic = "force-dynamic";
 // reconnects automatically (lib/dataSync) and the outbox poller covers the gap.
 export const maxDuration = 300;
 
-import { getSessionFromRequest } from "@/lib/api-auth";
+import { getSessionFromRequest, ApiAuthError } from "@/lib/api-auth";
 import { addRealtimeClient, removeRealtimeClient, isRealtimeEventForClient } from "@/lib/realtimeServer";
 import { getDb } from "@/lib/db";
 import { generateId } from "@/lib/id";
+
+const OUTBOX_POLL_CACHE_TTL_MS = 2000;
+const OUTBOX_LOOKBACK_SECONDS = 60;
+type OutboxPollSnapshot = { fetchedAt: number; fetchedIso: string; cursor: string; rows: any[] };
+const globalForPoll = globalThis as unknown as {
+  __fpOutboxPollCache?: OutboxPollSnapshot;
+  __fpOutboxPollInFlight?: Promise<OutboxPollSnapshot>;
+};
+
+async function readRecentOutboxSnapshot(): Promise<OutboxPollSnapshot> {
+  const cached = globalForPoll.__fpOutboxPollCache;
+  if (cached && Date.now() - cached.fetchedAt < OUTBOX_POLL_CACHE_TTL_MS) {
+    return cached;
+  }
+  if (globalForPoll.__fpOutboxPollInFlight) {
+    return globalForPoll.__fpOutboxPollInFlight;
+  }
+  const p = (async (): Promise<OutboxPollSnapshot> => {
+    const db = await getDb();
+    const [nowRow, rows] = await Promise.all([
+      db.get("SELECT NOW()::text AS now"),
+      db.all(
+        `SELECT event_id, domain, action, college_id, target_user_ids, target_roles, payload, created_at::text AS created_at
+         FROM event_outbox
+         WHERE created_at::timestamptz > NOW() - INTERVAL '${OUTBOX_LOOKBACK_SECONDS} seconds'
+         ORDER BY created_at ASC LIMIT 200`
+      )
+    ]);
+    const cursor = nowRow?.now || new Date().toISOString();
+    const snap: OutboxPollSnapshot = {
+      fetchedAt: Date.now(),
+      fetchedIso: new Date().toISOString(),
+      cursor,
+      rows: Array.isArray(rows) ? rows : []
+    };
+    globalForPoll.__fpOutboxPollCache = snap;
+    return snap;
+  })().finally(() => {
+    globalForPoll.__fpOutboxPollInFlight = undefined;
+  });
+  globalForPoll.__fpOutboxPollInFlight = p;
+  return p;
+}
+
+function compareCursorTimestamps(aRaw: string, bRaw: string): number {
+  const aMs = Date.parse(aRaw);
+  const bMs = Date.parse(bRaw);
+  if (Number.isFinite(aMs) && Number.isFinite(bMs) && aMs !== bMs) {
+    return aMs - bMs;
+  }
+  const subMicro = (s: string) => Number(((s.match(/\.(\d+)/)?.[1] || "") + "000000").slice(0, 6));
+  if (Number.isFinite(aMs) && Number.isFinite(bMs)) {
+    return subMicro(aRaw) - subMicro(bRaw);
+  }
+  return aRaw === bRaw ? 0 : aRaw > bRaw ? 1 : -1;
+}
 
 export async function GET(request: Request) {
   let session = null;
   try {
     session = await getSessionFromRequest(request);
-  } catch (_) {
+  } catch (err) {
+    if (err instanceof ApiAuthError && err.status >= 500) {
+      return new Response(JSON.stringify({ success: false, message: err.message }), {
+        status: err.status,
+        headers: { "Content-Type": "application/json" }
+      });
+    }
     session = null;
   }
   if (!session) {
@@ -38,24 +100,31 @@ export async function GET(request: Request) {
   if (mode === "poll") {
     const since = (url.searchParams.get("since") || "").trim();
     try {
-      const db = await getDb();
       if (!since) {
-        const row = await db.get("SELECT NOW()::text AS now");
+        const snap = await readRecentOutboxSnapshot();
         return Response.json(
-          { success: true, events: [], cursor: row?.now || new Date().toISOString() },
+          { success: true, events: [], cursor: snap.cursor },
           { headers: { "Cache-Control": "no-store" } }
         );
       }
 
-      const rows = await db.all(
-        `SELECT event_id, domain, action, college_id, target_user_ids, target_roles, payload, created_at::text AS created_at
-         FROM event_outbox
-         WHERE created_at::timestamptz > ?::timestamptz
-         ORDER BY created_at ASC LIMIT 100`,
-        [since]
-      );
-
+      const sinceMs = Date.parse(since);
+      const useWindowCache = Number.isFinite(sinceMs) && (Date.now() - sinceMs) < (OUTBOX_LOOKBACK_SECONDS - 5) * 1000;
+      let rows: any[];
       let nextCursor = since;
+      if (useWindowCache) {
+        const snap = await readRecentOutboxSnapshot();
+        rows = snap.rows.filter((r) => compareCursorTimestamps(String(r.created_at || ""), since) > 0);
+      } else {
+        const db = await getDb();
+        rows = await db.all(
+          `SELECT event_id, domain, action, college_id, target_user_ids, target_roles, payload, created_at::text AS created_at
+           FROM event_outbox
+           WHERE created_at::timestamptz > ?::timestamptz
+           ORDER BY created_at ASC LIMIT 100`,
+          [since]
+        );
+      }
       const events: any[] = [];
       const parse = (v: any) => (typeof v === "string" ? (() => { try { return JSON.parse(v); } catch { return null; } })() : v);
 

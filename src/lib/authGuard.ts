@@ -226,10 +226,31 @@ export function pickProfileRow(rows: any[], profileTable: string | undefined, us
  * is when the caller drops to the per-table lookups. An empty array means the
  * users row is genuinely not there - an answer, not a failure.
  */
+function isTransientAuthDbError(err: any): boolean {
+  if (!err) return false;
+  const code = String(err?.code || "");
+  if (["08000", "08001", "08003", "08004", "08006", "08007", "08P01", "57P01", "57P02", "57P03", "53300", "53400", "ECONNRESET", "ECONNREFUSED", "ETIMEDOUT"].includes(code)) {
+    return true;
+  }
+  const msg = String(err?.message || "").toLowerCase();
+  return (
+    msg.includes("timeout exceeded when trying to connect") ||
+    msg.includes("timeout expired") ||
+    msg.includes("connection timeout") ||
+    msg.includes("connection terminated") ||
+    msg.includes("remaining connection slots are reserved") ||
+    msg.includes("too many clients") ||
+    msg.includes("could not connect to server")
+  );
+}
+
 async function readIdentityRows(db: PostgresDbAdapter, userId: string): Promise<any[] | null> {
   try {
     return await db.all(IDENTITY_SQL, [userId]);
   } catch (err: any) {
+    if (isTransientAuthDbError(err)) {
+      throw err;
+    }
     logger.warn("combined identity read failed, falling back to per-table lookups", { error: err?.message || String(err) });
     return null;
   }
@@ -411,10 +432,11 @@ export async function requireAuth(
     };
   } catch (err: any) {
     console.error("requireAuth internal error:", err);
+    const status = isTransientAuthDbError(err) ? 503 : 500;
     return {
       errorResponse: NextResponse.json(
         { success: false, message: "Internal server error during authentication verification.", error: err.message },
-        { status: 500 }
+        { status }
       )
     };
   }

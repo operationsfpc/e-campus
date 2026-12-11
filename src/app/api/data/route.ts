@@ -107,14 +107,11 @@ function sliceSection(sql: string): string {
   return sql.match(/FROM\s+([a-zA-Z0-9_"]+)/i)?.[1] || "unknown";
 }
 
-export async function GET(request: Request) {
-  try {
-    // Role and scope come from the verified session, never from the query string.
-    const { auth, errorResponse } = await requireAuth(request, { checkCsrf: false });
-    if (errorResponse || !auth) {
-      return errorResponse || NextResponse.json({ success: false, message: "Unauthorized" }, { status: 401 });
-    }
+const globalForDataFetch = globalThis as unknown as {
+  __fpDataBundleInFlight?: Map<string, Promise<any>>;
+};
 
+async function computeDataBundlePayload(request: Request, auth: NonNullable<Awaited<ReturnType<typeof requireAuth>>["auth"]>) {
     await applyDataMigrations();
     const db = await getDb();
 
@@ -149,7 +146,7 @@ export async function GET(request: Request) {
     }
     if (role === "kam" && collegeId) {
       if (!kamCollegeIds.includes(collegeId)) {
-        return NextResponse.json({ success: false, message: "Campus is outside your assigned portfolio." }, { status: 403 });
+        return { __status: 403, body: { success: false, message: "Campus is outside your assigned portfolio." } };
       }
       kamCollegeIds = [collegeId];
     }
@@ -230,13 +227,16 @@ export async function GET(request: Request) {
         attParams = dateArgs;
       }
       const att = excludeSundays(await db.all(attSql, ...attParams));
-      return NextResponse.json({
-        success: true,
-        studentAttendance: compactAttendance(att),
-        studentAttendanceFormat: "compact",
-        attendanceLimit: ATTENDANCE_LIMIT,
-        truncated: att.length >= ATTENDANCE_LIMIT
-      });
+      return {
+        __status: 200,
+        body: {
+          success: true,
+          studentAttendance: compactAttendance(att),
+          studentAttendanceFormat: "compact",
+          attendanceLimit: ATTENDANCE_LIMIT,
+          truncated: att.length >= ATTENDANCE_LIMIT
+        }
+      };
     }
 
     // ── Optimized Query Constraints based on Role & Scope ──
@@ -577,13 +577,15 @@ export async function GET(request: Request) {
       semesterDates
     ] = await db.multiQuery(queryDefs, failedSlices);
 
-    // Throttle background demo reminder/missed scans to at most once every 60s per process
+    // Throttle background demo reminder/missed scans to at most once every 5 minutes per process
     const gDemo = globalThis as { __fpLastDemoScanAt?: number };
     const nowMs = Date.now();
-    if (!gDemo.__fpLastDemoScanAt || nowMs - gDemo.__fpLastDemoScanAt > 60_000) {
+    if (!gDemo.__fpLastDemoScanAt || nowMs - gDemo.__fpLastDemoScanAt > 5 * 60_000) {
       gDemo.__fpLastDemoScanAt = nowMs;
-      processMissedDemoSessions(db).catch((e: any) => console.warn("[/api/data] missed demo scan:", e?.message));
-      processUpcomingDemoReminders(db).catch((e: any) => console.warn("[/api/data] upcoming demo reminders scan:", e?.message));
+      (async () => {
+        await processMissedDemoSessions(db).catch((e: any) => console.warn("[/api/data] missed demo scan:", e?.message));
+        await processUpcomingDemoReminders(db).catch((e: any) => console.warn("[/api/data] upcoming demo reminders scan:", e?.message));
+      })();
     }
 
     const systemSettings: { mailing_enabled: boolean; attendance_lock_enabled: boolean;[key: string]: any } = {
@@ -667,85 +669,119 @@ export async function GET(request: Request) {
     truncated(demoSessions, CAPS.demoSessions, "demoSessions");
     truncated(demoSwapRequests, CAPS.demoSwaps, "demoSwapRequests");
 
-    return NextResponse.json({
-      success: true,
-      partial: failedSlices.length > 0,
-      failedSections: failedSlices.map((f) => sliceSection(f.sql)),
-      truncatedSections,
-      mentors: filteredMentors.map((m) => ({
-        id: m.id,
-        name: m.name,
-        email: m.email,
-        role: "mentor",
-        avatar: m.avatar,
-        department: m.department || m.mentor_group || "General",
-        subjects: m.subjects,
-        classes: m.classes,
-        college_id: m.college_id,
-        employee_id: m.employee_id,
-        phone: m.phone,
-        qualification: m.qualification,
-        experience: m.experience,
-        specialization: m.specialization,
-        designation: m.designation,
-        joining_date: m.joining_date,
-        status: m.status,
-        last_login: m.last_login,
-        created_at: m.created_at,
-        updated_at: m.updated_at,
-        mentor_group: m.mentor_group || m.department || null,
-        subject_group: m.subject_group || null
-      })),
-      slots: filteredSlots,
-      requests: filteredRequests,
-      approvedHandovers: filteredApprovedHandovers,
-      auditLogs,
-      subjects: filteredSubjects,
-      // `departments` is the courses table (the two are one concept to this app —
-      // AppContext aliases coursesList to departmentsList), with the legacy
-      // `departments` rows only as a fallback for campuses that never migrated.
-      departments: (filteredCourses && filteredCourses.length > 0) ? filteredCourses : ((departmentsData && departmentsData.length > 0) ? departmentsData : []),
-      students: stripSecrets(filteredStudents),
-      studentAttendance: compactAttendance(filteredStudentAttendance),
-      studentAttendanceFormat: "compact",
-      leaveRequests: filteredLeaveRequests,
-      colleges: filteredColleges,
-      notifications,
-      announcements: filteredAnnouncements,
-      holidays: filteredHolidays,
-      loginHistory,
-      users,
-      weeklyTasks: light ? undefined : filteredWeeklyTasks,
-      studentTracker: light ? undefined : filteredStudentTracker,
-      weeklyAcademicTasks: light ? undefined : filteredWeeklyAcademicTasks,
-      studentAcademicTracker: light ? undefined : filteredStudentAcademicTracker,
-      smes: stripSecrets(smes),
-      demoSessions,
-      subjectGroups,
-      demoRules,
-      signupRequests: stripSecrets(signupRequests),
-      demoSwapRequests,
-      demoReallocations,
-      kamTasks,
-      campusIssues,
-      academicYears: academicYears.map((ay: any) => typeof ay === "string" ? ay : ay.year || ay.year_name || ay.name || String(ay)),
-      academicEvents,
-      interviews: light ? undefined : studentInterviews || [],
-      interviewEvaluations: light ? undefined : interviewEvaluations || [],
-      approvals: approvals || [],
-      leaveBalances: light ? undefined : leaveBalances || [],
-      academicTracker: light ? undefined : academicTracker || [],
-      smeAvailability: smeAvailability || [],
-      campusManagers: stripSecrets(campusManagers || []),
-      kamUsers: stripSecrets(kamUsers || []),
-      facultyLeaves: facultyLeaves || [],
-      smeLeaves: smeLeaves || [],
-      semesterDates: semesterDates || [],
-      systemSettings
-    }, {
+    return {
+      __status: 200,
       headers: {
         "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate"
+      },
+      body: {
+        success: true,
+        partial: failedSlices.length > 0,
+        failedSections: failedSlices.map((f) => sliceSection(f.sql)),
+        truncatedSections,
+        mentors: filteredMentors.map((m) => ({
+          id: m.id,
+          name: m.name,
+          email: m.email,
+          role: "mentor",
+          avatar: m.avatar,
+          department: m.department || m.mentor_group || "General",
+          subjects: m.subjects,
+          classes: m.classes,
+          college_id: m.college_id,
+          employee_id: m.employee_id,
+          phone: m.phone,
+          qualification: m.qualification,
+          experience: m.experience,
+          specialization: m.specialization,
+          designation: m.designation,
+          joining_date: m.joining_date,
+          status: m.status,
+          last_login: m.last_login,
+          created_at: m.created_at,
+          updated_at: m.updated_at,
+          mentor_group: m.mentor_group || m.department || null,
+          subject_group: m.subject_group || null
+        })),
+        slots: filteredSlots,
+        requests: filteredRequests,
+        approvedHandovers: filteredApprovedHandovers,
+        auditLogs,
+        subjects: filteredSubjects,
+        // `departments` is the courses table (the two are one concept to this app —
+        // AppContext aliases coursesList to departmentsList), with the legacy
+        // `departments` rows only as a fallback for campuses that never migrated.
+        departments: (filteredCourses && filteredCourses.length > 0) ? filteredCourses : ((departmentsData && departmentsData.length > 0) ? departmentsData : []),
+        students: stripSecrets(filteredStudents),
+        studentAttendance: compactAttendance(filteredStudentAttendance),
+        studentAttendanceFormat: "compact",
+        leaveRequests: filteredLeaveRequests,
+        colleges: filteredColleges,
+        notifications,
+        announcements: filteredAnnouncements,
+        holidays: filteredHolidays,
+        loginHistory,
+        users,
+        weeklyTasks: light ? undefined : filteredWeeklyTasks,
+        studentTracker: light ? undefined : filteredStudentTracker,
+        weeklyAcademicTasks: light ? undefined : filteredWeeklyAcademicTasks,
+        studentAcademicTracker: light ? undefined : filteredStudentAcademicTracker,
+        smes: stripSecrets(smes),
+        demoSessions,
+        subjectGroups,
+        demoRules,
+        signupRequests: stripSecrets(signupRequests),
+        demoSwapRequests,
+        demoReallocations,
+        kamTasks,
+        campusIssues,
+        academicYears: academicYears.map((ay: any) => typeof ay === "string" ? ay : ay.year || ay.year_name || ay.name || String(ay)),
+        academicEvents,
+        interviews: light ? undefined : studentInterviews || [],
+        interviewEvaluations: light ? undefined : interviewEvaluations || [],
+        approvals: approvals || [],
+        leaveBalances: light ? undefined : leaveBalances || [],
+        academicTracker: light ? undefined : academicTracker || [],
+        smeAvailability: smeAvailability || [],
+        campusManagers: stripSecrets(campusManagers || []),
+        kamUsers: stripSecrets(kamUsers || []),
+        facultyLeaves: facultyLeaves || [],
+        smeLeaves: smeLeaves || [],
+        semesterDates: semesterDates || [],
+        systemSettings
       }
+    };
+}
+
+export async function GET(request: Request) {
+  try {
+    // Role and scope come from the verified session, never from the query string.
+    const { auth, errorResponse } = await requireAuth(request, { checkCsrf: false });
+    if (errorResponse || !auth) {
+      return errorResponse || NextResponse.json({ success: false, message: "Unauthorized" }, { status: 401 });
+    }
+
+    const { searchParams } = new URL(request.url);
+    const inFlightMap = globalForDataFetch.__fpDataBundleInFlight ?? (globalForDataFetch.__fpDataBundleInFlight = new Map());
+    const inFlightKey = [
+      auth.user.id,
+      normalizeRole(auth.user.role),
+      auth.user.college_id || "",
+      searchParams.toString()
+    ].join("|");
+
+    let pending = inFlightMap.get(inFlightKey);
+    if (!pending) {
+      pending = computeDataBundlePayload(request, auth).finally(() => {
+        inFlightMap.delete(inFlightKey);
+      });
+      inFlightMap.set(inFlightKey, pending);
+    }
+
+    const res = await pending;
+    return NextResponse.json(res.body, {
+      status: res.__status,
+      headers: res.headers
     });
   } catch (error: any) {
     console.error("API GET Data error:", error);

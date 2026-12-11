@@ -151,19 +151,32 @@ const TRANSIENT_NET_CODES = new Set([
 ]);
 
 /**
+ * Pool-wait and saturation errors mean the local wait queue or server slot limit
+ * is already full after `connectionTimeoutMillis`. Retrying these amplifies queue
+ * pressure into a multi-minute retry storm instead of failing fast.
+ */
+export function isPoolWaitTimeoutError(err: any): boolean {
+  if (!err) return false;
+  const msg = String(err?.message || "").toLowerCase();
+  return (
+    msg.includes("timeout exceeded when trying to connect") ||
+    msg.includes("timeout expired") ||
+    msg.includes("remaining connection slots are reserved") ||
+    msg.includes("too many clients already") ||
+    msg.includes("sorry, too many clients")
+  );
+}
+
+/**
  * Check if the error happened prior to query execution during connection acquisition.
  * Connection-acquisition errors are ALWAYS safe to retry because no statement reached the server.
  */
 export function isConnectionAcquisitionError(err: any): boolean {
   if (!err) return false;
+  if (isPoolWaitTimeoutError(err)) return true;
   const msg = String(err?.message || "").toLowerCase();
   return (
-    msg.includes("timeout exceeded when trying to connect") ||
     msg.includes("connection timeout") ||
-    msg.includes("timeout expired") ||
-    msg.includes("remaining connection slots are reserved") ||
-    msg.includes("too many clients already") ||
-    msg.includes("sorry, too many clients") ||
     msg.includes("could not connect to server") ||
     msg.includes("connection terminated unexpectedly") ||
     msg.includes("connection terminated") ||
@@ -215,8 +228,9 @@ async function executeWithRetry<T>(fn: () => Promise<T>, opts?: { retries?: numb
       return await fn();
     } catch (err: any) {
       attempt++;
+      const isPoolTimeout = isPoolWaitTimeoutError(err);
       const isConnectFail = isConnectionAcquisitionError(err);
-      if (isTransientError(err) && attempt < retries && (idempotent || isConnectFail)) {
+      if (isTransientError(err) && !isPoolTimeout && attempt < retries && (idempotent || isConnectFail)) {
         console.warn(`[PostgreSQL Retry] Transient ${isConnectFail ? "connection acquisition" : "network"} error (attempt ${attempt}/${retries}). Retrying in ${delay * attempt}ms...`);
         await new Promise(res => setTimeout(res, delay * attempt));
       } else {
@@ -329,7 +343,7 @@ export function createPostgresAdapter(pool: pg.Pool): PostgresDbAdapter {
           }
           await client.query("COMMIT");
         } catch (err) {
-          await client.query("ROLLBACK");
+          await client.query("ROLLBACK").catch(() => {});
           throw err;
         } finally {
           client.release();
@@ -430,6 +444,9 @@ export function createPostgresAdapter(pool: pg.Pool): PostgresDbAdapter {
             return results;
           }
         } catch (batchErr: any) {
+          if (isPoolWaitTimeoutError(batchErr) || String(batchErr?.code || "") === "57014") {
+            throw batchErr;
+          }
           logger.warn("[multiQuery] single-batch query failed, falling back to concurrent slices", {
             error: batchErr?.message || String(batchErr)
           });
@@ -596,7 +613,11 @@ function resolveIntEnv(name: string, fallback: number, min: number, max: number)
  * Default is 5; raise PG_POOL_MAX only together with the pooler's client limit.
  */
 function resolvePoolMax(): number {
-  return resolveIntEnv("PG_POOL_MAX", 5, 1, 100);
+  const isServerlessOrTest =
+    process.env.NODE_ENV === "test" ||
+    Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.NETLIFY);
+  const defaultMax = isServerlessOrTest ? 5 : 15;
+  return resolveIntEnv("PG_POOL_MAX", defaultMax, 1, 100);
 }
 
 export function getDb(): Promise<PostgresDbAdapter> {
@@ -625,19 +646,20 @@ export function getDb(): Promise<PostgresDbAdapter> {
       const isLocalHost = finalConnectionString.includes("localhost") || finalConnectionString.includes("127.0.0.1");
       console.log(`[Database] Connecting to PostgreSQL (${isLocalHost ? "Localhost" : "Cloud/Pooler"})...`);
 
+      const statementTimeoutMs = resolveIntEnv("DB_STATEMENT_TIMEOUT_MS", 60000, 1000, 300000);
       const pool = new Pool({
         connectionString: finalConnectionString,
         ssl: resolveSslConfig(isLocalHost),
-        // Default kept at 20 because /api/data fans out 41 slices; MULTI_QUERY_CONCURRENCY
-        // caps how many of these a single request can occupy. Tunable because the
-        // ceiling is per instance, so Vercel autoscale multiplies it against
-        // Supabase's fixed connection limit - raise PG_POOL_MAX only together with
-        // the project's max_client_connections.
+        // Persistent single-process servers share one pool across all users (default 15);
+        // serverless / test environments keep the per-container ceiling at 5 unless overridden.
         max: resolvePoolMax(),
         idleTimeoutMillis: 60000,
         // Fail fast (10s) when the pool is saturated instead of holding requests for 35s.
         connectionTimeoutMillis: resolveIntEnv("DB_CONNECT_TIMEOUT_MS", 10000, 1000, 60000),
-        statement_timeout: resolveIntEnv("DB_STATEMENT_TIMEOUT_MS", 60000, 1000, 300000),
+        statement_timeout: statementTimeoutMs,
+        query_timeout: statementTimeoutMs,
+        keepAlive: true,
+        keepAliveInitialDelayMillis: 10000,
         application_name: process.env.DB_APP_NAME || "fp-timetable"
       });
 
