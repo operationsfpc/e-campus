@@ -11,6 +11,7 @@ import {
   deriveSubjectType,
   normalizeTopic
 } from "@/lib/skillTracker";
+import { resolveSmeWorkspaceScope, isSkillRecordInSmeScope } from "@/lib/smeScope";
 
 const VERDICTS = new Set(["pending", "cleared", "not_cleared", "needs_revision"]);
 
@@ -36,7 +37,7 @@ function pickBestPlan(plans: any[]): any | null {
 
 export async function GET(request: Request) {
   try {
-    const { errorResponse } = await requireAuth(request);
+    const { auth, errorResponse } = await requireAuth(request);
     if (errorResponse) return errorResponse;
     const db = await getDb();
     await ensureMigration("mentor_skill_clearances");
@@ -133,18 +134,18 @@ export async function GET(request: Request) {
       { sql: planQuery, params: planParams },
       { sql: demoQuery, params: demoParams },
       { sql: trackerQuery, params: trackerParams },
-      { sql: "SELECT name, type, semester, department, college_id FROM subjects", params: [] },
+      { sql: "SELECT name, type, semester, department, college_id, mentor_group, subject_group FROM subjects", params: [] },
       { sql: slotQuery, params: slotParams },
       { sql: "SELECT id, name FROM colleges", params: [] },
     ];
 
     // ── 7. Mentor roster for the requested scope ───────────────────────
     if (mentorId) {
-      slices.push({ sql: "SELECT id, name, college_id, subjects FROM mentors WHERE id = ?", params: [mentorId] });
+      slices.push({ sql: "SELECT id, name, college_id, subjects, department, mentor_group, subject_group, status FROM mentors WHERE id = ?", params: [mentorId] });
     } else if (collegeId && collegeId !== "all") {
-      slices.push({ sql: "SELECT id, name, college_id, subjects FROM mentors WHERE college_id = ? ORDER BY name ASC", params: [collegeId] });
+      slices.push({ sql: "SELECT id, name, college_id, subjects, department, mentor_group, subject_group, status FROM mentors WHERE college_id = ? ORDER BY name ASC", params: [collegeId] });
     } else {
-      slices.push({ sql: "SELECT id, name, college_id, subjects FROM mentors ORDER BY name ASC", params: [] });
+      slices.push({ sql: "SELECT id, name, college_id, subjects, department, mentor_group, subject_group, status FROM mentors ORDER BY name ASC", params: [] });
     }
 
     const failedSlices: QueryFailure[] = [];
@@ -319,10 +320,38 @@ export async function GET(request: Request) {
       }
     }
 
-    // ── 8. Summary counts (for panel KPI cards) ────────────────────────
-    const allWeeks = mentorRows.flatMap(r => r.weeks);
+    // ── 8. Scope SME results to their subject group before summarizing ─
+    let scopedMentorRows = mentorRows;
+    let scopedClearances = skillClearances;
+    if (auth?.user?.role === "sme") {
+      const smeLookupId = auth.user.reference_id || auth.user.id || "";
+      const smeLookupEmail = auth.user.email || "";
+      const [smeRows = [], sgRows = []] = await db
+        .multiQuery([
+          {
+            sql: "SELECT id, name, subject, head_subject_group, mentor_group FROM sme_users WHERE id = ? OR LOWER(email) = LOWER(?) LIMIT 1",
+            params: [smeLookupId, smeLookupEmail]
+          },
+          { sql: "SELECT id, name, lead_sme_id FROM subject_groups", params: [] }
+        ])
+        .catch(() => [[], []]);
+      const smeRow = smeRows[0];
+      if (smeRow) {
+        const smeScope = resolveSmeWorkspaceScope({
+          sme: smeRow,
+          subjectGroups: sgRows,
+          mentors,
+          subjectsCatalog: subjectRows
+        });
+        scopedMentorRows = mentorRows.filter(row => isSkillRecordInSmeScope(row, smeScope));
+        scopedClearances = skillClearances.filter((c: any) => isSkillRecordInSmeScope(c, smeScope));
+      }
+    }
+
+    // ── 9. Summary counts (for panel KPI cards) ────────────────────────
+    const allWeeks = scopedMentorRows.flatMap(r => r.weeks);
     const summary = {
-      mentors: mentorRows.length,
+      mentors: scopedMentorRows.length,
       total_weeks: allWeeks.length,
       cleared: allWeeks.filter(w => w.verdict === "cleared").length,
       not_cleared: allWeeks.filter(w => w.verdict === "not_cleared").length,
@@ -336,8 +365,8 @@ export async function GET(request: Request) {
     return NextResponse.json({
       success: true,
       summary,
-      mentors: mentorRows,
-      clearances: skillClearances
+      mentors: scopedMentorRows,
+      clearances: scopedClearances
     });
   } catch (err: any) {
     console.error("GET /api/skill-tracker error:", err);

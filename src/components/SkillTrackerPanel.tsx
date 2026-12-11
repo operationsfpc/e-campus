@@ -48,6 +48,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from "@/components/ui/table";
 import { apiFetch } from "@/lib/apiFetch";
 import { qk } from "@/lib/queryKeys";
+import { isSkillRecordInSmeScope, type ResolvedSmeScope } from "@/lib/smeScope";
 
 /* ─────────────────────────────────────────────────────────────────────────
    Mentor Skill Development Tracker — shared panel (mentor / sme / cm roles)
@@ -67,6 +68,7 @@ export interface SkillTrackerPanelProps {
   collegeId?: string;
   collegeName?: string;
   reviewerName?: string;
+  smeScope?: ResolvedSmeScope;
 }
 
 interface WeekRollup {
@@ -188,7 +190,8 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
   mentorName,
   collegeId,
   collegeName,
-  reviewerName
+  reviewerName,
+  smeScope
 }) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -343,9 +346,33 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
     },
   });
 
-  const rows = trackerQuery.data?.mentors || [];
-  const summary = trackerQuery.data?.summary || null;
+  const rawRows = trackerQuery.data?.mentors || [];
+  const rawSummary = trackerQuery.data?.summary || null;
   const loading = trackerQuery.isPending;
+
+  const rows = useMemo(() => {
+    if (role === "sme" && smeScope?.hasScope) {
+      return rawRows.filter(r => isSkillRecordInSmeScope(r, smeScope));
+    }
+    return rawRows;
+  }, [rawRows, role, smeScope]);
+
+  const summary = useMemo<Summary | null>(() => {
+    if (!rawSummary) return null;
+    if (role !== "sme" || !smeScope?.hasScope) return rawSummary;
+    const allWeeks = rows.flatMap(r => r.weeks);
+    return {
+      mentors: rows.length,
+      total_weeks: allWeeks.length,
+      cleared: allWeeks.filter(w => w.verdict === "cleared").length,
+      not_cleared: allWeeks.filter(w => w.verdict === "not_cleared").length,
+      pending: allWeeks.filter(w => w.verdict === "pending").length,
+      needs_revision: allWeeks.filter(w => w.verdict === "needs_revision").length,
+      completion_pct: allWeeks.length > 0
+        ? Math.round((allWeeks.filter(w => w.verdict === "cleared").length / allWeeks.length) * 100)
+        : 0
+    };
+  }, [rawSummary, rows, role, smeScope]);
 
   useEffect(() => {
     if (trackerQuery.isError) {
@@ -1603,6 +1630,7 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
             role={role === "admin" ? "admin" : "sme"}
             currentCollegeId={collegeId}
             reviewerName={reviewerName}
+            smeScope={smeScope}
             onClose={() => setTaskStudioOpen(false)}
             onTaskAssigned={() => {
               trackerQuery.refetch();

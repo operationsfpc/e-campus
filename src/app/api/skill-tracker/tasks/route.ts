@@ -6,11 +6,12 @@ import { requireAuth } from "@/lib/authGuard";
 import { ensureMigration } from "@/lib/migrations";
 import { generateId } from "@/lib/id";
 import { deriveSubjectType } from "@/lib/skillTracker";
+import { resolveSmeWorkspaceScope, isMentorInSmeScope, isSubjectInSmeScope, isSkillRecordInSmeScope } from "@/lib/smeScope";
 import { dispatchSystemNotification } from "@/lib/notifications";
 
 export async function GET(request: Request) {
   try {
-    const { errorResponse } = await requireAuth(request, { allowedRoles: ["admin", "sme", "cm", "kam"] });
+    const { auth, errorResponse } = await requireAuth(request, { allowedRoles: ["admin", "sme", "cm", "kam"] });
     if (errorResponse) return errorResponse;
 
     const db = await getDb();
@@ -22,16 +23,45 @@ export async function GET(request: Request) {
     const collegeId = url.searchParams.get("collegeId");
 
     // 1. Fetch all mentors, colleges, and subjects in parallel so bulk validation always has full reference data
-    const [allMentors, colleges, allSubjects] = await Promise.all([
-      db.all("SELECT id, name, email, college_id, department, subjects FROM mentors ORDER BY name ASC LIMIT 500").catch(() => []),
+    const [rawAllMentors, colleges, allSubjects] = await Promise.all([
+      db.all("SELECT id, name, email, college_id, department, subjects, mentor_group, subject_group, status FROM mentors ORDER BY name ASC LIMIT 500").catch(() => []),
       db.all("SELECT id, name, code FROM colleges ORDER BY name ASC LIMIT 100").catch(() => []),
-      db.all("SELECT id, name, type, semester, department, college_id FROM subjects ORDER BY name ASC LIMIT 500").catch(() => [])
+      db.all("SELECT id, name, type, semester, department, college_id, mentor_group, subject_group FROM subjects ORDER BY name ASC LIMIT 500").catch(() => [])
     ]);
+
+    let allMentors = rawAllMentors;
+    let skillSubjects = allSubjects.filter((s: any) => deriveSubjectType(s.name, s.type) === "Skill");
+    let smeScope: ReturnType<typeof resolveSmeWorkspaceScope> | null = null;
+
+    if (auth?.user?.role === "sme") {
+      const smeLookupId = auth.user.reference_id || auth.user.id || "";
+      const smeLookupEmail = auth.user.email || "";
+      const [smeRow, sgRows] = await Promise.all([
+        db.get(
+          "SELECT id, name, subject, head_subject_group, mentor_group FROM sme_users WHERE id = ? OR LOWER(email) = LOWER(?) LIMIT 1",
+          smeLookupId,
+          smeLookupEmail
+        ).catch(() => null),
+        db.all("SELECT id, name, lead_sme_id FROM subject_groups").catch(() => [])
+      ]);
+      if (smeRow) {
+        smeScope = resolveSmeWorkspaceScope({
+          sme: smeRow,
+          subjectGroups: sgRows,
+          mentors: rawAllMentors,
+          subjectsCatalog: allSubjects
+        });
+        allMentors = rawAllMentors.filter((m: any) => isMentorInSmeScope(m, smeScope!));
+        const scopedSkillSubjs = skillSubjects.filter((s: any) => isSubjectInSmeScope(s.name, smeScope!));
+        if (scopedSkillSubjs.length > 0 || !smeScope.hasScope) {
+          skillSubjects = scopedSkillSubjs;
+        }
+      }
+    }
 
     const mentors = collegeId && collegeId !== "all"
       ? allMentors.filter((m: any) => m.college_id === collegeId)
       : allMentors;
-    const skillSubjects = allSubjects.filter((s: any) => deriveSubjectType(s.name, s.type) === "Skill");
 
     // 4. Fetch Recently Assigned Tasks (from mentor_weekly_plans where created_at is recent)
     let assignedTasksQuery = `
@@ -71,7 +101,10 @@ export async function GET(request: Request) {
     }
     assignedTasksQuery += " ORDER BY mwp.created_at DESC, mwp.updated_at DESC LIMIT 150";
 
-    const assignedTasks = await db.all(assignedTasksQuery, ...taskParams).catch(() => []);
+    const rawAssignedTasks = await db.all(assignedTasksQuery, ...taskParams).catch(() => []);
+    const assignedTasks = smeScope
+      ? rawAssignedTasks.filter((t: any) => isSkillRecordInSmeScope(t, smeScope!))
+      : rawAssignedTasks;
 
     return NextResponse.json({
       success: true,

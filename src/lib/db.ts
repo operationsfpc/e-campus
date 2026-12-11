@@ -634,7 +634,7 @@ export function getDb(): Promise<PostgresDbAdapter> {
         // Supabase's fixed connection limit - raise PG_POOL_MAX only together with
         // the project's max_client_connections.
         max: resolvePoolMax(),
-        idleTimeoutMillis: 30000,
+        idleTimeoutMillis: 60000,
         // Fail fast (10s) when the pool is saturated instead of holding requests for 35s.
         connectionTimeoutMillis: resolveIntEnv("DB_CONNECT_TIMEOUT_MS", 10000, 1000, 60000),
         statement_timeout: resolveIntEnv("DB_STATEMENT_TIMEOUT_MS", 60000, 1000, 300000),
@@ -648,10 +648,6 @@ export function getDb(): Promise<PostgresDbAdapter> {
       // evicts the client itself, so logging is the correct and only action here.
       pool.on("error", (err: any) => {
         console.error("[PostgreSQL Pool] Error on idle connection (client evicted):", err?.message || err);
-      });
-
-      pool.on("connect", (client: any) => {
-        client.query("SET default_transaction_read_only = off").catch(() => {});
       });
 
       // Verify connection directly with retry for transient cold-starts

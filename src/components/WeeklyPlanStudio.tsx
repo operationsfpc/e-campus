@@ -57,6 +57,7 @@ import {
 import { useToast } from "@/context/ToastContext";
 import { useApp } from "@/context/AppContext";
 import { getCollegePeriodTimeSlots, isCohortMatching, isSkillSubject, parseCohort, parseTimeToMinutes, isTimeSlotMatch } from "@/lib/utils";
+import { isWeeklyPlanInSmeScope, type ResolvedSmeScope } from "@/lib/smeScope";
 import { Pagination } from "@/components/ui/Pagination";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Dialog } from "@/components/ui/dialog";
@@ -1004,24 +1005,31 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
   }, [availableDays, resolvedPeriodSlots, resolveDayOrderDetailed, resolveDayOrderForExcel, startDate, slots, mentorId, collegeId, selectedSubject, selectedClass, dailyConfigsMap, formatSlotClassLabel]);
 
   // Merge saved/typed task content onto authoritative timetable slots so periods/times always match the mentor's timetable
+  const isHolidayTask = (t: DailySessionTask): boolean =>
+    t.periodSlot === "Holiday" ||
+    Boolean(t.dayOrder?.toLowerCase().includes("holiday")) ||
+    t.topic === "Campus Holiday (No Sessions)";
+
   const mergeTasksWithTimetable = useCallback((savedTasks: DailySessionTask[], timetableTasks: DailySessionTask[]): DailySessionTask[] => {
     if (timetableTasks.length === 0) return savedTasks;
     const usedSavedIdx = new Set<number>();
     const merged = timetableTasks.map(tt => {
+      if (isHolidayTask(tt)) return tt;
       const ttTime = (tt.periodSlot || "").toLowerCase().trim();
-      let idx = savedTasks.findIndex((st, i) => !usedSavedIdx.has(i) && tt.slotId && st.slotId === tt.slotId && st.date === tt.date);
+      let idx = savedTasks.findIndex((st, i) => !usedSavedIdx.has(i) && !isHolidayTask(st) && tt.slotId && st.slotId === tt.slotId && st.date === tt.date);
       if (idx === -1) {
         idx = savedTasks.findIndex((st, i) =>
           !usedSavedIdx.has(i) &&
-          (!st.slotId || !tt.slotId || st.slotId === tt.slotId) &&
+          !isHolidayTask(st) &&
           st.date === tt.date &&
-          (st.periodSlot || "").toLowerCase().trim() === ttTime
+          ((st.periodSlot || "").toLowerCase().trim() === ttTime || isTimeSlotMatch(String(st.periodSlot || ""), String(tt.periodSlot || "")))
         );
       }
       if (idx === -1) {
+        // Fallback by date (handles Admin regenerating slots with new slotIds/times so typed Draft topics are never lost)
         idx = savedTasks.findIndex((st, i) =>
           !usedSavedIdx.has(i) &&
-          !st.slotId &&
+          !isHolidayTask(st) &&
           st.date === tt.date &&
           Boolean(st.topic?.trim())
         );
@@ -1040,14 +1048,65 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
       }
       return tt;
     });
-    // Only preserve manually-added extra period rows (no slotId); drop rows with a foreign slotId from other subjects
+    // Preserve manually-added extra period rows (ignore old holiday placeholders and stale slotted rows)
     savedTasks.forEach((st, i) => {
-      if (!usedSavedIdx.has(i) && !st.slotId && st.topic && st.topic.trim().length > 0) {
+      if (!usedSavedIdx.has(i) && !st.slotId && !isHolidayTask(st) && st.topic && st.topic.trim().length > 0) {
         merged.push(st);
       }
     });
     return merged;
   }, []);
+
+  // Derive non-overlapping week window anchored on existing plans for the selected (class, subject)
+  const resolveSequentialWeekWindow = useCallback((
+    targetWeek: number,
+    cls: string,
+    subj: string,
+    plansList: WeeklyPlanRecord[]
+  ) => {
+    const pairPlans = plansList.filter(p =>
+      (!cls || cls === "Default Cohort" || cls === "All Classes" || p.class_group.toLowerCase().trim() === cls.toLowerCase().trim() || isCohortWithSectionMatch(p.class_group, cls)) &&
+      (!subj || subj === "General Subject" || subj === "All Subjects" || isExactSubjectMatch(p.subject, subj))
+    );
+
+    const priorWithDate = pairPlans
+      .filter(p => p.week_number < targetWeek && p.start_date)
+      .sort((a, b) => b.week_number - a.week_number)[0];
+
+    const addDays = (dateStr: string, days: number): string => {
+      const dt = new Date(`${dateStr}T00:00:00`);
+      if (isNaN(dt.getTime())) return dateStr;
+      dt.setDate(dt.getDate() + days);
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth() + 1).padStart(2, "0");
+      const d = String(dt.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    };
+
+    let candidateStart = priorWithDate?.start_date
+      ? addDays(priorWithDate.start_date, (targetWeek - priorWithDate.week_number) * 7)
+      : computeWeekWindow(targetWeek, undefined, workingDaysCount).start;
+    let candidateEnd = computeEndDateFromStart(candidateStart, workingDaysCount);
+
+    // Avoid overlapping any already-saved plan for the same cohort & subject (prevents 409 on Save)
+    let guard = 0;
+    while (
+      guard < 52 &&
+      pairPlans.some(p =>
+        p.week_number !== targetWeek &&
+        p.start_date &&
+        p.end_date &&
+        p.start_date <= candidateEnd &&
+        p.end_date >= candidateStart
+      )
+    ) {
+      candidateStart = addDays(candidateStart, 7);
+      candidateEnd = computeEndDateFromStart(candidateStart, workingDaysCount);
+      guard++;
+    }
+
+    return { start: candidateStart, end: candidateEnd };
+  }, [workingDaysCount]);
 
   const generateDefaultTasksForWeek = useCallback((customStartDate?: string, targetClass?: string, targetSubject?: string) => {
     setDailyTasks(buildDefaultTasksForWeek(customStartDate, targetClass, targetSubject, false));
@@ -1117,16 +1176,15 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
       setPlanUpdatedAt("");
       setUnitName(`Unit ${Math.min(5, Math.ceil(targetWeek / 3))}`);
 
-      // Derive the window from the selected week; pinning every new plan to the
-      // current Monday overlaps existing ranges and the API rejects the save.
-      const weekWindow = computeWeekWindow(targetWeek, undefined, workingDaysCount);
+      // Derive sequential window anchored on prior saved plans so Week N never collides with Week N-1
+      const weekWindow = resolveSequentialWeekWindow(targetWeek, cls, subj, currentPlans);
       const calculatedStart = weekWindow.start;
       const calculatedEnd = weekWindow.end;
       setStartDate(calculatedStart);
       setEndDate(calculatedEnd);
       generateDefaultTasksForWeek(calculatedStart, cls, subj);
     }
-  }, [selectedClass, selectedSubject, plans, workingDaysCount, resolveDayOrderDetailed, generateDefaultTasksForWeek]);
+  }, [selectedClass, selectedSubject, plans, workingDaysCount, resolveDayOrderDetailed, generateDefaultTasksForWeek, resolveSequentialWeekWindow, buildDefaultTasksForWeek, mergeTasksWithTimetable]);
 
   // Handle explicit week switch by mentor
   const handleSelectWeek = (targetWeek: number) => {
@@ -1241,12 +1299,22 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
     selectAndLoadClassSubject(newClass, nextSubject);
   };
 
-  // When Subject changes
+  // When Subject changes, ensure active Class actually teaches this subject
   const handleSubjectChange = (newSubject: string) => {
-    selectAndLoadClassSubject(selectedClass, newSubject);
+    const activeSubjects = getSubjectsForClasses([selectedClass]);
+    const activeMatches = activeSubjects.some(s => isExactSubjectMatch(s, newSubject));
+    let targetClass = selectedClass;
+    if (!activeMatches) {
+      const candidatePool = [...selectedClasses, ...classOptions];
+      const compatibleClass = candidatePool.find(cls =>
+        getSubjectsForClasses([cls]).some(s => isExactSubjectMatch(s, newSubject))
+      );
+      if (compatibleClass) targetClass = compatibleClass;
+    }
+    selectAndLoadClassSubject(targetClass, newSubject);
   };
 
-  // When Start Date changes manually (Updates dates but preserves sequential week number!)
+  // When Start Date changes manually (Updates dates, Day Orders, and timetable slots while preserving typed topics!)
   const handleStartDateChange = (newStartDate: string) => {
     setStartDate(newStartDate);
     if (newStartDate) {
@@ -1268,9 +1336,13 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
 
       if (!newStartDate) return updated;
 
-      // Days skipped earlier (no CAM day order) are not in `prev`; add them now that the dates moved.
+      const freshTimetable = buildDefaultTasksForWeek(newStartDate, selectedClass, selectedSubject, false);
+      if (freshTimetable.length > 0) {
+        return mergeTasksWithTimetable(updated, freshTimetable);
+      }
+
       const existingDays = new Set(updated.map(t => t.day));
-      const missingTasks = buildDefaultTasksForWeek(newStartDate).filter(t => !existingDays.has(t.day));
+      const missingTasks = freshTimetable.filter(t => !existingDays.has(t.day));
       if (missingTasks.length === 0) return updated;
 
       const dayRank = new Map(availableDays.map((day, idx) => [day, idx]));
@@ -1795,6 +1867,7 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
         let activeUpdatedCount = 0;
         let savedOtherSheets = 0;
         let skippedVerifiedSheets = 0;
+        const failedSheets: string[] = [];
 
         for (const sName of targetSheetNames) {
           const ws = wb.Sheets[sName];
@@ -1822,8 +1895,9 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
           if (!rawRows || rawRows.length === 0) continue;
 
           const isActiveSheet =
-            sheetClass.toLowerCase().trim() === selectedClass.toLowerCase().trim() &&
-            sheetSubject.toLowerCase().trim() === selectedSubject.toLowerCase().trim();
+            (sheetClass.toLowerCase().trim() === selectedClass.toLowerCase().trim() ||
+              isCohortWithSectionMatch(sheetClass, selectedClass)) &&
+            isExactSubjectMatch(sheetSubject, selectedSubject);
 
           if (isActiveSheet) {
             const seed = dailyTasks.length > 0
@@ -1844,7 +1918,7 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
               continue;
             }
 
-            const weekWin = computeWeekWindow(selectedWeek, undefined, workingDaysCount);
+            const weekWin = resolveSequentialWeekWindow(selectedWeek, sheetClass, sheetSubject, plans);
             const targetStart = existingOther?.start_date || startDate || weekWin.start;
             const targetEnd = existingOther?.end_date || endDate || weekWin.end;
             const existingTasks = existingOther ? parseSessionPlan(existingOther.session_plan) : [];
@@ -1876,6 +1950,8 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
             });
             if (saveRes?.success) {
               savedOtherSheets++;
+            } else {
+              failedSheets.push(`${sheetClass} (${saveRes?.message || "save failed"})`);
             }
           }
         }
@@ -1890,17 +1966,23 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
         setTimeout(() => {
           if (activeUpdatedCount === 0 && savedOtherSheets === 0) {
             toast(
-              skippedVerifiedSheets > 0
+              failedSheets.length > 0
+                ? `Could not save sheet(s): ${failedSheets.join("; ")}`
+                : skippedVerifiedSheets > 0
                 ? `${skippedVerifiedSheets} verified sheet(s) skipped (already approved). No editable rows updated.`
                 : "No filled topic rows matched in the uploaded file.",
-              "warning"
+              failedSheets.length > 0 ? "error" : "warning"
             );
           } else {
             const parts: string[] = [];
             if (activeUpdatedCount > 0) parts.push(`${activeUpdatedCount} period(s) loaded in studio`);
             if (savedOtherSheets > 0) parts.push(`${savedOtherSheets} additional section sheet(s) saved as Draft`);
             if (skippedVerifiedSheets > 0) parts.push(`${skippedVerifiedSheets} approved sheet(s) kept locked`);
-            toast(`Imported successfully: ${parts.join(", ")}.`, "success");
+            if (failedSheets.length > 0) parts.push(`${failedSheets.length} failed (${failedSheets.join("; ")})`);
+            toast(
+              `Imported: ${parts.join(", ")}.`,
+              failedSheets.length > 0 ? "warning" : "success"
+            );
           }
         }, 0);
 
@@ -2296,6 +2378,9 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
               options={classOptions}
               onFocusValue={val => handleClassChange(val)}
               onChange={vals => {
+                const newlyAdded = vals.length > selectedClasses.length
+                  ? vals.find(v => !selectedClasses.includes(v))
+                  : undefined;
                 setSelectedClasses(vals);
                 const validSubjs = getSubjectsForClasses(vals);
                 const nextSelectedSubjs = selectedSubjects.filter(s => validSubjs.includes(s));
@@ -2304,7 +2389,9 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
                   : (validSubjs[0] ? [validSubjs[0]] : []);
                 if (ensuredSubjs.length > 0) setSelectedSubjects(ensuredSubjs);
 
-                if (vals.length > 0 && !vals.includes(selectedClass)) {
+                if (newlyAdded) {
+                  handleClassChange(newlyAdded);
+                } else if (vals.length > 0 && !vals.includes(selectedClass)) {
                   handleClassChange(vals[0]);
                 } else if (vals.length > 0 && ensuredSubjs[0] && !validSubjs.includes(selectedSubject)) {
                   handleSubjectChange(ensuredSubjs[0]);
@@ -2602,8 +2689,8 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
                     {!dailyConfigsLoaded
                       ? "Loading day-order configuration…"
                       : hasAnyCamDayOrder
-                        ? "No periods found in your timetable for this selection."
-                        : "Day order not set for these dates."}
+                        ? `No timetable periods found for ${selectedSubject} (${selectedClass}).`
+                        : `No timetable periods found for ${selectedSubject} (${selectedClass}) on these dates.`}
                   </TableCell>
                 </TableRow>
               ) : (
@@ -2933,6 +3020,7 @@ export interface WeeklyPlanViewerProps {
   reviewerName: string;
   allowedCollegeIds?: string[];
   allColleges?: { id: string; name: string }[];
+  smeScope?: ResolvedSmeScope;
 }
 
 export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
@@ -2941,7 +3029,8 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
   role,
   reviewerName,
   allowedCollegeIds,
-  allColleges = []
+  allColleges = [],
+  smeScope
 }) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -3002,6 +3091,9 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
   // Filtered plans
   const filteredPlans = useMemo(() => {
     return plans.filter(p => {
+      if (role === "sme" && smeScope?.hasScope && !isWeeklyPlanInSmeScope(p, smeScope)) {
+        return false;
+      }
       if (allowedCollegeIds && allowedCollegeIds.length > 0 && !allowedCollegeIds.includes(p.college_id)) {
         return false;
       }
@@ -3024,7 +3116,7 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
       }
       return true;
     });
-  }, [plans, allowedCollegeIds, selectedCollege, selectedWeek, selectedStatus, searchQuery]);
+  }, [plans, role, smeScope, allowedCollegeIds, selectedCollege, selectedWeek, selectedStatus, searchQuery]);
 
   // Pagination slicing & clamping
   const totalPages = Math.max(1, Math.ceil(filteredPlans.length / pageSize));
@@ -3256,6 +3348,11 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
                     ? "KAM Academic Plan Oversight"
                     : "Campus Weekly Plan Monitor"}
                 </h2>
+                {isSME && smeScope?.label && (
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-50 text-amber-800 border border-amber-200">
+                    Subject Group: {smeScope.label}
+                  </span>
+                )}
                 {collegeName && (
                   <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-700">
                     {collegeName}

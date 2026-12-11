@@ -60,8 +60,9 @@ export function subscribeToRealtimeSync(
 ): () => void {
   if (typeof window === "undefined") return () => {};
 
-  let sseSource: EventSource | null = null;
-  let sseReconnectTimeout: any = null;
+  let pollTimer: ReturnType<typeof setTimeout> | null = null;
+  let cursor = "";
+  let inFlight = false;
   let isCleanedUp = false;
   let lastSeenAt = 0;
 
@@ -95,55 +96,61 @@ export function subscribeToRealtimeSync(
   };
   window.addEventListener("storage", handleStorage);
 
-  // 3. Server-Sent Events (Cross-device, cross-user real-time push)
-  const connectSSE = () => {
-    if (isCleanedUp) return;
-
+  // 3. Lightweight short-lived outbox polling (only while tab is visible).
+  // Keeps HTTP worker slots free on Node/LiteSpeed instead of pinning SSE sockets.
+  const POLL_INTERVAL_MS = 15000;
+  const pollOnce = async () => {
+    if (isCleanedUp || inFlight) return;
+    if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+    inFlight = true;
     try {
-      const params = new URLSearchParams();
+      const params = new URLSearchParams({ mode: "poll" });
+      if (cursor) params.set("since", cursor);
       if (userScope?.userId) params.set("userId", userScope.userId);
       if (userScope?.role) params.set("role", userScope.role);
       if (userScope?.collegeId) params.set("collegeId", userScope.collegeId);
-
-      const url = `/api/realtime?${params.toString()}`;
-      sseSource = new EventSource(url);
-
-      sseSource.addEventListener("fp_event", (e: MessageEvent) => {
-        try {
-          const parsed = JSON.parse(e.data);
-          handleIncomingEvent({
-            domain: parsed.domain || "general",
-            action: parsed.action,
-            at: parsed.timestamp || Date.now(),
-            collegeId: parsed.collegeId,
-            payload: parsed.payload
-          });
-        } catch (_) {}
+      const res = await fetch(`/api/realtime?${params.toString()}`, {
+        credentials: "include",
+        cache: "no-store"
       });
-
-      sseSource.onerror = () => {
-        if (sseSource) {
-          sseSource.close();
-          sseSource = null;
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.cursor) cursor = String(data.cursor);
+        if (Array.isArray(data?.events)) {
+          for (const evt of data.events) {
+            handleIncomingEvent({
+              domain: evt.domain || "general",
+              action: evt.action,
+              at: evt.timestamp || Date.now(),
+              collegeId: evt.collegeId,
+              payload: evt.payload
+            });
+          }
         }
-        // Attempt reconnect with exponential jitter (3s to 8s)
-        if (!isCleanedUp) {
-          const retryMs = 3000 + Math.random() * 5000;
-          sseReconnectTimeout = setTimeout(connectSSE, retryMs);
-        }
-      };
-    } catch (_) {}
+      }
+    } catch (_) {
+      // Ignore transient poll errors; next interval retries cleanly
+    } finally {
+      inFlight = false;
+      if (!isCleanedUp) {
+        pollTimer = setTimeout(pollOnce, POLL_INTERVAL_MS);
+      }
+    }
   };
 
-  connectSSE();
+  const onVisibility = () => {
+    if (typeof document !== "undefined" && document.visibilityState === "visible" && !isCleanedUp) {
+      if (pollTimer) clearTimeout(pollTimer);
+      void pollOnce();
+    }
+  };
+  document.addEventListener("visibilitychange", onVisibility);
+  void pollOnce();
 
   return () => {
     isCleanedUp = true;
-    if (sseReconnectTimeout) clearTimeout(sseReconnectTimeout);
-    if (sseSource) {
-      sseSource.close();
-      sseSource = null;
-    }
+    if (pollTimer) clearTimeout(pollTimer);
+    document.removeEventListener("visibilitychange", onVisibility);
     if (broadcastChannel) {
       broadcastChannel.removeEventListener("message", handleBroadcastMessage);
     }

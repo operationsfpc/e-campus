@@ -543,9 +543,14 @@ export async function GET(request: Request) {
       systemSettingsRows
     ] = await db.multiQuery(queryDefs, failedSlices);
 
-    // Opportunistically scan and intimate any demo sessions that expired without evaluation
-    processMissedDemoSessions(db).catch((e: any) => console.warn("[/api/data] missed demo scan:", e?.message));
-    processUpcomingDemoReminders(db).catch((e: any) => console.warn("[/api/data] upcoming demo reminders scan:", e?.message));
+    // Throttle background demo reminder/missed scans to at most once every 60s per process
+    const gDemo = globalThis as { __fpLastDemoScanAt?: number };
+    const nowMs = Date.now();
+    if (!gDemo.__fpLastDemoScanAt || nowMs - gDemo.__fpLastDemoScanAt > 60_000) {
+      gDemo.__fpLastDemoScanAt = nowMs;
+      processMissedDemoSessions(db).catch((e: any) => console.warn("[/api/data] missed demo scan:", e?.message));
+      processUpcomingDemoReminders(db).catch((e: any) => console.warn("[/api/data] upcoming demo reminders scan:", e?.message));
+    }
 
     // Query demo reallocation requests (for formal reschedule & reallocation tracking)
     let demoReallocations: any[] = [];

@@ -680,9 +680,9 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
     const scheduleFullRefresh = () => scheduleRefresh(true);
 
     const handleWindowFocus = () => {
-      // Throttle window focus revalidation to once every 10s to stay snappy when switching tabs
+      // Throttle window focus revalidation to once every 30s to stay snappy when switching tabs
       const now = Date.now();
-      if (now - lastFocusRefresh > 10000) {
+      if (now - lastFocusRefresh > 30000) {
         lastFocusRefresh = now;
         scheduleRefresh();
         refreshRequests().catch(() => {});

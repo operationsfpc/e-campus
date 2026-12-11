@@ -12,7 +12,7 @@ import { logger } from "./logger";
  * instance, not per user) and delivers rows it has not already delivered.
  */
 const INSTANCE_ID = `inst_${crypto.randomBytes(4).toString("hex")}`;
-const OUTBOX_POLL_MS = 2000;
+const OUTBOX_POLL_MS = 10000;
 const OUTBOX_OVERLAP_MS = 5000; // re-read a small window to catch late commits; dedupe by event_id
 const OUTBOX_RETENTION_SQL = "DELETE FROM event_outbox WHERE created_at::timestamptz < NOW() - INTERVAL '1 day'";
 const SEEN_LIMIT = 5000;
@@ -164,10 +164,7 @@ function persistToOutbox(event: RealtimeEvent & { eventId: string }) {
 
 const clients: Set<RealtimeClient> =
   globalForRealtime._fpRealtimeClients || new Set<RealtimeClient>();
-
-if (process.env.NODE_ENV !== "production") {
-  globalForRealtime._fpRealtimeClients = clients;
-}
+globalForRealtime._fpRealtimeClients = clients;
 
 export function addRealtimeClient(client: RealtimeClient) {
   clients.add(client);
@@ -205,13 +202,16 @@ export function notifyRealtimeEvent(event: RealtimeEvent, options?: { persist?: 
   if (options?.persist !== false) persistToOutbox(fullEvent);
 }
 
-function deliverLocally(fullEvent: RealtimeEvent) {
-  const event = fullEvent;
-  const encoder = new TextEncoder();
-  const message = `event: fp_event\ndata: ${JSON.stringify(fullEvent)}\n\n`;
-  const encoded = encoder.encode(message);
-
-  const staleClients: RealtimeClient[] = [];
+export function isRealtimeEventForClient(
+  event: RealtimeEvent,
+  client: { userId?: string; aliases?: string[]; role?: string; collegeId?: string }
+): boolean {
+  const clientRoleLower = client.role ? client.role.toLowerCase().trim() : "";
+  const clientAliases = new Set<string>();
+  if (client.userId) clientAliases.add(client.userId.toLowerCase().trim());
+  if (client.aliases) {
+    client.aliases.forEach((a) => clientAliases.add(String(a).toLowerCase().trim()));
+  }
 
   const targetUserIdsLower = event.targetUserIds && event.targetUserIds.length > 0
     ? new Set(event.targetUserIds.map((u) => String(u).toLowerCase().trim()))
@@ -221,66 +221,66 @@ function deliverLocally(fullEvent: RealtimeEvent) {
     ? new Set(event.targetRoles.map((r) => String(r).toLowerCase().trim()))
     : null;
 
+  let isTargeted = false;
+
+  if (targetUserIdsLower && targetUserIdsLower.size > 0) {
+    for (const alias of clientAliases) {
+      if (targetUserIdsLower.has(alias)) {
+        isTargeted = true;
+        break;
+      }
+    }
+  }
+
+  if (!isTargeted && targetRolesLower && targetRolesLower.size > 0) {
+    if (clientRoleLower && (targetRolesLower.has(clientRoleLower) || targetRolesLower.has("all"))) {
+      isTargeted = true;
+    }
+  }
+
+  if (!isTargeted && (clientRoleLower === "admin" || clientRoleLower === "superadmin")) {
+    if (
+      event.domain === "notifications" ||
+      event.domain === "feedback" ||
+      (event.domain === "requests" && (!targetRolesLower || targetRolesLower.has("admin")))
+    ) {
+      isTargeted = true;
+    }
+  }
+
+  if (!isTargeted && !targetUserIdsLower && !targetRolesLower) {
+    isTargeted = true;
+  }
+
+  if (!isTargeted) return false;
+
+  // College scope filter (Admins bypass college filters to see system-wide events)
+  if (
+    event.collegeId &&
+    client.collegeId &&
+    client.collegeId !== "all" &&
+    event.collegeId !== "all" &&
+    clientRoleLower !== "admin" &&
+    clientRoleLower !== "superadmin"
+  ) {
+    if (client.collegeId.toLowerCase() !== event.collegeId.toLowerCase()) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+function deliverLocally(fullEvent: RealtimeEvent) {
+  const encoder = new TextEncoder();
+  const message = `event: fp_event\ndata: ${JSON.stringify(fullEvent)}\n\n`;
+  const encoded = encoder.encode(message);
+
+  const staleClients: RealtimeClient[] = [];
+
   for (const client of clients) {
     try {
-      const clientRoleLower = client.role ? client.role.toLowerCase().trim() : "";
-      const clientAliases = new Set<string>();
-      if (client.userId) clientAliases.add(client.userId.toLowerCase().trim());
-      if (client.aliases) {
-        client.aliases.forEach((a) => clientAliases.add(String(a).toLowerCase().trim()));
-      }
-
-      let isTargeted = false;
-
-      // 1. User alias matching (case-insensitive across user UUID, reference_id, and email)
-      if (targetUserIdsLower && targetUserIdsLower.size > 0) {
-        for (const alias of clientAliases) {
-          if (targetUserIdsLower.has(alias)) {
-            isTargeted = true;
-            break;
-          }
-        }
-      }
-
-      // 2. Role matching
-      if (!isTargeted && targetRolesLower && targetRolesLower.size > 0) {
-        if (clientRoleLower && (targetRolesLower.has(clientRoleLower) || targetRolesLower.has("all"))) {
-          isTargeted = true;
-        }
-      }
-
-      // 3. Super Admin global governance & system alerts
-      if (!isTargeted && (clientRoleLower === "admin" || clientRoleLower === "superadmin")) {
-        if (
-          event.domain === "notifications" ||
-          event.domain === "feedback" ||
-          (event.domain === "requests" && (!targetRolesLower || targetRolesLower.has("admin")))
-        ) {
-          isTargeted = true;
-        }
-      }
-
-      // 4. Universal broadcast if no specific user or role constraints
-      if (!targetUserIdsLower && !targetRolesLower) {
-        isTargeted = true;
-      }
-
-      if (!isTargeted) continue;
-
-      // 5. College scope filter (Admins bypass college filters to see system-wide events)
-      if (
-        event.collegeId &&
-        client.collegeId &&
-        client.collegeId !== "all" &&
-        event.collegeId !== "all" &&
-        clientRoleLower !== "admin" &&
-        clientRoleLower !== "superadmin"
-      ) {
-        if (client.collegeId.toLowerCase() !== event.collegeId.toLowerCase()) {
-          continue;
-        }
-      }
-
+      if (!isRealtimeEventForClient(fullEvent, client)) continue;
       client.controller.enqueue(encoded);
     } catch (err) {
       staleClients.push(client);

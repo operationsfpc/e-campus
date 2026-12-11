@@ -28,6 +28,12 @@ import { apiFetch } from "@/lib/apiFetch";
 import { qk } from "@/lib/queryKeys";
 import { Dialog } from "@/components/ui/dialog";
 import {
+  isMentorInSmeScope,
+  isSubjectInSmeScope,
+  isSkillRecordInSmeScope,
+  type ResolvedSmeScope
+} from "@/lib/smeScope";
+import {
   BULK_TASK_TEMPLATE_COLUMNS,
   BULK_TASK_TEMPLATE_HEADERS,
   BULK_TASK_TEMPLATE_COL_WIDTHS,
@@ -40,6 +46,7 @@ interface MentorTaskAssignmentStudioProps {
   role: "admin" | "sme";
   currentCollegeId?: string;
   reviewerName?: string;
+  smeScope?: ResolvedSmeScope;
   onClose?: () => void;
   onTaskAssigned?: () => void;
 }
@@ -99,6 +106,7 @@ export const MentorTaskAssignmentStudio: React.FC<MentorTaskAssignmentStudioProp
   role,
   currentCollegeId,
   reviewerName,
+  smeScope,
   onClose,
   onTaskAssigned
 }) => {
@@ -153,12 +161,41 @@ export const MentorTaskAssignmentStudio: React.FC<MentorTaskAssignmentStudioProp
     }
   });
 
-  const mentors = tasksQuery.data?.mentors || [];
-  const allMentors = tasksQuery.data?.allMentors || mentors;
+  const rawMentors = tasksQuery.data?.mentors || [];
+  const rawAllMentors = tasksQuery.data?.allMentors || rawMentors;
   const colleges = tasksQuery.data?.colleges || [];
-  const skillSubjects = tasksQuery.data?.skillSubjects || [];
-  const assignedTasks = tasksQuery.data?.assignedTasks || [];
+  const rawSkillSubjects = tasksQuery.data?.skillSubjects || [];
+  const rawAssignedTasks = tasksQuery.data?.assignedTasks || [];
   const loading = tasksQuery.isPending;
+
+  const mentors = useMemo(() => {
+    if (role === "sme" && smeScope?.hasScope) {
+      return rawMentors.filter(m => isMentorInSmeScope(m, smeScope));
+    }
+    return rawMentors;
+  }, [rawMentors, role, smeScope]);
+
+  const allMentors = useMemo(() => {
+    if (role === "sme" && smeScope?.hasScope) {
+      return rawAllMentors.filter(m => isMentorInSmeScope(m, smeScope));
+    }
+    return rawAllMentors;
+  }, [rawAllMentors, role, smeScope]);
+
+  const skillSubjects = useMemo(() => {
+    if (role === "sme" && smeScope?.hasScope) {
+      const scoped = rawSkillSubjects.filter(s => isSubjectInSmeScope(s.name, smeScope));
+      if (scoped.length > 0) return scoped;
+    }
+    return rawSkillSubjects;
+  }, [rawSkillSubjects, role, smeScope]);
+
+  const assignedTasks = useMemo(() => {
+    if (role === "sme" && smeScope?.hasScope) {
+      return rawAssignedTasks.filter(t => isSkillRecordInSmeScope(t, smeScope));
+    }
+    return rawAssignedTasks;
+  }, [rawAssignedTasks, role, smeScope]);
 
   // Selected Mentor details
   const selectedMentor = useMemo(() => {

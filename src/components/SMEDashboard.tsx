@@ -78,6 +78,10 @@ import {
   resolveMentorsUnderSme,
   smeOnLeaveOnDate
 } from "@/lib/smeLeaves";
+import {
+  resolveSmeWorkspaceScope,
+  isSubjectInSmeScope
+} from "@/lib/smeScope";
 
 type TabKey = "overview" | "demo_list" | "weekly_plans" | "skill_approvals" | "availability" | "leaves" | "reallocation" | "history" | "calendar" | "reallocation_hub" | "eval_criteria" | "more_menu" | "profile";
 
@@ -137,6 +141,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
     demoSwapRequests,
     demoReallocations,
     coursesList,
+    subjectsList,
     resolveDemoSwap,
     refreshData,
     subjectGroups,
@@ -586,6 +591,17 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
     return Number.isFinite(calc) ? Math.max(0, Math.min(100, calc)) : 0;
   }, [marks, totalMaxMarks]);
 
+  const smeScope = useMemo(
+    () =>
+      resolveSmeWorkspaceScope({
+        sme: currentSME,
+        subjectGroups,
+        mentors,
+        subjectsCatalog: subjectsList
+      }),
+    [currentSME, subjectGroups, mentors, subjectsList]
+  );
+
   if (!currentSME) {
     return (
       <div className="h-64 flex items-center justify-center text-xs font-bold text-slate-500">
@@ -595,11 +611,11 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
   }
 
   // ── Data Derivations ──────────────────────────────────────────────
-  // Filter demos for this SME according to assignment & subject group
+  // Filter demos for this SME according to assignment & subject group (never claim another SME's assigned demo)
   const myDemos = demoSessions.filter(ds => {
     if (ds.smeId === currentSME.id) return true;
-    if (currentSME.subject && ds.subject?.toLowerCase().trim() === currentSME.subject.toLowerCase().trim()) return true;
-    return false;
+    if (ds.smeId && ds.smeId !== currentSME.id) return false;
+    return Boolean(ds.subject && isSubjectInSmeScope(ds.subject, smeScope));
   });
 
   // demo_sessions.dateStr is stored as YYYY-MM-DD (see /api/demo-sessions book + getWeekDates)
@@ -1843,6 +1859,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
               role="sme"
               reviewerName={currentSME?.name || "Subject Matter Expert"}
               allColleges={colleges.map(c => ({ id: c.id, name: c.name }))}
+              smeScope={smeScope}
             />
           )}
 
@@ -1851,6 +1868,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
             <SkillTrackerPanel
               role="sme"
               reviewerName={currentSME?.name || "Subject Matter Expert"}
+              smeScope={smeScope}
             />
           )}
 

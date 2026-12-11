@@ -5,6 +5,7 @@ export const revalidate = 0;
 import { NextResponse } from "next/server";
 import { getDb, type QueryFailure } from "@/lib/db";
 import { deriveSubjectType } from "@/lib/skillTracker";
+import { resolveSmeWorkspaceScope, isWeeklyPlanInSmeScope } from "@/lib/smeScope";
 import { requireAuth } from "@/lib/authGuard";
 import { ensureMigration } from "@/lib/migrations";
 import { generateId } from "@/lib/id";
@@ -18,7 +19,7 @@ const noCacheHeaders = {
 
 export async function GET(request: Request) {
   try {
-    const { errorResponse } = await requireAuth(request);
+    const { auth, errorResponse } = await requireAuth(request);
     if (errorResponse) return errorResponse;
     const db = await getDb();
     await ensureMigration("mentor_weekly_plans");
@@ -98,7 +99,7 @@ export async function GET(request: Request) {
     }
 
     slices.push(
-      { label: "subjects", sql: "SELECT name, type FROM subjects", params: [] },
+      { label: "subjects", sql: "SELECT name, type, department, mentor_group, subject_group FROM subjects", params: [] },
       {
         label: "mentor_skill_clearances",
         sql: "SELECT mentor_id, subject, week_number, scope, status, score, remarks, verified_by, verified_at FROM mentor_skill_clearances",
@@ -119,9 +120,37 @@ export async function GET(request: Request) {
 
     const sliceRows = new Map<string, any[]>();
     slices.forEach((s, i) => sliceRows.set(s.label, batch[i] || []));
-    const rows: any[] = sliceRows.get("mentor_weekly_plans") || [];
+    let rows: any[] = sliceRows.get("mentor_weekly_plans") || [];
     const conductedTrackerRows: any[] = sliceRows.get("academic_tracker") || [];
     const demoRows: any[] = sliceRows.get("demo_sessions") || [];
+    const subjectRows: any[] = sliceRows.get("subjects") || [];
+
+    // Enforce Subject-Group scoping when an SME queries weekly plans so they only see
+    // mentors and subjects belonging to their subject group.
+    if (auth?.user?.role === "sme") {
+      const smeLookupId = auth.user.reference_id || auth.user.id || "";
+      const smeLookupEmail = auth.user.email || "";
+      const [smeRows = [], sgRows = [], mentorRows = []] = await db
+        .multiQuery([
+          {
+            sql: "SELECT id, name, subject, head_subject_group, mentor_group FROM sme_users WHERE id = ? OR LOWER(email) = LOWER(?) LIMIT 1",
+            params: [smeLookupId, smeLookupEmail]
+          },
+          { sql: "SELECT id, name, lead_sme_id FROM subject_groups", params: [] },
+          { sql: "SELECT id, name, department, subjects, mentor_group, subject_group, status FROM mentors", params: [] }
+        ])
+        .catch(() => [[], [], []]);
+      const smeRow = smeRows[0];
+      if (smeRow) {
+        const smeScope = resolveSmeWorkspaceScope({
+          sme: smeRow,
+          subjectGroups: sgRows,
+          mentors: mentorRows,
+          subjectsCatalog: subjectRows
+        });
+        rows = rows.filter(plan => isWeeklyPlanInSmeScope(plan, smeScope));
+      }
+    }
 
     // ── Skill tracker enrichment (Mentor Skill Development Tracker) ──
     // Attach subject_type (Skill/Academic) and the latest SME skill verdict
@@ -405,7 +434,7 @@ export async function PATCH(request: Request) {
       );
     }
 
-    const nowStr = new Date().toLocaleString();
+    const nowStr = new Date().toISOString();
     const effectiveRemarks = smeRemarks || camFeedback || "";
     const effectiveVerifier = verifiedBy?.trim() || "Reviewer";
 
@@ -413,7 +442,7 @@ export async function PATCH(request: Request) {
       `UPDATE mentor_weekly_plans SET
         status = ?, sme_remarks = ?, cam_feedback = ?, verified_by = ?, verified_at = ?, updated_at = ?
        WHERE id = ?`,
-      status, effectiveRemarks, effectiveRemarks, effectiveVerifier, nowStr, new Date().toISOString(), id
+      status, effectiveRemarks, effectiveRemarks, effectiveVerifier, nowStr, nowStr, id
     );
 
     const updated = await db.get("SELECT * FROM mentor_weekly_plans WHERE id = ?", id);
