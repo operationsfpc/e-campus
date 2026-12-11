@@ -86,7 +86,7 @@ const MentorWeeklyPlanStudio = dynamic(() => import("./WeeklyPlanStudio").then(m
 const SkillTrackerPanel = dynamic(() => import("./SkillTrackerPanel").then(m => m.SkillTrackerPanel), { ssr: false });
 
 import { CourseInfoButton } from "./CourseInfoModal";
-import { formatDate, formatTimeLabel, isSubjectNameMatch, resolveClassGroupDetailsFromState, parseDbDate, isCohortMatching, isCohortMatch, parseCohort, getDeptFromClassGroup, evaluateDailyStudentAttendance, isExamDate, isSkillSubject, isAcademicSubject, calculateWeekOffsetForDate, isSlotOverlappingExamWindow, parseTimeToMinutes, mapDayOrderToDayName, isTimeSlotMatch, doesMentorMatchIncharge } from "@/lib/utils";
+import { formatDate, formatTimeLabel, isSubjectNameMatch, resolveClassGroupDetailsFromState, parseDbDate, isCohortMatching, isCohortMatch, parseCohort, getDeptFromClassGroup, evaluateDailyStudentAttendance, isExamDate, isSkillSubject, isAcademicSubject, calculateWeekOffsetForDate, isSlotOverlappingExamWindow, parseTimeToMinutes, mapDayOrderToDayName, isTimeSlotMatch, doesMentorMatchIncharge, resolveRecordSection, resolveStudentYearNumber, getAvailableSectionsForCourse, matchCanonicalCourse } from "@/lib/utils";
 import { Pagination } from "@/components/ui/Pagination";
 import { ActionMenu } from "@/components/ui/ActionMenu";
 import { Dialog } from "@/components/ui/dialog";
@@ -1726,6 +1726,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
   const [acadActiveSubTab, setAcadActiveSubTab] = useState<"ledger" | "weekly">("ledger");
   const [acadWeeklyDept, setAcadWeeklyDept] = useState<string>("");
   const [acadWeeklySem, setAcadWeeklySem] = useState<string>("");
+  const [acadWeeklySection, setAcadWeeklySection] = useState<string>("");
   const [acadWeeklySubject, setAcadWeeklySubject] = useState<string>("");
   const [acadWeeklyWeek, setAcadWeeklyWeek] = useState<number>(1);
   const [acadWeeklySearch, setAcadWeeklySearch] = useState<string>("");
@@ -2388,6 +2389,14 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
     const clean2 = cg2.toLowerCase().trim();
 
     if (clean1 === clean2) return true;
+
+    // Never match across different sections or different shifts
+    const sec1 = parseCohort(cg1).section;
+    const sec2 = parseCohort(cg2).section;
+    if (sec1 && sec2 && sec1 !== sec2) return false;
+    const shift1 = parseCohort(cg1).shift;
+    const shift2 = parseCohort(cg2).shift;
+    if (shift1 && shift2 && shift1 !== shift2) return false;
 
     const cacheKey = `${clean1}___${clean2}`;
     if (classGroupMatchCache.current.has(cacheKey)) {
@@ -3636,9 +3645,15 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
     setPlanActualTopic("");
 
     // Initialize local attendance
-    const classStudents = students.filter(
-      (s) => isClassGroupMatch(s.classGroup, slot.classGroup)
-    );
+    const slotSec = resolveRecordSection(slot);
+    const classStudents = students.filter((s) => {
+      if (s.college_id && slot.college_id && s.college_id !== slot.college_id) return false;
+      const stSec = resolveRecordSection(s);
+      if (slotSec && stSec !== slotSec) return false;
+      if (isClassGroupMatch(s.classGroup, slot.classGroup)) return true;
+      if (!slot.classGroup && isClassGroupMatch(s.department, slot.department || "")) return true;
+      return false;
+    });
 
     const initialAttendance: Record<string, "present" | "absent" | "od" | "not_marked"> = {};
     classStudents.forEach((student) => {
@@ -3787,9 +3802,13 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
   // Memoize heavy filtering used across the dashboard
   const memoizedSelectedCellStudents = useMemo(() => {
     if (!selectedCell?.slot) return [];
+    const slotSec = resolveRecordSection(selectedCell.slot);
     return students.filter((student) => {
       // Must match college scope first
       if (student.college_id && selectedCell.slot!.college_id && student.college_id !== selectedCell.slot!.college_id) return false;
+      // Strict section isolation whenever the slot targets a section
+      const studentSec = resolveRecordSection(student);
+      if (slotSec && studentSec !== slotSec) return false;
       // Primary: match by classGroup (most specific)
       if (isClassGroupMatch(student.classGroup, selectedCell.slot!.classGroup)) return true;
       // Secondary: match by department when slot has no classGroup set
@@ -3841,20 +3860,23 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
   const memoizedTrackerClassStudents = useMemo(() => {
     if (activeTab !== "tracker") return [];
     // Derive active class group using exact course names from Batch Creation
+    const campusCourseObjs = (coursesList || []).filter(
+      c => !c.college_id || c.college_id === currentMentor?.college_id
+    );
     const campusCourses = Array.from(
-      new Set(
-        (coursesList || [])
-          .filter(c => !c.college_id || c.college_id === currentMentor?.college_id)
-          .map(c => c.name.trim())
-          .filter(Boolean)
-      )
+      new Set(campusCourseObjs.map(c => c.name.trim()).filter(Boolean))
     ).sort();
 
     const mentorAssignedCourses = campusCourses.filter(courseName => {
       const cLower = courseName.toLowerCase();
+      const cObj = campusCourseObjs.find(c => c.name.trim() === courseName);
       return (
-        mentorClasses.some(cl => cl.toLowerCase().includes(cLower)) ||
-        mySlots.some(s => (s.course || "").toLowerCase().includes(cLower) || (s.classGroup || "").toLowerCase().includes(cLower)) ||
+        mentorClasses.some(cl => cl.toLowerCase().includes(cLower) || (cObj && matchCanonicalCourse(getDeptFromClassGroup(cl), [cObj]) !== null)) ||
+        mySlots.some(s =>
+          (s.department && (s.department.toLowerCase().includes(cLower) || (cObj && matchCanonicalCourse(s.department, [cObj]) !== null))) ||
+          (s.classGroup || "").toLowerCase().includes(cLower) ||
+          (cObj && s.classGroup && matchCanonicalCourse(getDeptFromClassGroup(s.classGroup), [cObj]) !== null)
+        ) ||
         (currentMentor?.mentor_group || "").toLowerCase().includes(cLower) ||
         (currentMentor?.department || "").toLowerCase().includes(cLower)
       );
@@ -3897,30 +3919,34 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
         sDept.replace(/^[ivx]+\s+/i, "").toLowerCase() === cLower ||
         sClass.toLowerCase().startsWith(cLower) ||
         sClass.toLowerCase().includes(cLower) ||
-        (cCodeLower && (sDept.toLowerCase() === cCodeLower || sClass.toLowerCase().includes(cCodeLower)));
+        (cCodeLower && (sDept.toLowerCase() === cCodeLower || sClass.toLowerCase().includes(cCodeLower))) ||
+        (selectedCourseObj && (matchCanonicalCourse(sDept, [selectedCourseObj]) !== null || matchCanonicalCourse(getDeptFromClassGroup(sClass), [selectedCourseObj]) !== null));
       if (!inCourse) return false;
 
-      if (!activeSem || activeSem === "ALL") return true;
+      if (!activeSem || activeSem === "ALL") {
+        if (trackerSection) {
+          const sSec = resolveRecordSection(s);
+          if (sSec !== trackerSection.trim().toUpperCase()) return false;
+        }
+        return true;
+      }
 
-      const sSem = (s.semester || (s.classGroup ? s.classGroup.match(/Semester\s*\d+/i)?.[0] : "") || "").trim().toLowerCase();
       const semLower = activeSem.trim().toLowerCase();
       const semNum = semLower.match(/\d+/)?.[0];
+      const stYearNum = resolveStudentYearNumber(s);
+      const sSemNum = parseInt(String(s.semester || "").replace(/\D/g, "") || "0", 10);
+      const parsedCohort = parseCohort(sClass);
 
       const semMatches =
-        sSem === semLower ||
-        Boolean(semNum && (sSem.includes(`semester ${semNum}`) || sSem.includes(`sem ${semNum}`))) ||
+        (semNum && sSemNum > 0 && sSemNum === parseInt(semNum, 10)) ||
+        (s.semester || "").trim().toLowerCase() === semLower ||
         Boolean(semNum && sClass.toLowerCase().includes(`semester ${semNum}`)) ||
-        (() => {
-          if (!semNum) return false;
-          const yrNum = Math.ceil(parseInt(semNum, 10) / 2);
-          const romanYears = ["", "i", "ii", "iii", "iv"];
-          const roman = romanYears[yrNum];
-          return Boolean(roman && (sClass.toLowerCase().startsWith(`${roman} `) || sClass.toLowerCase().includes(` ${roman} `) || sDept.toLowerCase().startsWith(`${roman} `)));
-        })();
+        Boolean(semNum && parsedCohort.year > 0 && stYearNum === Math.ceil(parseInt(semNum, 10) / 2));
       if (!semMatches) return false;
 
-      if (trackerSection) {
-        const sSec = (s.section || "").trim().toUpperCase();
+      const availableSecs = getAvailableSectionsForCourse(selectedCourseObj || { name: activeDept }, students.filter(st => !currentMentor?.college_id || !st.college_id || st.college_id === currentMentor.college_id), activeSem);
+      if (trackerSection && availableSecs.includes(trackerSection.trim().toUpperCase())) {
+        const sSec = resolveRecordSection(s);
         if (sSec !== trackerSection.trim().toUpperCase()) return false;
       }
       return true;
@@ -6083,6 +6109,8 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
             collegeId={mentorCollegeId || currentMentor?.college_id || ""}
             slots={slots}
             students={students}
+            coursesList={coursesList}
+            subjectsList={subjectsList}
           />
         )}
 
@@ -7748,20 +7776,23 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
 
         {(activeTab === "tracker") && (() => {
           // Direct Batch Creation courses for this mentor's campus
+          const campusCourseObjs = (coursesList || []).filter(
+            c => !c.college_id || c.college_id === currentMentor?.college_id
+          );
           const campusCourses = Array.from(
-            new Set(
-              (coursesList || [])
-                .filter(c => !c.college_id || c.college_id === currentMentor?.college_id)
-                .map(c => c.name.trim())
-                .filter(Boolean)
-            )
+            new Set(campusCourseObjs.map(c => c.name.trim()).filter(Boolean))
           ).sort();
 
           const mentorAssignedCourses = campusCourses.filter(courseName => {
             const cLower = courseName.toLowerCase();
+            const cObj = campusCourseObjs.find(c => c.name.trim() === courseName);
             return (
-              mentorClasses.some(cl => cl.toLowerCase().includes(cLower)) ||
-              mySlots.some(s => (s.course || "").toLowerCase().includes(cLower) || (s.classGroup || "").toLowerCase().includes(cLower)) ||
+              mentorClasses.some(cl => cl.toLowerCase().includes(cLower) || (cObj && matchCanonicalCourse(getDeptFromClassGroup(cl), [cObj]) !== null)) ||
+              mySlots.some(s =>
+                (s.department && (s.department.toLowerCase().includes(cLower) || (cObj && matchCanonicalCourse(s.department, [cObj]) !== null))) ||
+                (s.classGroup || "").toLowerCase().includes(cLower) ||
+                (cObj && s.classGroup && matchCanonicalCourse(getDeptFromClassGroup(s.classGroup), [cObj]) !== null)
+              ) ||
               (currentMentor?.mentor_group || "").toLowerCase().includes(cLower) ||
               (currentMentor?.department || "").toLowerCase().includes(cLower)
             );
@@ -7840,7 +7871,16 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
           const activeSubj = trackerSubject && subjectOptions.includes(trackerSubject)
             ? trackerSubject
             : subjectOptions[0] || "";
-          const activeClassGroup = `${activeDept} - ${activeSem}`;
+          const trackerCampusStudents = students.filter(
+            s => !currentMentor?.college_id || !s.college_id || s.college_id === currentMentor.college_id
+          );
+          const trackerSectionOptions = getAvailableSectionsForCourse(
+            selectedCourseObj || { name: activeDept },
+            trackerCampusStudents,
+            activeSem
+          );
+          const effectiveTrackerSection = trackerSectionOptions.includes(trackerSection) ? trackerSection : "";
+          const activeClassGroup = `${activeDept} - ${activeSem}${effectiveTrackerSection ? ` - ${effectiveTrackerSection}` : ""}`;
 
           const currentTask = weeklyTasks.find(
             t => (isSubjectNameMatch(t.subject, activeSubj) || t.subject.toLowerCase().trim() === activeSubj.toLowerCase().trim()) &&
@@ -7931,6 +7971,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                         onChange={(e) => {
                           const newSem = e.target.value;
                           setTrackerSem(newSem);
+                          setTrackerSection("");
                           setTrackerSubject("");
                           // Sync trackerClassGroup to best matching mentor class group
                           const semNum = newSem.replace(/\D/g, "");
@@ -7947,37 +7988,19 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                       </select>
                     </div>
 
-                    {/* 3. Section (from DB students) */}
-                    {(() => {
-                      const sectionOptions = Array.from(
-                        new Set(
-                          students
-                            .filter(s => {
-                              if (currentMentor?.college_id && s.college_id !== currentMentor.college_id) return false;
-                              const sDept = (s.department || "").trim().toLowerCase();
-                              const sClass = (s.classGroup || "").trim().toLowerCase();
-                              const act = activeDept.trim().toLowerCase();
-                              return sDept === act || sClass.includes(act);
-                            })
-                            .map(s => (s.section || "").trim().toUpperCase())
-                            .filter(Boolean)
-                        )
-                      ).sort();
-                      return (
-                        <div className="space-y-1">
-                          <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Section</label>
-                          <select
-                            value={trackerSection}
-                            onChange={(e) => setTrackerSection(e.target.value)}
-                            className="w-full text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 bg-white dark:bg-[var(--surface-well)] text-slate-800 dark:text-slate-100 cursor-pointer"
-                            aria-label="Section"
-                          >
-                            <option value="">All Sections</option>
-                            {sectionOptions.map(sec => <option key={sec} value={sec}>Section {sec}</option>)}
-                          </select>
-                        </div>
-                      );
-                    })()}
+                    {/* 3. Section (course + semester aware) */}
+                    <div className="space-y-1">
+                      <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Section</label>
+                      <select
+                        value={effectiveTrackerSection}
+                        onChange={(e) => setTrackerSection(e.target.value)}
+                        className="w-full text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 bg-white dark:bg-[var(--surface-well)] text-slate-800 dark:text-slate-100 cursor-pointer"
+                        aria-label="Section"
+                      >
+                        <option value="">All Sections</option>
+                        {trackerSectionOptions.map(sec => <option key={sec} value={sec}>Section {sec}</option>)}
+                      </select>
+                    </div>
 
                     {/* 4. Subject */}
                     <div className="space-y-1">
@@ -9423,10 +9446,18 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                 {/* SUB-VIEW 2: WEEKLY ACADEMIC TASKS & 3-COMPONENT MARKS EVALUATION           */}
                 {/* ────────────────────────────────────────────────────────────────────────── */}
                 {acadActiveSubTab === "weekly" && (() => {
-                  const mentorClassDepts = Array.from(new Set(mentorClasses.map(c => getDeptFromClassGroup(c) || c))).filter(Boolean);
+                  const campusCoursesList = coursesList.filter(
+                    c => !c.college_id || c.college_id === currentMentor?.college_id
+                  );
+                  const mentorClassDepts = Array.from(
+                    new Set(
+                      mentorClasses
+                        .map(c => matchCanonicalCourse(getDeptFromClassGroup(c) || c, campusCoursesList)?.name || getDeptFromClassGroup(c) || c)
+                        .filter(Boolean)
+                    )
+                  );
                   const campusDepts = Array.from(new Set(
-                    coursesList
-                      .filter(c => !c.college_id || c.college_id === currentMentor?.college_id)
+                    campusCoursesList
                       .map(c => c.name.trim())
                       .filter(Boolean)
                   )).sort();
@@ -9435,9 +9466,12 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                     ? mentorClassDepts
                     : (campusDepts.length > 0 ? campusDepts : (currentMentor?.mentor_group ? [currentMentor.mentor_group] : ["General Department"]));
 
-                  const activeWeeklyDept = acadWeeklyDept || deptOptions[0] || currentMentor?.mentor_group || "";
+                  const activeWeeklyDept = (acadWeeklyDept && deptOptions.includes(acadWeeklyDept))
+                    ? acadWeeklyDept
+                    : deptOptions[0] || currentMentor?.mentor_group || "";
 
-                  const weeklyCourse = coursesList.find(c => c.name.trim().toLowerCase() === activeWeeklyDept.trim().toLowerCase());
+                  const weeklyCourse = campusCoursesList.find(c => c.name.trim().toLowerCase() === activeWeeklyDept.trim().toLowerCase()) ||
+                    matchCanonicalCourse(activeWeeklyDept, campusCoursesList);
                   const standardSemesters = weeklyCourse ? getSemestersForCourse(weeklyCourse.years) : ALL_SEMESTERS;
                   const semesterOptions = Array.from(new Set([
                     ...standardSemesters,
@@ -9497,25 +9531,47 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                         : []
                   ));
 
+                  const acadCampusStudents = students.filter(
+                    s => !currentMentor?.college_id || !s.college_id || s.college_id === currentMentor.college_id
+                  );
+                  const acadSectionOptions = getAvailableSectionsForCourse(
+                    weeklyCourse || { name: activeWeeklyDept },
+                    acadCampusStudents,
+                    activeWeeklySem
+                  );
+                  const activeWeeklySec = acadSectionOptions.includes(acadWeeklySection) ? acadWeeklySection : "";
+
                   const activeWeeklySubj = acadWeeklySubject && subjectOptions.includes(acadWeeklySubject)
                     ? acadWeeklySubject
                     : subjectOptions[0] || "";
-                  const activeWeeklyClassGroup = `${activeWeeklyDept} - ${activeWeeklySem}`;
+                  const activeWeeklyClassGroup = `${activeWeeklyDept} - ${activeWeeklySem}${activeWeeklySec ? ` - ${activeWeeklySec}` : ""}`;
 
                   // Current task
                   const currentWeeklyTask = (weeklyAcademicTasks || []).find(
                     t => (isSubjectNameMatch(t.subject, activeWeeklySubj) || t.subject.toLowerCase().trim() === activeWeeklySubj.toLowerCase().trim()) &&
                       t.week_number === acadWeeklyWeek &&
                       (isCohortMatching(t.class_group, activeWeeklyClassGroup, coursesList, subjectsList) ||
-                        t.class_group.toLowerCase().includes(activeWeeklyDept.toLowerCase().trim()) ||
-                        activeWeeklyClassGroup.toLowerCase().includes(t.class_group.toLowerCase().trim()))
+                        (!activeWeeklySec && t.class_group.toLowerCase().includes(activeWeeklyDept.toLowerCase().trim())))
                   );
 
-                  // Students belonging to this cohort
-                  const cohortStudents = students.filter(s =>
-                    isCohortMatching(s.classGroup, activeWeeklyClassGroup, coursesList, subjectsList) ||
-                    (s.department && s.department.toLowerCase().trim() === activeWeeklyDept.toLowerCase().trim() && (!s.semester || s.semester.toLowerCase().includes(activeWeeklySem.toLowerCase().trim())))
-                  );
+                  // Students belonging to this cohort (with strict section & year/sem isolation)
+                  const targetAcadSemNum = parseInt(activeWeeklySem.replace(/\D/g, "") || "0", 10);
+                  const targetAcadYearNum = targetAcadSemNum > 0 ? Math.ceil(targetAcadSemNum / 2) : 0;
+                  const cohortStudents = acadCampusStudents.filter(s => {
+                    if (activeWeeklySec && resolveRecordSection(s) !== activeWeeklySec) return false;
+                    if (isCohortMatching(s.classGroup, activeWeeklyClassGroup, coursesList, subjectsList)) return true;
+                    const sDept = (s.department || "").trim();
+                    const sMatchedCourse = matchCanonicalCourse(sDept || s.classGroup || "", campusCoursesList);
+                    const deptMatch =
+                      (weeklyCourse && sMatchedCourse && weeklyCourse.id === sMatchedCourse.id) ||
+                      sDept.toLowerCase() === activeWeeklyDept.toLowerCase().trim();
+                    if (!deptMatch) return false;
+                    const sYr = resolveStudentYearNumber(s);
+                    const sSemNum = parseInt(String(s.semester || "").replace(/\D/g, "") || "0", 10);
+                    if (sSemNum > 0 && targetAcadSemNum > 0) return sSemNum === targetAcadSemNum;
+                    if (sYr !== null && targetAcadYearNum > 0) return sYr === targetAcadYearNum;
+                    return !s.semester;
+                  });
 
                   // Filter students by search
                   const qSearch = (deferredAcadWeeklySearch || "").toLowerCase().trim();
@@ -9791,7 +9847,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                       {/* Interactive 4-Dropdown Filter Bar */}
                       <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card">
                         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 flex-1">
+                          <div className={`grid grid-cols-1 sm:grid-cols-2 ${acadSectionOptions.length > 0 ? "lg:grid-cols-5" : "lg:grid-cols-4"} gap-3 flex-1`}>
                             {/* 1. Department */}
                             <div className="space-y-1">
                               <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Department</label>
@@ -9800,6 +9856,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                                 onChange={(e) => {
                                   setAcadWeeklyDept(e.target.value);
                                   setAcadWeeklySem("");
+                                  setAcadWeeklySection("");
                                   setAcadWeeklySubject("");
                                 }}
                                 className="w-full text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 bg-white text-slate-800 cursor-pointer"
@@ -9816,6 +9873,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                                 value={activeWeeklySem}
                                 onChange={(e) => {
                                   setAcadWeeklySem(e.target.value);
+                                  setAcadWeeklySection("");
                                   setAcadWeeklySubject("");
                                 }}
                                 className="w-full text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 bg-white text-slate-800 cursor-pointer"
@@ -9824,6 +9882,22 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                                 {finalSemOptions.map(s => <option key={s} value={s}>{s}</option>)}
                               </select>
                             </div>
+
+                            {/* 2b. Section (when course+semester has sections) */}
+                            {acadSectionOptions.length > 0 && (
+                              <div className="space-y-1">
+                                <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Section</label>
+                                <select
+                                  value={activeWeeklySec}
+                                  onChange={(e) => setAcadWeeklySection(e.target.value)}
+                                  className="w-full text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 bg-white text-slate-800 cursor-pointer"
+                                  aria-label="Section"
+                                >
+                                  <option value="">All Sections</option>
+                                  {acadSectionOptions.map(sec => <option key={sec} value={sec}>Section {sec}</option>)}
+                                </select>
+                              </div>
+                            )}
 
                             {/* 3. Subject */}
                             <div className="space-y-1">

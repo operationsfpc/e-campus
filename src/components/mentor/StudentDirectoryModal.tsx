@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import { apiFetch } from "@/lib/apiFetch";
 import { useToast } from "@/context/ToastContext";
+import { matchesStudentToClassGroup } from "@/lib/utils";
 
 interface StudentDirectoryModalProps {
   isOpen: boolean;
@@ -38,6 +39,8 @@ interface StudentDirectoryModalProps {
   collegeId: string;
   mentorId: string;
   mentorName: string;
+  coursesList?: any[];
+  subjectsList?: any[];
   onSelectStudentForLog?: (student: any) => void;
   initialSelectedStudentId?: string;
 }
@@ -52,6 +55,8 @@ export const StudentDirectoryModal: React.FC<StudentDirectoryModalProps> = ({
   collegeId,
   mentorId,
   mentorName,
+  coursesList = [],
+  subjectsList = [],
   onSelectStudentForLog,
   initialSelectedStudentId
 }) => {
@@ -71,11 +76,15 @@ export const StudentDirectoryModal: React.FC<StudentDirectoryModalProps> = ({
   const [isLoadingProfile, setIsLoadingProfile] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
 
-  // Filter students by search and classGroup
+  // Filter students by mentor's college + assigned class groups + search
   const filteredStudents = useMemo(() => {
-    return students.filter((s) => {
-      const sClass = (s.classGroup || s.classgroup || "").toLowerCase();
-      const matchesClass = !selectedClassGroup || sClass === selectedClassGroup.toLowerCase();
+    const campusStudents = students.filter(
+      (s) => !collegeId || !s.college_id || s.college_id === collegeId
+    );
+    return campusStudents.filter((s) => {
+      const matchesClass = selectedClassGroup
+        ? matchesStudentToClassGroup(s, selectedClassGroup, coursesList, subjectsList)
+        : (mentorClassGroups.length === 0 || mentorClassGroups.some((cg) => matchesStudentToClassGroup(s, cg, coursesList, subjectsList)));
       const q = searchQuery.toLowerCase().trim();
       const matchesSearch =
         !q ||
@@ -86,7 +95,7 @@ export const StudentDirectoryModal: React.FC<StudentDirectoryModalProps> = ({
         (s.department || "").toLowerCase().includes(q);
       return matchesClass && matchesSearch;
     });
-  }, [students, selectedClassGroup, searchQuery]);
+  }, [students, collegeId, mentorClassGroups, selectedClassGroup, searchQuery, coursesList, subjectsList]);
 
   // Set initial selected student if passed
   useEffect(() => {

@@ -28,6 +28,7 @@ import {
 import { apiFetch } from "@/lib/apiFetch";
 import { useToast } from "@/context/ToastContext";
 import { StudentDirectoryModal } from "./StudentDirectoryModal";
+import { matchesStudentToClassGroup, parseCohort } from "@/lib/utils";
 
 interface StudentLogStudioProps {
   mentorId: string;
@@ -35,6 +36,8 @@ interface StudentLogStudioProps {
   collegeId: string;
   slots: any[];
   students: any[];
+  coursesList?: any[];
+  subjectsList?: any[];
 }
 
 type LogCategory = "achievement" | "marks" | "placement" | "complaint";
@@ -44,21 +47,26 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
   mentorName,
   collegeId,
   slots = [],
-  students = []
+  students = [],
+  coursesList = [],
+  subjectsList = []
 }) => {
   const { toast, confirm: showConfirm } = useToast();
 
-  // Class Groups handled by this mentor
+  // Class Groups handled by this mentor (preserve slot section when stored separately)
   const mentorClassGroups = useMemo(() => {
     const groups = new Set<string>();
     slots
-      .filter((s) => s.mentorId === mentorId || s.mentorid === mentorId)
+      .filter((s) => (s.mentorId === mentorId || s.mentorid === mentorId) && (!collegeId || !s.college_id || s.college_id === collegeId))
       .forEach((s) => {
-        const cg = s.classGroup || s.classgroup;
-        if (cg) groups.add(cg);
+        const cg = (s.classGroup || s.classgroup || "").trim();
+        if (!cg) return;
+        const sec = String(s.section || "").replace(/^sec(?:tion)?\s*[-:]?\s*/i, "").trim().toUpperCase();
+        const label = sec && !parseCohort(cg).section ? `${cg} - ${sec}` : cg;
+        groups.add(label);
       });
     return Array.from(groups).sort();
-  }, [slots, mentorId]);
+  }, [slots, mentorId, collegeId]);
 
   const [viewMode, setViewMode] = useState<"directory" | "studio">("directory");
   const [selectedClassGroup, setSelectedClassGroup] = useState<string>("");
@@ -74,11 +82,22 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
     }
   }, [mentorClassGroups, selectedClassGroup]);
 
-  // Filter students based on class group and search
+  // Scope roster to mentor's college and assigned class groups (all or selected)
+  const mentorScopedStudents = useMemo(() => {
+    const campusStudents = students.filter(
+      (s) => !collegeId || !s.college_id || s.college_id === collegeId
+    );
+    if (mentorClassGroups.length === 0) return campusStudents;
+    return campusStudents.filter((s) =>
+      mentorClassGroups.some((cg) => matchesStudentToClassGroup(s, cg, coursesList, subjectsList))
+    );
+  }, [students, collegeId, mentorClassGroups, coursesList, subjectsList]);
+
+  // Filter students based on selected class group and search
   const filteredStudents = useMemo(() => {
-    return students.filter((s) => {
-      const sClass = s.classGroup || s.classgroup || "";
-      const matchesClass = !selectedClassGroup || sClass.toLowerCase() === selectedClassGroup.toLowerCase();
+    return mentorScopedStudents.filter((s) => {
+      const matchesClass = !selectedClassGroup ||
+        matchesStudentToClassGroup(s, selectedClassGroup, coursesList, subjectsList);
       const q = studentSearch.toLowerCase().trim();
       const matchesSearch =
         !q ||
@@ -89,7 +108,7 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
         (s.department || "").toLowerCase().includes(q);
       return matchesClass && matchesSearch;
     });
-  }, [students, selectedClassGroup, studentSearch]);
+  }, [mentorScopedStudents, selectedClassGroup, studentSearch, coursesList, subjectsList]);
 
   const selectedStudent = useMemo(() => {
     return students.find((s) => s.id === selectedStudentId) || null;
@@ -842,11 +861,13 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
       <StudentDirectoryModal
         isOpen={isStudentDirectoryOpen}
         onClose={() => setIsStudentDirectoryOpen(false)}
-        students={students}
+        students={mentorScopedStudents}
         mentorClassGroups={mentorClassGroups}
         collegeId={collegeId}
         mentorId={mentorId}
         mentorName={mentorName}
+        coursesList={coursesList}
+        subjectsList={subjectsList}
         initialSelectedStudentId={selectedStudentId}
         onSelectStudentForLog={(s) => {
           setSelectedStudentId(s.id);

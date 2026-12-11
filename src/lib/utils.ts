@@ -673,17 +673,34 @@ export function parseCohort(classGroup?: string): ParsedCohort {
     return { raw: "", courseName: "", semester: 1, year: 1, section: "", canonicalName: "" };
   }
   const raw = classGroup.trim();
+  const rawWithoutBatchYear = raw
+    .replace(/\s*\(\s*\d{4}\s*[-–]\s*\d{4}\s*\)/g, "")
+    .replace(/\s*\(\s*\d{4}\s*\)/g, "")
+    .trim();
   const courseName = getDeptFromClassGroup(raw);
 
   let section = "";
-  const secMatch = raw.match(/(?:-\s*|\bsec(?:tion)?\s+)([A-Z])$/i) || raw.match(/\b([A-Z])\s*-\s*sem(?:ester)?/i) || raw.match(/\s([A-Z])$/);
-  if (secMatch) {
-    section = secMatch[1].toUpperCase();
+  const explicitSecMatch = rawWithoutBatchYear.match(/(?:^|[\s\-_]+)sec(?:tion)?\s*[-:]?\s*([A-Z0-9]{1,2})(?=\s|$|\-)/i);
+  const midSemSecMatch = rawWithoutBatchYear.match(/\b([A-Z])\s*-\s*sem(?:ester)?/i);
+  const dashEndSecMatch = rawWithoutBatchYear.match(/(?:-\s*)([A-Z])$/i);
+  const spaceEndSecMatch = rawWithoutBatchYear.match(/\s([A-Z])$/);
+  if (explicitSecMatch) {
+    section = explicitSecMatch[1].toUpperCase();
+  } else if (midSemSecMatch) {
+    section = midSemSecMatch[1].toUpperCase();
+  } else if (dashEndSecMatch) {
+    section = dashEndSecMatch[1].toUpperCase();
+  } else if (spaceEndSecMatch) {
+    const candidate = spaceEndSecMatch[1].toUpperCase();
+    // Avoid misreading Roman numerals like "BCA I" or trailing abbreviations as a section unless prefixed cleanly
+    if (!["I", "V", "X"].includes(candidate) && /^(?:I|II|III|IV)\s+/i.test(rawWithoutBatchYear)) {
+      section = candidate;
+    }
   }
 
   let shift: "shift_1" | "shift_2" | "general" | undefined = undefined;
-  if (/shift\s*1/i.test(raw)) shift = "shift_1";
-  else if (/shift\s*2/i.test(raw)) shift = "shift_2";
+  if (/shift[\s_]*1/i.test(raw)) shift = "shift_1";
+  else if (/shift[\s_]*2/i.test(raw)) shift = "shift_2";
   else if (/general/i.test(raw)) shift = "general";
 
   let semester = 1;
@@ -711,6 +728,55 @@ export function parseCohort(classGroup?: string): ParsedCohort {
   const canonicalName = `${courseName}${shiftPart} - Semester ${semester}`;
 
   return { raw, courseName, semester, year, section, shift, canonicalName };
+}
+
+/**
+ * Extracts normalized uppercase section code (e.g. "A") from either `record.section`
+ * or `record.classGroup` / `record.class_group`.
+ */
+export function resolveRecordSection(
+  record?: { section?: string | null; classGroup?: string | null; class_group?: string | null } | null
+): string {
+  if (!record) return "";
+  const rawSec = String(record.section || "")
+    .replace(/^sec(?:tion)?\s*[-:]?\s*/i, "")
+    .trim()
+    .toUpperCase();
+  if (rawSec) return rawSec;
+  const cg = record.classGroup || record.class_group || "";
+  return cg ? (parseCohort(cg).section || "").trim().toUpperCase() : "";
+}
+
+/**
+ * Resolves a student's academic year (1-4) cleanly: honors explicit year/semester inside
+ * `classGroup` first, then `student.semester`, preventing short classGroup strings (like "A")
+ * from falsely defaulting to Year 1 over an explicit higher semester.
+ */
+export function resolveStudentYearNumber(
+  student?: { classGroup?: string | null; semester?: string | null } | null
+): number | null {
+  if (!student) return null;
+  const cg = String(student.classGroup || "").trim();
+  const hasExplicitTermInCg =
+    /sem(?:ester)?[\s\-_]*(\d+|[ivx]+)/i.test(cg) ||
+    /(?:year|yr)[\s\-_]*(\d+|[ivx]+)/i.test(cg) ||
+    /\d+(?:st|nd|rd|th)\s*year/i.test(cg) ||
+    /^(?:I|II|III|IV)\s+/i.test(cg);
+  if (hasExplicitTermInCg) {
+    const parsed = parseCohort(cg);
+    if (parsed.year > 0) return parsed.year;
+  }
+  const semStr = String(student.semester || "").trim();
+  if (semStr) {
+    const numMatch = semStr.match(/(?:semester|sem)?\s*([1-8])/i);
+    if (numMatch) return Math.ceil(parseInt(numMatch[1], 10) / 2);
+    const romanMap: Record<string, number> = { i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7, viii: 8 };
+    const romanMatch = semStr.match(/\b(viii|vii|vi|iv|v|iii|ii|i)\b/i);
+    if (romanMatch && romanMap[romanMatch[1].toLowerCase()]) {
+      return Math.ceil(romanMap[romanMatch[1].toLowerCase()] / 2);
+    }
+  }
+  return cg ? parseCohort(cg).year : null;
 }
 
 export function getDeptFromClassGroup(classGroup?: string): string {
@@ -1236,6 +1302,13 @@ export function isCohortMatching(cg1?: string, cg2?: string, coursesList: any[] 
 
   const p1 = parseCohort(cg1);
   const p2 = parseCohort(cg2);
+  // Section & shift conflict guard: Sec A must never match Sec B, and Shift 1 must never match Shift 2
+  if (p1.section && p2.section && p1.section !== p2.section) {
+    return false;
+  }
+  if (p1.shift && p2.shift && p1.shift !== p2.shift) {
+    return false;
+  }
   if (p1.canonicalName && p2.canonicalName && p1.canonicalName.toLowerCase() === p2.canonicalName.toLowerCase()) {
     return true;
   }
@@ -1264,6 +1337,55 @@ export function isCohortMatching(cg1?: string, cg2?: string, coursesList: any[] 
     }
   }
   return false;
+}
+
+/**
+ * Matches a student record against a cohort/classGroup string, enforcing section and shift
+ * boundaries across both `record.section` and embedded `classGroup` suffixes.
+ */
+export function matchesStudentToClassGroup(
+  student: { department?: string | null; classGroup?: string | null; semester?: string | null; section?: string | null; shift?: string | null } | null | undefined,
+  targetClassGroup?: string | null,
+  coursesList: any[] = [],
+  subjectsList: any[] = []
+): boolean {
+  if (!student || !targetClassGroup) return false;
+  const target = targetClassGroup.trim();
+  if (!target) return false;
+
+  const sSec = resolveRecordSection(student);
+  const tParsed = parseCohort(target);
+  if (tParsed.section && sSec && tParsed.section !== sSec) return false;
+  if (tParsed.section && !sSec) return false;
+
+  const sShiftRaw = String(student.shift || "").toLowerCase();
+  const sShift = /shift[\s_]*1/i.test(sShiftRaw) ? "shift_1" : /shift[\s_]*2/i.test(sShiftRaw) ? "shift_2" : parseCohort(student.classGroup || "").shift;
+  if (tParsed.shift && sShift && tParsed.shift !== sShift) return false;
+
+  const sCg = String(student.classGroup || "").trim();
+  if (sCg && sCg.toLowerCase() === target.toLowerCase()) return true;
+  if (sCg && isCohortMatching(sCg, target, coursesList, subjectsList)) return true;
+
+  // Fallback for short or differently phrased classGroups (e.g. "A" or "test - Semester 1 (2026-2029)" vs "test - Semester 1 - Sec A")
+  const sDept = String(student.department || "").trim();
+  const targetCourse = matchCanonicalCourse(tParsed.courseName || target, coursesList);
+  const studentCourse = matchCanonicalCourse(sDept || sCg, coursesList);
+  const deptMatch =
+    (targetCourse && studentCourse && targetCourse.id === studentCourse.id) ||
+    isDeptSubjectMatch(sDept, tParsed.courseName || target, targetCourse?.code);
+  if (!deptMatch) return false;
+
+  const sYr = resolveStudentYearNumber(student);
+  if (tParsed.year > 0 && sYr !== null) {
+    if (sYr !== tParsed.year) return false;
+    const sSemNum = parseInt(String(student.semester || "").replace(/\D/g, "") || "0", 10);
+    if (sSemNum > 0 && /sem(?:ester)?/i.test(target) && sSemNum !== tParsed.semester) {
+      return false;
+    }
+    return true;
+  }
+
+  return !tParsed.section;
 }
 
 /**
@@ -2093,7 +2215,7 @@ export function expandCoursesWithSections(
  */
 export function getAvailableSectionsForCourse(
   course?: { name?: string; code?: string; sections?: string | null } | null,
-  students: Array<{ department?: string | null; classGroup?: string | null; semester?: string | null }> = [],
+  students: Array<{ department?: string | null; classGroup?: string | null; semester?: string | null; section?: string | null }> = [],
   semesterOrYear?: string | number
 ): string[] {
   const secSet = new Set<string>();
@@ -2107,6 +2229,8 @@ export function getAvailableSectionsForCourse(
 
   const cName = (course?.name || "").trim().toLowerCase();
   const cCode = (course?.code || "").trim().toLowerCase();
+  const norm = (s: string) => (s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const cNorm = norm(cName);
 
   let hasStudentsInYear = false;
   let hasSectionedStudentInYear = false;
@@ -2118,14 +2242,18 @@ export function getAvailableSectionsForCourse(
       !cName ||
       stDept === cName ||
       (cCode && stDept === cCode) ||
+      (cNorm && norm(stDept) === cNorm) ||
       parsed.courseName.toLowerCase() === cName ||
+      (course && matchCanonicalCourse(stDept || stCg, [course]) !== null) ||
       stCg.toLowerCase().replace(/^[ivx]+\s+/i, "").replace(/\s*-\s*[a-z0-9]+$/i, "").trim() === cName;
     if (!belongs) continue;
-    if (targetYear > 0 && parsed.year !== targetYear) continue;
+    const stYr = resolveStudentYearNumber(st);
+    if (targetYear > 0 && stYr !== targetYear) continue;
     hasStudentsInYear = true;
-    if (parsed.section) {
+    const stSec = resolveRecordSection(st);
+    if (stSec) {
       hasSectionedStudentInYear = true;
-      secSet.add(parsed.section.toUpperCase());
+      secSet.add(stSec);
     }
   }
 

@@ -53,7 +53,7 @@ import {
   Percent,
   AlertTriangle
 } from "lucide-react";
-import { formatTimeLabel, calculateShiftSchedule, resolveClassGroupDetailsFromState, parseDbDate, isCohortMatch, isCohortMatching, getDeptFromClassGroup, isSubjectNameMatch, evaluateDailyStudentAttendance, isExamDate, isSkillSubject, calculateWeekOffsetForDate, isSlotOverlappingExamWindow, parseTimeToMinutes, mapDayOrderToDayName } from "@/lib/utils";
+import { formatTimeLabel, calculateShiftSchedule, resolveClassGroupDetailsFromState, parseDbDate, isCohortMatch, isCohortMatching, getDeptFromClassGroup, isSubjectNameMatch, evaluateDailyStudentAttendance, isExamDate, isSkillSubject, calculateWeekOffsetForDate, isSlotOverlappingExamWindow, parseTimeToMinutes, mapDayOrderToDayName, resolveRecordSection } from "@/lib/utils";
 import { Pagination } from "@/components/ui/Pagination";
 import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from "@/components/ui/table";
 import { CourseInfoButton } from "./CourseInfoModal";
@@ -713,9 +713,9 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
       return false;
     }
 
-    // Strict section matching when both student and slot specify a section
-    const studentSec = (currentStudent.section || "").trim().toUpperCase();
-    const slotSec = (s.section || "").trim().toUpperCase();
+    // Strict section matching across both student.section/slot.section and embedded classGroup section
+    const studentSec = resolveRecordSection(currentStudent);
+    const slotSec = resolveRecordSection(s);
     if (studentSec && slotSec && studentSec !== slotSec) {
       return false;
     }
