@@ -4,6 +4,16 @@ import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { ensureMigration } from "@/lib/migrations";
 import { generateId } from "@/lib/id";
+import { createHash } from "crypto";
+
+const normKey = (v: unknown) => String(v ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+const detId = (prefix: string, parts: unknown[]) =>
+  `${prefix}_${createHash("sha256").update(parts.map(normKey).join("\x1f")).digest("hex").slice(0, 16)}`;
+// Natural key for a criterion: department+label+type. The generation term
+// (count of inactive duplicates) keeps a deliberate re-create after a soft
+// delete insertable while concurrent identical creates share one id.
+const criterionDetId = (department: unknown, label: unknown, type: unknown, generation = 0) =>
+  detId("dec", [department, label, type, generation]);
 import { requireAuth } from "@/lib/authGuard";
 
 /**
@@ -43,13 +53,13 @@ async function seedDefaults(db: any, department: string) {
   // be edited or deleted by the evaluator. CRUD applies only to criteria the
   // SME creates on top of these. One statement, so a department never holds half a set.
   const seedRows = DEFAULT_LABELS.map((d, i) => [
-    generateId("dec"), department, d.label, d.type,
+    criterionDetId(department, d.label, d.type), department, d.label, d.type,
     (d as any).threshold ?? null, (d as any).scale ?? null, 1, 1, i, "system-seed"
   ]);
   await db.run(
     `INSERT INTO demo_evaluation_criteria (
       id, department, label, type, threshold, scale, is_system, is_active, sort_order, created_by
-    ) VALUES ${seedRows.map(() => "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").join(", ")}`,
+    ) VALUES ${seedRows.map(() => "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").join(", ")} ON CONFLICT (id) DO NOTHING`,
     seedRows.flat()
   );
 }
@@ -142,12 +152,57 @@ export async function POST(request: Request) {
       );
       const nextOrder = Number(maxRow?.maxOrder ?? -1) + 1;
 
-      const id = generateId("dec");
-      await db.run(
-        `INSERT INTO demo_evaluation_criteria (id, department, label, type, threshold, scale, is_active, sort_order, created_by, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?)`,
-        [id, department, label, type, threshold ?? null, scale ?? null, nextOrder, actorName, new Date().toISOString()]
+      // Idempotent create on department+label+type (normalized): an identical
+      // retry returns the active criterion instead of inserting a duplicate.
+      // Soft-deleted rows do not block a deliberate re-create: the generation
+      // term counts inactive duplicates, so concurrent recreates (inactive
+      // count unchanged by an active insert) still share one deterministic id.
+      const naturalWhere =
+        "LOWER(TRIM(department)) = LOWER(TRIM(?)) AND LOWER(TRIM(label)) = LOWER(TRIM(?)) AND LOWER(TRIM(type)) = LOWER(TRIM(?))";
+      const suppliedId = String((body as any).id || "").trim();
+      if (suppliedId) {
+        const bySupplied = await db.get("SELECT * FROM demo_evaluation_criteria WHERE id = ?", [suppliedId]);
+        if (bySupplied) {
+          return NextResponse.json({ success: true, criterion: bySupplied, message: "Criterion added.", created: false });
+        }
+      }
+      const activeExisting = await db.get(
+        `SELECT * FROM demo_evaluation_criteria WHERE is_active = 1 AND ${naturalWhere} ORDER BY sort_order ASC, created_at ASC LIMIT 1`,
+        [department, label, type]
       );
+      if (activeExisting) {
+        return NextResponse.json({ success: true, criterion: activeExisting, message: "Criterion added.", created: false });
+      }
+      const inactiveRow: any = await db.get(
+        `SELECT COUNT(*) AS n FROM demo_evaluation_criteria WHERE is_active = 0 AND ${naturalWhere}`,
+        [department, label, type]
+      );
+      let generation = Number(inactiveRow?.n ?? inactiveRow?.count ?? 0);
+      if (!Number.isFinite(generation) || generation < 0) generation = 0;
+
+      let id = suppliedId || criterionDetId(department, label, type, generation);
+      let inserted = false;
+      let conflictRow: any = null;
+      for (let attempt = 0; attempt < 3 && !inserted; attempt++) {
+        const ins = await db.run(
+          `INSERT INTO demo_evaluation_criteria (id, department, label, type, threshold, scale, is_active, sort_order, created_by, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?) ON CONFLICT (id) DO NOTHING`,
+          [id, department, label, type, threshold ?? null, scale ?? null, nextOrder, actorName, new Date().toISOString()]
+        );
+        if (ins?.changes !== 0) {
+          inserted = true;
+          break;
+        }
+        conflictRow = await db.get("SELECT * FROM demo_evaluation_criteria WHERE id = ?", [id]);
+        if (!conflictRow || Number(conflictRow.is_active) === 1 || suppliedId) break;
+        generation += 1;
+        id = criterionDetId(department, label, type, generation);
+      }
+
+      if (!inserted) {
+        const existing = conflictRow || await db.get("SELECT * FROM demo_evaluation_criteria WHERE id = ?", [id]);
+        return NextResponse.json({ success: true, criterion: existing || null, message: "Criterion added.", created: false });
+      }
 
       const auditId = generateId("audit");
       await db.run(
@@ -157,7 +212,7 @@ export async function POST(request: Request) {
       ).catch(() => {});
 
       const created = await db.get("SELECT * FROM demo_evaluation_criteria WHERE id = ?", [id]);
-      return NextResponse.json({ success: true, criterion: created, message: "Criterion added." });
+      return NextResponse.json({ success: true, criterion: created, message: "Criterion added.", created: true });
     }
 
     // ── Update ───────────────────────────────────────────────────────────

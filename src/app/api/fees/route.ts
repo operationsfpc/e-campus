@@ -1,11 +1,10 @@
 export const maxDuration = 60;
 
 import { NextResponse } from "next/server";
-import { randomBytes } from "crypto";
+import { randomBytes, createHash } from "crypto";
 import { getDb, type QueryFailure } from "@/lib/db";
 import { requireAuth } from "@/lib/authGuard";
 import { ensureMigration } from "@/lib/migrations";
-import { generateId } from "@/lib/id";
 import { getInstitutionDateStr } from "@/lib/localDate";
 
 // receipt_no is UNIQUE. Truncating a millisecond clock wraps every ~17 minutes,
@@ -13,6 +12,12 @@ import { getInstitutionDateStr } from "@/lib/localDate";
 function makeReceiptNo() {
   return `RCP${getInstitutionDateStr().replace(/-/g, "").slice(2)}${randomBytes(4).toString("hex").toUpperCase()}`;
 }
+
+// Deterministic ids from natural keys: a retried/double-submitted create or
+// payment collides on the PK (ON CONFLICT DO NOTHING) instead of duplicating.
+const normKey = (v: unknown) => String(v ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+const detId = (prefix: string, ...parts: unknown[]) =>
+  `${prefix}_${createHash("sha256").update(parts.map(normKey).join("|")).digest("hex").slice(0, 16)}`;
 
 // GET /api/fees
 // Scope is derived from the signed-in session, never from caller-supplied role IDs:
@@ -388,7 +393,7 @@ export async function POST(request: Request) {
     await ensureMigration("schema_alignment_2026_10");
     const body = await request.json();
     const {
-      feeId, studentId, amount, paymentMethod, referenceNo,
+      feeId, studentId, amount, paymentMethod, referenceNo, idempotencyKey,
       isDirectUpdate, isCreateFee, isDeleteFee,
       paidAmount, status, termName, dueDate, payLink, paymentProof
     } = body;
@@ -407,21 +412,48 @@ export async function POST(request: Request) {
       const student = await db.get("SELECT college_id FROM students WHERE id = ?", studentId);
       if (!student) return NextResponse.json({ success: false, message: "Student not found" }, { status: 404 });
 
-      const newFeeId = generateId("fee");
+      // student+term+college is the singleton key (the bulk importer treats it the
+      // same way): a retry returns the existing fee instead of creating a second.
+      const existingFee = await db.get(
+        "SELECT id FROM student_fees WHERE student_id = ? AND college_id = ? AND LOWER(TRIM(term_name)) = LOWER(TRIM(?)) LIMIT 1",
+        [studentId, student.college_id, termName]
+      );
+      if (existingFee) {
+        return NextResponse.json({
+          success: true,
+          message: "Semester fee record already exists for this student and term",
+          feeId: existingFee.id,
+          created: false
+        });
+      }
+
+      const newFeeId = detId("fee", studentId, student.college_id, termName);
       const targetAmount = Number(amount) || 0;
       const targetPaid = Number(paidAmount) || 0;
       const targetStatus = status || (targetPaid >= targetAmount && targetAmount > 0 ? "paid" : targetPaid > 0 ? "partial" : "unpaid");
 
-      await db.run(
+      const feeInsertRes = await db.run(
         `INSERT INTO student_fees (id, student_id, college_id, term_name, amount, paid_amount, due_date, status, pay_link, payment_proof, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT (id) DO NOTHING`,
         [newFeeId, studentId, student.college_id, termName, targetAmount, targetPaid, dueDate || "", targetStatus, payLink || "", paymentProof || "", now, now]
       );
+
+      if ((feeInsertRes as any)?.changes === 0) {
+        const winner = await db.get("SELECT id FROM student_fees WHERE id = ?", [newFeeId]);
+        return NextResponse.json({
+          success: true,
+          message: "Semester fee record already exists for this student and term",
+          feeId: winner?.id || newFeeId,
+          created: false
+        });
+      }
 
       return NextResponse.json({
         success: true,
         message: "Semester fee record created successfully",
-        feeId: newFeeId
+        feeId: newFeeId,
+        created: true
       });
     }
 
@@ -453,8 +485,11 @@ export async function POST(request: Request) {
       { sql: "SELECT * FROM student_fees WHERE id = ?", params: [feeId] },
       !isDirectUpdate && payAmount > 0
         ? {
-            sql: "SELECT id, receipt_no FROM fee_payments WHERE fee_id = ? AND amount = ? AND (reference_no = ? OR payment_date >= ?) LIMIT 1",
-            params: [feeId, payAmount, referenceNo || "NOMATCH", new Date(Date.now() - 5000).toISOString()]
+            // A present reference number matches at any age (normalized); without
+            // one, fall back to the same-amount last-5-seconds probe. The
+            // deterministic payment id below is the concurrent-safe guard.
+            sql: "SELECT id, receipt_no FROM fee_payments WHERE fee_id = ? AND (LOWER(TRIM(reference_no)) = LOWER(TRIM(?)) OR (amount = ? AND payment_date >= ?)) LIMIT 1",
+            params: [feeId, referenceNo || "NOMATCH", payAmount, new Date(Date.now() - 5000).toISOString()]
           }
         : { sql: "SELECT 1 WHERE 1=0" },
     ], feeFailures);
@@ -491,14 +526,18 @@ export async function POST(request: Request) {
 
         const diff = targetPaid - fee.paid_amount;
         if (diff !== 0) {
-          const payId = generateId("pay");
-          const receiptNo = makeReceiptNo();
+          // Deterministic adjustment id (incl. the target paid amount, so a later
+          // deliberate adjustment to a new target still books): simultaneous
+          // identical edits collide here instead of double-booking the diff.
           const refNo = referenceNo || "MANUAL_ADJ";
+          const payId = detId("pay", feeId, diff, refNo, targetPaid, getInstitutionDateStr());
+          const receiptNo = makeReceiptNo();
           const method = "Manual Adjustment";
 
           await tx.run(
             `INSERT INTO fee_payments (id, fee_id, student_id, college_id, amount, payment_method, reference_no, receipt_no, payment_date)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+             ON CONFLICT (id) DO NOTHING`,
             [payId, feeId, fee.student_id, fee.college_id, diff, method, refNo, receiptNo, now]
           );
         }
@@ -516,42 +555,70 @@ export async function POST(request: Request) {
         return NextResponse.json({ success: false, message: "Payment amount must be greater than zero" }, { status: 400 });
       }
 
-      // Backend Idempotency Check: Prevent duplicate payment submitted within last 5 seconds with same amount and fee_id
+      // Backend Idempotency Check: a normalized reference-number match (any age),
+      // or a same-amount payment within the last 5 seconds, is a duplicate. The
+      // deterministic payment id below is the concurrent-safe guard for both.
       const recentDup = dupRows[0] || null;
-      if (recentDup && !referenceNo) {
+      if (recentDup) {
         return NextResponse.json({
           success: true,
           message: "Payment already recorded (duplicate prevented)",
-          receiptNo: recentDup.receipt_no
+          receiptNo: recentDup.receipt_no,
+          created: false
         });
       }
 
       const newPaid = Math.min(fee.paid_amount + payAmount, fee.amount);
       const newStatus = newPaid >= fee.amount ? 'paid' : newPaid > 0 ? 'partial' : 'unpaid';
 
-      const payId = generateId("pay");
+      // Tiered deterministic payment id: normalized reference_no when present,
+      // else the client's idempotencyKey, else fee+amount+paid-day. Identical
+      // simultaneous payments collide on this PK instead of double-booking.
+      let payId: string;
+      if (referenceNo) payId = detId("pay", feeId, referenceNo);
+      else if (idempotencyKey) payId = detId("pay", feeId, idempotencyKey);
+      else payId = detId("pay", feeId, payAmount, "", getInstitutionDateStr());
+
       const receiptNo = makeReceiptNo();
       const refNo = referenceNo || (`REF${getInstitutionDateStr().replace(/-/g, "").slice(2)}${randomBytes(3).toString("hex").toUpperCase()}`);
 
+      // Insert the payment first: on conflict nothing was booked, so the fee
+      // totals must not move either. The winner's row carries the receipt.
+      let insertedPayment = false;
       await db.transaction(async (tx) => {
-        await tx.run(
-          "UPDATE student_fees SET paid_amount = ?, status = ?, updated_at = ? WHERE id = ?",
-          [newPaid, newStatus, now, feeId]
-        );
-
-        await tx.run(
+        const payRes = await tx.run(
           `INSERT INTO fee_payments (id, fee_id, student_id, college_id, amount, payment_method, reference_no, receipt_no, payment_date)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT (id) DO NOTHING`,
           [payId, feeId, fee.student_id, fee.college_id, payAmount, method, refNo, receiptNo, now]
         );
+        insertedPayment = (payRes as any)?.changes !== 0;
+
+        if (insertedPayment) {
+          await tx.run(
+            "UPDATE student_fees SET paid_amount = ?, status = ?, updated_at = ? WHERE id = ?",
+            [newPaid, newStatus, now, feeId]
+          );
+        }
       });
+
+      if (!insertedPayment) {
+        const winner = await db.get("SELECT receipt_no FROM fee_payments WHERE id = ?", [payId]);
+        return NextResponse.json({
+          success: true,
+          message: "Payment already recorded (duplicate prevented)",
+          receiptNo: winner?.receipt_no || recentDup?.receipt_no,
+          created: false
+        });
+      }
 
       return NextResponse.json({
         success: true,
         message: "Payment recorded successfully",
         newStatus,
         newPaid,
-        receiptNo
+        receiptNo,
+        created: true
       });
     }
   } catch (error: any) {

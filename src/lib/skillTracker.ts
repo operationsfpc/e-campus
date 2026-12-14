@@ -344,7 +344,9 @@ export interface WeekSkillVerdictResult {
  *
  * Shared by POST /api/skill-tracker and PATCH /api/weekly-plan so an SME decision
  * and a skill verdict cannot land in different rows. `newId` is supplied by the
- * caller (generateId("MSC")) because this module deliberately has no imports.
+ * caller because this module deliberately has no imports — callers pass a
+ * deterministic id derived from (mentor, subject, week, 'week') so simultaneous
+ * identical verdicts collide on the PK instead of inserting a second row.
  */
 export async function upsertWeekSkillVerdict(
   db: { get: (sql: string, ...args: any[]) => Promise<any>; run: (sql: string, ...args: any[]) => Promise<any> },
@@ -377,12 +379,16 @@ export async function upsertWeekSkillVerdict(
     return { id: existing.id, created: false };
   }
 
-  await db.run(
+  const inserted: any = await db.run(
     `INSERT INTO mentor_skill_clearances (
       id, college_id, mentor_id, mentor_name, subject, subject_type,
       week_number, scope, topic, demo_session_id, weekly_plan_id,
       status, score, remarks, verified_by, verified_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, 'week', NULL, NULL, ?, ?, ?, ?, ?, ?, ?)`,
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, 'week', NULL, NULL, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT (id) DO UPDATE SET
+       status = EXCLUDED.status, score = EXCLUDED.score, remarks = EXCLUDED.remarks,
+       verified_by = EXCLUDED.verified_by, verified_at = EXCLUDED.verified_at,
+       updated_at = EXCLUDED.updated_at`,
     newId,
     input.collegeId || null,
     input.mentorId,
@@ -398,5 +404,5 @@ export async function upsertWeekSkillVerdict(
     nowStr,
     nowStr
   );
-  return { id: newId, created: true };
+  return { id: newId, created: inserted?.changes === 1 };
 }

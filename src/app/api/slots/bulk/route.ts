@@ -1,5 +1,6 @@
 export const maxDuration = 60;
 
+import { createHash } from "crypto";
 import { NextResponse } from "next/server";
 import { getDb, resolveClassGroupDetails, syncMentorSubjectsAndClasses } from "@/lib/db";
 import { requireAuth } from "@/lib/authGuard";
@@ -220,7 +221,18 @@ export async function POST(request: Request) {
 
       const reuseId = replace ? ownByKey.get(slotKey(day, time, activeShift)) : undefined;
       if (reuseId) ownByKey.delete(slotKey(day, time, activeShift));
-      const newId = reuseId || generateId("s_csv");
+      // Deterministic id from the booking natural key: two simultaneous identical
+      // imports collide on the PK (ON CONFLICT below) instead of duplicating slots.
+      const normBulkKey = (v: unknown) => String(v ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+      const detSlotId = `s_csv_${createHash("sha256")
+        .update([
+          mentorId, day, normBulkKey(time), normBulkKey(course), normBulkKey(cleanLocation),
+          activeShift, normBulkKey(cleanClassGroup), normBulkKey(cleanSection),
+          normBulkKey(slotSemester || semester), normBulkKey(year), normBulkKey(department), targetCollegeId || "",
+        ].join("|"))
+        .digest("hex")
+        .slice(0, 16)}`;
+      const newId = reuseId || detSlotId;
       validSlotsToInsert.push({
         newId,
         reuse: Boolean(reuseId),
@@ -286,7 +298,8 @@ export async function POST(request: Request) {
           ]);
           await tx.run(
             `INSERT INTO slots (id, mentorId, day, time, course, location, shift, classGroup, section, semester, year, department, college_id)
-             VALUES ${values}`,
+             VALUES ${values}
+             ON CONFLICT (id) DO NOTHING`,
             params
           );
         }

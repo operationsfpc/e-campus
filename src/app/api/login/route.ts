@@ -78,10 +78,16 @@ async function provisionSuperAdmin(db: PostgresDbAdapter, email: string, passwor
     throw new Error(`super admin provisioning inputs unreadable: ${provisionFailures[0].error}`);
   }
   const existingProfile = profileRows[0];
-  const profileId = existingProfile?.id || `admin_${crypto.randomUUID().slice(0, 8)}`;
+  // Deterministic ids from the email: simultaneous cold-boot provisioning collides
+  // on the PK (ON CONFLICT below) instead of creating duplicate admin accounts.
+  const emailHash = crypto.createHash("sha256").update(String(email).toLowerCase()).digest("hex").slice(0, 16);
+  const profileId = existingProfile?.id || `admin_${emailHash}`;
 
   if (!existingProfile) {
-    await db.run("INSERT INTO admin_users (id, name, email) VALUES (?, ?, ?)", [profileId, name, email]);
+    await db.run(
+      "INSERT INTO admin_users (id, name, email) VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, email = EXCLUDED.email",
+      [profileId, name, email]
+    );
   }
 
   const existingUser = userRows[0];
@@ -93,9 +99,12 @@ async function provisionSuperAdmin(db: PostgresDbAdapter, email: string, passwor
     return { id: existingUser.id, email, password_hash: hashed, role: SUPER_ADMIN_ROLE, reference_id: profileId };
   }
 
-  const userId = `user_admin_${crypto.randomUUID().slice(0, 8)}`;
+  const userId = `user_admin_${emailHash}`;
   await db.run(
-    "INSERT INTO users (id, email, password_hash, role, reference_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    `INSERT INTO users (id, email, password_hash, role, reference_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT (id) DO UPDATE SET
+       password_hash = EXCLUDED.password_hash, role = EXCLUDED.role,
+       reference_id = EXCLUDED.reference_id, updated_at = EXCLUDED.updated_at`,
     [userId, email, hashed, SUPER_ADMIN_ROLE, profileId, now, now]
   );
   return { id: userId, email, password_hash: hashed, role: SUPER_ADMIN_ROLE, reference_id: profileId };
@@ -347,7 +356,9 @@ export async function POST(request: Request) {
           }
 
           const newHashed = (looksHashed && !needsRehash(stored)) ? stored : await hashPasswordAsync(password);
-          const newId = generateId("user");
+          // Deterministic from role+email+reference: simultaneous first logins collide
+          // on this PK (ON CONFLICT below) instead of creating duplicate users rows.
+          const newId = `user_${crypto.createHash("sha256").update(`${foundRole}|${resolvedEmail}|${refId}`).digest("hex").slice(0, 16)}`;
           // Anyone who got in with the shared default password must set their own
           // before the session can do anything (enforced by requireAuth).
           const mustChange = usedDefaultPassword ? 1 : 0;

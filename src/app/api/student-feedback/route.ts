@@ -3,8 +3,16 @@ export const maxDuration = 60;
 import { NextResponse } from "next/server";
 import { getDb, type QueryFailure } from "@/lib/db";
 import { ensureMigration } from "@/lib/migrations";
-import { generateId } from "@/lib/id";
+import { createHash } from "crypto";
 import { requireAuth } from "@/lib/authGuard";
+
+// Deterministic feedback id from the normalized register number: simultaneous
+// submits of the same student collide on this PK instead of racing past the
+// SELECT-then-INSERT probe above and writing two rows.
+function deterministicFeedbackId(regNo: string): string {
+  const normalized = regNo.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  return `MFB_${createHash("sha256").update(normalized).digest("hex").slice(0, 16)}`;
+}
 
 export async function POST(request: Request) {
   try {
@@ -113,11 +121,11 @@ export async function POST(request: Request) {
       }
     }
 
-    const feedbackId = generateId("MFB");
+    const feedbackId = deterministicFeedbackId(regNo);
     const submittedAt = rawData.timestamp || new Date().toISOString();
     const nowIso = new Date().toISOString();
 
-    await db.run(
+    const insertRes = await db.run(
       `INSERT INTO student_mentor_feedback (
         id,
         register_number,
@@ -146,7 +154,8 @@ export async function POST(request: Request) {
         full_payload,
         submitted_at,
         created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT (id) DO NOTHING`,
       [
         feedbackId,
         regNo,
@@ -177,6 +186,24 @@ export async function POST(request: Request) {
         nowIso
       ]
     );
+
+    // Lost the race: a simultaneous submit with the same normalized register
+    // number already wrote the row. Return the same 409 shape as the probe above.
+    if ((insertRes as any)?.changes === 0) {
+      const winner = await db.get(
+        "SELECT id, register_number, submitted_at FROM student_mentor_feedback WHERE id = ? LIMIT 1",
+        [feedbackId]
+      ) || await db.get(
+        "SELECT id, register_number, submitted_at FROM student_mentor_feedback WHERE LOWER(TRIM(register_number)) = LOWER(TRIM(?)) LIMIT 1",
+        [regNo]
+      );
+      return NextResponse.json({
+        success: false,
+        duplicate: true,
+        message: `Student with register number ${regNo} has already submitted feedback on ${winner?.submitted_at || "earlier"}.`,
+        id: winner?.id || feedbackId
+      }, { status: 409 });
+    }
 
     return NextResponse.json({
       success: true,

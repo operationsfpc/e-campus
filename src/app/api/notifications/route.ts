@@ -8,6 +8,7 @@ import { dispatchSystemNotification } from "@/lib/notifications";
 import { processUpcomingDemoReminders } from "@/lib/demoReminderCheck";
 import crypto from "crypto";
 import { canActOnCollege } from "@/lib/requestScope";
+import { getInstitutionDateStr } from "@/lib/localDate";
 
 function genId(prefix = "notif") {
   return `${prefix}_${Date.now()}_${crypto.randomBytes(3).toString("hex")}`;
@@ -107,6 +108,12 @@ export async function POST(request: Request) {
       link: link || null,
       type: notifType,
       action: "notification_created",
+      // Day-scoped idempotency: a double-clicked/retried identical custom notification
+      // dedupes in the notifications store instead of delivering twice.
+      dedupeKey: `admin-custom:${crypto.createHash("sha256")
+        .update(`${auth!.user.id}|${user_id}|${title}|${message}|${link || ""}|${getInstitutionDateStr()}`)
+        .digest("hex")
+        .slice(0, 24)}`,
     });
 
     return NextResponse.json({

@@ -1,10 +1,10 @@
 export const maxDuration = 60;
 
+import { createHash } from "crypto";
 import { NextResponse } from "next/server";
 import { getDb, type QueryFailure } from "@/lib/db";
 import { requireAuth } from "@/lib/authGuard";
 import { ensureMigration } from "@/lib/migrations";
-import { generateId } from "@/lib/id";
 import { dispatchSystemNotification } from "@/lib/notifications";
 import {
   buildWeekRollup,
@@ -14,6 +14,12 @@ import {
 import { resolveSmeWorkspaceScope, isSkillRecordInSmeScope } from "@/lib/smeScope";
 
 const VERDICTS = new Set(["pending", "cleared", "not_cleared", "needs_revision"]);
+
+// Deterministic clearance ids from the scope-aware natural key: simultaneous identical
+// verdicts/submissions collide on the PK (ON CONFLICT below) instead of duplicating.
+const normalizeDedupeKey = (v: unknown) => String(v || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+const deterministicClearanceId = (parts: Array<string | number>) =>
+  `MSC_${createHash("sha256").update(parts.map(p => String(p)).join("|")).digest("hex").slice(0, 16)}`;
 
 function extractSemesterFromClassGroup(cg?: string | null): string | null {
   if (!cg) return null;
@@ -453,7 +459,9 @@ export async function POST(request: Request) {
       );
     }
 
-    let writtenId: string = existing?.id || generateId("MSC");
+    const scopeKey = scope === "demo" ? demoSessionId : scope === "topic" ? normalizeDedupeKey(topic) : "week";
+    let writtenId: string =
+      existing?.id || deterministicClearanceId([mentorId, normalizeDedupeKey(subject), weekNumber, scope, scopeKey]);
     if (existing?.id) {
       await db.run(
         `UPDATE mentor_skill_clearances SET
@@ -473,7 +481,11 @@ export async function POST(request: Request) {
           id, college_id, mentor_id, mentor_name, subject, subject_type,
           week_number, scope, topic, demo_session_id, weekly_plan_id,
           status, score, remarks, verified_by, verified_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT (id) DO UPDATE SET
+           status = EXCLUDED.status, score = EXCLUDED.score, remarks = EXCLUDED.remarks,
+           verified_by = EXCLUDED.verified_by, verified_at = EXCLUDED.verified_at,
+           updated_at = EXCLUDED.updated_at`,
         writtenId, collegeId || null, mentorId, mentorName || null, subject, resolvedType,
         weekNumber, scope, topic || null, demoSessionId || null, weeklyPlanId || null,
         status, score ?? null, remarks || "", verifiedBy || "Reviewer", nowStr, nowStr
@@ -598,13 +610,16 @@ export async function PATCH(request: Request) {
         cleanLink, nextStatus, nowStr, clearance.id
       ).catch(() => {});
     } else {
-      const newId = generateId("MSC");
+      const newId = deterministicClearanceId([mentorId, normalizeDedupeKey(subject), wk, "week"]);
       const resolvedType = deriveSubjectType(subject, "Skill");
       await db.run(
         `INSERT INTO mentor_skill_clearances (
           id, college_id, mentor_id, mentor_name, subject, subject_type,
           week_number, scope, status, submission_link, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, 'week', 'pending', ?, ?, ?)`,
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, 'week', 'pending', ?, ?, ?)
+         ON CONFLICT (id) DO UPDATE SET
+           submission_link = EXCLUDED.submission_link, status = EXCLUDED.status,
+           updated_at = EXCLUDED.updated_at`,
         newId, collegeId || null, mentorId, mentorName || null, subject, resolvedType,
         wk, cleanLink, nowStr, nowStr
       ).catch(() => {});

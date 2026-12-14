@@ -1,5 +1,6 @@
 export const maxDuration = 60;
 
+import { createHash } from "crypto";
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { requireAuth } from "@/lib/authGuard";
@@ -164,15 +165,21 @@ export async function POST(request: Request) {
       dateCheck.endDate
     );
 
-    const leaveId = generateId("sme_lv");
+    // Deterministic id from SME + range: two simultaneous identical requests collide
+    // on the PK (ON CONFLICT below) instead of both passing the overlap SELECT.
+    const leaveId = `sme_lv_${createHash("sha256")
+      .update(`${sme.id}|${dateCheck.startDate}|${dateCheck.endDate}`)
+      .digest("hex")
+      .slice(0, 16)}`;
     const cleanLeaveType = String(leaveType || "Personal Leave").trim().slice(0, 80) || "Personal Leave";
     const cleanReason = String(reason || "").trim().slice(0, 500);
     const nowIso = new Date().toISOString();
 
-    await db.run(
+    const insertResult: any = await db.run(
       `INSERT INTO sme_leaves (
          id, sme_id, sme_name, leave_type, start_date, end_date, reason, status, notified_mentor_count, created_at, updated_at
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, 'approved', ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, 'approved', ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+        ON CONFLICT (id) DO NOTHING`,
       [
         leaveId,
         sme.id,
@@ -184,6 +191,38 @@ export async function POST(request: Request) {
         matchedMentors.length
       ]
     );
+
+    // Lost the simultaneous-create race: the winning request already inserted this
+    // exact leave and owns the notifications/audit — answer like the overlap pre-check.
+    // Exception: the colliding row is a previously CANCELLED leave for the same range
+    // (cancel is a soft status, and the overlap probe above only blocks 'approved'),
+    // so revive it as a fresh approved leave instead of blocking forever.
+    let reviveStamp: string | null = null;
+    if ((insertResult?.changes ?? 0) === 0) {
+      const winner = await db.get("SELECT start_date, end_date, status, updated_at FROM sme_leaves WHERE id = ?", [leaveId]);
+      if (winner?.status === "cancelled") {
+        reviveStamp = String(winner.updated_at || nowIso);
+        await db.run(
+          `UPDATE sme_leaves
+           SET sme_name = ?, leave_type = ?, reason = ?, status = 'approved',
+               notified_mentor_count = ?, updated_at = CURRENT_TIMESTAMP
+           WHERE id = ?`,
+          [sme.name || auth!.user.name || "SME", cleanLeaveType, cleanReason || null, matchedMentors.length, leaveId]
+        );
+      } else {
+        return NextResponse.json(
+          {
+            success: false,
+            message: `You already have leave marked for overlapping dates (${winner?.start_date || dateCheck.startDate}${
+              (winner?.end_date || dateCheck.endDate) !== (winner?.start_date || dateCheck.startDate)
+                ? ` to ${winner?.end_date || dateCheck.endDate}`
+                : ""
+            }).`
+          },
+          { status: 409 }
+        );
+      }
+    }
 
     let notifiedCount = 0;
     if (matchedMentors.length > 0) {
@@ -203,7 +242,10 @@ export async function POST(request: Request) {
         link: notifContent.link,
         type: "alert",
         domain: "notifications",
-        dedupeKey: `sme_leave_${leaveId}`,
+        // Revival after a cancel reuses the deterministic id, so stamp the key with
+        // the cancelled row's last update — simultaneous revivers share the stamp
+        // (one notification), a later cancel+recreate gets a fresh one.
+        dedupeKey: reviveStamp ? `sme_leave_${leaveId}_revive_${reviveStamp}` : `sme_leave_${leaveId}`,
         push: true,
         payload: {
           leaveId,

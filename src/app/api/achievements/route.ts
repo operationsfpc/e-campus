@@ -7,6 +7,15 @@ import { getDb } from "@/lib/db";
 import { requireAuth } from "@/lib/authGuard";
 import { ensureMigration } from "@/lib/migrations";
 import { generateId } from "@/lib/id";
+import { createHash } from "crypto";
+
+// Deterministic id from the achievement's natural key (college + students +
+// title + date), so an id-less retry collides on the PK instead of recording
+// the same achievement twice.
+const normKey = (v: unknown) => String(v ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+const detId = (prefix: string, ...parts: unknown[]) =>
+  `${prefix}_${createHash("sha256").update(parts.map(normKey).join("|")).digest("hex").slice(0, 16)}`;
+const normVal = (v: unknown) => String(v ?? "").trim().toLowerCase();
 import { getInstitutionDateStr } from "@/lib/localDate";
 
 export async function GET(request: Request) {
@@ -91,22 +100,66 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, message: "Achievement title is required" }, { status: 400 });
     }
 
-    const recordId = id || generateId("ach");
     const studentIdsStr = typeof studentIds === "string" ? studentIds : JSON.stringify(studentIds || []);
+    const studentIdList: string[] = (() => {
+      try {
+        const parsed = typeof studentIds === "string" ? JSON.parse(studentIds) : studentIds;
+        return Array.isArray(parsed) ? parsed.map(String) : [String(studentIds || "")];
+      } catch { return [String(studentIds || "")]; }
+    })();
+    const sortedStudentKey = studentIdList.map(normKey).filter(Boolean).sort().join(",");
+
+    const differs = (row: any) =>
+      normVal(row.description) !== normVal(description.trim()) ||
+      normVal(row.topic) !== normVal((topic || "").trim()) ||
+      normVal(row.category) !== normVal(category) ||
+      normVal(row.badge) !== normVal(badge) ||
+      normVal(row.event_name) !== normVal(eventName.trim()) ||
+      normVal(row.proof_link) !== normVal(proofLink.trim());
+    const dup409 = () => NextResponse.json(
+      { success: false, code: "DUPLICATE", message: "An achievement with the same students, title and date already exists with different details." },
+      { status: 409 }
+    );
+
+    // Supplied id = the edit form's PUT-like upsert: keep DO UPDATE, but only
+    // inside the record's college scope; another college's id is a 409.
+    // Absent id = creation: deterministic id from college+students+title+date,
+    // DO NOTHING on conflict, identical retry returns the existing record.
+    let recordId: string;
+    let created = true;
+    if (id) {
+      const existingAch = await db.get("SELECT * FROM student_achievements WHERE id = ?", [id]);
+      if (existingAch && normKey(existingAch.college_id) !== normKey(collegeId || "general")) {
+        return NextResponse.json(
+          { success: false, code: "DUPLICATE", message: "An achievement with this id already exists for a different college." },
+          { status: 409 }
+        );
+      }
+      created = !existingAch;
+      recordId = id;
+    } else {
+      recordId = detId("ach", collegeId || "general", sortedStudentKey, title, dateStr);
+      const existingAch = await db.get("SELECT * FROM student_achievements WHERE id = ?", [recordId]);
+      if (existingAch) {
+        if (differs(existingAch)) return dup409();
+        return NextResponse.json({ success: true, message: "Student achievement recorded successfully.", created: false, record: existingAch });
+      }
+    }
     const studentNamesStr = typeof studentNames === "string" ? studentNames : JSON.stringify(studentNames || []);
     const photosStr = photos ? (typeof photos === "string" ? photos : JSON.stringify(photos)) : null;
 
     const isPg = (db as any).isPostgres;
     const nowIso = new Date().toISOString();
 
+    let insertRes: any;
     if (isPg) {
-      await db.run(
+      insertRes = await db.run(
         `INSERT INTO student_achievements (
-          id, college_id, title, topic, category, description, date_str, badge, reward_prize, 
+          id, college_id, title, topic, category, description, date_str, badge, reward_prize,
           event_name, proof_link, photos, student_ids, student_names, participation_type,
           team_name, achievement_level, organizer, added_by, created_at
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
-        ON CONFLICT (id) DO UPDATE SET
+        ${id ? `ON CONFLICT (id) DO UPDATE SET
           college_id = EXCLUDED.college_id,
           title = EXCLUDED.title,
           topic = EXCLUDED.topic,
@@ -124,7 +177,7 @@ export async function POST(request: Request) {
           team_name = EXCLUDED.team_name,
           achievement_level = EXCLUDED.achievement_level,
           organizer = EXCLUDED.organizer,
-          added_by = EXCLUDED.added_by`,
+          added_by = EXCLUDED.added_by` : `ON CONFLICT (id) DO NOTHING`}`,
         [
           recordId,
           collegeId || "general",
@@ -148,13 +201,13 @@ export async function POST(request: Request) {
         ]
       );
     } else {
-      await db.run(
+      insertRes = await db.run(
         `INSERT INTO student_achievements (
-          id, college_id, title, topic, category, description, date_str, badge, reward_prize, 
+          id, college_id, title, topic, category, description, date_str, badge, reward_prize,
           event_name, proof_link, photos, student_ids, student_names, participation_type,
           team_name, achievement_level, organizer, added_by, created_at
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        ON CONFLICT (id) DO UPDATE SET
+        ${id ? `ON CONFLICT (id) DO UPDATE SET
           college_id = excluded.college_id,
           title = excluded.title,
           topic = excluded.topic,
@@ -172,7 +225,7 @@ export async function POST(request: Request) {
           team_name = excluded.team_name,
           achievement_level = excluded.achievement_level,
           organizer = excluded.organizer,
-          added_by = excluded.added_by`,
+          added_by = excluded.added_by` : `ON CONFLICT (id) DO NOTHING`}`,
         [
           recordId,
           collegeId || "general",
@@ -198,6 +251,16 @@ export async function POST(request: Request) {
       );
     }
 
+    // Concurrent identical submit won the insert (id-less path): return its row
+    // and write no second audit log.
+    if (!id && insertRes?.changes === 0) {
+      const winner = await db.get("SELECT * FROM student_achievements WHERE id = ?", [recordId]);
+      if (winner) {
+        if (differs(winner)) return dup409();
+        return NextResponse.json({ success: true, message: "Student achievement recorded successfully.", created: false, record: winner });
+      }
+    }
+
     // Log to audit_logs for campus e-audit traceability
     const auditId = generateId("audit");
     const studentCount = Array.isArray(studentIds) ? studentIds.length : 1;
@@ -212,6 +275,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       success: true,
       message: "Student achievement recorded successfully.",
+      created,
       record: {
         id: recordId,
         college_id: collegeId,

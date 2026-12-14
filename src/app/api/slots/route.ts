@@ -1,5 +1,6 @@
 export const maxDuration = 60;
 
+import { createHash } from "crypto";
 import { NextResponse } from "next/server";
 import { getDb, resolveClassGroupDetails, syncMentorSubjectsAndClasses, type QueryFailure } from "@/lib/db";
 import { isCohortMatch, isTimeSlotOverlap, isSameSemester } from "@/lib/utils";
@@ -184,10 +185,22 @@ export async function POST(request: Request) {
       }
     }
 
-    const newId = generateId("s");
+    // Deterministic id from the full booking natural key: simultaneous identical
+    // bookings collide on the PK (ON CONFLICT below) instead of both passing the
+    // collision probes and double-booking. The unique-index catch in the outer
+    // handler still covers *different* bookings that clash on mentor/room/time.
+    const normSlotKey = (v: unknown) => String(v ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    const newId = `s_${createHash("sha256")
+      .update([
+        mentorId, day, normSlotKey(time), normSlotKey(course), normSlotKey(cleanLocation),
+        activeShift, normSlotKey(cleanClassGroup), normSlotKey(cleanSection),
+        normSlotKey(semester), normSlotKey(year), normSlotKey(department), resolvedCollegeId || "",
+      ].join("|"))
+      .digest("hex")
+      .slice(0, 16)}`;
 
-    await db.run(
-      "INSERT INTO slots (id, mentorId, day, time, course, location, shift, classGroup, section, semester, year, department, college_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    const insertResult: any = await db.run(
+      "INSERT INTO slots (id, mentorId, day, time, course, location, shift, classGroup, section, semester, year, department, college_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING",
       newId,
       mentorId,
       day,
@@ -202,6 +215,12 @@ export async function POST(request: Request) {
       department,
       resolvedCollegeId
     );
+    if ((insertResult?.changes ?? 0) === 0) {
+      return NextResponse.json({
+        success: false,
+        message: "Conflict: A slot with this mentor/room at this day and time already exists."
+      }, { status: 409 });
+    }
     await syncMentorSubjectsAndClasses(db, mentorId, course, cleanClassGroup);
 
     // 4. Log Audit Event

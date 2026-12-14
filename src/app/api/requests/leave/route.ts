@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+import { createHash } from "crypto";
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { requireAuth } from "@/lib/authGuard";
@@ -157,14 +158,28 @@ export async function POST(request: Request) {
     );
     if (overlap) return NextResponse.json({ success: false, message: "An OD request already exists for part of this date range." }, { status: 409 });
 
-    const id = generateId("od");
+    // Deterministic id from student + exact range + cycle (prior identical-range rows):
+    // simultaneous identical OD submissions collide on the PK instead of both passing
+    // the overlap probe; a fresh submission after rejection advances the cycle.
+    const cycleRow = await db.get(
+      "SELECT COUNT(*) AS n FROM leave_requests WHERE studentId = ? AND type = 'OD' AND COALESCE(start_date, dateStr) = ? AND COALESCE(end_date, dateStr) = ?",
+      [student.id, startDate, endDate]
+    ).catch(() => null);
+    const id = `od_${createHash("sha256")
+      .update(`${student.id}|${startDate}|${endDate}|${Number(cycleRow?.n || 0)}`)
+      .digest("hex")
+      .slice(0, 16)}`;
     const now = new Date().toISOString();
-    await db.run(
+    const insertResult: any = await db.run(
       `INSERT INTO leave_requests
        (id, studentId, studentName, classGroup, type, dateStr, start_date, end_date, college_id, mentor_id, reason, status, timestamp)
-       VALUES (?, ?, ?, ?, 'OD', ?, ?, ?, ?, ?, ?, 'pending_mentor', ?)`,
+       VALUES (?, ?, ?, ?, 'OD', ?, ?, ?, ?, ?, ?, 'pending_mentor', ?)
+       ON CONFLICT (id) DO NOTHING`,
       [id, student.id, student.name, student.classGroup, startDate, startDate, endDate, student.college_id, mentor.id, reason, now]
     );
+    if ((insertResult?.changes ?? 0) === 0) {
+      return NextResponse.json({ success: false, message: "An OD request already exists for part of this date range." }, { status: 409 });
+    }
     await notify(db, {
       users: [mentor.id], title: "Student OD request", message: `${student.name} submitted an OD request for ${startDate}${endDate !== startDate ? ` to ${endDate}` : ""}.`,
       link: "/mentor/student_od", dedupeKey: `student_od:${id}:mentor_review`,

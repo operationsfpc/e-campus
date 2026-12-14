@@ -1,10 +1,10 @@
 export const maxDuration = 60;
 
+import { createHash } from "crypto";
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { requireAuth } from "@/lib/authGuard";
 import { ensureMigration } from "@/lib/migrations";
-import { generateId } from "@/lib/id";
 import { deriveSubjectType } from "@/lib/skillTracker";
 import { resolveSmeWorkspaceScope, isMentorInSmeScope, isSubjectInSmeScope, isSkillRecordInSmeScope } from "@/lib/smeScope";
 import { dispatchSystemNotification } from "@/lib/notifications";
@@ -237,6 +237,9 @@ export async function POST(request: Request) {
           .filter(Boolean)
       )
     );
+    // Space/punctuation-insensitive subject key so "TamilIlakkiya..." and
+    // "Tamil Ilakkiya..." read as the same plan (mirrors POST /api/weekly-plan).
+    const normalizeSubjectKey = (v: unknown) => String(v || "").toLowerCase().replace(/[^a-z0-9]/g, "");
     const preloadedPlans = new Map<string, any>();
     const preloadedClearances = new Map<string, any>();
 
@@ -244,16 +247,16 @@ export async function POST(request: Request) {
       const placeholders = candidateMentorIds.map(() => "?").join(", ");
       const [plans, clearances] = await Promise.all([
         db.all(
-          `SELECT id, mentor_id, LOWER(TRIM(subject)) as subject, week_number FROM mentor_weekly_plans WHERE mentor_id IN (${placeholders})`,
+          `SELECT id, mentor_id, subject, week_number FROM mentor_weekly_plans WHERE mentor_id IN (${placeholders})`,
           candidateMentorIds
         ).catch(() => []),
         db.all(
-          `SELECT id, mentor_id, LOWER(TRIM(subject)) as subject, week_number FROM mentor_skill_clearances WHERE mentor_id IN (${placeholders}) AND scope = 'week'`,
+          `SELECT id, mentor_id, subject, week_number FROM mentor_skill_clearances WHERE mentor_id IN (${placeholders}) AND scope = 'week'`,
           candidateMentorIds
         ).catch(() => [])
       ]);
-      plans.forEach((p: any) => preloadedPlans.set(`${p.mentor_id}|${p.subject}|${p.week_number}`, p));
-      clearances.forEach((c: any) => preloadedClearances.set(`${c.mentor_id}|${c.subject}|${c.week_number}`, c));
+      plans.forEach((p: any) => preloadedPlans.set(`${p.mentor_id}|${normalizeSubjectKey(p.subject)}|${p.week_number}`, p));
+      clearances.forEach((c: any) => preloadedClearances.set(`${c.mentor_id}|${normalizeSubjectKey(c.subject)}|${c.week_number}`, c));
     }
 
     for (let idx = 0; idx < tasksToAssign.length; idx++) {
@@ -358,7 +361,13 @@ export async function POST(request: Request) {
       }
       if (wk > 40) wk = 40; // Enforce strict 40 tasks max!
 
-      const planId = generateId("MWP");
+      // Deterministic ids from the natural key: simultaneous identical assignments
+      // collide on the PK (handled by ON CONFLICT below) instead of duplicating rows.
+      const deterministicHash = createHash("sha256")
+        .update(`${resolvedMentorId}|${normalizeSubjectKey(cleanSubject)}|${wk}`)
+        .digest("hex")
+        .slice(0, 16);
+      const planId = `MWP_${deterministicHash}`;
       const sessionPlanJson = JSON.stringify([
         {
           topic: cleanTopic,
@@ -376,12 +385,18 @@ export async function POST(request: Request) {
         }
       ]);
 
-      // 1. Check if plan already exists for this mentor, subject, and week (fast in-memory check first)
-      const planKey = `${resolvedMentorId}|${cleanSubject.toLowerCase()}|${wk}`;
-      const existingPlan = preloadedPlans.get(planKey) || await db.get(
-        "SELECT id FROM mentor_weekly_plans WHERE mentor_id = ? AND LOWER(TRIM(subject)) = LOWER(TRIM(?)) AND week_number = ?",
-        resolvedMentorId, cleanSubject, wk
-      ).catch(() => null);
+      // 1. Read before writing: find the plan for this mentor + subject + week
+      // (preloaded map first, then a space-insensitive subject match) so re-assigning
+      // the same week updates the one row instead of inserting a duplicate.
+      const planKey = `${resolvedMentorId}|${normalizeSubjectKey(cleanSubject)}|${wk}`;
+      const existingPlan =
+        preloadedPlans.get(planKey) ||
+        ((await db
+          .all("SELECT id, subject FROM mentor_weekly_plans WHERE mentor_id = ? AND week_number = ?", resolvedMentorId, wk)
+          .catch(() => [])) as any[]).find(
+          (p: any) => normalizeSubjectKey(p.subject) === normalizeSubjectKey(cleanSubject)
+        ) ||
+        null;
 
       if (existingPlan?.id) {
         await db.run(
@@ -412,7 +427,17 @@ export async function POST(request: Request) {
             id, college_id, mentor_id, mentor_name, department, subject,
             class_group, week_number, start_date, topics_planned, session_plan,
             status, created_at, updated_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Submitted', ?, ?)`,
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Submitted', ?, ?)
+           ON CONFLICT (id) DO UPDATE SET
+             college_id = COALESCE(mentor_weekly_plans.college_id, EXCLUDED.college_id),
+             mentor_name = COALESCE(mentor_weekly_plans.mentor_name, EXCLUDED.mentor_name),
+             department = COALESCE(EXCLUDED.department, mentor_weekly_plans.department),
+             class_group = COALESCE(NULLIF(EXCLUDED.class_group, ''), mentor_weekly_plans.class_group),
+             topics_planned = EXCLUDED.topics_planned,
+             session_plan = EXCLUDED.session_plan,
+             start_date = EXCLUDED.start_date,
+             status = 'Submitted',
+             updated_at = EXCLUDED.updated_at`,
           planId,
           resolvedCollegeId || null,
           resolvedMentorId,
@@ -431,11 +456,19 @@ export async function POST(request: Request) {
       }
 
       // 2. Initialize or reset clearance to pending (fast in-memory check first)
-      const clearanceKey = `${resolvedMentorId}|${cleanSubject.toLowerCase()}|${wk}`;
-      const existingClearance = preloadedClearances.get(clearanceKey) || await db.get(
-        "SELECT id FROM mentor_skill_clearances WHERE mentor_id = ? AND LOWER(TRIM(subject)) = LOWER(TRIM(?)) AND week_number = ? AND scope = 'week'",
-        resolvedMentorId, cleanSubject, wk
-      ).catch(() => null);
+      const clearanceKey = `${resolvedMentorId}|${normalizeSubjectKey(cleanSubject)}|${wk}`;
+      const existingClearance =
+        preloadedClearances.get(clearanceKey) ||
+        ((await db
+          .all(
+            "SELECT id, subject FROM mentor_skill_clearances WHERE mentor_id = ? AND week_number = ? AND scope = 'week'",
+            resolvedMentorId,
+            wk
+          )
+          .catch(() => [])) as any[]).find(
+          (c: any) => normalizeSubjectKey(c.subject) === normalizeSubjectKey(cleanSubject)
+        ) ||
+        null;
 
       if (existingClearance?.id) {
         await db.run(
@@ -458,13 +491,14 @@ export async function POST(request: Request) {
           existingClearance.id
         ).catch(() => {});
       } else {
-        const clearanceId = generateId("MSC");
+        const clearanceId = `MSC_${deterministicHash}`;
         const subjType = deriveSubjectType(cleanSubject, "Skill");
         await db.run(
           `INSERT INTO mentor_skill_clearances (
             id, college_id, mentor_id, mentor_name, subject, subject_type,
             week_number, scope, topic, status, remarks, verified_by, created_at, updated_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, 'week', ?, 'pending', ?, ?, ?, ?)`,
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, 'week', ?, 'pending', ?, ?, ?, ?)
+           ON CONFLICT (id) DO NOTHING`,
           clearanceId,
           resolvedCollegeId || null,
           resolvedMentorId,

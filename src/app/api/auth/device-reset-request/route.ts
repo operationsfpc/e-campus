@@ -1,6 +1,6 @@
+import { createHash } from "crypto";
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
-import { generateId } from "@/lib/id";
 import { dispatchSystemNotification } from "@/lib/notifications";
 
 export async function POST(request: Request) {
@@ -71,15 +71,38 @@ export async function POST(request: Request) {
       });
     }
 
-    const requestId = generateId("drr");
+    // Deterministic id from user + device type + cycle (prior requests for that
+    // pair): simultaneous identical requests collide on the PK (ON CONFLICT
+    // below) instead of both passing the pending probe and notifying twice; a
+    // fresh request after the previous one was decided advances the cycle.
+    const cycleRow = await db.get(
+      "SELECT COUNT(*) AS n FROM device_reset_requests WHERE user_id = ? AND device_type = ?",
+      [user.id, deviceType]
+    ).catch(() => null);
+    const requestId = `drr_${createHash("sha256")
+      .update(`${user.id}|${deviceType}|${Number(cycleRow?.n || 0)}`)
+      .digest("hex")
+      .slice(0, 16)}`;
     const nowStr = new Date().toISOString();
 
-    await db.run(
+    const insertResult: any = await db.run(
       `INSERT INTO device_reset_requests (
         id, user_id, user_name, user_email, user_role, college_id, device_type, reason, status, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)
+       ON CONFLICT (id) DO NOTHING`,
       [requestId, user.id, userName, user.email, user.role, collegeId, deviceType, reason, nowStr]
     );
+    if ((insertResult?.changes ?? 0) === 0) {
+      const winner = await db.get(
+        "SELECT id FROM device_reset_requests WHERE user_id = ? AND device_type = ? AND status = 'pending'",
+        [user.id, deviceType]
+      ).catch(() => null);
+      return NextResponse.json({
+        success: true,
+        message: "A device reset request is already pending review with the Administrator.",
+        requestId: winner?.id || requestId
+      });
+    }
 
     // Notify all Admins
     try {

@@ -3,7 +3,14 @@ export const maxDuration = 60;
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { requireAuth } from "@/lib/authGuard";
-import { generateId } from "@/lib/id";
+import { createHash } from "crypto";
+
+// Deterministic id from the task's natural key (college + title + assignee +
+// dueDate), so an id-less retry collides on the PK instead of assigning twice.
+const normKey = (v: unknown) => String(v ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+const detId = (prefix: string, ...parts: unknown[]) =>
+  `${prefix}_${createHash("sha256").update(parts.map(normKey).join("|")).digest("hex").slice(0, 16)}`;
+const normVal = (v: unknown) => String(v ?? "").trim().toLowerCase();
 import { ensureMigration } from "@/lib/migrations";
 import { dispatchSystemNotification } from "@/lib/notifications";
 
@@ -32,10 +39,30 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, message: "Missing required fields" }, { status: 400 });
     }
 
-    const taskId = id || generateId("t");
-    await db.run(
-      `INSERT INTO kam_tasks (id, title, collegeId, assigned_cam_id, description, priority, status, dueDate) 
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    const insertParams = [title, collegeId || null, assigned_cam_id || null, description || null, priority || "medium", status || "pending", dueDate];
+    const insertCols = `INSERT INTO kam_tasks (id, title, collegeId, assigned_cam_id, description, priority, status, dueDate)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`;
+
+    // Supplied id = edit upsert. Keep DO UPDATE, but only inside the caller's
+    // scope (college + assignee); an id owned elsewhere is a 409, not an overwrite.
+    let created = true;
+    let taskId: string;
+    if (id) {
+      const existingTask = await db.get("SELECT * FROM kam_tasks WHERE id = ?", [id]);
+      if (existingTask) {
+        const collegeMismatch = collegeId && existingTask.collegeId && normKey(existingTask.collegeId) !== normKey(collegeId);
+        const assigneeMismatch = assigned_cam_id && existingTask.assigned_cam_id && normKey(existingTask.assigned_cam_id) !== normKey(assigned_cam_id);
+        if (collegeMismatch || assigneeMismatch) {
+          return NextResponse.json(
+            { success: false, code: "DUPLICATE", message: "A task with this id already exists for a different college or assignee." },
+            { status: 409 }
+          );
+        }
+        created = false;
+      }
+      taskId = id;
+      await db.run(
+        `${insertCols}
        ON CONFLICT (id) DO UPDATE SET
          title = EXCLUDED.title,
          collegeId = EXCLUDED.collegeId,
@@ -44,8 +71,41 @@ export async function POST(request: Request) {
          priority = EXCLUDED.priority,
          status = EXCLUDED.status,
          dueDate = EXCLUDED.dueDate`,
-      [taskId, title, collegeId || null, assigned_cam_id || null, description || null, priority || "medium", status || "pending", dueDate]
-    );
+        [taskId, ...insertParams]
+      );
+    } else {
+      // Creation: deterministic id from college/title/assignee/dueDate. Identical
+      // retry returns the existing task; same natural key with clearly different
+      // payload is a 409. Either way the assignment notification fires only once.
+      taskId = detId("t", collegeId || "", title, assigned_cam_id || "", dueDate);
+      const differs = (row: any) =>
+        normVal(row.description) !== normVal(description || null) ||
+        normVal(row.priority) !== normVal(priority || "medium") ||
+        normVal(row.status) !== normVal(status || "pending");
+      const existingTask = await db.get("SELECT * FROM kam_tasks WHERE id = ?", [taskId]);
+      if (existingTask) {
+        if (differs(existingTask)) {
+          return NextResponse.json(
+            { success: false, code: "DUPLICATE", message: "An identical task (college, title, assignee, due date) already exists with different details." },
+            { status: 409 }
+          );
+        }
+        return NextResponse.json({ success: true, created: false, task: existingTask });
+      }
+      const insertRes = await db.run(`${insertCols} ON CONFLICT (id) DO NOTHING`, [taskId, ...insertParams]);
+      if ((insertRes as any)?.changes === 0) {
+        const winner = await db.get("SELECT * FROM kam_tasks WHERE id = ?", [taskId]);
+        if (winner) {
+          if (differs(winner)) {
+            return NextResponse.json(
+              { success: false, code: "DUPLICATE", message: "An identical task (college, title, assignee, due date) already exists with different details." },
+              { status: 409 }
+            );
+          }
+          return NextResponse.json({ success: true, created: false, task: winner });
+        }
+      }
+    }
 
     if (assigned_cam_id || collegeId) {
       try {
@@ -67,7 +127,7 @@ export async function POST(request: Request) {
       }
     }
 
-    return NextResponse.json({ success: true, task: { id: taskId, title, collegeId, assigned_cam_id, description, priority, status, dueDate } });
+    return NextResponse.json({ success: true, created, task: { id: taskId, title, collegeId, assigned_cam_id, description, priority, status, dueDate } });
   } catch (error: any) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }

@@ -1,9 +1,9 @@
 export const maxDuration = 60;
 
+import { createHash } from "crypto";
 import { NextResponse } from "next/server";
 import { requireAuth } from "@/lib/authGuard";
 import { getDb, type QueryFailure } from "@/lib/db";
-import { generateId } from "@/lib/id";
 import { dispatchSystemNotification } from "@/lib/notifications";
 
 export async function POST(request: Request) {
@@ -101,12 +101,20 @@ export async function POST(request: Request) {
         ]
       );
     } else {
-      const respId = generateId("cap");
+      // Deterministic from interview+college: this endpoint is an upsert by natural
+      // key, so simultaneous first responses fold into one row (last writer wins,
+      // exactly like the UPDATE branch above) instead of duplicating the response.
+      const respId = `cap_${createHash("sha256").update(`${interview_id}|${college_id}`).digest("hex").slice(0, 16)}`;
       await db.run(
         `INSERT INTO cam_capacity_responses (
           id, interview_id, college_id, college_name, cam_id, cam_name,
           accepted_student_capacity, actual_available_capacity, unfulfilled_capacity, status, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT (id) DO UPDATE SET
+           accepted_student_capacity = EXCLUDED.accepted_student_capacity,
+           actual_available_capacity = EXCLUDED.actual_available_capacity,
+           status = EXCLUDED.status,
+           updated_at = EXCLUDED.updated_at`,
         [
           respId,
           interview_id,

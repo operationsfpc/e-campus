@@ -10,6 +10,11 @@ import { generateId } from "@/lib/id";
 import { dispatchSystemNotification } from "@/lib/notifications";
 import { getInstitutionDateStr, parseLocalDate } from "@/lib/localDate";
 import { mapDayOrderToDayName, isTimeSlotMatch } from "@/lib/utils";
+import { createHash } from "crypto";
+
+const normKey = (v: unknown) => String(v ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+const detId = (prefix: string, parts: unknown[]) =>
+  `${prefix}_${createHash("sha256").update(parts.map(normKey).join("\x1f")).digest("hex").slice(0, 16)}`;
 
 /**
  * Leave-driven Demo Reallocation flow:
@@ -626,37 +631,72 @@ export async function POST(request: Request) {
         return NextResponse.json({ success: false, message: "L&D session not found" }, { status: 404 });
       }
 
-      // Mark session as requiring reallocation
-      await db.run("UPDATE demo_sessions SET status = 'reallocation_required' WHERE id = ?", [demoSessionId]);
+      // Idempotent escalation: one pending escalated_to_lnd request per session.
+      // A retry returns the existing pending request instead of deleting and
+      // re-inserting it. Deterministic id from session+kind+actor+slot+reason;
+      // ON CONFLICT protects the concurrent race, and the DELETE excludes the
+      // deterministic id so a racing winner's row is never removed underneath it.
+      const escalateReason = reason || "Need Help from L&D (Assistance requested)";
+      const escalateActor = requestedBy || demo.mentorName || "Faculty";
+      const suppliedReqId = String(body.id || body.requestId || "").trim();
+      const reqId = suppliedReqId || detId("drr", [
+        demoSessionId, "escalated_to_lnd", escalateActor, escalateReason,
+        demo.dateStr, demo.timeSlot,
+      ]);
 
-      // Remove existing pending reallocations for this session
-      await db.run("DELETE FROM demo_reallocation_requests WHERE demo_session_id = ? AND status = 'pending'", [demoSessionId]).catch(() => {});
+      const existingPending = await db.get(
+        "SELECT id FROM demo_reallocation_requests WHERE demo_session_id = ? AND status = 'pending' AND request_kind = 'escalated_to_lnd' ORDER BY created_at ASC LIMIT 1",
+        [demoSessionId]
+      ).catch(() => null);
+      if (existingPending) {
+        return NextResponse.json({
+          success: true,
+          message: "Request sent to L&D team! They will assist with swapping/reallocating this session.",
+          requestId: existingPending.id || reqId,
+          created: false,
+        });
+      }
 
-      const reqId = generateId("drr");
-      await db.run(
-        `INSERT INTO demo_reallocation_requests (
-          id, demo_session_id, mentor_id, mentor_name, sme_id, sme_name,
-          subject, stream, week, original_date_str, original_time_slot,
-          proposed_date_str, proposed_time_slot, reason, status, request_kind, proposed_by
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 'escalated_to_lnd', ?)`,
-        [
-          reqId,
-          demoSessionId,
-          demo.mentorId,
-          demo.mentorName,
-          demo.smeId,
-          demo.smeName,
-          demo.subject,
-          demo.stream,
-          (demo as any).week ?? null,
-          demo.dateStr,
-          demo.timeSlot,
-          demo.dateStr,
-          demo.timeSlot,
-          reason || "Need Help from L&D (Assistance requested)",
-          requestedBy || demo.mentorName || "Faculty"
-        ]
-      );
+      let escalateCreated = false;
+      await db.transaction(async (tx) => {
+        await tx.run("UPDATE demo_sessions SET status = 'reallocation_required' WHERE id = ?", [demoSessionId]);
+        await tx.run("DELETE FROM demo_reallocation_requests WHERE demo_session_id = ? AND status = 'pending' AND id != ?", [demoSessionId, reqId]).catch(() => {});
+        const ins = await tx.run(
+          `INSERT INTO demo_reallocation_requests (
+            id, demo_session_id, mentor_id, mentor_name, sme_id, sme_name,
+            subject, stream, week, original_date_str, original_time_slot,
+            proposed_date_str, proposed_time_slot, reason, status, request_kind, proposed_by
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 'escalated_to_lnd', ?) ON CONFLICT (id) DO NOTHING`,
+          [
+            reqId,
+            demoSessionId,
+            demo.mentorId,
+            demo.mentorName,
+            demo.smeId,
+            demo.smeName,
+            demo.subject,
+            demo.stream,
+            (demo as any).week ?? null,
+            demo.dateStr,
+            demo.timeSlot,
+            demo.dateStr,
+            demo.timeSlot,
+            escalateReason,
+            escalateActor
+          ]
+        );
+        escalateCreated = ins?.changes !== 0;
+      });
+
+      if (!escalateCreated) {
+        const winner = await db.get("SELECT id FROM demo_reallocation_requests WHERE id = ?", [reqId]).catch(() => null);
+        return NextResponse.json({
+          success: true,
+          message: "Request sent to L&D team! They will assist with swapping/reallocating this session.",
+          requestId: winner?.id || reqId,
+          created: false,
+        });
+      }
 
       // Dispatch real-time system notification to L&D / Admin
       await dispatchSystemNotification(db, {
@@ -687,7 +727,8 @@ export async function POST(request: Request) {
       return NextResponse.json({
         success: true,
         message: "Request sent to L&D team! They will assist with swapping/reallocating this session.",
-        requestId: reqId
+        requestId: reqId,
+        created: true
       });
     }
 
@@ -819,6 +860,45 @@ export async function POST(request: Request) {
       const effSlot = targetTimeSlot || demo.timeSlot;
       const weekday = new Date(effDate + "T12:00:00").toLocaleDateString("en-US", { weekday: "long" });
 
+      // Idempotent reallocation. The key is built ONLY from fields invariant
+      // across a retry (session, target SME, effective date/slot): the demo's
+      // current sme/date/slot change after the first execution, so keying on
+      // the previous SME or original_* would miss the retry. Generation =
+      // count of prior identical sme_reallocation rows, so reallocating back
+      // to a former SME/slot after an intervening change still inserts.
+      const reallocNaturalParts = [demoSessionId, "sme_reallocation", targetSmeId, effDate, effSlot, demo.mentorId];
+      const suppliedReallocId = String(body.id || body.requestId || "").trim();
+      const reallocCountRow: any = await db.get(
+        `SELECT COUNT(*) AS n FROM demo_reallocation_requests
+         WHERE demo_session_id = ? AND sme_id = ? AND proposed_date_str = ? AND proposed_time_slot = ? AND request_kind = 'sme_reallocation'`,
+        [demoSessionId, targetSmeId, effDate, effSlot]
+      ).catch(() => null);
+      let reallocGeneration = Number(reallocCountRow?.n ?? reallocCountRow?.count ?? 0);
+      if (!Number.isFinite(reallocGeneration) || reallocGeneration < 0) reallocGeneration = 0;
+      const detReallocId = suppliedReallocId || detId("drr", [...reallocNaturalParts, reallocGeneration]);
+
+      const reflectsTarget = (row: any) => !!row
+        && String(row.sme_id || "") === String(targetSmeId)
+        && String(demo.smeId || "") === String(targetSmeId)
+        && String(demo.dateStr || "") === String(effDate)
+        && String(demo.timeSlot || "") === String(effSlot);
+      const byDetRealloc = await db.get("SELECT * FROM demo_reallocation_requests WHERE id = ?", [detReallocId]).catch(() => null);
+      const byNaturalRealloc = await db.get(
+        `SELECT * FROM demo_reallocation_requests
+         WHERE demo_session_id = ? AND sme_id = ? AND proposed_date_str = ? AND proposed_time_slot = ? AND request_kind = 'sme_reallocation' AND status = 'approved'
+         ORDER BY created_at DESC LIMIT 1`,
+        [demoSessionId, targetSmeId, effDate, effSlot]
+      ).catch(() => null);
+      const reallocExisting = reflectsTarget(byDetRealloc) ? byDetRealloc : (reflectsTarget(byNaturalRealloc) ? byNaturalRealloc : null);
+      if (reallocExisting) {
+        return NextResponse.json({
+          success: true,
+          message: `Successfully allocated SME ${targetSme.name} to the session!`,
+          requestId: reallocExisting.id || detReallocId,
+          created: false,
+        });
+      }
+
       if (!overrideClash) {
         const avail = await checkSmeAvailability(db, {
           smeId: targetSmeId,
@@ -851,51 +931,96 @@ export async function POST(request: Request) {
       const reallocReason = reason || "Direct SME Reallocation by L&D";
       const reallocNotes = notes || `SME reallocated from ${prevSmeName} to ${targetSme.name}`;
       const actor = decidedBy || "L&D Manager";
-      const reqId = generateId("drr");
+      const reqId = detReallocId;
 
-      await db.transaction(async (tx) => {
-        await tx.run(
-          `UPDATE demo_sessions
-           SET smeId = ?, smeName = ?, dateStr = ?, timeSlot = ?, status = 'confirmed'
-           WHERE id = ?`,
-          [targetSme.id, targetSme.name, effDate, effSlot, demoSessionId]
-        );
+      // Compare-and-swap on the session's observed SME/date/slot inside the
+      // same transaction: a concurrent different reallocation changes those
+      // fields first, so our UPDATE affects 0 rows and we roll back (throw)
+      // instead of overwriting it or recording a phantom history row.
+      const reallocCasSentinel = new Error("demo_reallocation_sme_cas_failed");
+      let reallocCreated = false;
+      let reallocCasFailed = false;
+      try {
+        await db.transaction(async (tx) => {
+          const flip = await tx.run(
+            `UPDATE demo_sessions
+             SET smeId = ?, smeName = ?, dateStr = ?, timeSlot = ?, status = 'confirmed'
+             WHERE id = ? AND COALESCE(smeId, '') = COALESCE(?, '') AND dateStr = ? AND timeSlot = ?`,
+            [targetSme.id, targetSme.name, effDate, effSlot, demoSessionId, prevSmeId || "", demo.dateStr, demo.timeSlot]
+          );
+          if (flip?.changes === 0) throw reallocCasSentinel;
 
-        await tx.run(
-          `INSERT INTO demo_reallocation_requests (
-            id, demo_session_id, mentor_id, mentor_name, sme_id, sme_name,
-            subject, stream, week, original_date_str, original_time_slot,
-            proposed_date_str, proposed_time_slot, reason, status, request_kind,
-            proposed_by, decided_by, decided_at, decision_notes
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved', 'sme_reallocation', ?, ?, CURRENT_TIMESTAMP, ?)`,
-          [
-            reqId,
-            demoSessionId,
-            demo.mentorId,
-            demo.mentorName,
-            targetSme.id,
-            targetSme.name,
-            demo.subject,
-            demo.stream,
-            (demo as any).week ?? null,
-            demo.dateStr,
-            demo.timeSlot,
-            effDate,
-            effSlot,
-            reallocReason,
-            actor,
-            actor,
-            reallocNotes
-          ]
-        );
+          const ins = await tx.run(
+            `INSERT INTO demo_reallocation_requests (
+              id, demo_session_id, mentor_id, mentor_name, sme_id, sme_name,
+              subject, stream, week, original_date_str, original_time_slot,
+              proposed_date_str, proposed_time_slot, reason, status, request_kind,
+              proposed_by, decided_by, decided_at, decision_notes
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved', 'sme_reallocation', ?, ?, CURRENT_TIMESTAMP, ?) ON CONFLICT (id) DO NOTHING`,
+            [
+              reqId,
+              demoSessionId,
+              demo.mentorId,
+              demo.mentorName,
+              targetSme.id,
+              targetSme.name,
+              demo.subject,
+              demo.stream,
+              (demo as any).week ?? null,
+              demo.dateStr,
+              demo.timeSlot,
+              effDate,
+              effSlot,
+              reallocReason,
+              actor,
+              actor,
+              reallocNotes
+            ]
+          );
+          reallocCreated = ins?.changes !== 0;
 
-        await tx.run(
-          `UPDATE demo_reallocation_requests
-           SET status = 'approved', decided_by = ?, decided_at = CURRENT_TIMESTAMP, decision_notes = ?
-           WHERE demo_session_id = ? AND status = 'pending' AND id != ?`,
-          [actor, `Resolved via direct reallocation to ${targetSme.name}`, demoSessionId, reqId]
-        );
-      });
+          await tx.run(
+            `UPDATE demo_reallocation_requests
+             SET status = 'approved', decided_by = ?, decided_at = CURRENT_TIMESTAMP, decision_notes = ?
+             WHERE demo_session_id = ? AND status = 'pending' AND id != ?`,
+            [actor, `Resolved via direct reallocation to ${targetSme.name}`, demoSessionId, reqId]
+          );
+        });
+      } catch (txErr: any) {
+        if (txErr === reallocCasSentinel) reallocCasFailed = true;
+        else throw txErr;
+      }
+
+      if (reallocCasFailed) {
+        const winner = await db.get(
+          `SELECT * FROM demo_reallocation_requests
+           WHERE demo_session_id = ? AND sme_id = ? AND proposed_date_str = ? AND proposed_time_slot = ? AND request_kind = 'sme_reallocation' AND status = 'approved'
+           ORDER BY created_at DESC LIMIT 1`,
+          [demoSessionId, targetSmeId, effDate, effSlot]
+        ).catch(() => null);
+        if (winner) {
+          return NextResponse.json({
+            success: true,
+            message: `Successfully allocated SME ${targetSme.name} to the session!`,
+            requestId: winner.id || reqId,
+            created: false,
+          });
+        }
+        return NextResponse.json({
+          success: false,
+          message: "This session was concurrently updated by another reallocation. Please retry.",
+        }, { status: 409 });
+      }
+
+      if (!reallocCreated) {
+        const winner = await db.get("SELECT id FROM demo_reallocation_requests WHERE id = ?", [reqId]).catch(() => null);
+        return NextResponse.json({
+          success: true,
+          message: `Successfully allocated SME ${targetSme.name} to the session!`,
+          requestId: winner?.id || reqId,
+          created: false,
+        });
+      }
 
       await dispatchSystemNotification(db, {
         userIds: [demo.mentorId, targetSme.id, prevSmeId].filter(Boolean),
@@ -924,7 +1049,8 @@ export async function POST(request: Request) {
       return NextResponse.json({
         success: true,
         message: `Successfully allocated SME ${targetSme.name} to the session!`,
-        requestId: reqId
+        requestId: reqId,
+        created: true
       });
     }
 
@@ -951,6 +1077,70 @@ export async function POST(request: Request) {
       if (!demoA || !demoB) {
         return NextResponse.json({ success: false, message: "One or both demo sessions not found" }, { status: 404 });
       }
+
+      // Idempotent pair swap. A retried identical request must NOT swap back:
+      // after the first swap the demos already carry each other's SME, so we
+      // detect that reflected state from the existing approved sme_swap rows
+      // (by deterministic pair id, or latest natural rows for legacy random
+      // ids) and return that pair unchanged. Pair ids are order-insensitive
+      // (sorted session pair + both slots), so a retry with A/B reversed also
+      // dedupes. Generation counts prior swaps of session A at this slot, so
+      // a genuinely new swap after an intervening SME change still inserts.
+      const sortedSwapPair = [String(demoA.id), String(demoB.id)].sort();
+      const swapIdParts = (ownId: unknown) => [
+        sortedSwapPair.join(":"), "sme_swap", ownId,
+        demoA.dateStr, demoA.timeSlot, demoB.dateStr, demoB.timeSlot,
+      ];
+      const baseSwapIdA = detId("drr", swapIdParts(demoA.id));
+      const baseSwapIdB = detId("drr", swapIdParts(demoB.id));
+      const swapReflected = (rowA: any, rowB: any) => !!rowA && !!rowB
+        && String(rowA.sme_id || "") === String(demoA.smeId || "")
+        && String(rowB.sme_id || "") === String(demoB.smeId || "")
+        && String(rowA.proposed_date_str || "") === String(demoA.dateStr || "")
+        && String(rowB.proposed_date_str || "") === String(demoB.dateStr || "");
+
+      let existingSwapA = await db.get("SELECT * FROM demo_reallocation_requests WHERE id = ?", [baseSwapIdA]).catch(() => null);
+      let existingSwapB = await db.get("SELECT * FROM demo_reallocation_requests WHERE id = ?", [baseSwapIdB]).catch(() => null);
+      if (!swapReflected(existingSwapA, existingSwapB)) {
+        let swapRows: any[] = [];
+        try {
+          const r = await db.all(
+            "SELECT * FROM demo_reallocation_requests WHERE request_kind = 'sme_swap' AND status = 'approved' AND demo_session_id IN (?, ?) ORDER BY created_at DESC",
+            [demoA.id, demoB.id]
+          );
+          if (Array.isArray(r)) swapRows = r;
+        } catch { swapRows = []; }
+        const latestFor = (session: any) => swapRows.find((r: any) =>
+          String(r.demo_session_id || "") === String(session.id)
+          && String(r.original_date_str || "") === String(session.dateStr || "")
+          && String(r.original_time_slot || "") === String(session.timeSlot || ""));
+        const latestSwapA = latestFor(demoA);
+        const latestSwapB = latestFor(demoB);
+        if (swapReflected(latestSwapA, latestSwapB)) {
+          existingSwapA = latestSwapA;
+          existingSwapB = latestSwapB;
+        }
+      }
+      if (swapReflected(existingSwapA, existingSwapB)) {
+        return NextResponse.json({
+          success: true,
+          message: `Successfully swapped SMEs: ${existingSwapB.sme_name || demoB.smeName} ↔ ${existingSwapA.sme_name || demoA.smeName}!`,
+          requestIdA: existingSwapA.id,
+          requestIdB: existingSwapB.id,
+          requestIds: [existingSwapA.id, existingSwapB.id],
+          created: false,
+        });
+      }
+
+      const swapCountRow: any = await db.get(
+        `SELECT COUNT(*) AS n FROM demo_reallocation_requests
+         WHERE demo_session_id = ? AND request_kind = 'sme_swap' AND original_date_str = ? AND original_time_slot = ?`,
+        [demoA.id, demoA.dateStr, demoA.timeSlot]
+      ).catch(() => null);
+      let swapGeneration = Number(swapCountRow?.n ?? swapCountRow?.count ?? 0);
+      if (!Number.isFinite(swapGeneration) || swapGeneration < 0) swapGeneration = 0;
+      const detSwapIdA = swapGeneration > 0 ? detId("drr", [...swapIdParts(demoA.id), swapGeneration]) : baseSwapIdA;
+      const detSwapIdB = swapGeneration > 0 ? detId("drr", [...swapIdParts(demoB.id), swapGeneration]) : baseSwapIdB;
 
       const smeA = await db.get("SELECT id, name, email FROM sme_users WHERE id = ?", [demoA.smeId]);
       const smeB = await db.get("SELECT id, name, email FROM sme_users WHERE id = ?", [demoB.smeId]);
@@ -992,75 +1182,145 @@ export async function POST(request: Request) {
 
       const swapReason = reason || "SME Demo Session Swap by L&D";
       const actor = decidedBy || "L&D Manager";
-      const reqIdA = generateId("drr");
-      const reqIdB = generateId("drr");
+      const reqIdA = detSwapIdA;
+      const reqIdB = detSwapIdB;
 
-      await db.transaction(async (tx) => {
-        await tx.run(
-          `UPDATE demo_sessions SET smeId = ?, smeName = ?, status = 'confirmed' WHERE id = ?`,
-          [smeB.id, smeB.name, demoA.id]
-        );
-        await tx.run(
-          `UPDATE demo_sessions SET smeId = ?, smeName = ?, status = 'confirmed' WHERE id = ?`,
-          [smeA.id, smeA.name, demoB.id]
-        );
+      // Conditional (CAS) flips on both sessions inside the transaction: each
+      // UPDATE only applies if the SME/slot is still the observed pre-swap
+      // state. A concurrent identical winner changes both SMEs first, so our
+      // flips affect 0 rows, we roll back (throw) and return the winner's
+      // pair below instead of swapping back. Deterministic pair ids +
+      // ON CONFLICT additionally guarantee exactly one history pair.
+      const swapCasSentinel = new Error("demo_reallocation_swap_cas_failed");
+      let swapCreated = false;
+      let swapCasFailed = false;
+      try {
+        await db.transaction(async (tx) => {
+          const flipA = await tx.run(
+            `UPDATE demo_sessions SET smeId = ?, smeName = ?, status = 'confirmed'
+             WHERE id = ? AND COALESCE(smeId, '') = COALESCE(?, '') AND dateStr = ? AND timeSlot = ?`,
+            [smeB.id, smeB.name, demoA.id, smeA.id, demoA.dateStr, demoA.timeSlot]
+          );
+          if (flipA?.changes === 0) throw swapCasSentinel;
+          const flipB = await tx.run(
+            `UPDATE demo_sessions SET smeId = ?, smeName = ?, status = 'confirmed'
+             WHERE id = ? AND COALESCE(smeId, '') = COALESCE(?, '') AND dateStr = ? AND timeSlot = ?`,
+            [smeA.id, smeA.name, demoB.id, smeB.id, demoB.dateStr, demoB.timeSlot]
+          );
+          if (flipB?.changes === 0) throw swapCasSentinel;
 
-        await tx.run(
-          `INSERT INTO demo_reallocation_requests (
-            id, demo_session_id, mentor_id, mentor_name, sme_id, sme_name,
-            subject, stream, week, original_date_str, original_time_slot,
-            proposed_date_str, proposed_time_slot, reason, status, request_kind,
-            proposed_by, decided_by, decided_at, decision_notes
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved', 'sme_swap', ?, ?, CURRENT_TIMESTAMP, ?)`,
-          [
-            reqIdA,
-            demoA.id,
-            demoA.mentorId,
-            demoA.mentorName,
-            smeB.id,
-            smeB.name,
-            demoA.subject,
-            demoA.stream,
-            (demoA as any).week ?? null,
-            demoA.dateStr,
-            demoA.timeSlot,
-            demoA.dateStr,
-            demoA.timeSlot,
-            swapReason,
-            actor,
-            actor,
-            notes || `Swapped SME ${smeA.name} with ${smeB.name} from session ${demoB.id}`
-          ]
-        );
+          const insA = await tx.run(
+            `INSERT INTO demo_reallocation_requests (
+              id, demo_session_id, mentor_id, mentor_name, sme_id, sme_name,
+              subject, stream, week, original_date_str, original_time_slot,
+              proposed_date_str, proposed_time_slot, reason, status, request_kind,
+              proposed_by, decided_by, decided_at, decision_notes
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved', 'sme_swap', ?, ?, CURRENT_TIMESTAMP, ?) ON CONFLICT (id) DO NOTHING`,
+            [
+              reqIdA,
+              demoA.id,
+              demoA.mentorId,
+              demoA.mentorName,
+              smeB.id,
+              smeB.name,
+              demoA.subject,
+              demoA.stream,
+              (demoA as any).week ?? null,
+              demoA.dateStr,
+              demoA.timeSlot,
+              demoA.dateStr,
+              demoA.timeSlot,
+              swapReason,
+              actor,
+              actor,
+              notes || `Swapped SME ${smeA.name} with ${smeB.name} from session ${demoB.id}`
+            ]
+          );
 
-        await tx.run(
-          `INSERT INTO demo_reallocation_requests (
-            id, demo_session_id, mentor_id, mentor_name, sme_id, sme_name,
-            subject, stream, week, original_date_str, original_time_slot,
-            proposed_date_str, proposed_time_slot, reason, status, request_kind,
-            proposed_by, decided_by, decided_at, decision_notes
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved', 'sme_swap', ?, ?, CURRENT_TIMESTAMP, ?)`,
-          [
-            reqIdB,
-            demoB.id,
-            demoB.mentorId,
-            demoB.mentorName,
-            smeA.id,
-            smeA.name,
-            demoB.subject,
-            demoB.stream,
-            (demoB as any).week ?? null,
-            demoB.dateStr,
-            demoB.timeSlot,
-            demoB.dateStr,
-            demoB.timeSlot,
-            swapReason,
-            actor,
-            actor,
-            notes || `Swapped SME ${smeB.name} with ${smeA.name} from session ${demoA.id}`
-          ]
-        );
-      });
+          const insB = await tx.run(
+            `INSERT INTO demo_reallocation_requests (
+              id, demo_session_id, mentor_id, mentor_name, sme_id, sme_name,
+              subject, stream, week, original_date_str, original_time_slot,
+              proposed_date_str, proposed_time_slot, reason, status, request_kind,
+              proposed_by, decided_by, decided_at, decision_notes
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved', 'sme_swap', ?, ?, CURRENT_TIMESTAMP, ?) ON CONFLICT (id) DO NOTHING`,
+            [
+              reqIdB,
+              demoB.id,
+              demoB.mentorId,
+              demoB.mentorName,
+              smeA.id,
+              smeA.name,
+              demoB.subject,
+              demoB.stream,
+              (demoB as any).week ?? null,
+              demoB.dateStr,
+              demoB.timeSlot,
+              demoB.dateStr,
+              demoB.timeSlot,
+              swapReason,
+              actor,
+              actor,
+              notes || `Swapped SME ${smeB.name} with ${smeA.name} from session ${demoA.id}`
+            ]
+          );
+          swapCreated = insA?.changes !== 0 || insB?.changes !== 0;
+        });
+      } catch (txErr: any) {
+        if (txErr === swapCasSentinel) swapCasFailed = true;
+        else throw txErr;
+      }
+
+      const fetchSwapWinner = async () => {
+        const wA = await db.get("SELECT * FROM demo_reallocation_requests WHERE id = ?", [reqIdA]).catch(() => null)
+          || await db.get("SELECT * FROM demo_reallocation_requests WHERE id = ?", [baseSwapIdA]).catch(() => null);
+        const wB = await db.get("SELECT * FROM demo_reallocation_requests WHERE id = ?", [reqIdB]).catch(() => null)
+          || await db.get("SELECT * FROM demo_reallocation_requests WHERE id = ?", [baseSwapIdB]).catch(() => null);
+        if (wA && wB) return { wA, wB };
+        let rows: any[] = [];
+        try {
+          const r = await db.all(
+            "SELECT * FROM demo_reallocation_requests WHERE request_kind = 'sme_swap' AND status = 'approved' AND demo_session_id IN (?, ?) ORDER BY created_at DESC",
+            [demoA.id, demoB.id]
+          );
+          if (Array.isArray(r)) rows = r;
+        } catch { rows = []; }
+        const bySession = (id: string, smeId: string) => rows.find((r: any) =>
+          String(r.demo_session_id || "") === id && String(r.sme_id || "") === smeId);
+        const nA = bySession(String(demoA.id), String(smeB.id || ""));
+        const nB = bySession(String(demoB.id), String(smeA.id || ""));
+        return nA && nB ? { wA: nA, wB: nB } : null;
+      };
+
+      if (swapCasFailed) {
+        const winner = await fetchSwapWinner();
+        if (winner) {
+          return NextResponse.json({
+            success: true,
+            message: `Successfully swapped SMEs: ${smeA.name} ↔ ${smeB.name}!`,
+            requestIdA: winner.wA.id || reqIdA,
+            requestIdB: winner.wB.id || reqIdB,
+            requestIds: [winner.wA.id || reqIdA, winner.wB.id || reqIdB],
+            created: false,
+          });
+        }
+        return NextResponse.json({
+          success: false,
+          message: "One or both sessions were concurrently updated by another swap. Please retry.",
+        }, { status: 409 });
+      }
+
+      if (!swapCreated) {
+        const winner = await fetchSwapWinner();
+        return NextResponse.json({
+          success: true,
+          message: `Successfully swapped SMEs: ${smeA.name} ↔ ${smeB.name}!`,
+          requestIdA: winner?.wA.id || reqIdA,
+          requestIdB: winner?.wB.id || reqIdB,
+          requestIds: [winner?.wA.id || reqIdA, winner?.wB.id || reqIdB],
+          created: false,
+        });
+      }
 
       await dispatchSystemNotification(db, {
         userIds: [demoA.mentorId, demoB.mentorId, smeA.id, smeB.id].filter(Boolean),
@@ -1088,7 +1348,11 @@ export async function POST(request: Request) {
 
       return NextResponse.json({
         success: true,
-        message: `Successfully swapped SMEs: ${smeA.name} ↔ ${smeB.name}!`
+        message: `Successfully swapped SMEs: ${smeA.name} ↔ ${smeB.name}!`,
+        requestIdA: reqIdA,
+        requestIdB: reqIdB,
+        requestIds: [reqIdA, reqIdB],
+        created: true
       });
     }
 
@@ -1112,6 +1376,32 @@ export async function POST(request: Request) {
         return NextResponse.json({ success: false, message: "Choose a valid proposed date." }, { status: 400 });
       }
       if (weekday === "Sunday") return NextResponse.json({ success: false, message: "Campus is closed on Sunday." }, { status: 400 });
+
+      // Idempotent propose: an identical pending proposal for this session
+      // (same proposed date+slot) is returned as-is BEFORE availability
+      // re-checks, which may now see the first attempt's own reservation.
+      // A pending proposal for a *different* slot still gets replaced below,
+      // preserving the original semantics. The deterministic id excludes
+      // free-text reason/actor so retries of the same slot move share it.
+      const suppliedProposeId = String(body.id || body.requestId || "").trim();
+      const detProposeId = suppliedProposeId || detId("drr", [
+        demoSessionId, "reschedule", leaveRequestId || "",
+        demo.dateStr, demo.timeSlot, proposedDateStr, proposedTimeSlot,
+      ]);
+      const identicalPending = await db.get(
+        `SELECT id FROM demo_reallocation_requests
+         WHERE demo_session_id = ? AND status = 'pending' AND proposed_date_str = ? AND proposed_time_slot = ?
+         ORDER BY created_at ASC LIMIT 1`,
+        [demoSessionId, proposedDateStr, proposedTimeSlot]
+      ).catch(() => null);
+      if (identicalPending) {
+        return NextResponse.json({
+          success: true,
+          message: `Alternative period reserved: ${proposedDateStr} (${proposedTimeSlot}). Sent to L&D for approval.`,
+          requestId: identicalPending.id || detProposeId,
+          created: false,
+        });
+      }
 
       const proposalFailures: QueryFailure[] = [];
       const [proposalWindows, proposalHolidays, proposalClashes, proposalReservations] = await db.multiQuery(
@@ -1147,38 +1437,53 @@ export async function POST(request: Request) {
       const proposalWindowReason = smeDemoWindowReason(proposalWindows || [], weekday, proposedTimeSlot);
       if (proposalWindowReason) return NextResponse.json({ success: false, message: proposalWindowReason }, { status: 409 });
 
-      // Replace any existing pending reservation for this demo
-      await db.run(
-        "DELETE FROM demo_reallocation_requests WHERE demo_session_id = ? AND status = 'pending'",
-        [demoSessionId]
-      ).catch(() => {});
+      // Replace any other pending reservation for this demo, atomically with
+      // the insert. Excluding the deterministic id means a concurrent
+      // identical winner's row is kept and our ON CONFLICT insert no-ops.
+      const reqId = detProposeId;
+      let proposeCreated = false;
+      await db.transaction(async (tx) => {
+        await tx.run(
+          "DELETE FROM demo_reallocation_requests WHERE demo_session_id = ? AND status = 'pending' AND id != ?",
+          [demoSessionId, reqId]
+        ).catch(() => {});
+        const ins = await tx.run(
+          `INSERT INTO demo_reallocation_requests (
+            id, demo_session_id, leave_request_id, mentor_id, mentor_name, sme_id, sme_name,
+            subject, stream, week, original_date_str, original_time_slot,
+            proposed_date_str, proposed_time_slot, reason, status, proposed_by
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?) ON CONFLICT (id) DO NOTHING`,
+          [
+            reqId,
+            demoSessionId,
+            leaveRequestId || null,
+            demo.mentorId,
+            demo.mentorName,
+            demo.smeId,
+            demo.smeName,
+            demo.subject,
+            demo.stream,
+            (demo as any).week ?? null,
+            demo.dateStr,
+            demo.timeSlot,
+            proposedDateStr,
+            proposedTimeSlot,
+            reason || "Mentor leave reallocation",
+            proposedBy || demo.mentorName
+          ]
+        );
+        proposeCreated = ins?.changes !== 0;
+      });
 
-      const reqId = generateId("drr");
-      await db.run(
-        `INSERT INTO demo_reallocation_requests (
-          id, demo_session_id, leave_request_id, mentor_id, mentor_name, sme_id, sme_name,
-          subject, stream, week, original_date_str, original_time_slot,
-          proposed_date_str, proposed_time_slot, reason, status, proposed_by
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)`,
-        [
-          reqId,
-          demoSessionId,
-          leaveRequestId || null,
-          demo.mentorId,
-          demo.mentorName,
-          demo.smeId,
-          demo.smeName,
-          demo.subject,
-          demo.stream,
-          (demo as any).week ?? null,
-          demo.dateStr,
-          demo.timeSlot,
-          proposedDateStr,
-          proposedTimeSlot,
-          reason || "Mentor leave reallocation",
-          proposedBy || demo.mentorName
-        ]
-      );
+      if (!proposeCreated) {
+        const winner = await db.get("SELECT id FROM demo_reallocation_requests WHERE id = ?", [reqId]).catch(() => null);
+        return NextResponse.json({
+          success: true,
+          message: `Alternative period reserved: ${proposedDateStr} (${proposedTimeSlot}). Sent to L&D for approval.`,
+          requestId: winner?.id || reqId,
+          created: false,
+        });
+      }
 
       // Notify L&D and the SME via zero-delay notification engine
       if (demo.smeId) {
@@ -1212,7 +1517,8 @@ export async function POST(request: Request) {
       return NextResponse.json({
         success: true,
         message: `Alternative period reserved: ${proposedDateStr} (${proposedTimeSlot}). Sent to L&D for approval.`,
-        requestId: reqId
+        requestId: reqId,
+        created: true
       });
     }
 

@@ -1,9 +1,22 @@
 export const maxDuration = 60;
 
 import { NextResponse } from "next/server";
+import { createHash } from "crypto";
 import { getDb, allCapped, syncMentorSubjectGroups, consolidateSubjectGroups, writeInChunks, type QueryFailure } from "@/lib/db";
 import { requireAuth } from "@/lib/authGuard";
-import { generateId } from "@/lib/id";
+
+// Concurrent-safe, idempotent creation: the group name is the natural key, so
+// new rows get a deterministic id derived from the normalized name (lowercase,
+// spaces/punctuation removed). Simultaneous identical requests collide on the
+// PRIMARY KEY — handled with ON CONFLICT DO NOTHING — instead of relying on
+// the DB's UNIQUE(name) error surfacing as a 400/500.
+function normalizeGroupName(name: unknown): string {
+  return String(name ?? "").toLowerCase().trim().replace(/[^a-z0-9]+/g, "");
+}
+
+function isUniqueViolation(error: any): boolean {
+  return error?.code === "23505" || /unique constraint|duplicate key/i.test(error?.message || "");
+}
 
 export async function GET(request: Request) {
   try {
@@ -34,7 +47,9 @@ export async function POST(request: Request) {
     }
 
     const cleanName = name.trim();
-    const id = generateId("g_" + cleanName.toLowerCase().replace(/[^a-z0-9]/g, "_").replace(/_+/g, "_"));
+    const normalizedName = normalizeGroupName(cleanName);
+    const slug = cleanName.toLowerCase().replace(/[^a-z0-9]/g, "_").replace(/_+/g, "_").replace(/^_+|_+$/g, "");
+    let id = `g_${slug}_${createHash("sha256").update(normalizedName).digest("hex").slice(0, 16)}`;
 
     let smeId = lead_sme_id || null;
     let smeName = lead_sme_name || null;
@@ -44,10 +59,46 @@ export async function POST(request: Request) {
       if (sme) smeName = sme.name;
     }
 
-    await db.run(
-      "INSERT INTO subject_groups (id, name, description, lead_sme_id, lead_sme_name) VALUES (?, ?, ?, ?, ?)",
-      [id, cleanName, description || "", smeId, smeName]
-    );
+    // Read before writing, by deterministic id AND by normalized name, so a
+    // retry — including one against a row minted with the old random-suffixed
+    // id format — adopts the existing group instead of failing on UNIQUE(name).
+    const findExistingGroup = async () => {
+      try {
+        const byId = await db.get("SELECT * FROM subject_groups WHERE id = ?", [id]).catch(() => null);
+        if (byId) return byId;
+        const candidates = (await db.all("SELECT * FROM subject_groups WHERE LOWER(TRIM(name)) = LOWER(TRIM(?))", [cleanName]).catch(() => null)) || [];
+        return candidates.find((row: any) => normalizeGroupName(row.name) === normalizedName) || null;
+      } catch {
+        // Best-effort pre-read; the deterministic-id insert below stays safe.
+        return null;
+      }
+    };
+
+    let created = true;
+    const preExistingGroup = await findExistingGroup();
+    if (preExistingGroup) {
+      id = preExistingGroup.id;
+      created = false;
+    } else {
+      try {
+        const insertRes = await db.run(
+          `INSERT INTO subject_groups (id, name, description, lead_sme_id, lead_sme_name) VALUES (?, ?, ?, ?, ?)
+           ON CONFLICT (id) DO NOTHING`,
+          [id, cleanName, description || "", smeId, smeName]
+        );
+        created = insertRes?.changes !== 0;
+        if (!created) {
+          const racedGroup = await findExistingGroup();
+          if (racedGroup) id = racedGroup.id;
+        }
+      } catch (insertError: any) {
+        if (!isUniqueViolation(insertError)) throw insertError;
+        const racedGroup = await findExistingGroup();
+        if (!racedGroup) throw insertError;
+        id = racedGroup.id;
+        created = false;
+      }
+    }
 
     // Sync Head SME status in sme_users table
     try {
@@ -85,9 +136,13 @@ export async function POST(request: Request) {
 
     await syncMentorSubjectGroups(db);
 
-    return NextResponse.json({ success: true, message: "Subject group created successfully.", id });
+    return NextResponse.json(
+      created
+        ? { success: true, message: "Subject group created successfully.", id }
+        : { success: true, message: "Subject group created successfully.", id, created: false }
+    );
   } catch (error: any) {
-    if (error.message?.includes("UNIQUE constraint failed")) {
+    if (isUniqueViolation(error)) {
       return NextResponse.json({ success: false, message: "A subject group with this name already exists." }, { status: 400 });
     }
     return NextResponse.json({ success: false, message: error.message }, { status: 500 });

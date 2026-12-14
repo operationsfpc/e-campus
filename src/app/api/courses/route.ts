@@ -308,7 +308,7 @@ export async function POST(request: Request) {
           );
         } else {
           await db.run(
-            "INSERT INTO departments (id, name, college_id, code, description, incharge_mentor_id, incharge_mentor_name) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO departments (id, name, college_id, code, description, incharge_mentor_id, incharge_mentor_name) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING",
             existing.id, cleanName, targetCollegeId || existing.college_id, code || existing.code || "", description || existing.description || "",
             resolvedInchargeId !== undefined ? resolvedInchargeId : (existing.incharge_mentor_id || null),
             resolvedInchargeName !== undefined ? resolvedInchargeName : (existing.incharge_mentor_name || null)
@@ -445,7 +445,7 @@ export async function POST(request: Request) {
               );
             } else {
               await db.run(
-                "INSERT INTO departments (id, name, college_id, code, description, incharge_mentor_id, incharge_mentor_name) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                "INSERT INTO departments (id, name, college_id, code, description, incharge_mentor_id, incharge_mentor_name) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING",
                 conflictCourse.id, cleanName, targetCollegeId || conflictCourse.college_id, code || conflictCourse.code || "", description || conflictCourse.description || "",
                 resolvedInchargeId !== undefined ? resolvedInchargeId : (conflictCourse.incharge_mentor_id || null),
                 resolvedInchargeName !== undefined ? resolvedInchargeName : (conflictCourse.incharge_mentor_name || null)
@@ -484,7 +484,7 @@ export async function POST(request: Request) {
         );
       } else {
         await db.run(
-          "INSERT INTO departments (id, name, college_id, code, description, incharge_mentor_id, incharge_mentor_name) VALUES (?, ?, ?, ?, ?, ?, ?)",
+          "INSERT INTO departments (id, name, college_id, code, description, incharge_mentor_id, incharge_mentor_name) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING",
           id, cleanName, targetCollegeId, code || "", description || "", resolvedInchargeId || null, resolvedInchargeName || null
         );
       }
@@ -712,7 +712,8 @@ export async function PUT(request: Request) {
         await tx.run(
           `INSERT INTO departments 
             (id, name, college_id, code, description, status, years, start_year, end_year, shift_based, incharge_mentor_id, incharge_mentor_name) 
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT (id) DO NOTHING`,
           currentCourse.id,
           cleanName,
           targetCollegeId,

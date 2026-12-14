@@ -7,7 +7,15 @@ import { NextResponse, after } from "next/server";
 import { requireAuth } from "@/lib/authGuard";
 import { getDb, readInChunks } from "@/lib/db";
 import { notifyExternalInterviewsAfterResponse } from "@/lib/interview-notifications";
-import { generateId } from "@/lib/id";
+import { createHash } from "crypto";
+
+// Deterministic id from the interview's natural key (student/class +
+// mentor + subject + target date + type + college), so a retried raise
+// collides on the PK instead of creating a second request (and notification).
+const normKey = (v: unknown) => String(v ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+const detId = (prefix: string, ...parts: unknown[]) =>
+  `${prefix}_${createHash("sha256").update(parts.map(normKey).join("|")).digest("hex").slice(0, 16)}`;
+const normVal = (v: unknown) => String(v ?? "").trim().toLowerCase();
 import { dispatchSystemNotification } from "@/lib/notifications";
 import { getInstitutionDateStrOffset } from "@/lib/localDate";
 
@@ -457,30 +465,70 @@ export async function POST(request: Request) {
       );
     }
 
-    const interviewId = id || generateId("int");
     const now = new Date().toISOString();
 
     const { preferred_start_time = "09:00 AM" } = body;
     const studentCountNum = Number(student_count) || 10;
     const totalDurationMinutes = studentCountNum * 15;
 
-    await db.run(
+    // This POST is creation-only (no edit-by-POST flow): an identical retry
+    // returns the existing interview, and a conflicting payload under the same
+    // natural key is a 409 — never a silent ON CONFLICT overwrite.
+    const differs = (row: any) =>
+      normVal(row.topics) !== normVal(topics || "") ||
+      Number(row.student_count) !== studentCountNum ||
+      normVal(row.notes) !== normVal(notes) ||
+      normVal(row.preferred_start_time) !== normVal(preferred_start_time);
+    const dup409 = () => NextResponse.json(
+      { success: false, code: "DUPLICATE", message: "An interview request with the same subject, mentor, class and target date already exists with different details." },
+      { status: 409 }
+    );
+
+    let interviewId: string;
+    if (id) {
+      const existingInterview = await db.get("SELECT * FROM student_interviews WHERE id = ?", [id]);
+      if (existingInterview) {
+        const mentorMismatch = normKey(existingInterview.mentor_id) !== normKey(mentor_id);
+        const existingCols = [existingInterview.college_id, existingInterview.origin_college_id].filter(Boolean).map(normKey);
+        const payloadCols = [resolvedCollegeId, origin_college_id].filter(Boolean).map(normKey);
+        const collegeMismatch = existingCols.length > 0 && payloadCols.length > 0 && !payloadCols.some(c => existingCols.includes(c));
+        if (mentorMismatch || collegeMismatch) {
+          return NextResponse.json(
+            { success: false, code: "DUPLICATE", message: "An interview with this id already exists for a different mentor or college." },
+            { status: 409 }
+          );
+        }
+        if (differs(existingInterview)) return dup409();
+        return NextResponse.json({
+          success: true,
+          created: false,
+          message: "Interview request raised successfully. The Campus Manager is being notified.",
+          interview: existingInterview
+        });
+      }
+      interviewId = id;
+    } else {
+      interviewId = detId("int", student_id || class_group || "", mentor_id, subject, requestedDateStr, type, resolvedCollegeId, origin_college_id || "");
+      const existingInterview = await db.get("SELECT * FROM student_interviews WHERE id = ?", [interviewId]);
+      if (existingInterview) {
+        if (differs(existingInterview)) return dup409();
+        return NextResponse.json({
+          success: true,
+          created: false,
+          message: "Interview request raised successfully. The Campus Manager is being notified.",
+          interview: existingInterview
+        });
+      }
+    }
+
+    const insertRes = await db.run(
       `INSERT INTO student_interviews (
         id, student_id, student_name, class_group, subject, type,
         target_date, topics, student_count, mentor_id, mentor_name,
         origin_college_id, college_id, status, notes, evaluator_name, evaluator_role,
         preferred_start_time, total_duration_minutes, created_at, updated_at
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      ON CONFLICT(id) DO UPDATE SET
-        subject = excluded.subject,
-        type = excluded.type,
-        target_date = excluded.target_date,
-        topics = excluded.topics,
-        student_count = excluded.student_count,
-        preferred_start_time = excluded.preferred_start_time,
-        total_duration_minutes = excluded.total_duration_minutes,
-        notes = excluded.notes,
-        updated_at = excluded.updated_at`,
+      ON CONFLICT(id) DO NOTHING`,
       [
         interviewId,
         student_id || "batch_all",
@@ -506,6 +554,20 @@ export async function POST(request: Request) {
       ]
     );
 
+    // Concurrent identical raise won the insert: return its row, notify once.
+    if ((insertRes as any)?.changes === 0) {
+      const winner = await db.get("SELECT * FROM student_interviews WHERE id = ?", [interviewId]);
+      if (winner) {
+        if (differs(winner)) return dup409();
+        return NextResponse.json({
+          success: true,
+          created: false,
+          message: "Interview request raised successfully. The Campus Manager is being notified.",
+          interview: winner
+        });
+      }
+    }
+
     // Notify Campus Manager
     if (type === "external") {
       notifyExternalInterviewsAfterResponse({
@@ -527,6 +589,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       success: true,
+      created: true,
       message: "Interview request raised successfully. The Campus Manager is being notified.",
       interview: createdRecord
     });

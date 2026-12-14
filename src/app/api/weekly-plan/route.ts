@@ -2,6 +2,7 @@ export const maxDuration = 60;
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+import { createHash } from "crypto";
 import { NextResponse } from "next/server";
 import { getDb, type QueryFailure } from "@/lib/db";
 import { deriveSubjectType, upsertWeekSkillVerdict } from "@/lib/skillTracker";
@@ -400,15 +401,22 @@ export async function POST(request: Request) {
       );
     }
 
-    const planId = id || generateId("WP");
+    // Every creation request carries its own id (clients mint one per plan and keep
+    // sending it). The id is the primary read key below; when it is missing or unknown
+    // we still read by the plan's natural key (mentor + week + class + subject) before
+    // writing, so a request can never mint a second row for the same week — that was
+    // the duplicate-plan bug (same mentor/week submitted twice under new WP ids).
+    const requestedId = typeof id === "string" && id.trim() ? id.trim() : "";
+    const provisionalId = requestedId || generateId("WP");
     const nowStr = new Date().toISOString();
     const effectiveRemarks = smeRemarks || camFeedback || "";
 
-    // The overlap preflight and the insert-vs-update existence probe both read this one
-    // table, so they travel as a single round trip. Both feed writes, so a failed slice
-    // aborts: an unreadable conflict check would otherwise let an overlapping plan through.
+    // The overlap preflight, the by-id probe and the natural-key read all hit this one
+    // table, so they travel as a single round trip. All three feed writes, so a failed
+    // slice aborts: an unreadable conflict/duplicate check would otherwise let a
+    // duplicate or overlapping plan through.
     const planFailures: QueryFailure[] = [];
-    const [conflictRows, existingRows] = await db.multiQuery(
+    const [conflictRows, existingRows, naturalRows] = await db.multiQuery(
       [
         startDate && endDate
           ? {
@@ -417,10 +425,20 @@ export async function POST(request: Request) {
                  AND week_number != ? AND id != ?
                  AND start_date <= ? AND end_date >= ?
                  LIMIT 1`,
-              params: [collegeId, mentorId, classGroup, subject, parseInt(String(weekNumber), 10), planId, endDate, startDate],
+              params: [collegeId, mentorId, classGroup, subject, parseInt(String(weekNumber), 10), provisionalId, endDate, startDate],
             }
           : { sql: "SELECT 1 WHERE 1=0" },
-        { sql: "SELECT id FROM mentor_weekly_plans WHERE id = ?", params: [planId] },
+        requestedId
+          ? { sql: "SELECT id, status FROM mentor_weekly_plans WHERE id = ?", params: [requestedId] }
+          : { sql: "SELECT 1 WHERE 1=0" },
+        {
+          // Natural-key candidates for this mentor + week (a handful of rows); the
+          // class/subject comparison happens in JS so spacing variants
+          // ("TamilIlakkiyaVaralaru II" vs "Tamil Ilakkiya Varalaru II") still match.
+          sql: `SELECT id, status, subject, class_group FROM mentor_weekly_plans
+                 WHERE college_id = ? AND mentor_id = ? AND week_number = ?`,
+          params: [collegeId, mentorId, parseInt(String(weekNumber), 10)],
+        },
       ],
       planFailures
     );
@@ -442,8 +460,54 @@ export async function POST(request: Request) {
       );
     }
 
-    const existing = existingRows[0] || null;
+    // Read-by-id first, then read by natural key and adopt that row: either way the
+    // write below updates the one existing plan for this week/class/subject instead
+    // of inserting a duplicate under a fresh id.
+    const normalizePlanKey = (v: unknown) => String(v || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    const byId = existingRows[0] || null;
+    const natural =
+      (naturalRows || []).find(
+        (row: any) =>
+          row.id !== byId?.id &&
+          normalizePlanKey(row.subject) === normalizePlanKey(subject) &&
+          normalizePlanKey(row.class_group) === normalizePlanKey(classGroup)
+      ) || null;
+    const existing = byId || natural;
+    // Race-proof creation: a brand-new plan gets a DETERMINISTIC id derived from its
+    // natural key (college + mentor + week + normalized class/subject). Two simultaneous
+    // saves of the same week — even with different client-minted ids — collide on this
+    // PK instead of inserting two rows; the INSERT below is ON CONFLICT DO NOTHING and
+    // the loser returns the winner's row. Existing plans keep their original ids.
+    const deterministicId =
+      "WP_" +
+      createHash("sha256")
+        .update(
+          [
+            String(collegeId),
+            String(mentorId),
+            String(parseInt(String(weekNumber), 10)),
+            normalizePlanKey(subject),
+            normalizePlanKey(classGroup),
+          ].join("|")
+        )
+        .digest("hex")
+        .slice(0, 16);
+    const planId = existing?.id || deterministicId;
 
+    // Verified plans are locked: a mentor save (or import) must never reopen one,
+    // including via natural-key adoption under a subject spelling variant.
+    if (existing && existing.status === "Verified" && status !== "Verified") {
+      return NextResponse.json(
+        {
+          success: false,
+          code: "PLAN_LOCKED",
+          message: "This weekly plan is already verified and locked. It cannot be changed."
+        },
+        { status: 409 }
+      );
+    }
+
+    let insertedRows = 0;
     if (existing) {
       await db.run(
         `UPDATE mentor_weekly_plans SET
@@ -458,18 +522,22 @@ export async function POST(request: Request) {
         learningObjectives || "", teachingMode, materialUrl, status, effectiveRemarks, effectiveRemarks, nowStr, planId
       );
     } else {
-      await db.run(
+      // DO NOTHING on PK conflict: a simultaneous identical save already created this
+      // plan under the same deterministic id — fall through and return that row.
+      const insertResult: any = await db.run(
         `INSERT INTO mentor_weekly_plans (
           id, college_id, mentor_id, mentor_name, department,
           subject, class_group, week_number, start_date, end_date, unit,
           topics_planned, session_plan, learning_objectives,
           teaching_mode, material_url, status, sme_remarks, cam_feedback, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT (id) DO NOTHING`,
         planId, collegeId, mentorId, mentorName || "", department || "",
         subject, classGroup, parseInt(String(weekNumber), 10), startDate, endDate, unit || "",
         topicsPlanned || "", typeof sessionPlan === "string" ? sessionPlan : JSON.stringify(sessionPlan || []),
         learningObjectives || "", teachingMode, materialUrl, status, effectiveRemarks, effectiveRemarks, nowStr
       );
+      insertedRows = insertResult?.changes ?? 0;
     }
 
     const savedPlan = await db.get("SELECT * FROM mentor_weekly_plans WHERE id = ?", planId);
@@ -477,6 +545,8 @@ export async function POST(request: Request) {
     return NextResponse.json({
       success: true,
       message: "Weekly plan saved successfully.",
+      // False when this save updated an existing plan or lost the simultaneous-create race.
+      created: !existing && insertedRows === 1,
       plan: savedPlan
     });
   } catch (err: any) {
@@ -618,7 +688,31 @@ export async function PATCH(request: Request) {
     }
     args.push(id);
 
-    await db.run(`UPDATE mentor_weekly_plans SET ${sets.join(", ")} WHERE id = ?`, args);
+    // CAS in the UPDATE itself (not just the read-checks above): two simultaneous
+    // decisions that both passed the guards — a double-clicked Verify — must not
+    // both commit. The loser matches zero rows and gets the same 409 as a stale read.
+    let updateSql = `UPDATE mentor_weekly_plans SET ${sets.join(", ")} WHERE id = ?`;
+    if (expectedStatus) {
+      updateSql += " AND status = ?";
+      args.push(String(expectedStatus));
+    }
+    if (expectedUpdatedAt) {
+      updateSql += " AND updated_at = ?";
+      args.push(String(expectedUpdatedAt));
+    }
+    const updateRes: any = await db.run(updateSql, args);
+    if ((expectedStatus || expectedUpdatedAt) && (updateRes?.changes ?? 0) === 0) {
+      const fresh = await db.get("SELECT * FROM mentor_weekly_plans WHERE id = ?", id).catch(() => null);
+      return NextResponse.json(
+        {
+          success: false,
+          code: "STALE_PLAN",
+          message: "This plan changed after you opened it. Reload before deciding.",
+          plan: fresh || current
+        },
+        { status: 409 }
+      );
+    }
 
     if (skillVerdict !== undefined && skillVerdict !== null) {
       await upsertWeekSkillVerdict(db, {
@@ -631,15 +725,29 @@ export async function PATCH(request: Request) {
         status: skillVerdict,
         remarks: effectiveRemarks,
         verifiedBy: effectiveVerifier
-      }, generateId("MSC"));
+      }, `MSC_${createHash("sha256").update([
+        String(current.mentor_id),
+        String(current.subject || "").toLowerCase().replace(/[^a-z0-9]/g, ""),
+        String(Number(current.week_number) || 0),
+        "week",
+      ].join("|")).digest("hex").slice(0, 16)}`);
     }
 
-    const reviewId = generateId("wpr");
+    // With an expectedUpdatedAt the decision content is fully determined, so the
+    // review row id is too: a retried identical decision folds onto the same
+    // history entry instead of appending a duplicate.
+    const reviewId = expectedUpdatedAt
+      ? `wpr_${createHash("sha256")
+          .update([String(id), String(expectedUpdatedAt), String(status), String(auth.user.id || ""), effectiveRemarks].join("|"))
+          .digest("hex")
+          .slice(0, 16)}`
+      : generateId("wpr");
     try {
       await db.run(
         `INSERT INTO weekly_plan_reviews (
            id, plan_id, college_id, mentor_id, status, remarks, actor_id, actor_name, actor_role, created_at
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT (id) DO NOTHING`,
         reviewId,
         id,
         current.college_id || null,

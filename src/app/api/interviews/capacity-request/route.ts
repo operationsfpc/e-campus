@@ -1,10 +1,10 @@
 export const maxDuration = 60;
 
+import { createHash } from "crypto";
 import { NextResponse } from "next/server";
 import { requireAuth } from "@/lib/authGuard";
 import { getDb, type QueryFailure } from "@/lib/db";
 import { notifyExternalInterviewsAfterResponse } from "@/lib/interview-notifications";
-import { generateId } from "@/lib/id";
 
 export async function POST(request: Request) {
   try {
@@ -96,8 +96,12 @@ export async function POST(request: Request) {
       const toInsert = regionalColleges.filter(col => !existingSet.has(col.id));
       for (const col of toInsert) {
         const primaryCam = camByCollege.get(col.id) || { id: `cam_${col.id}`, name: `${col.name} CM` };
+        // Same deterministic id cm-capacity-response uses (interview+college):
+        // simultaneous broadcasts fold onto one pending row per college instead
+        // of inserting duplicates that would double-count in the totals.
         responseRows.push([
-          generateId("cap"), interview_id, col.id, col.name, primaryCam.id, primaryCam.name,
+          `cap_${createHash("sha256").update(`${interview_id}|${col.id}`).digest("hex").slice(0, 16)}`,
+          interview_id, col.id, col.name, primaryCam.id, primaryCam.name,
           0, 0, 0, "pending", now, now
         ]);
       }
@@ -118,7 +122,8 @@ export async function POST(request: Request) {
           `INSERT INTO cam_capacity_responses (
             id, interview_id, college_id, college_name, cam_id, cam_name,
             accepted_student_capacity, actual_available_capacity, unfulfilled_capacity, status, created_at, updated_at
-          ) VALUES ${part.map(() => "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").join(", ")}`,
+          ) VALUES ${part.map(() => "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").join(", ")}
+           ON CONFLICT (id) DO NOTHING`,
           part.flat()
         );
       }

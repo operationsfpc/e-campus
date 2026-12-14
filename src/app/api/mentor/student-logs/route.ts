@@ -6,8 +6,14 @@ import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { requireAuth } from "@/lib/authGuard";
 import { ensureMigration } from "@/lib/migrations";
-import { generateId } from "@/lib/id";
+import { createHash } from "crypto";
 import { getInstitutionDateStr } from "@/lib/localDate";
+
+// Deterministic ids from natural keys, so a retried log collides on the PK
+// instead of writing a second row (and its student_achievements mirror).
+const normKey = (v: unknown) => String(v ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+const detId = (prefix: string, ...parts: unknown[]) =>
+  `${prefix}_${createHash("sha256").update(parts.map(normKey).join("|")).digest("hex").slice(0, 16)}`;
 
 // GET /api/mentor/student-logs?mentorId=...&studentId=...&collegeId=...&category=...
 export async function GET(request: Request) {
@@ -88,7 +94,8 @@ export async function POST(request: Request) {
       category,
       title,
       details,
-      metrics
+      metrics,
+      id: suppliedId
     } = body;
 
     if (!student_id || !title || !category) {
@@ -102,12 +109,31 @@ export async function POST(request: Request) {
     const defaultAuthor = userRole === "cm" ? "Campus Manager" : userRole === "kam" ? "Key Account Manager" : "Course Mentor";
     const resolvedMentorId = mentor_id || auth?.user?.id || auth?.user?.reference_id || userRole;
     const resolvedMentorName = mentor_name || (auth?.user?.name ? `${auth.user.name} (${userRole.toUpperCase()})` : defaultAuthor);
-    const id = generateId("scl");
+    const dayStr = getInstitutionDateStr(new Date());
+    const id = suppliedId || detId("scl", resolvedMentorId, student_id, category, title, dayStr);
     const metricsJson = metrics ? JSON.stringify(metrics) : null;
     const initialStatus = body.status || "active";
 
+    // Pre-read by supplied/deterministic id: identical retry returns the existing
+    // log; the same id under a different student is a collision, not an overwrite.
+    const existingLog = await db.get("SELECT id, student_id FROM student_concerns_log WHERE id = ?", [id]);
+    if (existingLog) {
+      if (normKey(existingLog.student_id) !== normKey(student_id)) {
+        return NextResponse.json(
+          { success: false, code: "DUPLICATE", message: "A student log with this id already exists for a different student." },
+          { status: 409 }
+        );
+      }
+      return NextResponse.json({
+        success: true,
+        message: "Student log recorded successfully",
+        id: existingLog.id,
+        created: false
+      });
+    }
+
     // 1. Insert into student_concerns_log
-    await db.run(
+    const insertRes = await db.run(
       `INSERT INTO student_concerns_log (
         id, college_id, mentor_id, mentor_name, student_id, student_name,
         student_reg_no, department, class_group, subject, category, title,
@@ -116,7 +142,8 @@ export async function POST(request: Request) {
         ?, ?, ?, ?, ?, ?,
         ?, ?, ?, ?, ?, ?,
         ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
-      )`,
+      )
+      ON CONFLICT (id) DO NOTHING`,
       [
         id,
         college_id || auth?.user?.college_id || "",
@@ -136,16 +163,30 @@ export async function POST(request: Request) {
       ]
     );
 
+    // Concurrent identical submit won the insert: return its row, mirror nothing twice.
+    if ((insertRes as any)?.changes === 0) {
+      const winner = await db.get("SELECT id FROM student_concerns_log WHERE id = ?", [id]);
+      return NextResponse.json({
+        success: true,
+        message: "Student log recorded successfully",
+        id: winner?.id || id,
+        created: false
+      });
+    }
+
     // 2. Backward compatibility: if category is 'achievement', optionally record in student_achievements
     if (category === "achievement" && college_id) {
       try {
         await ensureMigration("student_achievements_table");
-        const achId = generateId("ach");
+        // Derived from the concern log's deterministic id, so a retry of the
+        // achievement mirror collides instead of duplicating it.
+        const achId = detId("ach", id);
         const dateStr = getInstitutionDateStr(new Date());
         await db.run(
           `INSERT INTO student_achievements (
             id, college_id, title, description, achievement_type, date_str, student_ids, proof_url, created_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)`,
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+          ON CONFLICT (id) DO NOTHING`,
           [
             achId,
             college_id,
@@ -165,7 +206,8 @@ export async function POST(request: Request) {
     return NextResponse.json({
       success: true,
       message: "Student log recorded successfully",
-      id
+      id,
+      created: true
     });
   } catch (error: any) {
     console.error("POST /api/mentor/student-logs error:", error);

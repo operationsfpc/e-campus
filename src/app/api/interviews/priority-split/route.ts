@@ -1,11 +1,11 @@
 export const maxDuration = 60;
 
+import { createHash } from "crypto";
 import { NextResponse } from "next/server";
 import { requireAuth } from "@/lib/authGuard";
 import { getDb, chunkList } from "@/lib/db";
 import { generatePrioritySplitAllocations } from "@/lib/interview-priority-engine";
 import { notifyExternalInterviewsAfterResponse } from "@/lib/interview-notifications";
-import { generateId } from "@/lib/id";
 
 export async function POST(request: Request) {
   try {
@@ -70,8 +70,13 @@ export async function POST(request: Request) {
     const now = new Date().toISOString();
     const totalDurationMinutes = resolvedStudentCount * 15;
 
+    // Deterministic allocation ids: simultaneous identical saves fold (the DELETE
+    // above clears the prior set, ON CONFLICT covers the true race) into one set.
     const allocationRows = splitResult.allocations.map((alloc) => [
-      generateId("alloc"),
+      `alloc_${createHash("sha256")
+        .update([interview_id, alloc.target_college_id, alloc.mentor_id, alloc.start_time, alloc.end_time, alloc.allocated_student_count, alloc.duration_minutes].join("|"))
+        .digest("hex")
+        .slice(0, 16)}`,
       interview_id,
       resolvedOriginCollegeId,
       alloc.target_college_id,
@@ -94,7 +99,8 @@ export async function POST(request: Request) {
           `INSERT INTO interview_allocations (
             id, interview_id, origin_college_id, target_college_id, mentor_id, mentor_name,
             allocated_student_count, start_time, end_time, duration_minutes, status, created_at, updated_at
-          ) VALUES ${part.map(() => "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").join(", ")}`,
+          ) VALUES ${part.map(() => "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").join(", ")}
+           ON CONFLICT (id) DO NOTHING`,
           part.flat()
         );
       }

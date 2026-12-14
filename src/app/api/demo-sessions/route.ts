@@ -1,5 +1,6 @@
 export const maxDuration = 60;
 
+import { createHash } from "crypto";
 import { NextResponse } from "next/server";
 import { getDb, chunkList, inPlaceholders, type QueryFailure } from "@/lib/db";
 import { deriveSubjectType } from "@/lib/skillTracker";
@@ -9,6 +10,11 @@ import { dispatchSystemNotification } from "@/lib/notifications";
 import { ensureMigration } from "@/lib/migrations";
 import { checkMentorAvailability, checkSmeAvailability } from "@/lib/availability";
 import { getInstitutionDateStr, parseLocalDate, getInstitutionCurrentMinutes } from "@/lib/localDate";
+
+// Deterministic session ids from the booking natural key: simultaneous identical
+// bookings collide on the PK (ON CONFLICT / unique catch below) instead of duplicating.
+const deterministicDemoId = (key: string) =>
+  `ds_${createHash("sha256").update(key).digest("hex").slice(0, 16)}`;
 
 function parseTimeToMinutes(t: string): number {
   if (!t) return -1;
@@ -268,14 +274,17 @@ export async function POST(request: Request) {
         return NextResponse.json({ success: false, message: "This period is reserved for a pending demo reallocation (awaiting L&D approval)." });
       }
 
-      // Generate ID
-      const sessionId = generateId("ds");
-      
-      await db.run(
+      const sessionId = deterministicDemoId(`${mentorId}|${dateStr}|${timeSlot}`);
+
+      const insertResult: any = await db.run(
         `INSERT INTO demo_sessions (id, mentorId, mentorName, smeId, smeName, dateStr, timeSlot, subject, stream, week, status, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'scheduled', ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'scheduled', ?)
+         ON CONFLICT (id) DO NOTHING`,
         [sessionId, mentorId, mentorName, smeId, smeName, dateStr, timeSlot, subject, stream, week, new Date().toISOString()]
       );
+      if ((insertResult?.changes ?? 0) === 0) {
+        return NextResponse.json({ success: false, message: "An L&D session is already booked for this mentor at this date/time." });
+      }
 
       // Audit Log
       const auditId = generateId("audit");
@@ -367,7 +376,7 @@ export async function POST(request: Request) {
       }
       if (reservations?.length) return NextResponse.json({ success: false, message: "This SME period is reserved for another L&D reallocation." }, { status: 409 });
 
-      const makeupId = generateId("ds");
+      const makeupId = deterministicDemoId(`makeup|${originalSessionId}`);
       try {
         await db.run(
           `INSERT INTO demo_sessions (id, mentorId, mentorName, smeId, smeName, dateStr, timeSlot, subject, stream, week, status, created_at, makeup_of_session_id)
@@ -484,7 +493,7 @@ export async function POST(request: Request) {
 
         booked.add(key);
         inserts.push([
-          generateId("ds"), mentorId, mentorName, smeId, smeName, dateStr, timeSlot, subject, stream, week, "scheduled", now
+          deterministicDemoId(key), mentorId, mentorName, smeId, smeName, dateStr, timeSlot, subject, stream, week, "scheduled", now
         ]);
       }
 
@@ -493,7 +502,8 @@ export async function POST(request: Request) {
       for (const part of chunkList(inserts, 100)) {
         const res = await db.run(
           `INSERT INTO demo_sessions (id, mentorId, mentorName, smeId, smeName, dateStr, timeSlot, subject, stream, week, status, created_at)
-           VALUES ${part.map(() => oneRow).join(", ")}`,
+           VALUES ${part.map(() => oneRow).join(", ")}
+           ON CONFLICT (id) DO NOTHING`,
           part.flat()
         );
         allocated += Number(res?.changes ?? part.length);
@@ -712,13 +722,20 @@ export async function POST(request: Request) {
               [autoVerdict, marks, comments || "", session.smeName || "Subject Matter Expert", new Date().toISOString(), new Date().toISOString(), existingClearance.id]
             );
           } else {
-            const clearanceId = generateId("MSC");
+            // Deterministic from mentor+session: simultaneous evaluations of the same
+            // demo collide here and fold (last writer wins, like the UPDATE branch
+            // above) instead of creating two clearance rows for one demo.
+            const clearanceId = `MSC_${createHash("sha256").update(`${session.mentorId}|demo|${sessionId}`).digest("hex").slice(0, 16)}`;
             await db.run(
               `INSERT INTO mentor_skill_clearances (
                 id, college_id, mentor_id, mentor_name, subject, subject_type,
                 week_number, scope, topic, demo_session_id, weekly_plan_id,
                 status, score, remarks, verified_by, verified_at, updated_at
-              ) VALUES (?, ?, ?, ?, ?, ?, ?, 'demo', NULL, ?, NULL, ?, ?, ?, ?, ?, ?)`,
+              ) VALUES (?, ?, ?, ?, ?, ?, ?, 'demo', NULL, ?, NULL, ?, ?, ?, ?, ?, ?)
+               ON CONFLICT (id) DO UPDATE SET
+                 status = EXCLUDED.status, score = EXCLUDED.score, remarks = EXCLUDED.remarks,
+                 verified_by = EXCLUDED.verified_by, verified_at = EXCLUDED.verified_at,
+                 updated_at = EXCLUDED.updated_at`,
               [
                 clearanceId,
                 mentorRow?.college_id || null,
@@ -858,7 +875,18 @@ export async function POST(request: Request) {
       // ── Phase B (Demo Workflow Redesign): reschedules no longer auto-confirm ──
       // Create a PENDING reallocation request that L&D must approve.
       // The slot is NOT changed here; /api/demo-reallocations action=resolve does it.
-      const reallocId = generateId("drr");
+      // Deterministic id from session + target slot + cycle (prior reschedule rows
+      // for that target): simultaneous identical reschedules collide on the PK
+      // (ON CONFLICT below) instead of leaving two pending requests; a fresh
+      // reschedule after a rejection advances the cycle.
+      const reallocCycleRow = await db.get(
+        "SELECT COUNT(*) AS n FROM demo_reallocation_requests WHERE demo_session_id = ? AND request_kind = 'reschedule' AND proposed_date_str = ? AND proposed_time_slot = ?",
+        [sessionId, newDateStr, newTimeSlot]
+      ).catch(() => null);
+      const reallocId = `drr_${createHash("sha256")
+        .update(`${sessionId}|reschedule|${newDateStr}|${newTimeSlot}|${session.dateStr}|${session.timeSlot}|${Number(reallocCycleRow?.n || 0)}`)
+        .digest("hex")
+        .slice(0, 16)}`;
       // Replacing the stale request and writing the new one must not half-apply: a
       // surviving duplicate would leave L&D approving a period the mentor moved on from.
       await db.transaction(async (tx) => {
@@ -871,7 +899,8 @@ export async function POST(request: Request) {
             id, demo_session_id, mentor_id, mentor_name, sme_id, sme_name,
             subject, stream, week, original_date_str, original_time_slot,
             proposed_date_str, proposed_time_slot, reason, status, proposed_by, request_kind
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, 'reschedule')`,
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, 'reschedule')
+           ON CONFLICT (id) DO NOTHING`,
           [
             reallocId,
             sessionId,

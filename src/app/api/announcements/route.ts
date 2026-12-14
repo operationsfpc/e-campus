@@ -3,7 +3,11 @@ export const maxDuration = 60;
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { requireAuth, Role } from "@/lib/authGuard";
-import { generateId } from "@/lib/id";
+import { createHash } from "crypto";
+
+const normKey = (v: unknown) => String(v ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+const detId = (prefix: string, parts: unknown[]) =>
+  `${prefix}_${createHash("sha256").update(parts.map(normKey).join("\x1f")).digest("hex").slice(0, 16)}`;
 import { dispatchSystemNotification } from "@/lib/notifications";
 import { notifyRealtimeEvent } from "@/lib/realtimeServer";
 
@@ -81,14 +85,47 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, message: "Title is required" }, { status: 400 });
     }
 
-    const newId = generateId("ann");
+    // Idempotent creation: college+created_by+title+description+target+day.
+    // The notification dedupeKey (keyed on this id) cannot protect the row
+    // itself, so the row id is deterministic and conflicts become no-ops;
+    // a deduped retry also skips re-dispatching notifications.
+    const createdBy = auth?.user?.name || "Admin";
     const nowStr = new Date().toISOString();
+    const dayStr = nowStr.slice(0, 10);
+    const suppliedId = String(body.id || body.announcementId || "").trim();
+    const newId = suppliedId || detId("ann", [college_id || "", createdBy, title, description || "", target_role || "All", dayStr]);
 
-    await db.run(
+    const preExisting = suppliedId
+      ? await db.get("SELECT id FROM announcements WHERE id = ?", [newId]).catch(() => null)
+      : await db.get(
+          `SELECT id FROM announcements
+           WHERE COALESCE(college_id, '') = COALESCE(?, '') AND created_by = ?
+             AND LOWER(TRIM(title)) = LOWER(TRIM(?)) AND LOWER(TRIM(COALESCE(description, ''))) = LOWER(TRIM(?))
+             AND LOWER(TRIM(COALESCE(target_role, ''))) = LOWER(TRIM(?))
+             AND created_at >= ? AND created_at < ?
+           ORDER BY created_at ASC LIMIT 1`,
+          [college_id || null, createdBy, title, description || "", target_role || "All", `${dayStr}T00:00:00`, `${dayStr}T23:59:59.999Z`]
+        ).catch(() => null);
+    if (preExisting) {
+      return NextResponse.json({
+        success: true, message: "Announcement created successfully.", created: false,
+        id: preExisting.id || newId, announcementId: preExisting.id || newId,
+      });
+    }
+
+    const ins = await db.run(
       `INSERT INTO announcements (id, title, description, created_by, target_role, college_id, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      [newId, title, description || null, auth?.user?.name || "Admin", target_role || "All", college_id || null, nowStr]
+       VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING`,
+      [newId, title, description || null, createdBy, target_role || "All", college_id || null, nowStr]
     );
+
+    if (ins?.changes === 0) {
+      const existing = await db.get("SELECT id FROM announcements WHERE id = ?", [newId]).catch(() => null);
+      return NextResponse.json({
+        success: true, message: "Announcement created successfully.", created: false,
+        id: existing?.id || newId, announcementId: existing?.id || newId,
+      });
+    }
 
     // Instant multi-recipient dispatch: notify all users or target audience
     const normalizedTarget = (target_role || "All").toLowerCase();
@@ -119,7 +156,10 @@ export async function POST(request: Request) {
       console.warn("Announcements: notification dispatch error", notifErr?.message);
     }
 
-    return NextResponse.json({ success: true, message: "Announcement created successfully." });
+    return NextResponse.json({
+      success: true, message: "Announcement created successfully.", created: true,
+      id: newId, announcementId: newId,
+    });
   } catch (error: any) {
     console.error("API POST Announcements error:", error);
     return NextResponse.json({ success: false, message: error.message }, { status: 500 });

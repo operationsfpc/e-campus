@@ -1,5 +1,6 @@
 export const maxDuration = 60;
 
+import { createHash } from "crypto";
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { requireAuth } from "@/lib/authGuard";
@@ -255,11 +256,18 @@ export async function POST(request: Request) {
           );
         }
 
+        // Deterministic history id from the transition itself: a simultaneous
+        // double-promote folds onto one history row (the student UPDATE sets the
+        // same target values either way) instead of recording the move twice.
         await tx.run(
           `INSERT INTO student_semester_history
            (id, student_id, college_id, course_id, from_semester, to_semester, from_class_group, to_class_group, academic_year, outcome, promoted_by)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          generateId("SEMHIST"),
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT (id) DO NOTHING`,
+          `SEMHIST_${createHash("sha256")
+            .update([u.id, collegeId, courseRow.id, u.fromSemester, u.toSemester, u.fromClassGroup, u.toClassGroup, academicYear || "", u.outcome].join("|"))
+            .digest("hex")
+            .slice(0, 16)}`,
           u.id,
           collegeId,
           courseRow.id,

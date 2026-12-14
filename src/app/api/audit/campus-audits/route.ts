@@ -7,6 +7,12 @@ import { getDb, type QueryFailure } from "@/lib/db";
 import { requireAuth } from "@/lib/authGuard";
 import { ensureMigration } from "@/lib/migrations";
 import { generateId } from "@/lib/id";
+import { createHash } from "crypto";
+
+// Deterministic audit id from the natural key (college + mentor + subject +
+// date). Replaces the truncated slice(-4) id (~16-bit, collisions guaranteed
+// at volume) and makes a retried submit collide instead of double-recording.
+const normKey = (v: unknown) => String(v ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "");
 import { getInstitutionDateStr } from "@/lib/localDate";
 import { fetchWithTimeout, MAIL_FETCH_TIMEOUT_MS } from "@/lib/net";
 
@@ -211,6 +217,37 @@ export async function POST(request: Request) {
     const kamId = collegeRow?.kam_id || null;
     const kamName = collegeRow?.kam_name || "General Cluster";
 
+    // Natural-key pre-read: the same college/mentor/subject/day audit already
+    // recorded (retry or double submit) returns that row — no second insert,
+    // no second peer-review email.
+    const resolvedAuditDate = audit_date || getInstitutionDateStr();
+    const auditDay = String(resolvedAuditDate).slice(0, 10);
+    const detHash = createHash("sha256")
+      .update([actualCollegeId, mentor_id || "", mentor_name, subject, auditDay].map(normKey).join("|"))
+      .digest("hex")
+      .slice(0, 16);
+    const existingAudit = await db.get(
+      `SELECT * FROM campus_audits
+       WHERE college_id = ? AND SUBSTR(CAST(audit_date AS TEXT), 1, 10) = ?
+         AND LOWER(TRIM(subject)) = LOWER(TRIM(?))
+         AND LOWER(TRIM(mentor_name)) = LOWER(TRIM(?))
+       LIMIT 1`,
+      [actualCollegeId, auditDay, subject, mentor_name]
+    );
+    if (existingAudit) {
+      return NextResponse.json({
+        success: true,
+        message: `Audit recorded successfully and routed to ${existingAudit.reviewer_campus}.`,
+        auditId: existingAudit.id,
+        created: false,
+        assignedReviewer: {
+          reviewerCampus: existingAudit.reviewer_campus,
+          reviewerCollegeId: existingAudit.reviewer_college_id,
+          reviewerCM: existingAudit.reviewer_cm_name
+        }
+      });
+    }
+
     // 2. Peer candidates come from the cluster first and from the whole roster as a
     // fallback. Both key off the resolved campus, so they leave as one round trip;
     // the fallback is still only used when the cluster is empty. The result decides
@@ -301,14 +338,14 @@ export async function POST(request: Request) {
       reviewerCM = selected.cm_name || `Campus Manager (${selected.name})`;
     }
 
-    // 3. Generate IDs
+    // 3. Generate IDs (deterministic from the natural key — see detHash above)
     const now = new Date();
     const yearStr = now.getFullYear();
-    const uid = generateId("aud");
-    const id = `AUD-${yearStr}-${uid.slice(-4).toUpperCase()}`;
+    const uid = `aud_${detHash}`;
+    const id = `AUD-${yearStr}-${detHash.toUpperCase()}`;
 
     // 4. Insert into campus_audits
-    await db.run(
+    const insertRes = await db.run(
       `INSERT INTO campus_audits (
         id, uid, college_id, campus, mentor_id, mentor_name, department, dept_name, subject,
         audit_date, auditor_name, auditor_role,
@@ -325,7 +362,8 @@ export async function POST(request: Request) {
         ?, ?, ?, ?,
         ?, ?, ?, ?, ?,
         'Pending', 'In Progress', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
-      )`,
+      )
+      ON CONFLICT (id) DO NOTHING`,
       [
         id,
         uid,
@@ -336,7 +374,7 @@ export async function POST(request: Request) {
         department || null,
         dept_name || department || null,
         subject,
-        audit_date || getInstitutionDateStr(now),
+        resolvedAuditDate,
         auditor_name || actor.name,
         actor.role,
 
@@ -363,6 +401,25 @@ export async function POST(request: Request) {
         reviewerCM
       ]
     );
+
+    // Concurrent identical submit won the insert: return its audit, and skip
+    // the audit log + peer reviewer email below (they would double-notify).
+    if ((insertRes as any)?.changes === 0) {
+      const winner = await db.get("SELECT * FROM campus_audits WHERE id = ?", [id]);
+      if (winner) {
+        return NextResponse.json({
+          success: true,
+          message: `Audit recorded successfully and routed to ${winner.reviewer_campus}.`,
+          auditId: winner.id,
+          created: false,
+          assignedReviewer: {
+            reviewerCampus: winner.reviewer_campus,
+            reviewerCollegeId: winner.reviewer_college_id,
+            reviewerCM: winner.reviewer_cm_name
+          }
+        });
+      }
+    }
 
     // 5. Create audit log
     await db.run(
@@ -456,6 +513,7 @@ export async function POST(request: Request) {
       success: true,
       message: `Audit recorded successfully and routed to ${reviewerCampus}.`,
       auditId: id,
+      created: true,
       assignedReviewer: {
         reviewerCampus,
         reviewerCollegeId,

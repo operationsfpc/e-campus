@@ -1,5 +1,6 @@
 export const maxDuration = 60;
 
+import { createHash } from "crypto";
 import { NextResponse } from "next/server";
 import { getDb, type QueryFailure } from "@/lib/db";
 import { generateId } from "@/lib/id";
@@ -67,12 +68,29 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, message: "A signup request for this email is already pending approval." }, { status: 400 });
     }
 
-    const id = generateId("req");
-    await db.run(
-      `INSERT INTO signup_requests (id, name, email, password_hash, requested_role, status, college_id, notes) 
-       VALUES (?, ?, ?, ?, ?, 'pending', ?, ?)`,
+    // Deterministic id from email+role: simultaneous duplicate signups collide on the
+    // PK instead of both passing the pending-probe above and creating two requests.
+    const id = `req_${createHash("sha256").update(`${cleanEmail}|${requested_role}`).digest("hex").slice(0, 16)}`;
+    const insertResult: any = await db.run(
+      `INSERT INTO signup_requests (id, name, email, password_hash, requested_role, status, college_id, notes)
+       VALUES (?, ?, ?, ?, ?, 'pending', ?, ?)
+       ON CONFLICT (id) DO NOTHING`,
       [id, String(name).trim(), cleanEmail, await hashPasswordAsync(String(password)), requested_role, college_id || null, notes || null]
     );
+    if ((insertResult?.changes ?? 0) === 0) {
+      const existingReq = await db.get("SELECT status FROM signup_requests WHERE id = ?", [id]);
+      if (!existingReq || existingReq.status === "pending" || existingReq.status === "approved") {
+        return NextResponse.json({ success: false, message: "A signup request for this email is already pending approval." }, { status: 400 });
+      }
+      // The deterministic id belongs to an old rejected request — mint a fresh one so
+      // re-applying after rejection still works (the probe above only blocks pending).
+      const retryId = generateId("req");
+      await db.run(
+        `INSERT INTO signup_requests (id, name, email, password_hash, requested_role, status, college_id, notes)
+         VALUES (?, ?, ?, ?, ?, 'pending', ?, ?)`,
+        [retryId, String(name).trim(), cleanEmail, await hashPasswordAsync(String(password)), requested_role, college_id || null, notes || null]
+      );
+    }
 
     return NextResponse.json({ success: true, message: "Signup request submitted successfully. Please wait for administrator approval." });
   } catch (error: any) {

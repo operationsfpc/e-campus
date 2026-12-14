@@ -4,7 +4,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { requireAuth } from "@/lib/authGuard";
 import { ensureMigration } from "@/lib/migrations";
-import { generateId } from "@/lib/id";
+import { createHash } from "crypto";
+
+const normKey = (v: unknown) => String(v ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+const detId = (prefix: string, parts: unknown[]) =>
+  `${prefix}_${createHash("sha256").update(parts.map(normKey).join("\x1f")).digest("hex").slice(0, 16)}`;
 import { mapDayOrderToDayName } from "@/lib/utils";
 
 async function ensureTable(db: any) {
@@ -66,42 +70,69 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: "Missing smeId" }, { status: 400 });
     }
 
+    // Replace-set semantics made atomic and idempotent:
+    //  - client-supplied window ids are IGNORED (a stale/forged id from another
+    //    SME or day must never be reused); ids are server-generated
+    //    deterministically from sme+day+start+end(+type/notes/active, so two
+    //    genuinely different windows in the same slot do not collide).
+    //  - identical windows within the payload are deduped (first wins).
+    //  - DELETE(s)+INSERTs run in ONE transaction, so a failure mid-loop can
+    //    no longer leave the SME with no availability.
+    const buildRows = (effectiveDay: string | null) => {
+      const rows: { id: string; dayOfWeek: string; startTime: any; endTime: any; slotType: string; notes: any; isActive: number }[] = [];
+      const seen = new Set<string>();
+      for (const w of Array.isArray(windows) ? windows : []) {
+        const winDay = effectiveDay ?? w.day;
+        if (!winDay || !w.startTime || !w.endTime) continue;
+        const sType = w.slotType || w.slot_type || "demo";
+        const notes = w.notes || w.customLabel || null;
+        const isActive = w.isActive !== undefined ? (w.isActive ? 1 : 0) : 1;
+        const dedupeKey = [winDay, w.startTime, w.endTime, sType, notes ?? "", isActive].map(normKey).join("\x1f");
+        if (seen.has(dedupeKey)) continue;
+        seen.add(dedupeKey);
+        rows.push({
+          id: detId(`sme_avail_${smeId}`, [winDay, w.startTime, w.endTime, sType, notes ?? "", isActive]),
+          dayOfWeek: winDay,
+          startTime: w.startTime,
+          endTime: w.endTime,
+          slotType: sType,
+          notes,
+          isActive,
+        });
+      }
+      return rows;
+    };
+
     // If a specific day is passed, clear that day's windows (handling both Day Order & Weekday Name) and re-insert
     if (day) {
       const mapped = mapDayOrderToDayName(day, "");
       const weekdayOrder = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday"].indexOf(day.toLowerCase().trim()) + 1;
       const dayOrderStr = weekdayOrder > 0 ? `Day ${weekdayOrder}` : day;
-      await db.run(
-        "DELETE FROM sme_availability WHERE sme_id = ? AND (LOWER(TRIM(day_of_week)) = LOWER(TRIM(?)) OR LOWER(TRIM(day_of_week)) = LOWER(TRIM(?)) OR UPPER(TRIM(day_of_week)) = UPPER(TRIM(?)))",
-        [smeId, day, mapped || day, dayOrderStr]
-      );
-      if (Array.isArray(windows)) {
-        for (const w of windows) {
-          if (w.startTime && w.endTime) {
-            const id = w.id || generateId(`sme_avail_${smeId}_${day.toLowerCase()}`);
-            const sType = w.slotType || w.slot_type || "demo";
-            const notes = w.notes || w.customLabel || null;
-            await db.run(
-              "INSERT INTO sme_availability (id, sme_id, day_of_week, start_time, end_time, slot_type, notes, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)",
-              [id, smeId, day, w.startTime, w.endTime, sType, notes, w.isActive !== undefined ? (w.isActive ? 1 : 0) : 1]
-            );
-          }
-        }
-      }
-    } else if (Array.isArray(windows)) {
-      // Bulk update: Clear all for this SME and re-insert
-      await db.run("DELETE FROM sme_availability WHERE sme_id = ?", smeId);
-      for (const w of windows) {
-        if (w.day && w.startTime && w.endTime) {
-          const id = w.id || generateId(`sme_avail_${smeId}_${w.day.toLowerCase()}`);
-          const sType = w.slotType || w.slot_type || "demo";
-          const notes = w.notes || w.customLabel || null;
-          await db.run(
-            "INSERT INTO sme_availability (id, sme_id, day_of_week, start_time, end_time, slot_type, notes, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)",
-            [id, smeId, w.day, w.startTime, w.endTime, sType, notes, w.isActive !== undefined ? (w.isActive ? 1 : 0) : 1]
+      const rows = Array.isArray(windows) ? buildRows(day) : [];
+      await db.transaction(async (tx) => {
+        await tx.run(
+          "DELETE FROM sme_availability WHERE sme_id = ? AND (LOWER(TRIM(day_of_week)) = LOWER(TRIM(?)) OR LOWER(TRIM(day_of_week)) = LOWER(TRIM(?)) OR UPPER(TRIM(day_of_week)) = UPPER(TRIM(?)))",
+          [smeId, day, mapped || day, dayOrderStr]
+        );
+        for (const r of rows) {
+          await tx.run(
+            "INSERT INTO sme_availability (id, sme_id, day_of_week, start_time, end_time, slot_type, notes, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP) ON CONFLICT (id) DO NOTHING",
+            [r.id, smeId, r.dayOfWeek, r.startTime, r.endTime, r.slotType, r.notes, r.isActive]
           );
         }
-      }
+      });
+    } else if (Array.isArray(windows)) {
+      // Bulk update: Clear all for this SME and re-insert
+      const rows = buildRows(null);
+      await db.transaction(async (tx) => {
+        await tx.run("DELETE FROM sme_availability WHERE sme_id = ?", smeId);
+        for (const r of rows) {
+          await tx.run(
+            "INSERT INTO sme_availability (id, sme_id, day_of_week, start_time, end_time, slot_type, notes, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP) ON CONFLICT (id) DO NOTHING",
+            [r.id, smeId, r.dayOfWeek, r.startTime, r.endTime, r.slotType, r.notes, r.isActive]
+          );
+        }
+      });
     }
 
     const updated = await db.all("SELECT * FROM sme_availability WHERE sme_id = ? ORDER BY day_of_week, start_time", smeId);

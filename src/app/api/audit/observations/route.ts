@@ -5,6 +5,7 @@ import { requireAuth } from "@/lib/authGuard";
 import { CLASSROOM_SNAPS, sbRest, sbHeaders, normCollegeName } from "@/lib/audit-sources";
 import { fetchWithTimeout, UPLOAD_FETCH_TIMEOUT_MS } from "@/lib/net";
 import { generateId } from "@/lib/id";
+import { getInstitutionDateStr } from "@/lib/localDate";
 
 // ── Classroom Observation Log — proxied from the legacy classroom_snaps table ──
 // GET  ?college=<name>            → list observations for a college (or all if omitted & allowed)
@@ -159,6 +160,47 @@ export async function POST(request: Request) {
         { success: false, message: "Remarks must be at least 20 words when not satisfied" },
         { status: 400 }
       );
+    }
+
+    // Idempotent creation: an exact re-submission (double-click / retry) of the same
+    // observation returns the existing row instead of inserting a second one. The
+    // legacy table has no repo-controlled unique constraint, so this pre-read is
+    // best-effort against sequential retries; matching requires the full payload
+    // fingerprint (college/class/subject/teacher/rating/notes on the same date).
+    try {
+      const normFp = (v: unknown) => String(v || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+      const fpClass = payload.class_name ?? payload.department ?? null;
+      const fpSubject = payload.subject ?? payload.course_name ?? null;
+      const fpTeacher = payload.teacher_name ?? payload.mentor_name ?? null;
+      const fpNotes = payload.notes ?? payload.comments ?? null;
+      const obsDate = String(payload.observation_date || getInstitutionDateStr()).slice(0, 10);
+      const probePath = `${CLASSROOM_SNAPS.table}?select=*&college=ilike.${encodeURIComponent(
+        "%" + String(payload.college).replace(/[%_]/g, "") + "%"
+      )}&limit=50`;
+      const existingRows: any[] = await sbRest(CLASSROOM_SNAPS.url, CLASSROOM_SNAPS.key, probePath).catch(() => []);
+      const dup = (existingRows || []).find((r: any) => {
+        const rDate = String(r.observation_date || r.created_at || "").slice(0, 10);
+        return (
+          normFp(r.college) === normFp(payload.college) &&
+          normFp(r.class_name) === normFp(fpClass) &&
+          normFp(r.subject) === normFp(fpSubject) &&
+          normFp(r.teacher_name) === normFp(fpTeacher) &&
+          normFp(r.notes ?? r.comments) === normFp(fpNotes) &&
+          String(r.overall_rating ?? "") === String(payload.overall_rating) &&
+          rDate === obsDate
+        );
+      });
+      if (dup) {
+        return NextResponse.json({
+          success: true,
+          duplicate: true,
+          photo_url: dup.photo_url || null,
+          photo_end_url: dup.photo_end_url || null,
+          capture_stage_saved: !!dup.photo_end_url
+        });
+      }
+    } catch {
+      // Best-effort probe — fall through to the insert path on any read failure.
     }
 
     // ── Optional evidence photos to the legacy storage bucket (server-side creds).

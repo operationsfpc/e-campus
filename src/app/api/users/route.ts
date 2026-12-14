@@ -1,5 +1,6 @@
 export const maxDuration = 60;
 
+import { createHash } from "crypto";
 import { NextResponse } from "next/server";
 import { getDb, type QueryFailure } from "@/lib/db";
 import { hashPassword } from "@/lib/auth";
@@ -184,8 +185,14 @@ export async function POST(request: Request) {
         return NextResponse.json({ success: false, message: "A user credential with this email already exists." }, { status: 400 });
       }
 
-      const refId = (reference_id || "").trim() || generateId(userRole);
-      const newId = generateId("user");
+      // Deterministic fallbacks from the natural keys (email / role+email): two
+      // simultaneous creates for the same email collide on these PKs (ON CONFLICT
+      // below) instead of both passing the clash probe and duplicating the account.
+      const emailHash = createHash("sha256").update(cleanEmail).digest("hex").slice(0, 16);
+      const refId =
+        (reference_id || "").trim() ||
+        `${userRole}_${createHash("sha256").update(`${userRole}|${cleanEmail}`).digest("hex").slice(0, 16)}`;
+      const newId = `user_${emailHash}`;
       const rawPassword = password ? password.trim() : DEFAULT_PASSWORD;
       const passHash = hashPassword(rawPassword);
       const userStatus = status || "Active";
@@ -209,7 +216,8 @@ export async function POST(request: Request) {
       await db.transaction(async (tx) => {
         await tx.run(
           `INSERT INTO users (id, email, password_hash, plain_password, role, reference_id, status, must_change_password, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+           VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
+           ON CONFLICT (id) DO NOTHING`,
           [newId, cleanEmail, passHash, rawPassword, normalizedRole, refId, userStatus, nowStr, nowStr]
         );
 

@@ -1,5 +1,6 @@
 export const maxDuration = 60;
 
+import { createHash } from "crypto";
 import { NextResponse } from "next/server";
 import { getDb, type QueryFailure } from "@/lib/db";
 import { requireAuth, Role } from "@/lib/authGuard";
@@ -120,21 +121,36 @@ export async function POST(request: Request) {
         return NextResponse.json({ success: false, message: "A swap request for this L&D session is already pending review." });
       }
 
-      const reqId = generateId("dsr");
+      // Deterministic id from session + cycle (prior swap rows for this session):
+      // simultaneous identical proposals collide on the PK; a new proposal after the
+      // previous one was decided advances the cycle. Mirrors the pending probe above.
+      const cycleRow = await db.get(
+        "SELECT COUNT(*) AS n FROM demo_swap_requests WHERE sessionId = ?",
+        [sessionId]
+      ).catch(() => null);
+      const reqId = `dsr_${createHash("sha256")
+        .update(`${sessionId}|${Number(cycleRow?.n || 0)}`)
+        .digest("hex")
+        .slice(0, 16)}`;
       const createdAt = new Date().toISOString();
       const initialStatus = swapType === "internal" ? "pending_peer" : "pending";
 
-      await db.run(
+      const insertResult: any = await db.run(
         `INSERT INTO demo_swap_requests (
           id, sessionId, mentorId, mentorName, smeId, smeName, dateStr, timeSlot, subject, stream, reason, remarks, swapType,
           proposedMentorId, proposedMentorName, proposedSmeId, proposedSmeName, proposedDateStr, proposedTimeSlot, status, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT (id) DO NOTHING`,
         [
           reqId, sessionId, mentorId, mentorName, smeId, smeName, dateStr, timeSlot, subject, stream, reason, remarks || "", swapType,
           proposedMentorId || null, proposedMentorName || null, proposedSmeId || null, proposedSmeName || null, proposedDateStr || null, proposedTimeSlot || null,
           initialStatus, createdAt
         ]
       );
+
+      if ((insertResult?.changes ?? 0) === 0) {
+        return NextResponse.json({ success: false, message: "A swap request for this L&D session is already pending review." });
+      }
 
       // Audit Log
       const auditId = generateId("audit");

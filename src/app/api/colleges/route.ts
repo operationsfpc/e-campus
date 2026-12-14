@@ -1,5 +1,6 @@
 export const maxDuration = 60;
 
+import { createHash } from "crypto";
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { requireAuth } from "@/lib/authGuard";
@@ -98,10 +99,14 @@ export async function POST(request: Request) {
     }
     const cleanName = name.trim();
 
-    // Auto-generate ID if not provided (Bug #25 fix)
+    // Auto-generate ID if not provided. The slug keeps the readable flavour and a
+    // hash of the normalized name makes it deterministic: simultaneous creates for
+    // the same campus name collide on the PK (ON CONFLICT below → the same 400s as
+    // the probes) instead of minting two ids and two same-name campuses.
+    const slug = cleanName.toLowerCase().replace(/[^a-z0-9]/g, "_").replace(/_+/g, "_").replace(/(^_|_$)/g, "");
     const generatedId = providedId
       ? providedId.trim()
-      : "college_" + cleanName.toLowerCase().replace(/[^a-z0-9]/g, "_").replace(/_+/g, "_").replace(/(^_|_$)/g, "") + "_" + Date.now().toString(36);
+      : `college_${slug}_${createHash("sha256").update(cleanName.toLowerCase().replace(/[^a-z0-9]/g, "")).digest("hex").slice(0, 16)}`;
 
     // Duplicate ID and duplicate name are independent lookups, so both go out together.
     const [idMatches, nameMatches] = await db.multiQuery([
@@ -115,10 +120,38 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, message: `A campus named "${cleanName}" already exists.` }, { status: 400 });
     }
 
-    await db.run(
-      "INSERT INTO colleges (id, name, address, kam_id, has_shifts, shift_configs, rooms, code, academic_year, manager, working_days) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-      generatedId, cleanName, address ? address.trim() : "", kam_id.trim(), has_shifts === undefined ? 1 : Number(has_shifts), shift_configs || null, rooms || null, code || null, academic_year || null, manager || null, working_days === undefined ? 5 : Number(working_days)
-    );
+    // ON CONFLICT (id) DO NOTHING turns a lost id race into changes === 0
+    // instead of a PRIMARY KEY 500; the re-probe below then returns the same
+    // 400s as the pre-insert checks above.
+    const isUniqueViolation = (error: any) =>
+      error?.code === "23505" || /unique constraint|duplicate key/i.test(error?.message || "");
+    let insertRes: any;
+    try {
+      insertRes = await db.run(
+        `INSERT INTO colleges (id, name, address, kam_id, has_shifts, shift_configs, rooms, code, academic_year, manager, working_days) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT (id) DO NOTHING`,
+        generatedId, cleanName, address ? address.trim() : "", kam_id.trim(), has_shifts === undefined ? 1 : Number(has_shifts), shift_configs || null, rooms || null, code || null, academic_year || null, manager || null, working_days === undefined ? 5 : Number(working_days)
+      );
+    } catch (insertError: any) {
+      if (!isUniqueViolation(insertError)) throw insertError;
+      insertRes = { changes: 0 };
+    }
+    if (insertRes?.changes === 0) {
+      const [idRematches, nameRematches] = await db.multiQuery([
+        { sql: "SELECT id FROM colleges WHERE id = ?", params: [generatedId] },
+        { sql: "SELECT id FROM colleges WHERE LOWER(name) = LOWER(?)", params: [cleanName] }
+      ]);
+      if (nameRematches.length > 0) {
+        return NextResponse.json({ success: false, message: `A campus named "${cleanName}" already exists.` }, { status: 400 });
+      }
+      if (idRematches.length > 0) {
+        return NextResponse.json({ success: false, message: `A campus with ID "${generatedId}" already exists.` }, { status: 400 });
+      }
+      cacheDel("colleges:");
+      cacheDel("mentors:");
+      cacheDel("slots:");
+      return NextResponse.json({ success: true, message: "Campus created successfully", id: generatedId, created: false });
+    }
     cacheDel("colleges:");
     cacheDel("mentors:");
     cacheDel("slots:");

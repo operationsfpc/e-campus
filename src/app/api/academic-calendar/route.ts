@@ -3,10 +3,11 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 import { NextResponse } from "next/server";
+import { createHash } from "crypto";
 import { getDb, type QueryFailure } from "@/lib/db";
 import { requireAuth } from "@/lib/authGuard";
 import { ensureMigration } from "@/lib/migrations";
-import { generateId } from "@/lib/id";
+import { getInstitutionDateStr } from "@/lib/localDate";
 
 const DAY_ORDER_CYCLE = ["Day 1", "Day 2", "Day 3", "Day 4", "Day 5", "Day 6"];
 
@@ -175,6 +176,59 @@ function isConcreteCollege(collegeId: any): collegeId is string {
   return typeof collegeId === "string" && collegeId.trim() !== "" && collegeId !== "all";
 }
 
+// Concurrent-safe, idempotent event creation: when the client supplies no id,
+// the event id is deterministic — derived from college + normalized title +
+// date (+ category). Simultaneous identical requests (or a fresh-id retry)
+// therefore collide on the PRIMARY KEY and fold into the existing
+// ON CONFLICT (id) DO UPDATE upsert instead of duplicating the event under a
+// fresh random id. Normalized means lowercase with spaces/punctuation removed.
+function normalizeCalendarPart(value: unknown): string {
+  return String(value ?? "").toLowerCase().trim().replace(/[^a-z0-9]+/g, "");
+}
+
+function calendarEventDatePart(value: unknown): string {
+  return value instanceof Date ? getInstitutionDateStr(value) : String(value ?? "").trim();
+}
+
+function calendarEventNaturalKey(event: { college_id?: unknown; name?: unknown; date?: unknown; category?: unknown }): string {
+  return [
+    normalizeCalendarPart(event.college_id),
+    normalizeCalendarPart(event.name),
+    calendarEventDatePart(event.date),
+    normalizeCalendarPart(event.category || "Coding Fest & Hackathon"),
+  ].join("|");
+}
+
+function deterministicCalendarEventId(event: { college_id?: unknown; name?: unknown; date?: unknown; category?: unknown }): string {
+  return `e_${createHash("sha256").update(calendarEventNaturalKey(event)).digest("hex").slice(0, 16)}`;
+}
+
+// Read before writing, by deterministic id AND by natural key (college +
+// normalized title + date + category). The natural-key read adopts rows
+// minted with the old random ids, so a fresh-id retry updates that event
+// (via the upsert below) instead of inserting a second copy.
+async function findExistingCalendarEvent(
+  db: any,
+  event: { college_id?: unknown; name?: unknown; date?: unknown; category?: unknown }
+) {
+  try {
+    const deterministicId = deterministicCalendarEventId(event);
+    const byId = await db.get("SELECT * FROM academic_events WHERE id = ?", [deterministicId]).catch(() => null);
+    if (byId) return byId;
+    const byNatural = await db.get(
+      `SELECT * FROM academic_events
+       WHERE date = ? AND LOWER(TRIM(name)) = LOWER(TRIM(?))
+         AND (college_id = ? OR (college_id IS NULL AND ? IS NULL))`,
+      [calendarEventDatePart(event.date), String(event.name ?? "").trim(), event.college_id || null, event.college_id || null]
+    ).catch(() => null);
+    if (byNatural && calendarEventNaturalKey(byNatural) === calendarEventNaturalKey(event)) return byNatural;
+  } catch {
+    // Best-effort pre-read; the deterministic id + ON CONFLICT upsert below
+    // still fold concurrent identical creates into one row.
+  }
+  return null;
+}
+
 
 export async function GET(request: Request) {
   try {
@@ -252,11 +306,20 @@ export async function POST(request: Request) {
       if (!name || !date) {
         return NextResponse.json({ success: false, message: "Missing name or date" }, { status: 400 });
       }
-      const eventId = id || generateId("e");
       const photosStr = typeof photos === "string" ? photos : (Array.isArray(photos) ? JSON.stringify(photos) : null);
-      const previousEvent: any = id
+      let previousEvent: any = id
         ? await db.get(`SELECT date, end_date, college_id FROM academic_events WHERE id = ?`, [id]).catch(() => null)
         : null;
+      let eventId = id || deterministicCalendarEventId({ college_id, name, date, category });
+      let adoptedExistingEvent = false;
+      if (!id) {
+        const existingEvent = await findExistingCalendarEvent(db, { college_id, name, date, category });
+        if (existingEvent) {
+          eventId = existingEvent.id;
+          previousEvent = existingEvent;
+          adoptedExistingEvent = true;
+        }
+      }
 
       if (isPg) {
         await db.run(
@@ -354,8 +417,9 @@ export async function POST(request: Request) {
         console.warn("Could not auto-sync campus_daily_configs for event dates:", cdcErr);
       }
 
-      return NextResponse.json({ 
-        success: true, 
+      return NextResponse.json({
+        success: true,
+        ...(adoptedExistingEvent ? { created: false } : {}),
         dayOrderSync,
         event: { 
           id: eventId, name, date, end_date, desc, category, department, audience, 
@@ -365,9 +429,17 @@ export async function POST(request: Request) {
     } else if (type === "batch_events") {
       const events = Array.isArray(data) ? data : [];
       let count = 0;
+      let adoptedCount = 0;
       for (const ev of events) {
         if (!ev.name || !ev.date) continue;
-        const eventId = ev.id || generateId("e");
+        let eventId = ev.id || deterministicCalendarEventId({ college_id: ev.college_id, name: ev.name, date: ev.date, category: ev.category });
+        if (!ev.id) {
+          const existingEvent = await findExistingCalendarEvent(db, { college_id: ev.college_id, name: ev.name, date: ev.date, category: ev.category });
+          if (existingEvent) {
+            eventId = existingEvent.id;
+            adoptedCount++;
+          }
+        }
         const photosStr = typeof ev.photos === "string" ? ev.photos : (Array.isArray(ev.photos) ? JSON.stringify(ev.photos) : null);
 
         if (isPg) {
@@ -458,7 +530,7 @@ export async function POST(request: Request) {
         }
         count++;
       }
-      return NextResponse.json({ success: true, count, message: `${count} events imported successfully` });
+      return NextResponse.json({ success: true, count, message: `${count} events imported successfully`, ...(count > 0 && adoptedCount === count ? { created: false } : {}) });
     }
 
     return NextResponse.json({ success: false, message: "Invalid type" }, { status: 400 });

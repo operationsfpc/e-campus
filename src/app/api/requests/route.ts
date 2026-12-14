@@ -2,6 +2,7 @@ export const maxDuration = 60;
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+import { createHash } from "crypto";
 import { NextResponse } from "next/server";
 import { getDb, type QueryFailure } from "@/lib/db";
 import { checkMentorAvailability } from "@/lib/availability";
@@ -16,6 +17,20 @@ const noCacheHeaders = {
   "Pragma": "no-cache",
   "Expires": "0",
 };
+
+/**
+ * Deterministic handover-request id from the pending natural key (requestor+slot+date)
+ * plus a cycle counter (number of prior rows for that key). Simultaneous identical
+ * requests read the same cycle and collide on this PK (ON CONFLICT in the handlers),
+ * while a legit resubmission after rejection advances the cycle and creates a new row.
+ */
+async function handoverCycleId(db: any, mentorId: string, slotId: string, dateStr: string): Promise<string> {
+  const row = await db
+    .get("SELECT COUNT(*) AS n FROM handover_requests WHERE requestorId = ? AND slotId = ? AND dateStr = ?", mentorId, slotId, dateStr)
+    .catch(() => null);
+  const cycle = Number(row?.n || 0);
+  return `r_${createHash("sha256").update(`${mentorId}|${slotId}|${dateStr}|${cycle}`).digest("hex").slice(0, 16)}`;
+}
 
 export async function GET(request: Request) {
   try {
@@ -190,7 +205,7 @@ export async function POST(request: Request) {
       // If slotId corresponds to a real slot, its details fill the blanks below
       const slot = slotRows[0];
 
-      const newId = generateId("r");
+      const newId = await handoverCycleId(db, mentorId, slotId, dateStr);
       const metaCourse = course || subjectName || slot?.course || slotId;
       const metaClassGroup = classGroup || slot?.classGroup || requestor.department || "Faculty";
       const metaTargetStaffName = targetStaffName || (normalizedTargetStaffId.toLowerCase().includes("cm") ? "CM Approval" : "CM Approval");
@@ -203,11 +218,12 @@ export async function POST(request: Request) {
       // targetStaffId is a routing token for CM-approval requests ("cm_approval"),
       // so the legacy mentors(id) FK on this column is dropped by the startup
       // migration `handover_requests_target_staff_fk_drop` rather than by DDL here.
-      await db.run(
+      const insertResult: any = await db.run(
         `INSERT INTO handover_requests (
            id, requestorId, requestorName, slotId, course, day, time,
            dateStr, dateFormatted, targetStaffId, targetStaffName, reason, status, timestamp, classGroup, request_type
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending_cm', ?, ?, ?)`,
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending_cm', ?, ?, ?)
+          ON CONFLICT (id) DO NOTHING`,
         newId,
         mentorId,
         requestor.name,
@@ -224,6 +240,22 @@ export async function POST(request: Request) {
         metaClassGroup,
         requestType || (slotId.startsWith("acad_log_edit_") ? "acad_log_edit" : (typeof reason === "string" && reason.toLowerCase().includes("late attendance")) ? "late_attendance" : "late_punch")
       );
+
+      if ((insertResult?.changes ?? 0) === 0) {
+        const winner = await db.get(
+          `SELECT id, status, reason, timestamp, request_type, dateStr, slotId, targetStaffName, targetStaffId FROM handover_requests WHERE id = ?`,
+          newId
+        );
+        return NextResponse.json({
+          success: false,
+          duplicate: true,
+          message: winner?.status === "approved"
+            ? "An approval request for this period has already been approved."
+            : "A request for this period is already pending CM approval.",
+          requestId: newId,
+          request: winner
+        }, { status: 409 });
+      }
 
       // Audit log
       await db.run(
@@ -364,12 +396,13 @@ export async function POST(request: Request) {
       }, { status: 400 });
     }
 
-    const newId = generateId("r");
-    await db.run(
+    const newId = await handoverCycleId(db, mentorId, slotId, dateStr);
+    const insertResult: any = await db.run(
       `INSERT INTO handover_requests (
-         id, requestorId, requestorName, slotId, course, day, time, 
+         id, requestorId, requestorName, slotId, course, day, time,
          dateStr, dateFormatted, targetStaffId, targetStaffName, reason, status, timestamp, classGroup
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT (id) DO NOTHING`,
       newId,
       mentorId,
       requestor.name,
@@ -386,6 +419,22 @@ export async function POST(request: Request) {
       new Date().toISOString(),
       slot.classGroup || "General"
     );
+
+    if ((insertResult?.changes ?? 0) === 0) {
+      const winner = await db.get(
+        `SELECT id, status, reason, timestamp, request_type, dateStr, slotId, targetStaffName, targetStaffId FROM handover_requests WHERE id = ?`,
+        newId
+      );
+      return NextResponse.json({
+        success: false,
+        duplicate: true,
+        message: winner?.status === "approved"
+          ? "This slot has already been approved for handover."
+          : "A handover request for this slot is already pending.",
+        requestId: newId,
+        request: winner
+      }, { status: 409 });
+    }
 
     // Audit Log request
     const logId = generateId("l");

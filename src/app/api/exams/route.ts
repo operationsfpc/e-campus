@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { createHash } from "crypto";
 import { getDb } from "@/lib/db";
 import { requireAuth } from "@/lib/authGuard";
-import { generateId } from "@/lib/id";
 import { getInstitutionDateStr } from "@/lib/localDate";
 import { dispatchSystemNotification } from "@/lib/notifications";
 import { notifyRealtimeEvent } from "@/lib/realtimeServer";
@@ -127,8 +126,8 @@ export async function POST(request: Request) {
     // autocommitted upserts meant a failure mid-import left half a timetable
     // stored with no way to tell which rows made it, and cost two round trips
     // per exam (~200ms each).
+    const normKey = (v: unknown) => String(v ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
     const rows = schedules.map((item: any) => {
-      const id = item.id || generateId("exam");
       const college_id = item.college_id || "";
       const department = item.department || "General";
       const semester = item.semester || "Semester 1";
@@ -152,6 +151,15 @@ export async function POST(request: Request) {
       const passing_marks = parseFloat(item.passing_marks) || (max_marks * 0.4);
       const created_by = item.created_by || "Campus Manager";
       const status = item.status || "Scheduled";
+      // Deterministic id from the exam natural key when the caller supplies none:
+      // re-importing the same sheet (or a double-clicked submit) folds onto the same
+      // row via ON CONFLICT below instead of minting a fresh duplicate per attempt.
+      const naturalKey = [
+        normKey(college_id), normKey(department), normKey(semester), normKey(exam_type),
+        normKey(subject_code || subject_name), normKey(subject_name),
+        String(exam_date).slice(0, 10), normKey(start_time), normKey(end_time),
+      ].join("|");
+      const id = item.id || `exam_${createHash("sha256").update(naturalKey).digest("hex").slice(0, 16)}`;
 
       return {
         values: [
@@ -169,6 +177,46 @@ export async function POST(request: Request) {
         inserted: { id, exam_type, subject_name, exam_date, session_time, start_time, end_time, day_order, department, semester }
       };
     });
+
+    // Adopt pre-existing rows (imported earlier with random ids) that match a payload
+    // row's natural key, so re-imports update those rows instead of duplicating them
+    // under the new deterministic ids. Best-effort: ON CONFLICT still folds new rows.
+    try {
+      const importDates = Array.from(new Set(rows.map((r) => String(r.values[7]).slice(0, 10))));
+      if (importDates.length > 0) {
+        const placeholders = importDates.map(() => "?").join(", ");
+        const existingExams: any[] = await db.all(
+          `SELECT id, college_id, department, semester, exam_type, subject_name, subject_code, exam_date, start_time, end_time
+           FROM exam_schedules WHERE exam_date IN (${placeholders})`,
+          importDates
+        );
+        if (existingExams?.length) {
+          const existingByKey = new Map<string, string>();
+          for (const ex of existingExams) {
+            const key = [
+              normKey(ex.college_id), normKey(ex.department), normKey(ex.semester), normKey(ex.exam_type),
+              normKey(ex.subject_code || ex.subject_name), normKey(ex.subject_name),
+              String(ex.exam_date || "").slice(0, 10), normKey(ex.start_time), normKey(ex.end_time),
+            ].join("|");
+            if (!existingByKey.has(key)) existingByKey.set(key, ex.id);
+          }
+          for (const row of rows) {
+            const key = [
+              normKey(row.values[1]), normKey(row.values[2]), normKey(row.values[3]), normKey(row.values[4]),
+              normKey(row.values[6] || row.values[5]), normKey(row.values[5]),
+              String(row.values[7]).slice(0, 10), normKey(row.values[9]), normKey(row.values[10]),
+            ].join("|");
+            const adoptedId = existingByKey.get(key);
+            if (adoptedId && adoptedId !== row.values[0]) {
+              row.values[0] = adoptedId;
+              row.inserted.id = adoptedId;
+            }
+          }
+        }
+      }
+    } catch (adoptErr) {
+      console.warn("Exam natural-key adoption probe failed, continuing with deterministic ids:", adoptErr);
+    }
 
     // 17 bind parameters per row, so 500 rows keeps each statement well inside
     // Postgres' 65,535-parameter ceiling.

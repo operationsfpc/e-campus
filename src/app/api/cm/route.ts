@@ -82,32 +82,90 @@ export async function POST(request: Request) {
     }
     const cleanId = id.trim();
     const cleanEmail = email.trim().toLowerCase();
+    const cleanCollegeId = college_id.trim();
     const initialPassword = String(password || "").trim() || DEFAULT_PASSWORD;
     if (String(password || "").trim() && initialPassword.length < 6) {
       return NextResponse.json({ success: false, message: "Initial password must be at least 6 characters." }, { status: 400 });
     }
 
+    // Idempotent creation: read before writing, by supplied id AND by natural
+    // key (email). A retry of the same request returns the existing manager
+    // instead of failing on the PRIMARY KEY; the same id/email bound to a
+    // different record is a 409, never a silent duplicate.
+    const isSameCm = (row: any) =>
+      !!row &&
+      String(row.id) === cleanId &&
+      String(row.email || "").toLowerCase().trim() === cleanEmail &&
+      (row.college_id || null) === cleanCollegeId;
+    const probeExistingCm = async () => {
+      try {
+        return {
+          byId: await db.get("SELECT * FROM campus_managers WHERE id = ?", [cleanId]).catch(() => null),
+          byEmail: await db.get("SELECT * FROM campus_managers WHERE LOWER(email) = ?", [cleanEmail]).catch(() => null),
+        };
+      } catch {
+        return { byId: null, byEmail: null };
+      }
+    };
+    const isCmConflict = (byId: any, byEmail: any) =>
+      (byId && !isSameCm(byId)) || (byEmail && !isSameCm(byEmail));
+
+    const preProbe = await probeExistingCm();
+    if (isCmConflict(preProbe.byId, preProbe.byEmail)) {
+      return NextResponse.json({ success: false, message: "A Campus Manager with this ID or email already exists." }, { status: 409 });
+    }
+    const preExistingCm = preProbe.byId || preProbe.byEmail;
+    if (preExistingCm) {
+      return NextResponse.json({ success: true, message: "Campus Manager created successfully", created: false, cam: preExistingCm, id: preExistingCm.id });
+    }
+
     // Profile row, stale-credential sweep and the new login must land together.
     // Autocommitted, a failure between them leaves a Campus Manager with no users
     // row at all — i.e. an account that cannot sign in and shows up in the list.
-    await db.transaction(async (tx) => {
-      await tx.run(
-        "INSERT INTO campus_managers (id, name, email, college_id, kam_id) VALUES (?, ?, ?, ?, ?)",
-        cleanId, name.trim(), cleanEmail, college_id.trim(), kam_id.trim()
-      );
+    // ON CONFLICT (id) DO NOTHING makes a concurrent duplicate insert a no-op
+    // (changes === 0) instead of a PRIMARY KEY failure; the credential sweep is
+    // then skipped so a lost race cannot reset the winner's login (and its
+    // initial password) on a retry.
+    let created = true;
+    try {
+      await db.transaction(async (tx) => {
+        const insertRes = await tx.run(
+          `INSERT INTO campus_managers (id, name, email, college_id, kam_id) VALUES (?, ?, ?, ?, ?)
+           ON CONFLICT (id) DO NOTHING`,
+          cleanId, name.trim(), cleanEmail, cleanCollegeId, kam_id.trim()
+        );
+        created = insertRes?.changes !== 0;
+        if (!created) return;
 
-      // Clean old credentials associated with this email
-      await tx.run("DELETE FROM users WHERE LOWER(email) = ?", cleanEmail);
+        // Clean old credentials associated with this email
+        await tx.run("DELETE FROM users WHERE LOWER(email) = ?", cleanEmail);
 
-      // Create corresponding entry in centralized users table with hashed password
-      const now = new Date().toISOString();
-      const initialHashed = hashPassword(initialPassword);
-      await tx.run(
-        `INSERT INTO users (id, email, password_hash, role, reference_id, status, must_change_password, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [cleanId, cleanEmail, initialHashed, "cm", cleanId, "Active", 1, now, now]
-      );
-    });
+        // Create corresponding entry in centralized users table with hashed password
+        const now = new Date().toISOString();
+        const initialHashed = hashPassword(initialPassword);
+        await tx.run(
+          `INSERT INTO users (id, email, password_hash, role, reference_id, status, must_change_password, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [cleanId, cleanEmail, initialHashed, "cm", cleanId, "Active", 1, now, now]
+        );
+      });
+    } catch (txError: any) {
+      const isUniqueViolation =
+        txError?.code === "23505" || /unique constraint|duplicate key/i.test(txError?.message || "");
+      if (!isUniqueViolation) throw txError;
+      // Lost a race against a concurrent insert (e.g. on a unique email index);
+      // resolved as idempotent/conflict below instead of a 500.
+      created = false;
+    }
+
+    if (!created) {
+      const reprobe = await probeExistingCm();
+      if (isCmConflict(reprobe.byId, reprobe.byEmail)) {
+        return NextResponse.json({ success: false, message: "A Campus Manager with this ID or email already exists." }, { status: 409 });
+      }
+      const existingCm = reprobe.byId || reprobe.byEmail;
+      return NextResponse.json({ success: true, message: "Campus Manager created successfully", created: false, cam: existingCm || undefined, id: existingCm?.id || cleanId });
+    }
 
     return NextResponse.json({ success: true, message: "Campus Manager created successfully" });
   } catch (error: any) {

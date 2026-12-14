@@ -1,10 +1,10 @@
 export const maxDuration = 60;
 
 import { NextResponse } from "next/server";
+import { createHash } from "crypto";
 import { getDb } from "@/lib/db";
 import { requireAuth, Role } from "@/lib/authGuard";
 import { ensureMigration } from "@/lib/migrations";
-import { generateId } from "@/lib/id";
 
 // Subjects and courses are campus configuration — read and written only by
 // admin / CM / KAM dashboards. Mentors and students receive them through the
@@ -13,6 +13,34 @@ const ACADEMIC_CONFIG_ROLES: Role[] = ["admin", "cm", "kam"];
 
 async function requireAcademicConfigAccess(request: Request) {
   return requireAuth(request, { allowedRoles: ACADEMIC_CONFIG_ROLES });
+}
+
+// Concurrent-safe, idempotent creation: a subject's identity is its natural
+// key (college + department + semester + normalized name), and new rows get a
+// deterministic id derived from that key. Simultaneous identical requests
+// therefore collide on the PRIMARY KEY (handled with ON CONFLICT DO NOTHING)
+// instead of creating duplicates under fresh random ids. Normalized means
+// lowercase with spaces/punctuation removed, so "Data Structures" and
+// "data-structures" are the same subject.
+function normalizeNaturalPart(value: unknown): string {
+  return String(value ?? "").toLowerCase().trim().replace(/[^a-z0-9]+/g, "");
+}
+
+function subjectNaturalKey(subject: { college_id?: unknown; department?: unknown; semester?: unknown; name?: unknown }): string {
+  return [
+    normalizeNaturalPart(subject.college_id),
+    normalizeNaturalPart(subject.department),
+    String(subject.semester ?? "").trim().toLowerCase(),
+    normalizeNaturalPart(subject.name),
+  ].join("|");
+}
+
+function deterministicSubjectId(naturalKey: string): string {
+  return `sub_${createHash("sha256").update(naturalKey).digest("hex").slice(0, 16)}`;
+}
+
+function isUniqueViolation(error: any): boolean {
+  return error?.code === "23505" || /unique constraint|duplicate key/i.test(error?.message || "");
 }
 
 export async function GET(request: Request) {
@@ -67,7 +95,7 @@ export async function POST(request: Request) {
         }
 
         return {
-          id: generateId("sub"),
+          id: deterministicSubjectId(subjectNaturalKey({ college_id: college_id || null, department, semester, name })),
           department,
           semester,
           name: name.trim(),
@@ -84,32 +112,88 @@ export async function POST(request: Request) {
         return NextResponse.json({ success: true, count: 0, subjects: [], message: "No valid subjects to create." });
       }
 
+      // Identical rows inside one payload collapse to a single deterministic id.
+      const dedupedRows = [...new Map(rows.map((r: any) => [r.id, r])).values()] as any[];
+
+      // Read before writing: one candidate read per distinct college, indexed
+      // by id and by natural key. Rows created before deterministic ids existed
+      // carry random ids, so the natural-key index is what adopts them on a
+      // retry instead of duplicating them.
+      const loadExistingSubjects = async () => {
+        const byId = new Map<string, any>();
+        const byNaturalKey = new Map<string, any>();
+        const collegeIds = [...new Set(dedupedRows.map((r: any) => r.college_id || null))];
+        try {
+          for (const cid of collegeIds) {
+            const existingRows = (cid
+              ? await db.all("SELECT * FROM subjects WHERE college_id = ?", [cid])
+              : await db.all("SELECT * FROM subjects WHERE college_id IS NULL")) || [];
+            for (const row of existingRows) {
+              byId.set(String(row.id), row);
+              byNaturalKey.set(subjectNaturalKey(row), row);
+            }
+          }
+        } catch {
+          // Best-effort pre-read: deterministic ids + ON CONFLICT DO NOTHING
+          // still make the insert below race-safe for rows created from now on.
+        }
+        return { byId, byNaturalKey };
+      };
+      let existingSubjects = await loadExistingSubjects();
+
+      const responseSubjects: any[] = [];
+      const rowsToInsert: any[] = [];
+      for (const row of dedupedRows) {
+        const existing = existingSubjects.byId.get(String(row.id)) || existingSubjects.byNaturalKey.get(subjectNaturalKey(row));
+        if (existing) {
+          responseSubjects.push(existing);
+        } else {
+          rowsToInsert.push(row);
+          responseSubjects.push(row);
+        }
+      }
+      let createdCount = rowsToInsert.length;
+
       // Single multi-row INSERT — replaces the N+1 loop that did one round-trip
       // per subject (200 subjects = 200 sequential DB calls).
       const CHUNK = 200; // 200 rows × 10 params = 2000 params per statement, well under PostgreSQL's 65535 limit
-      const allInserted: any[] = [];
-      for (let i = 0; i < rows.length; i += CHUNK) {
-        const chunk = rows.slice(i, i + CHUNK);
+      for (let i = 0; i < rowsToInsert.length; i += CHUNK) {
+        const chunk = rowsToInsert.slice(i, i + CHUNK);
         const placeholders = chunk.map(() => "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").join(", ");
         const params: any[] = [];
         for (const s of chunk) {
           params.push(s.id, s.department, s.semester, s.name, s.type, s.college_id, s.year, s.weekly_hours, s.subject_group, s.shift);
         }
-        await db.run(
-          `INSERT INTO subjects (id, department, semester, name, type, college_id, year, weekly_hours, subject_group, shift)
-           VALUES ${placeholders}
-           ON CONFLICT (id) DO NOTHING`,
-          params
-        );
-        allInserted.push(...chunk);
+        try {
+          await db.run(
+            `INSERT INTO subjects (id, department, semester, name, type, college_id, year, weekly_hours, subject_group, shift)
+             VALUES ${placeholders}
+             ON CONFLICT (id) DO NOTHING`,
+            params
+          );
+        } catch (insertError: any) {
+          if (!isUniqueViolation(insertError)) throw insertError;
+          // A concurrent request won the race. Re-read and adopt its rows for
+          // this chunk instead of failing the whole bulk import with a 500.
+          existingSubjects = await loadExistingSubjects();
+          for (const row of chunk) {
+            const existing = existingSubjects.byId.get(String(row.id)) || existingSubjects.byNaturalKey.get(subjectNaturalKey(row));
+            if (!existing) continue;
+            createdCount--;
+            const idx = responseSubjects.findIndex((s: any) => s.id === row.id);
+            if (idx >= 0) responseSubjects[idx] = existing;
+          }
+        }
       }
 
-      return NextResponse.json({
+      const payload: any = {
         success: true,
-        count: allInserted.length,
-        subjects: allInserted,
-        message: `Successfully created ${allInserted.length} subjects.`
-      });
+        count: responseSubjects.length,
+        subjects: responseSubjects,
+        message: `Successfully created ${responseSubjects.length} subjects.`
+      };
+      if (createdCount === 0 && responseSubjects.length > 0) payload.created = false;
+      return NextResponse.json(payload);
     }
 
     const { department, semester, name, type, college_id, year, weekly_hours, subject_group, shift } = body;
@@ -127,15 +211,64 @@ export async function POST(request: Request) {
       else if (semester.includes("7") || semester.includes("8")) calculatedYear = "Year 4";
     }
 
-    const newId = generateId("sub");
+    const naturalKey = subjectNaturalKey({ college_id: college_id || null, department, semester, name });
+    const newId = deterministicSubjectId(naturalKey);
     const weeklyHoursVal = Number.isFinite(Number(weekly_hours)) && Number(weekly_hours) >= 0 ? parseInt(weekly_hours, 10) : 4;
     const shiftVal = shift || "general";
 
-    await db.run(
-      `INSERT INTO subjects (id, department, semester, name, type, college_id, year, weekly_hours, subject_group, shift)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      newId, department, semester, name.trim(), type, college_id || null, calculatedYear, weeklyHoursVal, subject_group || "General", shiftVal
-    );
+    // Read before writing, by deterministic id AND by natural key, so a retry
+    // (or a row created before deterministic ids) returns the existing subject.
+    const findExistingSubject = async () => {
+      try {
+        const byId = await db.get("SELECT * FROM subjects WHERE id = ?", [newId]).catch(() => null);
+        if (byId) return byId;
+        const byNatural = await db.get(
+          `SELECT * FROM subjects
+           WHERE LOWER(TRIM(name)) = LOWER(TRIM(?)) AND LOWER(TRIM(department)) = LOWER(TRIM(?)) AND semester = ?
+             AND (college_id = ? OR (college_id IS NULL AND ? IS NULL))`,
+          [name.trim(), department, semester, college_id || null, college_id || null]
+        ).catch(() => null);
+        if (byNatural && subjectNaturalKey(byNatural) === naturalKey) return byNatural;
+      } catch {
+        // Best-effort pre-read; the deterministic-id insert below stays safe.
+      }
+      return null;
+    };
+    const preExistingSubject = await findExistingSubject();
+    if (preExistingSubject) {
+      return NextResponse.json({
+        success: true,
+        message: "Subject created successfully.",
+        created: false,
+        subject: preExistingSubject
+      });
+    }
+
+    let created = true;
+    try {
+      const insertRes = await db.run(
+        `INSERT INTO subjects (id, department, semester, name, type, college_id, year, weekly_hours, subject_group, shift)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT (id) DO NOTHING`,
+        newId, department, semester, name.trim(), type, college_id || null, calculatedYear, weeklyHoursVal, subject_group || "General", shiftVal
+      );
+      created = insertRes?.changes !== 0;
+    } catch (insertError: any) {
+      if (!isUniqueViolation(insertError)) throw insertError;
+      created = false;
+    }
+
+    if (!created) {
+      const existingSubject = await findExistingSubject();
+      if (existingSubject) {
+        return NextResponse.json({
+          success: true,
+          message: "Subject created successfully.",
+          created: false,
+          subject: existingSubject
+        });
+      }
+    }
 
     return NextResponse.json({
       success: true,

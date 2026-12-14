@@ -1,5 +1,6 @@
 export const maxDuration = 60;
 
+import { createHash } from "crypto";
 import { NextResponse } from "next/server";
 import { getDb, type QueryFailure } from "@/lib/db";
 import { requireAuth } from "@/lib/authGuard";
@@ -516,14 +517,24 @@ export async function POST(request: Request) {
                     [ds.id]
                   );
                   if (!existingReq) {
-                    const reqId = generateId("drr");
+                    // Deterministic id from session + cycle: two simultaneous leave
+                    // approvals affecting the same demo collide instead of duplicating.
+                    const cycleRow = await tx.get(
+                      "SELECT COUNT(*) AS n FROM demo_reallocation_requests WHERE demo_session_id = ?",
+                      [ds.id]
+                    ).catch(() => null);
+                    const reqId = `drr_${createHash("sha256")
+                      .update(`${ds.id}|${Number(cycleRow?.n || 0)}`)
+                      .digest("hex")
+                      .slice(0, 16)}`;
                     await tx.run(
                       `INSERT INTO demo_reallocation_requests (
                         id, demo_session_id, leave_request_id, mentor_id, mentor_name,
                         sme_id, sme_name, subject, stream, week,
                         original_date_str, original_time_slot, proposed_date_str, proposed_time_slot,
                         reason, status, proposed_by, created_at
-                      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, CURRENT_TIMESTAMP)`,
+                      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, CURRENT_TIMESTAMP)
+                       ON CONFLICT (id) DO NOTHING`,
                       [
                         reqId, ds.id, parentLeaveId, ds.mentorId, ds.mentorName,
                         ds.smeId, ds.smeName, ds.subject, ds.stream, ds.week,

@@ -1,5 +1,6 @@
 export const maxDuration = 60;
 
+import { createHash } from "crypto";
 import { NextResponse } from "next/server";
 import { getDb, type QueryFailure } from "@/lib/db";
 import { requireAuth, Role } from "@/lib/authGuard";
@@ -44,7 +45,10 @@ export async function POST(request: Request) {
       { sql: "SELECT * FROM slots WHERE id = ?", params: [offerSlotId] },
       { sql: "SELECT * FROM mentors WHERE id = ?", params: [targetStaffId] },
       {
-        sql: `SELECT id FROM handover_requests WHERE requestorId = ? AND slotId = ? AND dateStr = ? AND targetStaffId = ? AND request_type = 'swap_compensate' AND status IN ('pending', 'pending_cm', 'pending_cam')`,
+        // All rows for the natural key (not just pending): the pending subset drives
+        // the duplicate refusal below, and the total count is the deterministic-id
+        // cycle — one batched read serves both without an extra round trip.
+        sql: `SELECT id, status FROM handover_requests WHERE requestorId = ? AND slotId = ? AND dateStr = ? AND targetStaffId = ? AND request_type = 'swap_compensate'`,
         params: [requestorId, offerSlotId, offerDateStr, targetStaffId],
       },
     ], swapFailures);
@@ -84,27 +88,39 @@ export async function POST(request: Request) {
       }, { status: 400 });
     }
 
-    const duplicateCheck = duplicateRows[0];
+    const PENDING_SWAP_STATUSES = ["pending", "pending_cm", "pending_cam"];
+    const duplicateCheck = duplicateRows.find((r: any) => !r.status || PENDING_SWAP_STATUSES.includes(r.status));
     if (duplicateCheck) {
       return NextResponse.json({ success: false, message: "A swap offer for this slot/date is already pending." }, { status: 400 });
     }
 
-    const newId = generateId("swap");
+    // Deterministic id from the pending natural key + cycle (all prior rows for that
+    // key, from the batched probe above): simultaneous identical offers collide on
+    // the PK; a fresh offer after rejection advances the cycle.
+    const newId = `swap_${createHash("sha256")
+      .update(`${requestorId}|${offerSlotId}|${offerDateStr}|${targetStaffId}|${duplicateRows.length}`)
+      .digest("hex")
+      .slice(0, 16)}`;
     const swapReason = reason || `Offering class as compensation for previous handover.`;
 
-    await db.run(
+    const insertResult: any = await db.run(
       `INSERT INTO handover_requests (
          id, requestorId, requestorName, slotId, course, day, time,
          dateStr, dateFormatted, targetStaffId, targetStaffName,
          reason, status, timestamp, classGroup, request_type, compensates_handover_id,
          original_subject, original_month
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, 'swap_compensate', ?, ?, ?)`,
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, 'swap_compensate', ?, ?, ?)
+        ON CONFLICT (id) DO NOTHING`,
       newId, requestorId, requestor.name, offerSlotId, offerSlot.course,
       offerSlot.day, offerSlot.time, offerDateStr, offerDateFormatted,
       targetStaffId, targetStaff.name, swapReason, new Date().toISOString(),
       offerSlot.classGroup || "General", compensatesHandoverId || null,
       originalSubject || null, originalMonth || null
     );
+
+    if ((insertResult?.changes ?? 0) === 0) {
+      return NextResponse.json({ success: false, message: "A swap offer for this slot/date is already pending." }, { status: 400 });
+    }
 
     const logId = generateId("l");
     await db.run(

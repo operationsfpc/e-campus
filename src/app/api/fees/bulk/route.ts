@@ -1,10 +1,18 @@
 export const maxDuration = 60;
 
+import { createHash } from "crypto";
 import { NextResponse } from "next/server";
 import { getDb, chunkList, inPlaceholders } from "@/lib/db";
 import { requireAuth } from "@/lib/authGuard";
 import { generateId } from "@/lib/id";
-import { getInstitutionDateStrOffset } from "@/lib/localDate";
+import { getInstitutionDateStr, getInstitutionDateStrOffset } from "@/lib/localDate";
+
+// Deterministic ids mirroring /api/fees exactly (fee = student+college+term,
+// payment = fee + amount/target + day): two simultaneous imports of the same
+// sheet fold onto the same rows (ON CONFLICT below) instead of double-booking.
+const normKey = (v: unknown) => String(v ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+const detId = (prefix: string, ...parts: unknown[]) =>
+  `${prefix}_${createHash("sha256").update(parts.map(normKey).join("|")).digest("hex").slice(0, 16)}`;
 
 export async function POST(request: Request) {
   try {
@@ -155,7 +163,7 @@ export async function POST(request: Request) {
           if (fpcPaid > previousPaid) {
             const extraPaid = fpcPaid - previousPaid;
             paymentInserts.push([
-              generateId(`pay_${student.id}_bulk`), existing.id, student.id, student.college_id,
+              detId("pay", existing.id, extraPaid, fpcPaid, getInstitutionDateStr()), existing.id, student.id, student.college_id,
               extraPaid, "online", `REF-BULK-${generateId("r")}`, `RCPT-${receiptNum++}`, now
             ]);
           }
@@ -169,14 +177,14 @@ export async function POST(request: Request) {
         } else {
           // One student can appear on several rows of the same upload; a clock-only
           // suffix gave them all the same primary key and rolled the whole batch back.
-          const feeId = `fee_${student.id}_${generateId("bulk")}`;
+          const feeId = detId("fee", student.id, student.college_id, termName);
           feeInserts.push([
             feeId, student.id, student.college_id, termName, amount, fpcPaid, fpcAmount,
             fpcPending, row.year || null, finalDueDate, feeStatus, row.payLink || null, now, now
           ]);
           if (fpcPaid > 0) {
             paymentInserts.push([
-              generateId(`pay_${student.id}_bulk`), feeId, student.id, student.college_id,
+              detId("pay", feeId, fpcPaid, "", getInstitutionDateStr()), feeId, student.id, student.college_id,
               fpcPaid, "online", `REF-BULK-${generateId("r")}`, `RCPT-${receiptNum++}`, now
             ]);
           }
@@ -191,7 +199,8 @@ export async function POST(request: Request) {
         const placeholders = chunk.map(() => "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").join(", ");
         await tx.run(
           `INSERT INTO student_fees (id, student_id, college_id, term_name, amount, paid_amount, fpc_amount, fpc_pending, academic_year, due_date, status, pay_link, created_at, updated_at)
-           VALUES ${placeholders}`,
+           VALUES ${placeholders}
+           ON CONFLICT (id) DO NOTHING`,
           chunk.flat()
         );
       }
@@ -216,7 +225,8 @@ export async function POST(request: Request) {
         const placeholders = chunk.map(() => "(?, ?, ?, ?, ?, ?, ?, ?, ?)").join(", ");
         await tx.run(
           `INSERT INTO fee_payments (id, fee_id, student_id, college_id, amount, payment_method, reference_no, receipt_no, payment_date)
-           VALUES ${placeholders}`,
+           VALUES ${placeholders}
+           ON CONFLICT (id) DO NOTHING`,
           chunk.flat()
         );
       }

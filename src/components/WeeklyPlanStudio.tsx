@@ -82,6 +82,12 @@ const isExactSubjectMatch = (a?: string | null, b?: string | null): boolean => {
   return Boolean(n1 && n2 && n1 === n2);
 };
 
+/** Client-minted plan id in the server's WP_<ms>_<hex> format. Every plan-creation
+ *  request carries an id; the server reads by it (then by week/class/subject) before
+ *  writing, so re-saves update the same row instead of duplicating it. */
+const newPlanId = () =>
+  `WP_${Date.now()}_${Math.floor(Math.random() * 0xffffffff).toString(16).padStart(8, "0")}`;
+
 // Cohort matcher that never merges different sections (e.g. Section A vs Section B)
 const isCohortWithSectionMatch = (a?: string | null, b?: string | null): boolean => {
   const s1 = String(a || "").trim();
@@ -1951,7 +1957,9 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
             const saveRes = await apiFetch("/api/weekly-plan", {
               method: "POST",
               body: {
-                id: existingOther?.id || undefined,
+                // Every creation request carries an id; the server reads by it (and by
+                // week/class/subject) before writing, so re-imports update, not duplicate.
+                id: existingOther?.id || newPlanId(),
                 collegeId,
                 mentorId,
                 mentorName,
@@ -2032,7 +2040,9 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
     setSaving(true);
     try {
       const payload = {
-        id: currentPlanId || undefined,
+        // Always send an id: reuse the loaded plan's id, or mint one for a new plan.
+        // The server reads by this id before writing, so saving twice updates one row.
+        id: currentPlanId || newPlanId(),
         collegeId,
         mentorId,
         mentorName,
@@ -2055,6 +2065,9 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
 
       if (data.success) {
         isDirtyRef.current = false;
+        // Remember the server's row id immediately (it may have adopted an existing
+        // plan for this week/class/subject) so the next save updates that same row.
+        setCurrentPlanId(data.plan?.id || payload.id);
         toast(
           statusToSave === "Submitted"
             ? "Weekly plan submitted to SME for verification!"

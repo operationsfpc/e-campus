@@ -5,7 +5,11 @@ import { getDb, type QueryFailure } from "@/lib/db";
 import { getSessionFromRequest, normalizeRole, apiAuthErrorResponse } from "@/lib/api-auth";
 import { requireAuth } from "@/lib/authGuard";
 import { ensureMigration } from "@/lib/migrations";
-import { generateId } from "@/lib/id";
+import { createHash } from "crypto";
+
+const normKey = (v: unknown) => String(v ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+const detId = (prefix: string, parts: unknown[]) =>
+  `${prefix}_${createHash("sha256").update(parts.map(normKey).join("\x1f")).digest("hex").slice(0, 16)}`;
 import { dispatchSystemNotification } from "@/lib/notifications";
 
 const FEEDBACK_READ_ALL_ROLES = ["admin", "kam", "superadmin"];
@@ -238,19 +242,38 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, message: "Type, title, and description are required." }, { status: 400 });
     }
 
-    const reportId = generateId("fb");
+    // Idempotent creation: reporter+title+normalized description+day.
+    // A retry of the same report on the same day returns the existing row
+    // instead of filing a duplicate; the same report on a later day is new.
+    const reporterKey = auth!.user.email || auth!.user.reference_id || auth!.user.id;
     const nowStr = new Date().toISOString();
+    const dayStr = nowStr.slice(0, 10);
+    const suppliedId = String(body.id || body.reportId || "").trim();
+    const reportId = suppliedId || detId("fb", [reporterKey, title, description, dayStr]);
 
-    await db.run(
+    const preExisting = suppliedId
+      ? await db.get("SELECT id FROM feedback_reports WHERE id = ?", [reportId]).catch(() => null)
+      : await db.get(
+          `SELECT id FROM feedback_reports
+           WHERE user_id = ? AND LOWER(TRIM(title)) = LOWER(TRIM(?)) AND LOWER(TRIM(description)) = LOWER(TRIM(?))
+             AND created_at >= ? AND created_at < ?
+           ORDER BY created_at ASC LIMIT 1`,
+          [reporterKey, title, description, `${dayStr}T00:00:00`, `${dayStr}T23:59:59.999Z`]
+        ).catch(() => null);
+    if (preExisting) {
+      return NextResponse.json({ success: true, message: "Feedback submitted successfully!", reportId: preExisting.id || reportId, created: false });
+    }
+
+    const ins = await db.run(
       `INSERT INTO feedback_reports (
         id, user_id, user_name, user_role, college_id, college_name,
         department, register_number, contact_info, type, title, description, status, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?) ON CONFLICT (id) DO NOTHING`,
       [
         reportId,
         // The report history is filtered by the reporter's email, so keep that key
         // while taking it from the session instead of the request body.
-        auth!.user.email || auth!.user.reference_id || auth!.user.id,
+        reporterKey,
         userName || auth!.user.name || "",
         auth!.user.role,
         collegeId || auth!.user.college_id || "",
@@ -265,7 +288,12 @@ export async function POST(request: Request) {
       ]
     );
 
-    return NextResponse.json({ success: true, message: "Feedback submitted successfully!", reportId });
+    if (ins?.changes === 0) {
+      const existing = await db.get("SELECT id FROM feedback_reports WHERE id = ?", [reportId]).catch(() => null);
+      return NextResponse.json({ success: true, message: "Feedback submitted successfully!", reportId: existing?.id || reportId, created: false });
+    }
+
+    return NextResponse.json({ success: true, message: "Feedback submitted successfully!", reportId, created: true });
   } catch (error: any) {
     const authRes = apiAuthErrorResponse(error);
     if (authRes) return authRes;

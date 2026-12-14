@@ -306,7 +306,9 @@ export async function POST(request: Request) {
           // Insert new
           const recordId = makeAttendanceId();
           await tx.run(
-            "INSERT INTO student_attendance (id, studentId, slotId, dateStr, status, markedBy, timestamp) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            `INSERT INTO student_attendance (id, studentId, slotId, dateStr, status, markedBy, timestamp) VALUES (?, ?, ?, ?, ?, ?, ?)
+             ON CONFLICT (studentId, slotId, dateStr) DO UPDATE SET
+               status = EXCLUDED.status, markedBy = EXCLUDED.markedBy, timestamp = EXCLUDED.timestamp`,
             [recordId, studentId, slotId, dateStr, newStatus, realActorName, new Date().toISOString()]
           );
         }

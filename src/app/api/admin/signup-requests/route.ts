@@ -198,6 +198,11 @@ export async function PATCH(request: Request) {
   } catch (error: any) {
     const authRes = apiAuthErrorResponse(error);
     if (authRes) return authRes;
+    // The approval CAS lost its race: the winning admin already processed this
+    // request and this transaction rolled back — a conflict, not a server error.
+    if (String(error?.message || "").includes("already processed")) {
+      return NextResponse.json({ success: false, message: error.message }, { status: 409 });
+    }
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }
 }

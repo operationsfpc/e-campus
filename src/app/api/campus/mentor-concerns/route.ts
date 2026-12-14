@@ -6,7 +6,14 @@ import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { requireAuth } from "@/lib/authGuard";
 import { ensureMigration } from "@/lib/migrations";
-import { generateId } from "@/lib/id";
+import { createHash } from "crypto";
+import { getInstitutionDateStr } from "@/lib/localDate";
+
+// Deterministic id from the natural key (mentor + category + title + day), so a
+// retried/double-submitted log collides on the PK instead of writing a second row.
+const normKey = (v: unknown) => String(v ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+const detId = (prefix: string, ...parts: unknown[]) =>
+  `${prefix}_${createHash("sha256").update(parts.map(normKey).join("|")).digest("hex").slice(0, 16)}`;
 
 // GET /api/campus/mentor-concerns?collegeId=...&mentorId=...&status=...
 export async function GET(request: Request) {
@@ -81,7 +88,8 @@ export async function POST(request: Request) {
       title,
       details,
       action_required,
-      target_date
+      target_date,
+      id: suppliedId
     } = body;
 
     if (!mentor_id || !title || !category) {
@@ -91,12 +99,31 @@ export async function POST(request: Request) {
       );
     }
 
-    const id = generateId("mcl");
+    const dayStr = getInstitutionDateStr();
+    const id = suppliedId || detId("mcl", mentor_id, category, title, dayStr);
+
+    // Pre-read by supplied/deterministic id: identical retry returns the existing
+    // row; the same id under a different mentor is a collision, not an overwrite.
+    const existingLog = await db.get("SELECT * FROM mentor_concerns_log WHERE id = ?", [id]);
+    if (existingLog) {
+      if (normKey(existingLog.mentor_id) !== normKey(mentor_id)) {
+        return NextResponse.json(
+          { success: false, code: "DUPLICATE", message: "A mentor concern with this id already exists for a different mentor." },
+          { status: 409 }
+        );
+      }
+      return NextResponse.json({
+        success: true,
+        message: "Mentor concern logged successfully",
+        id: existingLog.id,
+        created: false
+      });
+    }
     const loggedById = auth?.user?.id || auth?.user?.reference_id || "cm";
     const loggedByName = auth?.user?.name || "Campus Manager";
     const loggedByRole = auth?.user?.role || "cm";
 
-    await db.run(
+    const insertRes = await db.run(
       `INSERT INTO mentor_concerns_log (
         id, college_id, mentor_id, mentor_name, logged_by_id, logged_by_name,
         logged_by_role, category, severity, title, details, action_required,
@@ -105,7 +132,8 @@ export async function POST(request: Request) {
         ?, ?, ?, ?, ?, ?,
         ?, ?, ?, ?, ?, ?,
         '', 'open', ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
-      )`,
+      )
+      ON CONFLICT (id) DO NOTHING`,
       [
         id,
         college_id || auth?.user?.college_id || "",
@@ -123,10 +151,22 @@ export async function POST(request: Request) {
       ]
     );
 
+    // Concurrent identical submit won the insert: return its row, write nothing twice.
+    if ((insertRes as any)?.changes === 0) {
+      const winner = await db.get("SELECT id FROM mentor_concerns_log WHERE id = ?", [id]);
+      return NextResponse.json({
+        success: true,
+        message: "Mentor concern logged successfully",
+        id: winner?.id || id,
+        created: false
+      });
+    }
+
     return NextResponse.json({
       success: true,
       message: "Mentor concern logged successfully",
-      id
+      id,
+      created: true
     });
   } catch (error: any) {
     console.error("POST /api/campus/mentor-concerns error:", error);

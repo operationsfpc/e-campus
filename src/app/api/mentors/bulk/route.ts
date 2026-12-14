@@ -1,5 +1,6 @@
 export const maxDuration = 60;
 
+import { createHash } from "crypto";
 import { NextResponse } from "next/server";
 import { getDb, syncMentorSubjectGroups, type QueryFailure } from "@/lib/db";
 import { requireAuth } from "@/lib/authGuard";
@@ -128,7 +129,10 @@ export async function POST(request: Request) {
         // Check if mentor already exists by email or id
         const existing = mentorByEmail.get(cleanEmail) || (item.id ? mentorById.get(String(item.id)) : undefined);
 
-        let targetId = existing?.id || item.id || generateId("m");
+        // Deterministic fallback from email: simultaneous imports of the same sheet
+        // collide on this PK (ON CONFLICT below) instead of duplicating by email.
+        let targetId =
+          existing?.id || item.id || `m_${createHash("sha256").update(cleanEmail).digest("hex").slice(0, 16)}`;
         mentorByEmail.set(cleanEmail, { id: targetId });
         mentorById.set(String(targetId), { id: targetId });
 
@@ -145,7 +149,12 @@ export async function POST(request: Request) {
         } else {
           await tx.run(
             `INSERT INTO mentors (id, name, email, department, avatar, subjects, classes, shift, college_id, mentor_group, subject_group)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+             ON CONFLICT (id) DO UPDATE SET
+               name = EXCLUDED.name, email = EXCLUDED.email, department = EXCLUDED.department,
+               avatar = EXCLUDED.avatar, subjects = EXCLUDED.subjects, classes = EXCLUDED.classes,
+               shift = EXCLUDED.shift, college_id = EXCLUDED.college_id,
+               mentor_group = EXCLUDED.mentor_group, subject_group = EXCLUDED.subject_group`,
             targetId, cleanName, cleanEmail, cleanDept, avatar, rawSubjects, rawClasses, cleanShift, safeCollegeId, cleanDept, cleanDept
           );
         }
@@ -169,7 +178,10 @@ export async function POST(request: Request) {
         } else {
           await tx.run(
             `INSERT INTO users (id, email, password_hash, role, reference_id, status, must_change_password, created_at, updated_at)
-             VALUES (?, ?, ?, 'mentor', ?, 'Active', 1, ?, ?)`,
+             VALUES (?, ?, ?, 'mentor', ?, 'Active', 1, ?, ?)
+             ON CONFLICT (id) DO UPDATE SET
+               email = EXCLUDED.email, role = EXCLUDED.role,
+               reference_id = EXCLUDED.reference_id, status = EXCLUDED.status, updated_at = EXCLUDED.updated_at`,
             targetId, cleanEmail, defaultPasswordHash, targetId, now, now
           );
           writtenUser = { id: targetId, email: cleanEmail, reference_id: targetId, password_hash: defaultPasswordHash };

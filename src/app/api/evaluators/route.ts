@@ -1,11 +1,11 @@
 export const maxDuration = 60;
 export const dynamic = "force-dynamic";
 
+import { createHash } from "crypto";
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { requireAuth } from "@/lib/authGuard";
 import { ensureMigration } from "@/lib/migrations";
-import { generateId } from "@/lib/id";
 import { hashPassword } from "@/lib/auth";
 import { DEFAULT_PASSWORD } from "@/lib/authConfig";
 
@@ -92,7 +92,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, message: "An evaluator with this email already exists." }, { status: 400 });
     }
 
-    const id = generateId("eval");
+    // Deterministic from the email: simultaneous adds of the same evaluator collide
+    // on this PK (ON CONFLICT below) instead of both passing the probe above and
+    // creating two evaluator rows (and two login accounts via the sync below).
+    const id = `eval_${createHash("sha256").update(cleanEmail).digest("hex").slice(0, 16)}`;
     const now = new Date().toISOString();
     const isSme = session?.role === "sme";
     const isAdmin = session?.role === "admin";
@@ -106,12 +109,13 @@ export async function POST(request: Request) {
     const adminApprovedBy = isAdmin ? "admin" : null;
     const adminApprovedAt = isAdmin ? now : null;
 
-    await db.run(
+    const insertRes: any = await db.run(
       `INSERT INTO sme_evaluators (
         id, name, email, phone, subject, department, experience_years, status,
         sme_approved_by, sme_approved_at, admin_approved_by, admin_approved_at,
         created_by, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT (id) DO NOTHING`,
       [
         id, name.trim(), cleanEmail, phone || null, subject || null, department || null,
         Number(experience_years) || 0, status,
@@ -119,6 +123,10 @@ export async function POST(request: Request) {
         session?.userId || "user", now, now
       ]
     );
+
+    if ((insertRes?.changes ?? 0) === 0) {
+      return NextResponse.json({ success: false, message: "An evaluator with this email already exists." }, { status: 400 });
+    }
 
     // If fully approved, sync to sme_users and users credentials
     if (status === "approved") {
@@ -249,7 +257,8 @@ async function syncEvaluatorToUsers(db: any, evalData: { id: string; name: strin
       const now = new Date().toISOString();
       await db.run(
         `INSERT INTO users (id, email, password_hash, role, reference_id, status, must_change_password, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT (id) DO NOTHING`,
         [evalData.id, cleanEmail, hashPassword(DEFAULT_PASSWORD), "sme", evalData.id, "Active", 1, now, now]
       );
     }
