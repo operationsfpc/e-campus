@@ -59,7 +59,16 @@ import { useApp } from "@/context/AppContext";
 import { getCollegePeriodTimeSlots, isCohortMatching, isSkillSubject, parseCohort, parseTimeToMinutes, isTimeSlotMatch } from "@/lib/utils";
 import { isWeeklyPlanInSmeScope, type ResolvedSmeScope } from "@/lib/smeScope";
 import { Pagination } from "@/components/ui/Pagination";
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
+import {
+  computeWeekWrap,
+  formatShortDate,
+  groupSessionTasksByDay,
+  isoDateWeekday,
+  type DailySessionTask,
+  type DayGroup,
+  type WeekWrap
+} from "@/lib/weeklyPlanSchedule";
+import { Table, TableHeader, TableBody, TableFooter, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Dialog } from "@/components/ui/dialog";
 
 const isExactSubjectMatch = (a?: string | null, b?: string | null): boolean => {
@@ -80,22 +89,8 @@ const isCohortWithSectionMatch = (a?: string | null, b?: string | null): boolean
   return isCohortMatching(s1, s2);
 };
 
-export interface DailySessionTask {
-  slotId?: string;
-  day: string;
-  dayOrder?: string;
-  /** "cam" = assigned via CAM daily config. Undefined when CAM has NOT set one — the UI then shows nothing. */
-  dayOrderSource?: "cam";
-  date?: string;
-  periodSlot?: string;
-  topic: string;
-  objectives: string;
-  teachingMode: "Theory" | "Lab / Practical" | "Hands-on Coding" | "Project Work" | "Assessment / Quiz" | "Revision";
-  materialUrl?: string;
-  status: "Planned" | "Completed" | "Rescheduled";
-  conductedStatus?: "Completed" | "Pending";
-  matchedTracker?: any;
-}
+/* Re-exported so existing imports of DailySessionTask from this module keep working. */
+export type { DailySessionTask, DayGroup, WeekWrap } from "@/lib/weeklyPlanSchedule";
 
 export interface WeeklyPlanRecord {
   id: string;
@@ -3011,6 +3006,297 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
 };
 
 /* =========================================================================
+   WEEKLY WRAP STRIP + DAY-WISE SCHEDULE TABLE
+   Shared by the plan inspection modal so a reviewer can read a week the way it
+   was taught: day by day, with a roll-up for the day and for the week.
+   ========================================================================= */
+
+/** Shared empty set so a freshly opened plan keeps a stable reference and every day starts expanded. */
+const EMPTY_DAY_KEYS: Set<string> = new Set();
+
+interface PlanWrapStripProps {
+  wrap: WeekWrap;
+}
+
+const PlanWrapStrip: React.FC<PlanWrapStripProps> = ({ wrap }) => (
+  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+    <div className="p-2.5 rounded-xl border border-slate-200 bg-slate-50">
+      <span className="text-[9.5px] font-black uppercase tracking-wider text-slate-400 block">Planned</span>
+      <span className="text-lg font-black text-slate-900 leading-tight block">{wrap.planned}</span>
+      <span className="text-[9.5px] font-bold text-slate-500">Periods with a topic</span>
+    </div>
+
+    <div className="p-2.5 rounded-xl border border-emerald-200 bg-emerald-50/70">
+      <span className="text-[9.5px] font-black uppercase tracking-wider text-emerald-600 block">Conducted</span>
+      <span className="text-lg font-black text-emerald-900 leading-tight block">{wrap.conducted}</span>
+      <span className="text-[9.5px] font-bold text-emerald-700">Completed in tracker</span>
+    </div>
+
+    <div className="p-2.5 rounded-xl border border-amber-200 bg-amber-50/70">
+      <span className="text-[9.5px] font-black uppercase tracking-wider text-amber-600 block">Pending</span>
+      <span className="text-lg font-black text-amber-900 leading-tight block">{wrap.pending}</span>
+      <span className="text-[9.5px] font-bold text-amber-700">Backlog / upcoming</span>
+    </div>
+
+    <div className="p-2.5 rounded-xl border border-slate-200 bg-white">
+      <span className="text-[9.5px] font-black uppercase tracking-wider text-slate-400 block">Days</span>
+      <span className="text-lg font-black text-slate-900 leading-tight block">{wrap.days}</span>
+      <span className="text-[9.5px] font-bold text-slate-500">
+        {wrap.holidays > 0 ? `${wrap.holidays} holiday` : "Teaching days"}
+      </span>
+    </div>
+
+    <div className="p-2.5 rounded-xl border border-slate-200 bg-white">
+      <span className="text-[9.5px] font-black uppercase tracking-wider text-slate-400 block">Completion</span>
+      <span className="text-lg font-black text-slate-900 leading-tight block">{wrap.completionPct}%</span>
+      <div className="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden mt-1">
+        <div
+          className="bg-emerald-500 h-1.5 rounded-full transition-all duration-500"
+          style={{ width: `${Math.min(100, Math.max(0, wrap.completionPct))}%` }}
+        />
+      </div>
+    </div>
+  </div>
+);
+
+interface DayWiseScheduleTableProps {
+  groups: DayGroup[];
+  wrap: WeekWrap;
+  /** Keys of the days the reviewer collapsed; every day starts open. */
+  collapsed: Set<string>;
+  onToggleDay: (key: string) => void;
+}
+
+const DayWiseScheduleTable: React.FC<DayWiseScheduleTableProps> = ({
+  groups,
+  wrap,
+  collapsed,
+  onToggleDay
+}) => (
+  <Table className="w-full text-xs min-w-[760px]" containerClassName="max-h-[46vh]">
+    <TableHeader>
+      <TableRow className="bg-slate-100/80 text-[10px] font-black uppercase tracking-wider text-slate-600 border-b border-slate-200">
+        <TableHead className="py-2.5 px-3 w-14 text-center">#</TableHead>
+        <TableHead className="py-2.5 px-3 w-36">Period Slot</TableHead>
+        <TableHead className="py-2.5 px-3 w-28">Mode</TableHead>
+        <TableHead className="py-2.5 px-3">Topic Planned / Description</TableHead>
+        <TableHead className="py-2.5 px-3 w-40">Tracker Conduction</TableHead>
+      </TableRow>
+    </TableHeader>
+
+    <TableBody className="divide-y-0">
+      {groups.map((group, groupIdx) => {
+        const isOpen = !collapsed.has(group.key);
+        const weekday = group.day || isoDateWeekday(group.date);
+        const shortDate = formatShortDate(group.date);
+        const positionalLabel = `Day ${groupIdx + 1}`;
+        const hasCustomOrder = Boolean(group.dayOrder && group.dayOrder !== positionalLabel);
+        const isNoneOrder = group.dayOrder === "None";
+        const dayMeta = [weekday, shortDate].filter(Boolean).join(" · ");
+
+        return (
+          <React.Fragment key={group.key}>
+            {/* ── Day group header (click to collapse) ── */}
+            <TableRow className="bg-slate-50/90 hover:bg-slate-100/70 border-y border-slate-200">
+              <TableCell colSpan={5} className="p-0">
+                <button
+                  type="button"
+                  onClick={() => onToggleDay(group.key)}
+                  aria-expanded={isOpen}
+                  aria-label={`${isOpen ? "Collapse" : "Expand"} ${positionalLabel}${weekday ? ` (${weekday})` : ""}`}
+                  className="w-full flex items-center justify-between gap-3 px-3 py-2 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-inset"
+                >
+                  <span className="flex items-center gap-2 flex-wrap min-w-0">
+                    {isOpen ? (
+                      <ChevronDown className="h-3.5 w-3.5 text-slate-500 shrink-0" />
+                    ) : (
+                      <ChevronRight className="h-3.5 w-3.5 text-slate-500 shrink-0" />
+                    )}
+                    <span className="px-2 py-0.5 rounded-md text-[10px] font-black bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap">
+                      {positionalLabel}
+                    </span>
+                    {dayMeta && (
+                      <span className="text-[11px] font-black text-slate-900 whitespace-nowrap">{dayMeta}</span>
+                    )}
+                    {hasCustomOrder && !isNoneOrder && (
+                      <span className="px-1.5 py-0.5 rounded-md text-[9.5px] font-black bg-white text-slate-600 border border-slate-200 whitespace-nowrap">
+                        {group.dayOrder}
+                      </span>
+                    )}
+                    {isNoneOrder && (
+                      <span className="px-1.5 py-0.5 rounded-md text-[9.5px] font-bold bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap">
+                        Day Order None
+                      </span>
+                    )}
+                    {!group.date && (
+                      <span className="px-1.5 py-0.5 rounded-md text-[9.5px] font-bold bg-slate-100 text-slate-500 border border-slate-200 whitespace-nowrap">
+                        No date
+                      </span>
+                    )}
+                  </span>
+
+                  <span className="flex items-center gap-1.5 shrink-0">
+                    {group.isHoliday ? (
+                      <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-rose-100 text-rose-800 inline-flex items-center gap-1">
+                        <AlertCircle className="h-3 w-3" />
+                        <span>Holiday</span>
+                      </span>
+                    ) : (
+                      <>
+                        <span className="px-2 py-0.5 rounded-md text-[10px] font-black bg-white text-slate-700 border border-slate-200 whitespace-nowrap">
+                          {group.planned} {group.planned === 1 ? "period" : "periods"}
+                        </span>
+                        <span
+                          className={`px-2 py-0.5 rounded-md text-[10px] font-black whitespace-nowrap ${
+                            group.planned > 0 && group.conducted === group.planned
+                              ? "bg-emerald-100 text-emerald-800"
+                              : group.conducted > 0
+                              ? "bg-amber-100 text-amber-800"
+                              : "bg-slate-200 text-slate-600"
+                          }`}
+                        >
+                          {group.conducted}/{group.planned}
+                        </span>
+                        {group.planned > 0 && (
+                          <>
+                            <span className="text-[10px] font-black text-slate-500 tabular-nums w-8 text-right">
+                              {group.pct}%
+                            </span>
+                            <span className="w-14 bg-slate-200 rounded-full h-1.5 overflow-hidden hidden sm:block">
+                              <span
+                                className="bg-emerald-500 h-1.5 rounded-full block transition-all duration-500"
+                                style={{ width: `${Math.min(100, group.pct)}%` }}
+                              />
+                            </span>
+                          </>
+                        )}
+                      </>
+                    )}
+                  </span>
+                </button>
+              </TableCell>
+            </TableRow>
+
+            {/* ── Periods of this day ── */}
+            {isOpen &&
+              group.tasks.map((task, taskIdx) => {
+                const conducted = task.conductedStatus === "Completed" || task.status === "Completed";
+                const holidayRow = task.periodSlot === "Holiday" || String(task.dayOrder || "").toLowerCase().includes("holiday");
+                const planned = Boolean(String(task.topic || "").trim());
+
+                return (
+                  <TableRow key={`${group.key}-${taskIdx}`} className={conducted && planned ? "bg-emerald-50/20" : ""}>
+                    <TableCell className="py-2 px-3 text-center">
+                      <span className="inline-flex items-center justify-center h-5 min-w-[26px] px-1 rounded-md bg-white text-amber-700 font-black text-[10.5px] border border-amber-200">
+                        P{taskIdx + 1}
+                      </span>
+                    </TableCell>
+                    <TableCell className="py-2 px-3">
+                      <span className="inline-flex items-center gap-1.5 font-bold text-slate-700 text-[11px] bg-slate-50 border border-slate-200/80 px-2 py-1 rounded-lg whitespace-nowrap">
+                        <Clock className="h-3 w-3 text-slate-400 shrink-0" />
+                        <span>{task.periodSlot || `Period ${taskIdx + 1}`}</span>
+                      </span>
+                    </TableCell>
+                    <TableCell className="py-2 px-3">
+                      {holidayRow ? (
+                        <span className="text-slate-400 italic text-[11px]">—</span>
+                      ) : (
+                        <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700 whitespace-nowrap">
+                          {task.teachingMode || "—"}
+                        </span>
+                      )}
+                    </TableCell>
+                    <TableCell className="py-2 px-3">
+                      <div className={`font-bold ${planned ? "text-slate-900" : "text-slate-400 italic"}`}>
+                        {planned ? task.topic : "No topic specified"}
+                      </div>
+                      {task.objectives && (
+                        <div className="text-[10.5px] text-slate-500 mt-0.5">{task.objectives}</div>
+                      )}
+                    </TableCell>
+                    <TableCell className="py-2 px-3">
+                      {conducted && planned ? (
+                        <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800 inline-flex items-center gap-1 whitespace-nowrap">
+                          <CheckCircle className="h-3 w-3" />
+                          <span>Conducted</span>
+                        </span>
+                      ) : planned ? (
+                        <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-amber-100 text-amber-800 inline-flex items-center gap-1 whitespace-nowrap">
+                          <Clock className="h-3 w-3" />
+                          <span>Pending</span>
+                        </span>
+                      ) : (
+                        <span className="text-slate-400 italic text-[11px]">—</span>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+
+            {/* ── Day subtotal ── */}
+            {isOpen && !group.isHoliday && group.planned > 0 && (
+              <TableRow className="bg-white hover:bg-white">
+                <TableCell colSpan={5} className="py-1.5 px-3">
+                  <span className="text-[10px] font-bold text-slate-500">
+                    Day total: <span className="text-slate-800 font-black">{group.conducted} of {group.planned}</span> periods
+                    conducted
+                    {group.pending > 0 ? ` · ${group.pending} pending` : " · all clear"}
+                  </span>
+                </TableCell>
+              </TableRow>
+            )}
+          </React.Fragment>
+        );
+      })}
+    </TableBody>
+
+    {/* ── Weekly wrap-up row ── */}
+    <TableFooter>
+      <TableRow className="bg-slate-100/80 hover:bg-slate-100/80 border-t border-slate-200">
+        <TableCell colSpan={5} className="py-2.5 px-3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <span className="text-[10px] font-black uppercase tracking-wider text-slate-500">Week wrap-up</span>
+            <span className="text-[11px] font-black text-slate-900">
+              {wrap.conducted} of {wrap.planned} periods conducted
+            </span>
+            <span
+              className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
+                wrap.completionPct >= 100 && wrap.planned > 0
+                  ? "bg-emerald-100 text-emerald-800"
+                  : wrap.completionPct >= 50
+                  ? "bg-amber-100 text-amber-800"
+                  : "bg-slate-200 text-slate-600"
+              }`}
+            >
+              {wrap.completionPct}%
+            </span>
+            <span className="text-[10.5px] font-bold text-slate-500">{wrap.pending} pending</span>
+            <span className="text-[10.5px] font-bold text-slate-500">
+              {wrap.days} {wrap.days === 1 ? "day" : "days"}
+            </span>
+            {wrap.holidays > 0 && (
+              <span className="text-[10.5px] font-bold text-rose-600">
+                {wrap.holidays} {wrap.holidays === 1 ? "holiday" : "holidays"}
+              </span>
+            )}
+            {wrap.unassigned > 0 && (
+              <span className="text-[10.5px] font-bold text-rose-600">
+                {wrap.unassigned} unscheduled
+              </span>
+            )}
+            {wrap.planned === 0 && (
+              <span className="text-[10.5px] font-bold text-slate-400 italic">
+                No periods were planned this week
+              </span>
+            )}
+          </div>
+        </TableCell>
+      </TableRow>
+    </TableFooter>
+  </Table>
+);
+
+/* =========================================================================
    2. MANAGER & SME WEEKLY PLAN VIEWER (For CM, SME, and KAM to view & verify)
    ========================================================================= */
 export interface WeeklyPlanViewerProps {
@@ -3051,6 +3337,28 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
 
   // Detail Drawer
   const [inspectingPlan, setInspectingPlan] = useState<WeeklyPlanRecord | null>(null);
+
+  // Day-wise schedule: days the reviewer collapsed (empty = every day starts open).
+  // Scoped by plan id so opening another plan starts fully expanded without an effect.
+  const [collapsedDays, setCollapsedDays] = useState<{ planId: string | null; keys: Set<string> }>({
+    planId: null,
+    keys: new Set()
+  });
+  const activePlanId = inspectingPlan?.id ?? null;
+  const collapsedDayKeys = collapsedDays.planId === activePlanId ? collapsedDays.keys : EMPTY_DAY_KEYS;
+
+  const toggleDayGroup = useCallback(
+    (key: string) => {
+      setCollapsedDays(prev => {
+        const base = prev.planId === activePlanId ? prev.keys : EMPTY_DAY_KEYS;
+        const next = new Set(base);
+        if (next.has(key)) next.delete(key);
+        else next.add(key);
+        return { planId: activePlanId, keys: next };
+      });
+    },
+    [activePlanId]
+  );
 
   // Pagination State
   const [currentPage, setCurrentPage] = useState<number>(1);
@@ -3151,6 +3459,13 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
   const completionPercentage = plannedTopicsSum > 0
     ? Math.round((conductedTopicsSum / plannedTopicsSum) * 100)
     : 0;
+
+  // Day-wise grouping + weekly wrap for the plan currently open in the inspection modal
+  const inspectionGroups = useMemo(
+    () => (inspectingPlan ? groupSessionTasksByDay(parseSessionPlan(inspectingPlan.session_plan)) : []),
+    [inspectingPlan]
+  );
+  const inspectionWrap = useMemo(() => computeWeekWrap(inspectionGroups), [inspectionGroups]);
 
   // SME Skill Verdict for skill-subject plans (Mentor Skill Development Tracker)
   const handleSkillVerdict = async (plan: WeeklyPlanRecord, verdict: "cleared" | "not_cleared") => {
@@ -3767,90 +4082,46 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
             </div>
 
             {/* Modal Content */}
-            <div className="p-6 overflow-y-auto space-y-6">
-              {/* Summary Details Box */}
+            <div className="p-6 overflow-y-auto space-y-5">
+              {/* ─── Weekly wrap: planned / conducted / pending / days / completion ─── */}
+              <PlanWrapStrip wrap={inspectionWrap} />
 
-
-              {/* ─── Planned vs Completed Topics Comparison Table ─── */}
+              {/* ─── Day-wise teaching schedule & conduction audit ─── */}
               <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <h4 className="text-xs font-black text-slate-900 uppercase tracking-wider">
-                      Teaching Period Schedule & Conduction Audit
+                      Day-Wise Teaching Schedule &amp; Conduction Audit
                     </h4>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-50 text-amber-700">
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-50 text-amber-700 border border-amber-200">
                       Cross-Referenced with Academic Tracker
                     </span>
                   </div>
+                  {inspectionGroups.length > 1 && (
+                    <span className="text-[10px] font-bold text-slate-400">
+                      Click a day header to collapse it
+                    </span>
+                  )}
                 </div>
 
-                <div className="border border-slate-200 rounded-xl overflow-hidden">
-                  <Table className="w-full text-left border-collapse text-xs">
-                    <TableHeader>
-                      <TableRow className="bg-slate-100/70 text-[10px] font-black uppercase tracking-wider text-slate-600 border-b border-slate-200">
-                        <TableHead className="py-2.5 px-3 w-12 text-center">#</TableHead>
-                        <TableHead className="py-2.5 px-3 w-28">Day</TableHead>
-                        <TableHead className="py-2.5 px-3 w-28">Date</TableHead>
-                        <TableHead className="py-2.5 px-3 w-24">Day Order</TableHead>
-                        <TableHead className="py-2.5 px-3 w-40">Period Slot</TableHead>
-                        <TableHead className="py-2.5 px-3 w-32">Mode</TableHead>
-                        <TableHead className="py-2.5 px-3">Topic Planned</TableHead>
-                        <TableHead className="py-2.5 px-3 w-44">Tracker Conduction Status</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody className="divide-y divide-slate-100">
-                      {parseSessionPlan(inspectingPlan.session_plan).map((task, idx) => {
-                        const isConducted = task.conductedStatus === "Completed" || task.status === "Completed";
-
-                        return (
-                          <TableRow key={idx} className={isConducted ? "bg-emerald-50/20" : ""}>
-                            <TableCell className="py-2.5 px-3 text-center font-bold text-slate-500">P{idx + 1}</TableCell>
-                            <TableCell className="py-2.5 px-3 font-extrabold text-slate-800">{task.day}</TableCell>
-                            <TableCell className="py-2.5 px-3 text-slate-600">{task.date || "—"}</TableCell>
-                            <TableCell className="py-2.5 px-3">
-                              {task.dayOrder && task.dayOrder !== "None" ? (
-                                <span className="px-2 py-0.5 rounded-md text-[10px] font-black bg-amber-50 text-amber-800 border border-amber-200">
-                                  {task.dayOrder}
-                                </span>
-                              ) : (
-                                <span className="text-slate-400 italic text-[11px]">—</span>
-                              )}
-                            </TableCell>
-                            <TableCell className="py-2.5 px-3 text-slate-700 font-medium">{task.periodSlot || "—"}</TableCell>
-                            <TableCell className="py-2.5 px-3">
-                              <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700">
-                                {task.teachingMode}
-                              </span>
-                            </TableCell>
-                            <TableCell className="py-2.5 px-3">
-                              <div className="font-bold text-slate-900">
-                                {task.topic || <span className="text-slate-400 italic">No topic specified</span>}
-                              </div>
-                              {task.objectives && (
-                                <div className="text-[10.5px] text-slate-500 mt-0.5">{task.objectives}</div>
-                              )}
-                            </TableCell>
-                            <TableCell className="py-2.5 px-3">
-                              {isConducted ? (
-                                <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800 inline-flex items-center gap-1">
-                                  <CheckCircle className="h-3 w-3" />
-                                  <span>Conducted</span>
-                                </span>
-                              ) : task.topic ? (
-                                <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-amber-100 text-amber-800 inline-flex items-center gap-1">
-                                  <Clock className="h-3 w-3" />
-                                  <span>Pending</span>
-                                </span>
-                              ) : (
-                                <span className="text-slate-400 italic text-[11px]">—</span>
-                              )}
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })}
-                    </TableBody>
-                  </Table>
-                </div>
+                {inspectionGroups.length === 0 ? (
+                  <div className="border border-dashed border-slate-200 rounded-xl p-8 text-center">
+                    <CalendarDays className="h-7 w-7 text-slate-300 mx-auto mb-2" />
+                    <p className="text-xs font-bold text-slate-500">No periods planned for this week.</p>
+                    <p className="text-[11px] text-slate-400 mt-0.5">
+                      The mentor has not filled any topic for this week yet.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="border border-slate-200 rounded-xl overflow-hidden">
+                    <DayWiseScheduleTable
+                      groups={inspectionGroups}
+                      wrap={inspectionWrap}
+                      collapsed={collapsedDayKeys}
+                      onToggleDay={toggleDayGroup}
+                    />
+                  </div>
+                )}
               </div>
 
               {/* SME Remarks & Verification Details */}

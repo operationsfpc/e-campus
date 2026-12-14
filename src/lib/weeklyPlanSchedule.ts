@@ -1,0 +1,271 @@
+import { parseTimeToMinutes } from "@/lib/utils";
+
+/**
+ * Pure view-model helpers for the weekly plan schedule (day-wise grouping + weekly wrap).
+ *
+ * These live outside WeeklyPlanStudio.tsx on purpose: the day grouping, ordering and
+ * roll-up maths are the part most likely to regress, and they can be unit tested here
+ * without pulling in React, lucide-react or the app contexts.
+ */
+
+export type TeachingMode =
+  | "Theory"
+  | "Lab / Practical"
+  | "Hands-on Coding"
+  | "Project Work"
+  | "Assessment / Quiz"
+  | "Revision";
+
+export interface DailySessionTask {
+  slotId?: string;
+  day: string;
+  dayOrder?: string;
+  /** "cam" = assigned via CAM daily config. Undefined when CAM has NOT set one — the UI then shows nothing. */
+  dayOrderSource?: "cam";
+  date?: string;
+  periodSlot?: string;
+  topic: string;
+  objectives: string;
+  teachingMode: TeachingMode;
+  materialUrl?: string;
+  status: "Planned" | "Completed" | "Rescheduled";
+  conductedStatus?: "Completed" | "Pending";
+  matchedTracker?: unknown;
+}
+
+/** One calendar day of the week, with its periods already ordered by slot time. */
+export interface DayGroup {
+  /** Stable key: the ISO date when known, else the weekday name, else "Unscheduled". */
+  key: string;
+  /** Weekday name, e.g. "Monday" (may be empty for legacy rows). */
+  day: string;
+  /** ISO date (YYYY-MM-DD) when the plan carries one. */
+  date?: string;
+  /** "Day 1" .. "Day 6", "None", or undefined when the CM has not configured it. */
+  dayOrder?: string;
+  /** True when every row of this day is a holiday row. */
+  isHoliday: boolean;
+  tasks: DailySessionTask[];
+  /** Periods with a non-empty topic (same predicate as the audit KPI cards). */
+  planned: number;
+  /** Planned periods that are marked Completed in the academic tracker. */
+  conducted: number;
+  pending: number;
+  /** completed / planned, 0 when nothing is planned. */
+  pct: number;
+}
+
+/** Week level roll-up rendered in the wrap strip and the wrap-up footer row. */
+export interface WeekWrap {
+  planned: number;
+  conducted: number;
+  pending: number;
+  /** Number of days that actually have at least one planned period. */
+  days: number;
+  completionPct: number;
+  firstDate?: string;
+  lastDate?: string;
+  /** Planned periods that carry no date at all. */
+  unassigned: number;
+  /** Number of all-holiday days. */
+  holidays: number;
+  /** Non-holiday rows, including blank ones. */
+  totalRows: number;
+}
+
+const WEEKDAY_INDEX: Record<string, number> = {
+  monday: 1,
+  tuesday: 2,
+  wednesday: 3,
+  thursday: 4,
+  friday: 5,
+  saturday: 6,
+  sunday: 7
+};
+
+const WEEKDAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+// Helper: A row is a holiday marker (CM marked the day off) rather than a teaching period.
+export function isHolidayTask(task: DailySessionTask): boolean {
+  const slot = String(task?.periodSlot || "").toLowerCase();
+  const order = String(task?.dayOrder || "").toLowerCase();
+  return slot.includes("holiday") || order.includes("holiday");
+}
+
+// Helper: A period counts as "planned" only when the mentor wrote a topic.
+export function isTaskPlanned(task: DailySessionTask): boolean {
+  return Boolean(String(task?.topic || "").trim());
+}
+
+// Helper: Conducted = tracker says Completed, or the legacy status fallback.
+export function isTaskConducted(task: DailySessionTask): boolean {
+  return task?.conductedStatus === "Completed" || task?.status === "Completed";
+}
+
+// Helper: Sort key for a period slot inside a day ("09:00 - 09:50" -> 540 minutes).
+// Unparseable / empty slots sort last but keep their original relative order.
+export function periodSlotOrder(slot?: string): number {
+  const s = String(slot || "").trim();
+  if (!s) return Number.MAX_SAFE_INTEGER;
+  const minutes = parseTimeToMinutes(s);
+  return minutes > 0 ? minutes : Number.MAX_SAFE_INTEGER - 1;
+}
+
+// Helper: Grouping key — date first, then weekday name for legacy plans, then Unscheduled.
+export function sessionDayKey(task: DailySessionTask): string {
+  const date = String(task?.date || "").trim();
+  if (date) return date;
+  const day = String(task?.day || "").trim();
+  return day || "Unscheduled";
+}
+
+// Helper: "2026-01-12" -> "Monday". Returns "" for anything that is not an ISO date.
+export function isoDateWeekday(date?: string): string {
+  const d = String(date || "").trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return "";
+  const parsed = new Date(`${d}T00:00:00`);
+  if (isNaN(parsed.getTime())) return "";
+  return WEEKDAY_NAMES[parsed.getDay()];
+}
+
+// Helper: "2026-01-12" -> "12 Jan". Returns "" when the input is not an ISO date.
+export function formatShortDate(date?: string): string {
+  const d = String(date || "").trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return "";
+  const month = parseInt(d.slice(5, 7), 10);
+  const day = parseInt(d.slice(8, 10), 10);
+  if (!month || !day) return "";
+  return `${day} ${MONTH_SHORT[month - 1] || ""}`.trim();
+}
+
+// Helper: Group a flat session_plan into ordered days (Tue before Mon input still renders Mon first).
+export function groupSessionTasksByDay(tasks: DailySessionTask[]): DayGroup[] {
+  if (!Array.isArray(tasks) || tasks.length === 0) return [];
+
+  const buckets = new Map<string, { group: DayGroup; firstIndex: number; raw: DailySessionTask[] }>();
+
+  tasks.forEach((task, index) => {
+    const key = sessionDayKey(task);
+    let bucket = buckets.get(key);
+
+    if (!bucket) {
+      bucket = {
+        firstIndex: index,
+        raw: [],
+        group: {
+          key,
+          day: String(task?.day || "").trim(),
+          date: String(task?.date || "").trim() || undefined,
+          dayOrder: String(task?.dayOrder || "").trim() || undefined,
+          isHoliday: false,
+          tasks: [],
+          planned: 0,
+          conducted: 0,
+          pending: 0,
+          pct: 0
+        }
+      };
+      buckets.set(key, bucket);
+    }
+
+    if (!bucket.group.date) {
+      bucket.group.date = String(task?.date || "").trim() || undefined;
+    }
+    if (!bucket.group.day) {
+      bucket.group.day = String(task?.day || "").trim();
+    }
+    if (!bucket.group.dayOrder) {
+      bucket.group.dayOrder = String(task?.dayOrder || "").trim() || undefined;
+    }
+
+    bucket.raw.push(task);
+  });
+
+  const entries = Array.from(buckets.values()).map(bucket => {
+    // Order periods inside the day by slot start time, falling back to arrival order.
+    const ordered = bucket.raw
+      .map((task, i) => ({ task, i }))
+      .sort((a, b) => periodSlotOrder(a.task.periodSlot) - periodSlotOrder(b.task.periodSlot) || a.i - b.i)
+      .map(entry => entry.task);
+
+    const teachingTasks = ordered.filter(task => !isHolidayTask(task));
+    const plannedTasks = teachingTasks.filter(isTaskPlanned);
+    const planned = plannedTasks.length;
+    const conducted = plannedTasks.filter(isTaskConducted).length;
+
+    return {
+      firstIndex: bucket.firstIndex,
+      group: {
+        ...bucket.group,
+        tasks: ordered,
+        // A day is a holiday only when it has no real teaching rows at all.
+        isHoliday: teachingTasks.length === 0,
+        planned,
+        conducted,
+        pending: Math.max(0, planned - conducted),
+        pct: planned > 0 ? Math.round((conducted / planned) * 100) : 0
+      } as DayGroup
+    };
+  });
+
+  entries.sort((a, b) => {
+    const rankA = a.group.date ? 0 : a.group.key === "Unscheduled" ? 2 : 1;
+    const rankB = b.group.date ? 0 : b.group.key === "Unscheduled" ? 2 : 1;
+    if (rankA !== rankB) return rankA - rankB;
+
+    if (rankA === 0) {
+      const cmp = String(a.group.date).localeCompare(String(b.group.date));
+      if (cmp !== 0) return cmp;
+    } else if (rankA === 1) {
+      const wa = WEEKDAY_INDEX[a.group.day.toLowerCase()] ?? 99;
+      const wb = WEEKDAY_INDEX[b.group.day.toLowerCase()] ?? 99;
+      if (wa !== wb) return wa - wb;
+    }
+
+    return a.firstIndex - b.firstIndex;
+  });
+
+  return entries.map(entry => entry.group);
+}
+
+// Helper: Week level roll-up over the grouped days (holidays excluded from the denominator).
+export function computeWeekWrap(groups: DayGroup[]): WeekWrap {
+  let planned = 0;
+  let conducted = 0;
+  let days = 0;
+  let holidays = 0;
+  let unassigned = 0;
+  let totalRows = 0;
+  const dates: string[] = [];
+
+  (groups || []).forEach(group => {
+    // Holidays stay inside the week span, so they still contribute to first/last date.
+    if (group.date) dates.push(group.date);
+
+    if (group.isHoliday) {
+      holidays += 1;
+      return;
+    }
+    totalRows += group.tasks.length;
+    planned += group.planned;
+    conducted += group.conducted;
+    if (group.planned > 0) days += 1;
+    unassigned += group.tasks.filter(task => isTaskPlanned(task) && !String(task.date || "").trim()).length;
+  });
+
+  dates.sort();
+
+  return {
+    planned,
+    conducted,
+    pending: Math.max(0, planned - conducted),
+    days,
+    completionPct: planned > 0 ? Math.round((conducted / planned) * 100) : 0,
+    firstDate: dates[0],
+    lastDate: dates[dates.length - 1],
+    unassigned,
+    holidays,
+    totalRows
+  };
+}
