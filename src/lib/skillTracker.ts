@@ -317,3 +317,86 @@ export function buildWeekRollup(
     reference_material: taskRefMaterial
   };
 }
+
+/* ─────────────────────── Week-scope verdict upsert ─────────────────────── */
+
+export interface WeekSkillVerdictInput {
+  collegeId?: string | null;
+  mentorId: string;
+  mentorName?: string | null;
+  subject: string;
+  subjectType?: string | null;
+  weekNumber: number;
+  weeklyPlanId?: string | null;
+  status: SkillClearanceStatus;
+  score?: number | null;
+  remarks?: string | null;
+  verifiedBy?: string | null;
+}
+
+export interface WeekSkillVerdictResult {
+  id: string;
+  created: boolean;
+}
+
+/**
+ * Upsert the week-scope clearance row for one (mentor, subject, week).
+ *
+ * Shared by POST /api/skill-tracker and PATCH /api/weekly-plan so an SME decision
+ * and a skill verdict cannot land in different rows. `newId` is supplied by the
+ * caller (generateId("MSC")) because this module deliberately has no imports.
+ */
+export async function upsertWeekSkillVerdict(
+  db: { get: (sql: string, ...args: any[]) => Promise<any>; run: (sql: string, ...args: any[]) => Promise<any> },
+  input: WeekSkillVerdictInput,
+  newId: string
+): Promise<WeekSkillVerdictResult> {
+  const nowStr = new Date().toISOString();
+  const resolvedType = deriveSubjectType(input.subject, input.subjectType);
+
+  // The lookup must not fall back to null on a database error: that reads as "no
+  // verdict yet" and INSERTs a second row for the same week instead of updating.
+  const existing = await db.get(
+    "SELECT id FROM mentor_skill_clearances WHERE mentor_id = ? AND subject = ? AND week_number = ? AND scope = 'week'",
+    input.mentorId, input.subject, input.weekNumber
+  );
+
+  if (existing?.id) {
+    await db.run(
+      `UPDATE mentor_skill_clearances SET
+        status = ?, score = ?, remarks = ?, verified_by = ?, verified_at = ?, updated_at = ?
+       WHERE id = ?`,
+      input.status,
+      input.score ?? null,
+      input.remarks || "",
+      input.verifiedBy || "Reviewer",
+      nowStr,
+      nowStr,
+      existing.id
+    );
+    return { id: existing.id, created: false };
+  }
+
+  await db.run(
+    `INSERT INTO mentor_skill_clearances (
+      id, college_id, mentor_id, mentor_name, subject, subject_type,
+      week_number, scope, topic, demo_session_id, weekly_plan_id,
+      status, score, remarks, verified_by, verified_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, 'week', NULL, NULL, ?, ?, ?, ?, ?, ?, ?)`,
+    newId,
+    input.collegeId || null,
+    input.mentorId,
+    input.mentorName || null,
+    input.subject,
+    resolvedType,
+    input.weekNumber,
+    input.weeklyPlanId || null,
+    input.status,
+    input.score ?? null,
+    input.remarks || "",
+    input.verifiedBy || "Reviewer",
+    nowStr,
+    nowStr
+  );
+  return { id: newId, created: true };
+}

@@ -99,9 +99,10 @@ describe("GET /api/weekly-plan", () => {
     const body = await res.json();
 
     expect(h.batches).toHaveLength(1);
-    expect(h.batches[0]).toHaveLength(5);
+    expect(h.batches[0]).toHaveLength(6);
     expect(h.batches[0][1].params).toEqual(["m1", "c1"]);
     expect(h.batches[0][2].params).toEqual(["m1"]);
+    expect(h.batches[0].some(q => q.sql.includes("FROM weekly_plan_reviews"))).toBe(true);
     expect(h.singleReads).toHaveLength(0);
 
     expect(body.plans[0].subject_type).toBe("Skill");
@@ -109,6 +110,22 @@ describe("GET /api/weekly-plan", () => {
     expect(body.plans[0].session_plan[0].conductedStatus).toBe("Completed");
     expect(body.audit.completionPercentage).toBe(100);
     expect(body.audit.demos.total).toBe(1);
+  });
+
+  it("never aliases cam_feedback into sme_remarks", async () => {
+    h.state.plans = [{
+      id: "wp2", mentor_id: "m1", college_id: "c1", subject: "Communication Skills", week_number: 3,
+      status: "Submitted", class_group: "CSE-3A", session_plan: JSON.stringify([]),
+      sme_remarks: "", cam_feedback: "CM-only feedback", verified_by: null,
+      updated_at: "2026-03-09T00:00:00.000Z", created_at: "2026-03-08T00:00:00.000Z"
+    }];
+
+    const res = await get("mentorId=m1&collegeId=c1");
+    const body = await res.json();
+
+    expect(body.plans[0].sme_remarks).toBe("");
+    expect(body.plans[0].cam_feedback).toBe("CM-only feedback");
+    expect(body.plans[0].submitted_at).toBeTruthy();
   });
 
   it("omits the audit slices without a scope but still reads subjects and clearances", async () => {

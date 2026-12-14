@@ -143,13 +143,13 @@ export const MentorExamMarksStudio: React.FC = () => {
     return exams.filter((ex) => {
       if (!matchesMentorScope(ex)) return false;
 
-      // Search query filter
+      // Search query filter — every field is optional in legacy/external rows
       const q = examSearch.toLowerCase().trim();
       const matchesSearch = !q ||
-        ex.exam_type.toLowerCase().includes(q) ||
-        ex.subject_name.toLowerCase().includes(q) ||
-        ex.department.toLowerCase().includes(q) ||
-        ex.exam_date.includes(q);
+        String(ex.exam_type || "").toLowerCase().includes(q) ||
+        String(ex.subject_name || "").toLowerCase().includes(q) ||
+        String(ex.department || "").toLowerCase().includes(q) ||
+        String(ex.exam_date || "").toLowerCase().includes(q);
 
       if (!matchesSearch) return false;
 
@@ -164,7 +164,7 @@ export const MentorExamMarksStudio: React.FC = () => {
 
   // Unique exam types for Step 0 grouping
   const uniqueExamTypes = useMemo(() => {
-    const types = Array.from(new Set(filteredExams.map(e => e.exam_type))).sort();
+    const types = Array.from(new Set(filteredExams.map(e => String(e.exam_type || "").trim()).filter(Boolean))).sort();
     return types;
   }, [filteredExams]);
 
@@ -275,9 +275,9 @@ export const MentorExamMarksStudio: React.FC = () => {
     return roster.filter(st => {
       const q = rosterSearch.toLowerCase().trim();
       const matchesSearch = !q ||
-        st.student_name.toLowerCase().includes(q) ||
-        st.roll_number.toLowerCase().includes(q) ||
-        (st.classGroup || "").toLowerCase().includes(q);
+        String(st.student_name || "").toLowerCase().includes(q) ||
+        String(st.roll_number || "").toLowerCase().includes(q) ||
+        String(st.classGroup || "").toLowerCase().includes(q);
 
       if (!matchesSearch) return false;
 
@@ -649,10 +649,11 @@ export const MentorExamMarksStudio: React.FC = () => {
             /* STEP 0: Exam Type Cards */
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {uniqueExamTypes.map((examType) => {
-                const typeExams = filteredExams.filter(e => e.exam_type === examType);
+                const typeExams = filteredExams.filter(e => String(e.exam_type || "").trim() === examType);
                 const conductedCount = typeExams.filter(e => getExamTimelineStatus(e, now) === "completed").length;
-                const minDate = typeExams.map(e => e.exam_date).sort()[0];
-                const maxDate = typeExams.map(e => e.exam_date).sort().reverse()[0];
+                const dates = typeExams.map(e => String(e.exam_date || "")).filter(Boolean).sort();
+                const minDate = dates[0];
+                const maxDate = dates[dates.length - 1];
                 return (
                   <button
                     key={examType}

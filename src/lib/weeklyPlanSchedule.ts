@@ -229,6 +229,140 @@ export function groupSessionTasksByDay(tasks: DailySessionTask[]): DayGroup[] {
   return entries.map(entry => entry.group);
 }
 
+/* ────────────────────────────── Review queue ────────────────────────────── */
+
+/** Minimum fields a plan needs to get a stable, human-readable reference. */
+export interface PlanRefInput {
+  id: string;
+  week_number?: number | null;
+  subject?: string | null;
+}
+
+/** "Communication Skills" -> "COMM" (<=4 alphanumerics, "GEN" when nothing usable). */
+export function planRefSubjectToken(subject?: string | null): string {
+  const token = String(subject || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4);
+  return token || "GEN";
+}
+
+/**
+ * Human-readable plan reference: `WP-<week>-<SUBJ4>-<last N of id>`.
+ * The id tail is what makes it unique; subject/week are what makes it recognisable.
+ */
+export function formatPlanRef(plan: PlanRefInput, idChars = 4): string {
+  const id = String(plan?.id || "").replace(/[^A-Za-z0-9]/g, "");
+  const week = Number(plan?.week_number);
+  const weekToken = Number.isFinite(week) && week > 0 ? String(week) : "?";
+  const tail = id.slice(-Math.max(4, idChars)).toUpperCase() || "????";
+  return `WP-${weekToken}-${planRefSubjectToken(plan?.subject)}-${tail}`;
+}
+
+/**
+ * Map every plan id to a unique reference. Collisions (same week/subject/id tail)
+ * are resolved by widening the id tail, so two plans never share a token.
+ */
+export function buildPlanRefMap(plans: PlanRefInput[]): Map<string, string> {
+  const owners = new Map<string, string>();
+  const out = new Map<string, string>();
+
+  for (const plan of plans || []) {
+    const id = String(plan?.id || "");
+    if (!id || out.has(id)) continue;
+
+    let picked = "";
+    for (const chars of [4, 6, 8, Math.max(4, id.length)]) {
+      const candidate = formatPlanRef(plan, chars);
+      const owner = owners.get(candidate);
+      if (!owner || owner === id) {
+        picked = candidate;
+        break;
+      }
+    }
+    if (!picked) picked = formatPlanRef(plan, Math.max(4, id.length));
+
+    owners.set(picked, id);
+    out.set(id, picked);
+  }
+
+  return out;
+}
+
+export type PlanQueueBucket = "pending" | "revision" | "verified" | "draft";
+
+/** Status -> queue bucket. Unknown statuses fall into "draft" so they stay visible. */
+export function planQueueBucket(status?: string | null): PlanQueueBucket {
+  const s = String(status || "").trim().toLowerCase();
+  if (s === "verified") return "verified";
+  if (s === "needs revision") return "revision";
+  if (s === "submitted") return "pending";
+  return "draft";
+}
+
+export interface QueuePlanLike {
+  status?: string | null;
+  submitted_at?: string | null;
+  updated_at?: string | null;
+  created_at?: string | null;
+}
+
+/** Epoch ms of the plan's last review-relevant moment (0 when unknown). */
+export function planQueueTimestamp(plan: QueuePlanLike): number {
+  const raw = plan?.submitted_at || plan?.updated_at || plan?.created_at || "";
+  const ts = Date.parse(String(raw));
+  return Number.isFinite(ts) ? ts : 0;
+}
+
+const QUEUE_WEIGHT: Record<PlanQueueBucket, number> = {
+  // Revision requests are actionable first: the mentor is blocked on them.
+  revision: 0,
+  pending: 1,
+  verified: 2,
+  draft: 3
+};
+
+/**
+ * Order for the review queue: revision requests, then pending (oldest first — FIFO,
+ * so nothing waits forever), then verified/draft (newest first).
+ */
+export function sortPlansForQueue<T extends QueuePlanLike>(plans: T[]): T[] {
+  return [...(plans || [])].sort((a, b) => {
+    const bucketA = planQueueBucket(a.status);
+    const bucketB = planQueueBucket(b.status);
+    if (bucketA !== bucketB) return QUEUE_WEIGHT[bucketA] - QUEUE_WEIGHT[bucketB];
+
+    const timeA = planQueueTimestamp(a);
+    const timeB = planQueueTimestamp(b);
+    if (timeA !== timeB) {
+      return bucketA === "revision" || bucketA === "pending" ? timeA - timeB : timeB - timeA;
+    }
+    return 0;
+  });
+}
+
+/** Whole days a plan has been sitting in the queue, or null when it has no timestamp. */
+export function daysWaiting(plan: QueuePlanLike, now: Date | number): number | null {
+  const ts = planQueueTimestamp(plan);
+  if (!ts) return null;
+  const nowMs = typeof now === "number" ? now : now.getTime();
+  return Math.max(0, Math.floor((nowMs - ts) / 86_400_000));
+}
+
+export interface QueueCounts {
+  pending: number;
+  revision: number;
+  verified: number;
+  draft: number;
+  total: number;
+}
+
+export function countQueueBuckets(plans: QueuePlanLike[]): QueueCounts {
+  const counts: QueueCounts = { pending: 0, revision: 0, verified: 0, draft: 0, total: 0 };
+  (plans || []).forEach(plan => {
+    counts[planQueueBucket(plan.status)] += 1;
+    counts.total += 1;
+  });
+  return counts;
+}
+
 // Helper: Week level roll-up over the grouped days (holidays excluded from the denominator).
 export function computeWeekWrap(groups: DayGroup[]): WeekWrap {
   let planned = 0;

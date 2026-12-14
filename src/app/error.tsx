@@ -30,8 +30,21 @@ export default function Error({
         <p className="text-xs text-slate-500 font-medium mb-1">
           The page hit an unexpected error while rendering.
         </p>
+        {error?.message && (
+          <p className="mt-2 text-[11px] font-mono text-rose-700 bg-rose-50 border border-rose-100 rounded-lg px-2.5 py-1.5 break-words text-left">
+            {error.message}
+          </p>
+        )}
         {error?.digest && (
-          <p className="text-[10px] font-mono text-slate-400 mb-4">Ref: {error.digest}</p>
+          <p className="text-[10px] font-mono text-slate-400 mt-2">Ref: {error.digest}</p>
+        )}
+        {process.env.NODE_ENV !== "production" && error?.stack && (
+          <details className="mt-3 text-left">
+            <summary className="text-[10px] font-bold text-slate-400 cursor-pointer">Stack trace</summary>
+            <pre className="mt-1 max-h-48 overflow-auto text-[9.5px] font-mono text-slate-500 bg-slate-50 rounded-lg p-2 whitespace-pre-wrap">
+              {error.stack}
+            </pre>
+          </details>
         )}
         <div className="flex items-center justify-center gap-2 mt-4">
           <button

@@ -492,6 +492,29 @@ const migrations: Migration[] = [
     }
   },
   {
+    // Immutable decision trail for SME/CM plan reviews. mentor_weekly_plans only holds
+    // the latest remark, so "who asked for what, when" lived nowhere before this table.
+    name: "weekly_plan_reviews",
+    run: async (db) => {
+      await db.exec(`
+        CREATE TABLE IF NOT EXISTS weekly_plan_reviews (
+          id VARCHAR(255) PRIMARY KEY,
+          plan_id VARCHAR(255) NOT NULL,
+          college_id VARCHAR(255),
+          mentor_id VARCHAR(255),
+          status VARCHAR(50) NOT NULL,
+          remarks TEXT,
+          actor_id VARCHAR(255),
+          actor_name VARCHAR(255),
+          actor_role VARCHAR(50),
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE INDEX IF NOT EXISTS idx_weekly_plan_reviews_plan ON weekly_plan_reviews(plan_id, created_at DESC);
+        CREATE INDEX IF NOT EXISTS idx_weekly_plan_reviews_scope ON weekly_plan_reviews(college_id, mentor_id);
+      `);
+    }
+  },
+  {
     // Leave-driven Demo Reallocation: when a mentor's leave overlaps a scheduled
     // demo, the mentor proposes a new period which is RESERVED (pending) until the
     // L&D approves. Pending reservations block booking/reschedule of other

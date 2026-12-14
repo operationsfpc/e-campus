@@ -80,7 +80,10 @@ import dynamic from "next/dynamic";
 
 const InterviewModule = dynamic(() => import("./InterviewModule").then(m => m.InterviewModule), { ssr: false });
 const MentorProfileModal = dynamic(() => import("./MentorProfileModal").then(m => m.MentorProfileModal), { ssr: false });
-const MentorExamMarksStudio = dynamic(() => import("./MentorExamMarksStudio").then(m => m.MentorExamMarksStudio), { ssr: false });
+const MentorExamMarksStudio = dynamic(() => import("./MentorExamMarksStudio").then(m => m.MentorExamMarksStudio), {
+  ssr: false,
+  loading: () => <TabPageLoader message="Loading Exam Marks Studio…" />
+});
 // Latency #8: these two tabs are ~3,800 lines; load them only when opened.
 const MentorWeeklyPlanStudio = dynamic(() => import("./WeeklyPlanStudio").then(m => m.MentorWeeklyPlanStudio), { ssr: false });
 const SkillTrackerPanel = dynamic(() => import("./SkillTrackerPanel").then(m => m.SkillTrackerPanel), { ssr: false });
@@ -88,6 +91,8 @@ const SkillTrackerPanel = dynamic(() => import("./SkillTrackerPanel").then(m => 
 import { CourseInfoButton } from "./CourseInfoModal";
 import { formatDate, formatTimeLabel, isSubjectNameMatch, resolveClassGroupDetailsFromState, parseDbDate, isCohortMatching, isCohortMatch, parseCohort, getDeptFromClassGroup, evaluateDailyStudentAttendance, isExamDate, isSkillSubject, isAcademicSubject, calculateWeekOffsetForDate, isSlotOverlappingExamWindow, parseTimeToMinutes, mapDayOrderToDayName, isTimeSlotMatch, doesMentorMatchIncharge, resolveRecordSection, resolveStudentYearNumber, getAvailableSectionsForCourse, matchCanonicalCourse } from "@/lib/utils";
 import { Pagination } from "@/components/ui/Pagination";
+import { TabErrorBoundary } from "@/components/ui/TabErrorBoundary";
+import { TabPageLoader } from "@/components/TabPageLoader";
 import { ActionMenu } from "@/components/ui/ActionMenu";
 import { Dialog } from "@/components/ui/dialog";
 import { SidebarNavItem } from "@/components/dashboard/SidebarNavItem";
@@ -11384,9 +11389,11 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
 
         {/* Tab: Exam Marks Entry & Grading Studio */}
         {activeTab === "exams" && (
-          <div className="space-y-6 font-sans">
-            <MentorExamMarksStudio />
-          </div>
+          <TabErrorBoundary key="exams" title="Exam Marks Entry">
+            <div className="space-y-6 font-sans">
+              <MentorExamMarksStudio />
+            </div>
+          </TabErrorBoundary>
         )}
 
       </main>

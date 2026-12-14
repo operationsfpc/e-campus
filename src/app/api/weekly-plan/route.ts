@@ -4,7 +4,7 @@ export const revalidate = 0;
 
 import { NextResponse } from "next/server";
 import { getDb, type QueryFailure } from "@/lib/db";
-import { deriveSubjectType } from "@/lib/skillTracker";
+import { deriveSubjectType, upsertWeekSkillVerdict } from "@/lib/skillTracker";
 import { resolveSmeWorkspaceScope, isWeeklyPlanInSmeScope } from "@/lib/smeScope";
 import { requireAuth } from "@/lib/authGuard";
 import { ensureMigration } from "@/lib/migrations";
@@ -26,6 +26,8 @@ export async function GET(request: Request) {
     // The verdict enrichment below reads this table, so it must exist before a failed
     // read can be treated as a real database problem rather than a missing migration.
     await ensureMigration("mentor_skill_clearances");
+    // Review history is part of the audit payload; ensure it before the batched read.
+    await ensureMigration("weekly_plan_reviews");
     const { searchParams } = new URL(request.url);
 
     const collegeId = searchParams.get("collegeId");
@@ -107,6 +109,23 @@ export async function GET(request: Request) {
       }
     );
 
+    if (withAudit) {
+      // Scoped like the plans slice (no plan-id IN list) so the whole read stays one
+      // batched round trip. Rows are grouped by plan_id below.
+      let reviewQuery = "SELECT * FROM weekly_plan_reviews WHERE 1=1";
+      const reviewParams: any[] = [];
+      if (collegeId && collegeId !== "all") {
+        reviewQuery += " AND college_id = ?";
+        reviewParams.push(collegeId);
+      }
+      if (mentorId && mentorId !== "all") {
+        reviewQuery += " AND mentor_id = ?";
+        reviewParams.push(mentorId);
+      }
+      reviewQuery += " ORDER BY created_at ASC";
+      slices.push({ label: "weekly_plan_reviews", sql: reviewQuery, params: reviewParams });
+    }
+
     const failedSlices: QueryFailure[] = [];
     const batch = await db.multiQuery(slices, failedSlices);
     if (failedSlices.length > 0) {
@@ -124,6 +143,16 @@ export async function GET(request: Request) {
     const conductedTrackerRows: any[] = sliceRows.get("academic_tracker") || [];
     const demoRows: any[] = sliceRows.get("demo_sessions") || [];
     const subjectRows: any[] = sliceRows.get("subjects") || [];
+    const reviewRows: any[] = sliceRows.get("weekly_plan_reviews") || [];
+
+    const reviewsByPlan = new Map<string, any[]>();
+    for (const review of reviewRows) {
+      const key = String(review.plan_id || "");
+      if (!key) continue;
+      const bucket = reviewsByPlan.get(key);
+      if (bucket) bucket.push(review);
+      else reviewsByPlan.set(key, [review]);
+    }
 
     // Enforce Subject-Group scoping when an SME queries weekly plans so they only see
     // mentors and subjects belonging to their subject group.
@@ -229,12 +258,50 @@ export async function GET(request: Request) {
 
       const explicitType = subjectTypeMap.get(String(plan.subject || "").toLowerCase().trim()) || "";
       const subjectType = deriveSubjectType(plan.subject, explicitType);
+
+      const history: Array<{
+        id: string;
+        status: string;
+        remarks: string;
+        actor_name: string | null;
+        actor_role: string | null;
+        created_at: string | null;
+        legacy: boolean;
+      }> = (reviewsByPlan.get(String(plan.id)) || []).map((review: any) => ({
+        id: String(review.id || ""),
+        status: String(review.status || ""),
+        remarks: review.remarks || "",
+        actor_name: review.actor_name || null,
+        actor_role: review.actor_role || null,
+        created_at: review.created_at || null,
+        legacy: false
+      }));
+
+      // Decisions taken before this table existed have no row of their own. Surface the
+      // surviving columns as one legacy entry so a reviewed plan never shows a blank trail.
+      if (history.length === 0 && plan.verified_by && (plan.status === "Verified" || plan.status === "Needs Revision")) {
+        history.push({
+          id: `legacy-${plan.id}`,
+          status: plan.status,
+          remarks: plan.sme_remarks || plan.cam_feedback || "",
+          actor_name: plan.verified_by,
+          actor_role: "sme",
+          created_at: plan.verified_at || null,
+          legacy: true
+        });
+      }
+
       return {
         ...plan,
-        sme_remarks: plan.sme_remarks || plan.cam_feedback || "",
+        // Never alias cam_feedback into sme_remarks: that made a CM note look like the
+        // SME's decision, and let one reviewer's remark stand in for the other's.
+        sme_remarks: plan.sme_remarks || "",
         subject_type: subjectType,
         skill_verdict: verdictForPlan(plan),
-        session_plan: tasksWithAudit
+        session_plan: tasksWithAudit,
+        review_history: history,
+        revision_count: history.filter(entry => entry.status.toLowerCase() === "needs revision").length,
+        submitted_at: plan.updated_at || plan.created_at || null
       };
     });
 
@@ -416,9 +483,11 @@ export async function PATCH(request: Request) {
 
     const db = await getDb();
     await ensureMigration("mentor_weekly_plans");
+    await ensureMigration("weekly_plan_reviews");
+    await ensureMigration("mentor_skill_clearances");
     const body = await request.json();
 
-    const { id, status, smeRemarks, camFeedback, verifiedBy } = body;
+    const { id, status, smeRemarks, camFeedback, verifiedBy, expectedStatus, expectedUpdatedAt, skillVerdict } = body;
 
     if (!id || !status) {
       return NextResponse.json(
@@ -427,23 +496,151 @@ export async function PATCH(request: Request) {
       );
     }
 
-    if (auth.user.role === "mentor" && (status === "Verified" || status === "Needs Revision")) {
+    // This endpoint is the review decision only. Anything else (re-submission, draft
+    // saves) goes through POST, which validates the mentor's own plan.
+    if (status !== "Verified" && status !== "Needs Revision") {
+      return NextResponse.json(
+        { success: false, message: "Review status must be either 'Verified' or 'Needs Revision'." },
+        { status: 400 }
+      );
+    }
+
+    if (auth.user.role === "mentor") {
       return NextResponse.json(
         { success: false, message: "Mentors are not authorized to verify or request revisions on weekly plans." },
         { status: 403 }
       );
     }
 
-    const nowStr = new Date().toISOString();
-    const effectiveRemarks = smeRemarks || camFeedback || "";
-    const effectiveVerifier = verifiedBy?.trim() || "Reviewer";
+    const current = await db.get("SELECT * FROM mentor_weekly_plans WHERE id = ?", id);
+    if (!current) {
+      return NextResponse.json(
+        { success: false, message: "Weekly plan not found." },
+        { status: 404 }
+      );
+    }
 
-    await db.run(
-      `UPDATE mentor_weekly_plans SET
-        status = ?, sme_remarks = ?, cam_feedback = ?, verified_by = ?, verified_at = ?, updated_at = ?
-       WHERE id = ?`,
-      status, effectiveRemarks, effectiveRemarks, effectiveVerifier, nowStr, nowStr, id
-    );
+    // Optimistic concurrency: two reviewers opening the same plan used to race, and the
+    // later write silently replaced the earlier decision.
+    if (expectedStatus && String(current.status || "") !== String(expectedStatus)) {
+      return NextResponse.json(
+        {
+          success: false,
+          code: "STALE_PLAN",
+          message: `This plan was already marked "${current.status || "unknown"}" by another reviewer. Reload to see the latest state.`,
+          plan: current
+        },
+        { status: 409 }
+      );
+    }
+    if (expectedUpdatedAt && String(current.updated_at || "") !== String(expectedUpdatedAt)) {
+      return NextResponse.json(
+        {
+          success: false,
+          code: "STALE_PLAN",
+          message: "This plan changed after you opened it. Reload before deciding.",
+          plan: current
+        },
+        { status: 409 }
+      );
+    }
+
+    const smeText = smeRemarks === undefined || smeRemarks === null ? undefined : String(smeRemarks).trim();
+    const camText = camFeedback === undefined || camFeedback === null ? undefined : String(camFeedback).trim();
+    const effectiveRemarks = smeText || camText || "";
+
+    if (status === "Needs Revision" && !effectiveRemarks) {
+      return NextResponse.json(
+        { success: false, message: "A revision request needs remarks explaining what must change." },
+        { status: 400 }
+      );
+    }
+
+    // Skill plans carry a verdict row that the tracker reads. Writing it here keeps the
+    // plan status and the verdict from disagreeing after one action.
+    if (skillVerdict !== undefined && skillVerdict !== null) {
+      const allowedVerdicts = ["cleared", "not_cleared", "needs_revision"];
+      if (!allowedVerdicts.includes(String(skillVerdict))) {
+        return NextResponse.json(
+          { success: false, message: "Invalid skill verdict." },
+          { status: 400 }
+        );
+      }
+      if (deriveSubjectType(current.subject) !== "Skill") {
+        return NextResponse.json(
+          { success: false, message: "Skill verdicts only apply to Skill subjects." },
+          { status: 400 }
+        );
+      }
+      if (skillVerdict === "not_cleared" && status === "Verified") {
+        return NextResponse.json(
+          { success: false, message: "A 'Not Cleared' skill verdict cannot be paired with Verify. Request a revision instead." },
+          { status: 400 }
+        );
+      }
+      if (skillVerdict === "cleared" && !effectiveRemarks) {
+        return NextResponse.json(
+          { success: false, message: "Remarks are required when clearing a skill plan." },
+          { status: 400 }
+        );
+      }
+    }
+
+    const nowStr = new Date().toISOString();
+    const effectiveVerifier = String(verifiedBy || auth.user.name || "Reviewer").trim() || "Reviewer";
+
+    const sets = ["status = ?", "verified_by = ?", "verified_at = ?", "updated_at = ?"];
+    const args: any[] = [status, effectiveVerifier, nowStr, nowStr];
+    // Each reviewer writes only their own column. Previously both received the same text,
+    // so an SME decision erased the CM's feedback (and vice versa).
+    if (smeText !== undefined) {
+      sets.push("sme_remarks = ?");
+      args.push(smeText);
+    }
+    if (camText !== undefined) {
+      sets.push("cam_feedback = ?");
+      args.push(camText);
+    }
+    args.push(id);
+
+    await db.run(`UPDATE mentor_weekly_plans SET ${sets.join(", ")} WHERE id = ?`, args);
+
+    if (skillVerdict !== undefined && skillVerdict !== null) {
+      await upsertWeekSkillVerdict(db, {
+        collegeId: current.college_id,
+        mentorId: current.mentor_id,
+        mentorName: current.mentor_name,
+        subject: current.subject,
+        weekNumber: Number(current.week_number) || 0,
+        weeklyPlanId: current.id,
+        status: skillVerdict,
+        remarks: effectiveRemarks,
+        verifiedBy: effectiveVerifier
+      }, generateId("MSC"));
+    }
+
+    const reviewId = generateId("wpr");
+    try {
+      await db.run(
+        `INSERT INTO weekly_plan_reviews (
+           id, plan_id, college_id, mentor_id, status, remarks, actor_id, actor_name, actor_role, created_at
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        reviewId,
+        id,
+        current.college_id || null,
+        current.mentor_id || null,
+        status,
+        effectiveRemarks,
+        auth.user.id || null,
+        effectiveVerifier,
+        auth.user.role || null,
+        nowStr
+      );
+    } catch (historyErr: any) {
+      // The decision is already committed; losing the trail entry must not turn a
+      // successful verification into an error the reviewer will retry.
+      console.error("PATCH /api/weekly-plan: decision saved but review history failed:", historyErr?.message);
+    }
 
     const updated = await db.get("SELECT * FROM mentor_weekly_plans WHERE id = ?", id);
 
@@ -476,6 +673,7 @@ export async function PATCH(request: Request) {
     return NextResponse.json({
       success: true,
       message: `Weekly plan marked as ${status}.`,
+      reviewId,
       plan: updated
     });
   } catch (err: any) {

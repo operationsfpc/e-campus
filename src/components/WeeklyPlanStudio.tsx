@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -36,16 +36,15 @@ import {
   Sparkles,
   Edit2,
   TrendingUp,
-  Award,
   BarChart3,
   HelpCircle,
   ArrowRight,
   Info,
   CheckCircle,
-  XCircle,
   Clock3,
   SlidersHorizontal,
-  CalendarDays
+  CalendarDays,
+  Copy
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -60,12 +59,19 @@ import { getCollegePeriodTimeSlots, isCohortMatching, isSkillSubject, parseCohor
 import { isWeeklyPlanInSmeScope, type ResolvedSmeScope } from "@/lib/smeScope";
 import { Pagination } from "@/components/ui/Pagination";
 import {
+  buildPlanRefMap,
   computeWeekWrap,
+  countQueueBuckets,
+  daysWaiting,
   formatShortDate,
   groupSessionTasksByDay,
   isoDateWeekday,
+  planQueueBucket,
+  sortPlansForQueue,
   type DailySessionTask,
   type DayGroup,
+  type PlanQueueBucket,
+  type QueueCounts,
   type WeekWrap
 } from "@/lib/weeklyPlanSchedule";
 import { Table, TableHeader, TableBody, TableFooter, TableRow, TableHead, TableCell } from "@/components/ui/table";
@@ -118,6 +124,11 @@ export interface WeeklyPlanRecord {
   updated_at?: string;
   /** Mentor Skill Development Tracker enrichment from /api/weekly-plan GET */
   subject_type?: "Skill" | "Academic";
+  /** Last review-relevant timestamp (updated_at) surfaced by GET for queue aging. */
+  submitted_at?: string;
+  /** Append-only decision trail (SME/CM verify + revision requests). */
+  review_history?: PlanReviewEntry[];
+  revision_count?: number;
   skill_verdict?: {
     verdict: "pending" | "cleared" | "not_cleared" | "needs_revision";
     score: number | null;
@@ -323,6 +334,19 @@ export function parseSessionPlan(raw: string | DailySessionTask[] | undefined): 
   } catch {
     return [];
   }
+}
+
+/** "3 days ago" style age for a timestamp, falling back to the raw date. */
+export function formatSubmittedAt(raw?: string | null): string {
+  const value = String(raw || "").trim();
+  if (!value) return "Not recorded";
+  const ts = Date.parse(value);
+  if (!Number.isFinite(ts)) return value.slice(0, 10);
+  const days = Math.floor((Date.now() - ts) / 86_400_000);
+  if (days <= 0) return "Today";
+  if (days === 1) return "Yesterday";
+  if (days < 30) return `${days} days ago`;
+  return value.slice(0, 10);
 }
 
 /* =========================================================================
@@ -623,7 +647,8 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
       return data?.success && Array.isArray(data.plans) ? (data.plans as WeeklyPlanRecord[]) : [];
     },
   });
-  const plans = plansQuery.data || [];
+  // Memoised so downstream useMemo deps stay stable when the query cache is empty.
+  const plans = useMemo(() => plansQuery.data || [], [plansQuery.data]);
   const loading = plansQuery.isFetching;
   const plansLoaded = plansQuery.isSuccess;
 
@@ -3213,6 +3238,17 @@ const DayWiseScheduleTable: React.FC<DayWiseScheduleTableProps> = ({
                       {task.objectives && (
                         <div className="text-[10.5px] text-slate-500 mt-0.5">{task.objectives}</div>
                       )}
+                      {task.materialUrl && (
+                        <a
+                          href={task.materialUrl}
+                          target="_blank"
+                          rel="noreferrer noopener"
+                          className="inline-flex items-center gap-1 mt-0.5 text-[10.5px] font-bold text-amber-700 hover:underline"
+                        >
+                          <ExternalLink className="h-2.5 w-2.5" />
+                          <span>Material</span>
+                        </a>
+                      )}
                     </TableCell>
                     <TableCell className="py-2 px-3">
                       {conducted && planned ? (
@@ -3228,6 +3264,20 @@ const DayWiseScheduleTable: React.FC<DayWiseScheduleTableProps> = ({
                       ) : (
                         <span className="text-slate-400 italic text-[11px]">—</span>
                       )}
+                      {/* The tracker row this verdict came from, so the evidence is visible. */}
+                      {(() => {
+                        const evidence = task.matchedTracker as any;
+                        if (!evidence || !planned) return null;
+                        const bits = [evidence.date, evidence.period_slot, evidence.class_group]
+                          .map((v: any) => String(v || "").trim())
+                          .filter(Boolean);
+                        if (bits.length === 0) return null;
+                        return (
+                          <div className="text-[9.5px] font-medium text-slate-500 mt-0.5 whitespace-nowrap">
+                            Tracker: {bits.join(" · ")}
+                          </div>
+                        );
+                      })()}
                     </TableCell>
                   </TableRow>
                 );
@@ -3299,6 +3349,119 @@ const DayWiseScheduleTable: React.FC<DayWiseScheduleTableProps> = ({
 /* =========================================================================
    2. MANAGER & SME WEEKLY PLAN VIEWER (For CM, SME, and KAM to view & verify)
    ========================================================================= */
+export interface PlanReviewEntry {
+  id: string;
+  status: string;
+  remarks: string;
+  actor_name: string | null;
+  actor_role: string | null;
+  created_at: string | null;
+  legacy: boolean;
+}
+
+export type PlanQueueTab = PlanQueueBucket | "all";
+
+const QUEUE_TABS: { key: PlanQueueTab; label: string }[] = [
+  { key: "pending", label: "Pending review" },
+  { key: "revision", label: "Needs revision" },
+  { key: "verified", label: "Verified" },
+  { key: "all", label: "All plans" }
+];
+
+const PlanQueueTabs: React.FC<{
+  active: PlanQueueTab;
+  counts: QueueCounts;
+  onChange: (tab: PlanQueueTab) => void;
+}> = ({ active, counts, onChange }) => (
+  <div role="tablist" aria-label="Review queue" className="flex items-center gap-1.5 p-1 bg-slate-100 rounded-xl overflow-x-auto">
+    {QUEUE_TABS.map(tab => {
+      const count = tab.key === "all" ? counts.total : counts[tab.key];
+      const isActive = active === tab.key;
+      return (
+        <button
+          key={tab.key}
+          type="button"
+          role="tab"
+          aria-selected={isActive}
+          onClick={() => onChange(tab.key)}
+          className={`px-3 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 ${
+            isActive ? "bg-white text-slate-900 shadow-xs" : "text-slate-500 hover:text-slate-800"
+          }`}
+        >
+          <span>{tab.label}</span>
+          <span
+            className={`px-1.5 py-0.5 rounded-md text-[9.5px] font-black ${
+              tab.key === "revision" && count > 0
+                ? "bg-rose-100 text-rose-700"
+                : tab.key === "pending" && count > 0
+                ? "bg-amber-100 text-amber-800"
+                : isActive
+                ? "bg-slate-100 text-slate-700"
+                : "bg-white/70 text-slate-400"
+            }`}
+          >
+            {count}
+          </span>
+        </button>
+      );
+    })}
+  </div>
+);
+
+const PlanReviewHistory: React.FC<{ entries: PlanReviewEntry[] }> = ({ entries }) => {
+  if (!entries || entries.length === 0) {
+    return (
+      <p className="text-[11px] text-slate-400 font-medium italic">
+        No review decisions recorded yet.
+      </p>
+    );
+  }
+
+  return (
+    <ol className="space-y-2.5">
+      {entries.map(entry => {
+        const verified = entry.status.toLowerCase() === "verified";
+        return (
+          <li key={entry.id} className="flex gap-2.5">
+            <span
+              className={`mt-2 h-1.5 w-1.5 rounded-full shrink-0 ${verified ? "bg-emerald-500" : "bg-rose-500"}`}
+              aria-hidden="true"
+            />
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span
+                  className={`text-[10px] font-black uppercase tracking-wide ${
+                    verified ? "text-emerald-700" : "text-rose-700"
+                  }`}
+                >
+                  {verified ? "Verified" : entry.status}
+                </span>
+                <span className="text-[10.5px] font-bold text-slate-600">
+                  by {entry.actor_name || "Reviewer"}
+                  {entry.actor_role ? ` (${entry.actor_role})` : ""}
+                </span>
+                {entry.created_at && (
+                  <span className="text-[10px] font-medium text-slate-400">
+                    {String(entry.created_at).slice(0, 10)}
+                  </span>
+                )}
+                {entry.legacy && (
+                  <span className="px-1 py-0.5 rounded text-[9px] font-bold bg-slate-100 text-slate-500">
+                    earlier decision
+                  </span>
+                )}
+              </div>
+              {entry.remarks && (
+                <p className="text-[11px] text-slate-600 mt-0.5 break-words">{entry.remarks}</p>
+              )}
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  );
+};
+
 export interface WeeklyPlanViewerProps {
   collegeId?: string;
   collegeName?: string;
@@ -3324,16 +3487,22 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
   // Filters
   const [selectedCollege, setSelectedCollege] = useState<string>(collegeId || "all");
   const [selectedWeek, setSelectedWeek] = useState<string>("all");
-  const [selectedStatus, setSelectedStatus] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState<string>("");
+
+  // Review queue: the status filter is the tab itself, so there is one source of truth.
+  const [activeTab, setActiveTab] = useState<PlanQueueTab>("pending");
 
   // SME Review / Verification State
   const [selectedPlanForReview, setSelectedPlanForReview] = useState<WeeklyPlanRecord | null>(null);
   const [feedbackInput, setFeedbackInput] = useState<string>("");
   const [submittingReview, setSubmittingReview] = useState<boolean>(false);
-
-  // Skill Development Tracker: per-skill-plan verdict marking (SME)
-  const [skillVerdictBusy, setSkillVerdictBusy] = useState<boolean>(false);
+  const [reviewDecision, setReviewDecision] = useState<"verify" | "revision">("verify");
+  const [reviewError, setReviewError] = useState<string>("");
+  /** Skill verdict the reviewer picked for the open skill plan (required before Verify). */
+  const [skillDecision, setSkillDecision] = useState<"cleared" | "not_cleared" | null>(null);
+  /** Plan row emphasised by j/k keyboard navigation in the review queue. */
+  const [highlightedPlanId, setHighlightedPlanId] = useState<string | null>(null);
+  const [copiedRef, setCopiedRef] = useState<string | null>(null);
 
   // Detail Drawer
   const [inspectingPlan, setInspectingPlan] = useState<WeeklyPlanRecord | null>(null);
@@ -3367,7 +3536,7 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
   // Reset page when filters or search change
   useEffect(() => {
     setCurrentPage(1);
-  }, [selectedCollege, selectedWeek, selectedStatus, searchQuery]);
+  }, [selectedCollege, selectedWeek, activeTab, searchQuery]);
 
   const plansQuery = useQuery({
     queryKey: qk.weeklyPlan(selectedCollege || "all", "all"),
@@ -3383,7 +3552,8 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
     },
   });
 
-  const plans = plansQuery.data || [];
+  // Memoised so downstream useMemo deps stay stable when the query cache is empty.
+  const plans = useMemo(() => plansQuery.data || [], [plansQuery.data]);
   const loading = plansQuery.isFetching;
 
   useEffect(() => {
@@ -3396,8 +3566,35 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
     };
   }, [queryClient]);
 
-  // Filtered plans
-  const filteredPlans = useMemo(() => {
+  /** Stable human tokens per plan (WP-<week>-<SUBJ4>-<ID4>), collision-free. */
+  const planRefs = useMemo(() => buildPlanRefMap(plans), [plans]);
+
+  /**
+   * One parse of session_plan per plan, reused by the queue cells, the KPI cards and
+   * both dialogs. Previously the table, the KPI cards and the modal each counted
+   * differently, so the same plan could show three different "conducted" numbers.
+   */
+  const planSchedule = useMemo(() => {
+    const map = new Map<string, { groups: DayGroup[]; wrap: WeekWrap; topicsText: string }>();
+    plans.forEach(plan => {
+      const groups = groupSessionTasksByDay(parseSessionPlan(plan.session_plan));
+      const wrap = computeWeekWrap(groups);
+      const topicsText = groups
+        .flatMap(group => group.tasks.map(task => String(task.topic || "")))
+        .join(" ")
+        .toLowerCase();
+      map.set(plan.id, { groups, wrap, topicsText });
+    });
+    return map;
+  }, [plans]);
+
+  const emptySchedule = useMemo(
+    () => ({ groups: [] as DayGroup[], wrap: computeWeekWrap([]), topicsText: "" }),
+    []
+  );
+
+  // Scope + filters (everything except status, which is the active tab)
+  const scopePlans = useMemo(() => {
     return plans.filter(p => {
       if (role === "sme" && smeScope?.hasScope && !isWeeklyPlanInSmeScope(p, smeScope)) {
         return false;
@@ -3411,20 +3608,35 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
       if (selectedWeek !== "all" && String(p.week_number) !== selectedWeek) {
         return false;
       }
-      if (selectedStatus !== "all" && p.status !== selectedStatus) {
-        return false;
-      }
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
+        const ref = (planRefs.get(p.id) || "").toLowerCase();
+        const rawId = String(p.id || "").toLowerCase();
         const matchMentor = (p.mentor_name || "").toLowerCase().includes(q);
         const matchSubj = (p.subject || "").toLowerCase().includes(q);
         const matchClass = (p.class_group || "").toLowerCase().includes(q);
         const matchDept = (p.department || "").toLowerCase().includes(q);
-        if (!matchMentor && !matchSubj && !matchClass && !matchDept) return false;
+        const matchRemarks = `${p.sme_remarks || ""} ${p.cam_feedback || ""}`.toLowerCase().includes(q);
+        const matchTopics = (planSchedule.get(p.id)?.topicsText || "").includes(q);
+        if (!matchMentor && !matchSubj && !matchClass && !matchDept && !matchRemarks &&
+            !matchTopics && !ref.includes(q) && !rawId.includes(q)) {
+          return false;
+        }
       }
       return true;
     });
-  }, [plans, role, smeScope, allowedCollegeIds, selectedCollege, selectedWeek, selectedStatus, searchQuery]);
+  }, [plans, role, smeScope, allowedCollegeIds, selectedCollege, selectedWeek, searchQuery, planRefs, planSchedule]);
+
+  const queueCounts = useMemo(() => countQueueBuckets(scopePlans), [scopePlans]);
+
+  // Queue ordering: revisions first, then pending FIFO, then verified newest-first.
+  const filteredPlans = useMemo(
+    () =>
+      sortPlansForQueue(scopePlans).filter(
+        p => activeTab === "all" || planQueueBucket(p.status) === activeTab
+      ),
+    [scopePlans, activeTab]
+  );
 
   // Pagination slicing & clamping
   const totalPages = Math.max(1, Math.ceil(filteredPlans.length / pageSize));
@@ -3434,25 +3646,19 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
     return filteredPlans.slice(start, start + pageSize);
   }, [filteredPlans, safePage, pageSize]);
 
-  // Infographic aggregates for currently filtered plans
-  const totalCount = filteredPlans.length;
-  const verifiedCount = filteredPlans.filter(p => p.status === "Verified").length;
-  const pendingCount = filteredPlans.filter(p => p.status === "Submitted").length;
-  const revisionCount = filteredPlans.filter(p => p.status === "Needs Revision").length;
+  // Infographic aggregates for the current scope (same maths as the per-plan wrap)
+  const totalCount = scopePlans.length;
+  const verifiedCount = queueCounts.verified;
+  const pendingCount = queueCounts.pending;
+  const revisionCount = queueCounts.revision;
 
-  // Topics audit calculation across filtered plans
   let plannedTopicsSum = 0;
   let conductedTopicsSum = 0;
-  filteredPlans.forEach(p => {
-    const tasks = parseSessionPlan(p.session_plan);
-    tasks.forEach(t => {
-      if (t.topic && t.topic.trim()) {
-        plannedTopicsSum += 1;
-        if (t.conductedStatus === "Completed" || t.status === "Completed") {
-          conductedTopicsSum += 1;
-        }
-      }
-    });
+  scopePlans.forEach(p => {
+    const wrap = planSchedule.get(p.id)?.wrap;
+    if (!wrap) return;
+    plannedTopicsSum += wrap.planned;
+    conductedTopicsSum += wrap.conducted;
   });
 
   const pendingTopicsSum = Math.max(0, plannedTopicsSum - conductedTopicsSum);
@@ -3460,173 +3666,268 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
     ? Math.round((conductedTopicsSum / plannedTopicsSum) * 100)
     : 0;
 
-  // Day-wise grouping + weekly wrap for the plan currently open in the inspection modal
-  const inspectionGroups = useMemo(
-    () => (inspectingPlan ? groupSessionTasksByDay(parseSessionPlan(inspectingPlan.session_plan)) : []),
-    [inspectingPlan]
-  );
-  const inspectionWrap = useMemo(() => computeWeekWrap(inspectionGroups), [inspectionGroups]);
+  // Day-wise grouping + weekly wrap for the plan currently open in either dialog
+  const inspectionSchedule = (inspectingPlan && planSchedule.get(inspectingPlan.id)) || emptySchedule;
+  const inspectionGroups = inspectionSchedule.groups;
+  const inspectionWrap = inspectionSchedule.wrap;
 
-  // SME Skill Verdict for skill-subject plans (Mentor Skill Development Tracker)
-  const handleSkillVerdict = async (plan: WeeklyPlanRecord, verdict: "cleared" | "not_cleared") => {
-    if (!plan.skill_verdict || plan.skill_verdict.verdict === verdict) return;
-    setSkillVerdictBusy(true);
+  const reviewSchedule = (selectedPlanForReview && planSchedule.get(selectedPlanForReview.id)) || emptySchedule;
+  const reviewGroups = reviewSchedule.groups;
+  const reviewWrap = reviewSchedule.wrap;
+
+  // "Now" for queue aging tracks the last successful fetch, so ages refresh with data.
+  const queueNow = plansQuery.dataUpdatedAt;
+
+  const copyPlanRef = useCallback(async (ref: string) => {
+    if (!ref) return;
     try {
-      const data = await apiFetch("/api/skill-tracker", {
-        method: "POST",
-        body: {
-          mentorId: plan.mentor_id,
-          mentorName: plan.mentor_name,
-          collegeId: plan.college_id,
-          subject: plan.subject,
-          subjectType: plan.subject_type,
-          weekNumber: plan.week_number,
-          scope: "week",
-          weeklyPlanId: plan.id,
-          status: verdict,
-          remarks: feedbackInput || (plan.skill_verdict.remarks ?? ""),
-          verifiedBy: reviewerName || "Reviewer"
-        }
-      });
-      if (data.success) {
-        toast(`Skill verdict recorded: ${verdict === "cleared" ? "Cleared" : "Not Cleared"}.`, "success");
-        setSelectedPlanForReview(null);
-        await queryClient.invalidateQueries({ queryKey: ["weekly-plan"] });
-        if (typeof window !== "undefined") {
-          window.dispatchEvent(new CustomEvent("fp_weekly_plan_updated"));
-        }
-      } else {
-        toast(data.message || "Failed to record skill verdict", "error");
-      }
-    } catch (e: any) {
-      toast("Error recording skill verdict: " + e.message, "error");
-    } finally {
-      setSkillVerdictBusy(false);
+      await navigator.clipboard.writeText(ref);
+      setCopiedRef(ref);
+      window.setTimeout(() => setCopiedRef(current => (current === ref ? null : current)), 1600);
+    } catch {
+      toast("Could not copy the plan reference.", "warning");
     }
-  };
+  }, [toast]);
 
-  // SME Handle Review Action (Verify or Request Revision)
-  const handleReviewAction = async (status: "Verified" | "Needs Revision") => {
+  /**
+   * Open the decision panel for a plan. The schedule is rendered next to the form, so
+   * the reviewer never has to decide from a summary that hides what they are approving.
+   */
+  const openReviewPanel = useCallback((plan: WeeklyPlanRecord) => {
+    setInspectingPlan(null);
+    setSelectedPlanForReview(plan);
+    setFeedbackInput(plan.sme_remarks || "");
+    setReviewDecision(plan.status === "Verified" ? "verify" : plan.status === "Needs Revision" ? "revision" : "verify");
+    setReviewError("");
+    setSkillDecision(
+      plan.skill_verdict?.verdict === "cleared" || plan.skill_verdict?.verdict === "not_cleared"
+        ? plan.skill_verdict.verdict
+        : plan.skill_verdict?.verdict === "needs_revision"
+        ? "not_cleared"
+        : null
+    );
+  }, []);
+
+  const closeReviewPanel = useCallback(() => {
+    setSelectedPlanForReview(null);
+    setReviewError("");
+    setSubmittingReview(false);
+  }, []);
+
+  // Queue keyboard nav: j/k move, a approve, r request revision (Esc is handled by Dialog).
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (inspectingPlan || selectedPlanForReview) return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName || "";
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+      const ids = filteredPlans.map(p => p.id);
+      if (ids.length === 0) return;
+      const currentIdx = highlightedPlanId ? ids.indexOf(highlightedPlanId) : -1;
+
+      if (e.key === "j" || e.key === "k") {
+        e.preventDefault();
+        const delta = e.key === "j" ? 1 : -1;
+        const nextIdx = currentIdx === -1
+          ? (delta > 0 ? 0 : ids.length - 1)
+          : Math.min(ids.length - 1, Math.max(0, currentIdx + delta));
+        setHighlightedPlanId(ids[nextIdx]);
+        return;
+      }
+
+      if ((e.key === "a" || e.key === "r") && (role === "sme" || role === "admin")) {
+        const plan = filteredPlans[currentIdx === -1 ? 0 : currentIdx];
+        if (!plan) return;
+        e.preventDefault();
+        openReviewPanel(plan);
+        setReviewDecision(e.key === "a" ? "verify" : "revision");
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [filteredPlans, highlightedPlanId, inspectingPlan, selectedPlanForReview, role, openReviewPanel]);
+
+  /**
+   * One decision, one request. `expectedStatus` / `expectedUpdatedAt` make the server
+   * reject a decision taken against a plan another reviewer already moved.
+   */
+  const handleReviewAction = async (decision: "verify" | "revision") => {
     if (!selectedPlanForReview) return;
+
+    const status = decision === "verify" ? "Verified" : "Needs Revision";
+    const isSkillPlan = (selectedPlanForReview.subject_type || "Academic") === "Skill";
+    const trimmed = feedbackInput.trim();
+
+    if (decision === "revision" && !trimmed) {
+      setReviewError("Explain what must change before requesting a revision.");
+      return;
+    }
+    if (isSkillPlan && decision === "verify" && !skillDecision) {
+      setReviewError("Choose a skill verdict (Cleared / Not Cleared) before verifying this skill plan.");
+      return;
+    }
+    if (isSkillPlan && decision === "verify" && !trimmed) {
+      setReviewError("Skill plans need remarks when they are cleared.");
+      return;
+    }
+
     setSubmittingReview(true);
+    setReviewError("");
     try {
       const data = await apiFetch("/api/weekly-plan", {
         method: "PATCH",
         body: {
           id: selectedPlanForReview.id,
           status,
-          smeRemarks: feedbackInput,
-          camFeedback: feedbackInput,
-          verifiedBy: reviewerName
+          // Only the SME column is written: the CM's feedback must survive an SME decision.
+          smeRemarks: trimmed,
+          verifiedBy: reviewerName,
+          expectedStatus: selectedPlanForReview.status,
+          expectedUpdatedAt: selectedPlanForReview.updated_at,
+          skillVerdict: isSkillPlan
+            ? decision === "verify"
+              ? "cleared"
+              : "not_cleared"
+            : undefined
         }
       });
       if (data.success) {
-        toast(`Weekly plan marked as ${status}.`, "success");
-        setSelectedPlanForReview(null);
-        setFeedbackInput("");
+        toast(
+          decision === "verify"
+            ? `Week ${selectedPlanForReview.week_number} plan verified.`
+            : `Revision requested for Week ${selectedPlanForReview.week_number}.`,
+          "success"
+        );
+
+        // Land on the next plan that still needs a decision instead of the table top.
+        const remaining = filteredPlans.filter(
+          plan => plan.id !== selectedPlanForReview.id && planQueueBucket(plan.status) === "pending"
+        );
+        const nextPlan = remaining[0] || null;
+
         await queryClient.invalidateQueries({ queryKey: ["weekly-plan"] });
         if (typeof window !== "undefined") {
           window.dispatchEvent(new CustomEvent("fp_weekly_plan_updated"));
         }
+
+        if (nextPlan) {
+          setSelectedPlanForReview(nextPlan);
+          setFeedbackInput(nextPlan.sme_remarks || "");
+          setReviewDecision("verify");
+          setSkillDecision(
+            nextPlan.skill_verdict?.verdict === "cleared" || nextPlan.skill_verdict?.verdict === "not_cleared"
+              ? nextPlan.skill_verdict.verdict
+              : null
+          );
+        } else {
+          closeReviewPanel();
+        }
       } else {
+        setReviewError(data.message || "Failed to update the review.");
         toast(data.message || "Failed to update review", "error");
+        if (data.code === "STALE_PLAN") {
+          await queryClient.invalidateQueries({ queryKey: ["weekly-plan"] });
+        }
       }
     } catch (e: any) {
-      toast("Error: " + e.message, "error");
+      setReviewError(e?.message || "Network error while saving the decision.");
+      toast("Error: " + (e?.message || "network error"), "error");
     } finally {
       setSubmittingReview(false);
     }
   };
 
-  // Export to Excel
+  // Export to Excel — day-ordered rows + a per-plan weekly wrap sheet
   const handleExportExcel = async () => {
     try {
       const XLSX = await import("xlsx");
-      const rows = filteredPlans.flatMap(p => {
-        const tasks = parseSessionPlan(p.session_plan);
-        if (tasks.length === 0) {
-          return [
-            {
-              "Plan ID": p.id,
-              "Campus ID": p.college_id,
-              "Faculty Name": p.mentor_name || "—",
-              "Department": p.department || "—",
-              "Class / Cohort": p.class_group,
-              "Subject": p.subject,
-              "Week": `Week ${p.week_number}`,
-              "Start Date": p.start_date || "—",
-              "End Date": p.end_date || "—",
-              "Unit": p.unit || "—",
-              "Day Order": "—",
-              "Period Slot": "—",
-              "Daily Topic": p.topics_planned || "—",
-              "Teaching Mode": "—",
-              "Tracker Conducted Status": "—",
-              "SME Status": p.status,
-              "SME Remarks": p.sme_remarks || p.cam_feedback || "—"
-            }
-          ];
+
+      const rows: Record<string, any>[] = [];
+      const wrapRows: Record<string, any>[] = [];
+
+      filteredPlans.forEach(plan => {
+        const schedule = planSchedule.get(plan.id);
+        const wrap = schedule?.wrap || computeWeekWrap([]);
+        const base = {
+          "Plan Ref": planRefs.get(plan.id) || plan.id,
+          "Plan ID": plan.id,
+          "Campus ID": plan.college_id,
+          "Faculty Name": plan.mentor_name || "—",
+          "Department": plan.department || "—",
+          "Class / Cohort": plan.class_group,
+          "Subject": plan.subject,
+          "Week": `Week ${plan.week_number}`,
+          "Start Date": plan.start_date || "—",
+          "End Date": plan.end_date || "—",
+          "Unit": plan.unit || "—",
+          "SME Status": plan.status,
+          "SME Remarks": plan.sme_remarks || "—",
+          "CM Feedback": plan.cam_feedback || "—",
+          "Revisions Requested": plan.revision_count ?? 0
+        };
+
+        wrapRows.push({
+          "Plan Ref": base["Plan Ref"],
+          "Faculty Name": base["Faculty Name"],
+          "Class / Cohort": base["Class / Cohort"],
+          "Subject": base["Subject"],
+          "Week": base["Week"],
+          "Planned Periods": wrap.planned,
+          "Conducted Periods": wrap.conducted,
+          "Pending Periods": wrap.pending,
+          "Teaching Days": wrap.days,
+          "Completion %": wrap.completionPct,
+          "Holidays": wrap.holidays,
+          "Unscheduled Periods": wrap.unassigned,
+          "SME Status": base["SME Status"]
+        });
+
+        if (!schedule || schedule.groups.length === 0) {
+          rows.push({
+            ...base,
+            "Day": "—",
+            "Day Order": "—",
+            "Date": "—",
+            "Period Slot": "—",
+            "Daily Topic": plan.topics_planned || "—",
+            "Learning Objectives": "—",
+            "Teaching Mode": "—",
+            "Tracker Conducted Status": "—",
+            "Material Link": "—"
+          });
+          return;
         }
-        return tasks.map(t => ({
-          "Plan ID": p.id,
-          "Campus ID": p.college_id,
-          "Faculty Name": p.mentor_name || "—",
-          "Department": p.department || "—",
-          "Class / Cohort": p.class_group,
-          "Subject": p.subject,
-          "Week": `Week ${p.week_number}`,
-          "Start Date": p.start_date || "—",
-          "End Date": p.end_date || "—",
-          "Unit": p.unit || "—",
-          "Day": t.day,
-          "Date": t.date || "—",
-          "Day Order": t.dayOrder || "—",
-          "Period Slot": t.periodSlot || "—",
-          "Daily Topic": t.topic,
-          "Learning Objectives": t.objectives,
-          "Teaching Mode": t.teachingMode,
-          "Tracker Conducted Status": t.conductedStatus || "Pending",
-          "Material Link": t.materialUrl || "—",
-          "SME Status": p.status,
-          "SME Remarks": p.sme_remarks || p.cam_feedback || "—"
-        }));
+
+        // Groups are already date-ordered and periods are time-ordered by the helper,
+        // so the sheet reads Monday → Saturday instead of JSON insertion order.
+        schedule.groups.forEach((group, groupIdx) => {
+          group.tasks.forEach(task => {
+            rows.push({
+              ...base,
+              "Day": `Day ${groupIdx + 1}${group.day ? ` (${group.day})` : ""}`,
+              "Day Order": group.dayOrder || "—",
+              "Date": group.date || "—",
+              "Period Slot": task.periodSlot || "—",
+              "Daily Topic": task.topic || "—",
+              "Learning Objectives": task.objectives || "—",
+              "Teaching Mode": task.teachingMode || "—",
+              "Tracker Conducted Status": group.isHoliday
+                ? "Holiday"
+                : task.conductedStatus === "Completed" || task.status === "Completed"
+                ? "Completed"
+                : "Pending",
+              "Material Link": task.materialUrl || "—"
+            });
+          });
+        });
       });
 
       const wb = XLSX.utils.book_new();
-      const usedNames = new Set<string>();
-      const grouped = new Map<string, { label: string; rows: any[] }>();
-      filteredPlans.forEach((p, pIdx) => {
-        const key = `${(p.class_group || "").toLowerCase().trim()}||${(p.subject || "").toLowerCase().trim()}`;
-        if (!grouped.has(key)) {
-          grouped.set(key, { label: `${p.subject || "Subject"} - ${p.class_group || "Class"}`, rows: [] });
-        }
-        const startIdx = rows.findIndex(r => r["Plan ID"] === p.id);
-        // Collect rows belonging to this plan
-        const planTasks = parseSessionPlan(p.session_plan);
-        const count = Math.max(1, planTasks.length);
-        if (startIdx !== -1) {
-          grouped.get(key)!.rows.push(...rows.slice(startIdx, startIdx + count));
-        } else if (pIdx === 0 && rows.length > 0) {
-          grouped.get(key)!.rows.push(...rows);
-        }
-      });
-
-      if (grouped.size > 1) {
-        grouped.forEach(({ label, rows: grpRows }) => {
-          const clean = label.replace(/[\\/*?:\[\]]/g, " ").replace(/\s+/g, " ").trim();
-          let name = clean.slice(0, 31) || "Sheet";
-          let n = 2;
-          while (usedNames.has(name.toLowerCase())) {
-            const suf = ` ${n++}`;
-            name = `${clean.slice(0, 31 - suf.length)}${suf}`;
-          }
-          usedNames.add(name.toLowerCase());
-          XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(grpRows), name);
-        });
-      } else {
-        const ws = XLSX.utils.json_to_sheet(rows);
-        XLSX.utils.book_append_sheet(wb, ws, "Weekly Plans");
-      }
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), "Day-wise Plan");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(wrapRows), "Weekly Wrap");
       XLSX.writeFile(wb, `Weekly_Plans_${new Date().toISOString().split("T")[0]}.xlsx`);
       toast("Exported weekly plans to Excel.", "success");
     } catch (err: any) {
@@ -3776,8 +4077,44 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
           </div>
         </div>
 
-        {/* ─── Filters Bar ─── */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 pt-4 border-t border-slate-100 mt-4">
+        {/* ─── Review queue: tabs carry the status filter, counts are live ─── */}
+        <div className="pt-4 border-t border-slate-100 mt-4 space-y-3">
+          <div className="flex flex-col lg:flex-row lg:items-center gap-3">
+            <PlanQueueTabs active={activeTab} counts={queueCounts} onChange={setActiveTab} />
+            {isSME && (
+              <span className="hidden lg:inline-flex items-center gap-1 text-[10px] font-medium text-slate-400">
+                <kbd className="px-1 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono font-bold text-slate-500">j</kbd>
+                <kbd className="px-1 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono font-bold text-slate-500">k</kbd> navigate ·
+                <kbd className="px-1 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono font-bold text-slate-500">a</kbd> approve ·
+                <kbd className="px-1 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono font-bold text-slate-500">r</kbd> revision
+              </span>
+            )}
+
+            <div className="relative flex-1 min-w-[220px]">
+              <Search className="h-3.5 w-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                aria-label="Search plans"
+                placeholder="Search plan ref, mentor, subject, cohort, topic or remark…"
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+                className="w-full pl-9 pr-8 py-2 bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl text-xs font-medium text-slate-800 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  aria-label="Clear search"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 h-5 w-5 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-600 flex items-center justify-center cursor-pointer"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+            </div>
+          </div>
+
+        {/* ─── Scope filters (status lives in the tabs above) ─── */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {allColleges.length > 1 && (
             <div>
               <label className="block text-[10px] font-black uppercase tracking-wider text-slate-400 mb-1">
@@ -3817,131 +4154,166 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
               ))}
             </select>
           </div>
-
-          <div>
-            <label className="block text-[10px] font-black uppercase tracking-wider text-slate-400 mb-1">
-              SME Status
-            </label>
-            <select
-              aria-label="SME Status"
-              value={selectedStatus}
-              onChange={e => setSelectedStatus(e.target.value)}
-              className="w-full p-2 bg-sunken dark:bg-[var(--surface-well)] border border-slate-200 dark:border-slate-800 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
-            >
-              <option value="all">All Statuses</option>
-              <option value="Submitted">Submitted (Pending SME Review)</option>
-              <option value="Verified">Verified by SME</option>
-              <option value="Needs Revision">Needs Revision</option>
-              <option value="Draft">Draft</option>
-            </select>
-          </div>
-
-          <div className={allColleges.length <= 1 ? "md:col-span-2" : ""}>
-            <label className="block text-[10px] font-black uppercase tracking-wider text-slate-400 mb-1">
-              Search
-            </label>
-            <div className="relative">
-              <Search className="h-3.5 w-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
-                aria-label="Search"
-                placeholder="Search mentor, subject, cohort..."
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl text-xs font-medium text-slate-800 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
-              />
-            </div>
-          </div>
+        </div>
         </div>
       </div>
 
-      {/* ─── Plans Table ─── */}
+      {/* ─── Review queue ─── */}
       <div className="bg-white border border-slate-100 rounded-2xl shadow-card overflow-hidden">
         <div className="overflow-x-auto">
-          <Table className="w-full text-left border-collapse text-xs min-w-[850px]">
+          <Table className="w-full text-left border-collapse text-xs min-w-[900px]">
             <TableHeader>
               <TableRow className="bg-slate-50 border-b border-slate-200 text-[10px] font-black uppercase tracking-wider text-slate-600">
-                <TableHead className="p-3.5">Week</TableHead>
-                <TableHead className="p-3.5">Dates</TableHead>
-                <TableHead className="p-3.5">Faculty / Mentor</TableHead>
-                <TableHead className="p-3.5">Class / Cohort</TableHead>
+                <TableHead className="p-3.5">Plan Ref</TableHead>
+                <TableHead className="p-3.5">Week / Dates</TableHead>
+                <TableHead className="p-3.5">Faculty / Cohort</TableHead>
                 <TableHead className="p-3.5">Subject</TableHead>
-                <TableHead className="p-3.5 text-center">Type</TableHead>
-                <TableHead className="p-3.5 text-center">Periods Planned</TableHead>
-                <TableHead className="p-3.5 text-center">Conducted</TableHead>
-                <TableHead className="p-3.5 text-center">SME Status</TableHead>
+                <TableHead className="p-3.5 text-center">Periods</TableHead>
+                <TableHead className="p-3.5 text-center">Status</TableHead>
                 <TableHead className="p-3.5 text-center">Action</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody className="divide-y divide-slate-100 font-medium">
-              {filteredPlans.length === 0 ? (
+              {loading && plans.length === 0 ? (
+                // Skeleton keeps the queue from flashing "empty" while the first read lands.
+                Array.from({ length: 5 }).map((_, idx) => (
+                  <TableRow key={`skeleton-${idx}`} className="animate-pulse">
+                    {Array.from({ length: 7 }).map((__, cell) => (
+                      <TableCell key={cell} className="p-3.5">
+                        <div className="h-3 rounded bg-slate-100" style={{ width: cell === 0 ? "70%" : "55%" }} />
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))
+              ) : paginatedPlans.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={10} className="p-8 text-center text-slate-400 italic">
-                    No weekly plans found matching your filters.
+                  <TableCell colSpan={7} className="p-10 text-center">
+                    <div className="flex flex-col items-center gap-1.5">
+                      {activeTab === "pending" ? (
+                        <>
+                          <CheckCircle2 className="h-6 w-6 text-emerald-500" />
+                          <p className="text-xs font-black text-slate-700">Queue clear — nothing waiting on you.</p>
+                          <p className="text-[11px] text-slate-400 font-medium">
+                            New submissions appear here the moment a mentor sends a plan.
+                          </p>
+                        </>
+                      ) : activeTab === "revision" ? (
+                        <>
+                          <AlertCircle className="h-6 w-6 text-rose-400" />
+                          <p className="text-xs font-black text-slate-700">No plans need revision.</p>
+                          <p className="text-[11px] text-slate-400 font-medium">
+                            Plans you send back are pinned here until the mentor re-submits.
+                          </p>
+                        </>
+                      ) : activeTab === "verified" ? (
+                        <>
+                          <ShieldCheck className="h-6 w-6 text-slate-300" />
+                          <p className="text-xs font-black text-slate-700">Nothing verified yet.</p>
+                          <p className="text-[11px] text-slate-400 font-medium">
+                            Decisions you take are recorded here with their trail.
+                          </p>
+                        </>
+                      ) : (
+                        <>
+                          <FileSpreadsheet className="h-6 w-6 text-slate-300" />
+                          <p className="text-xs font-black text-slate-700">No plans match these filters.</p>
+                          <p className="text-[11px] text-slate-400 font-medium">
+                            Try a different campus, week, or clear the search box.
+                          </p>
+                        </>
+                      )}
+                    </div>
                   </TableCell>
                 </TableRow>
               ) : (
                 paginatedPlans.map(plan => {
-                  const tasks = parseSessionPlan(plan.session_plan);
-                  const filledPeriodsCount = tasks.filter(t => t.topic && t.topic.trim().length > 0).length;
-                  const conductedCount = tasks.filter(
-                    t => t.conductedStatus === "Completed" || t.status === "Completed"
-                  ).length;
+                  const schedule = planSchedule.get(plan.id) || emptySchedule;
+                  const wrap = schedule.wrap;
+                  const ref = planRefs.get(plan.id) || plan.id;
+                  const waiting = queueNow ? daysWaiting(plan, queueNow) : null;
+                  const bucket = planQueueBucket(plan.status);
 
                   return (
                     <TableRow
                       key={plan.id}
                       onClick={() => setInspectingPlan(plan)}
-                      className="hover:bg-amber-50/40 cursor-pointer transition-colors group"
+                      className={`hover:bg-amber-50/40 cursor-pointer transition-colors group ${
+                        bucket === "revision" ? "bg-rose-50/30" : ""
+                      } ${plan.id === highlightedPlanId ? "ring-2 ring-inset ring-amber-400 bg-amber-50/60" : ""}`}
                     >
-                      <TableCell className="p-3.5 font-black text-amber-700">Week {plan.week_number}</TableCell>
-                      <TableCell className="p-3.5 text-slate-500 text-[11px]">
-                        {plan.start_date || plan.end_date ? (
-                          <span>
-                            {plan.start_date || "—"} to {plan.end_date || "—"}
-                          </span>
-                        ) : (
-                          <span className="text-slate-400 italic">Unscheduled</span>
-                        )}
-                      </TableCell>
                       <TableCell className="p-3.5">
-                        <div className="font-extrabold text-slate-900">{plan.mentor_name || "Unassigned"}</div>
-                        <div className="text-[10px] text-slate-400">{plan.mentor_id}</div>
-                      </TableCell>
-                      <TableCell className="p-3.5">
-                        <span className="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-800 font-bold text-[11px]">
-                          {plan.class_group}
-                        </span>
-                      </TableCell>
-                      <TableCell className="p-3.5 font-bold text-slate-800">{plan.subject}</TableCell>
-                      <TableCell className="p-3.5 text-center">
-                        <span
-                          className={`px-2 py-0.5 rounded-lg text-[10px] font-black border ${
-                            (plan.subject_type || "Academic") === "Skill"
-                              ? "bg-amber-50 text-amber-800 border-amber-200"
-                              : "bg-slate-100 text-slate-600 border-slate-200"
-                          }`}
+                        <button
+                          type="button"
+                          onClick={e => {
+                            e.stopPropagation();
+                            copyPlanRef(ref);
+                          }}
+                          title="Copy plan reference"
+                          className="inline-flex items-center gap-1.5 font-mono text-[10.5px] font-bold text-slate-600 hover:text-amber-700 cursor-pointer"
                         >
-                          {plan.subject_type || "Academic"}
-                        </span>
+                          <span className="border-b border-dotted border-slate-300">{ref}</span>
+                          {copiedRef === ref ? (
+                            <Check className="h-3 w-3 text-emerald-600" />
+                          ) : (
+                            <Copy className="h-3 w-3 text-slate-300 group-hover:text-slate-500" />
+                          )}
+                        </button>
+                        <div className="mt-0.5 text-[10px] font-medium text-slate-400">
+                          {waiting === null ? "no submission date" : waiting === 0 ? "waiting today" : `waiting ${waiting}d`}
+                        </div>
+                      </TableCell>
+                      <TableCell className="p-3.5">
+                        <div className="font-black text-amber-700">Week {plan.week_number}</div>
+                        <div className="text-[10px] text-slate-500 font-medium">
+                          {plan.start_date || plan.end_date ? `${plan.start_date || "—"} → ${plan.end_date || "—"}` : "Unscheduled"}
+                        </div>
+                      </TableCell>
+                      <TableCell className="p-3.5">
+                        <div className="font-extrabold text-slate-900 truncate max-w-[170px]">{plan.mentor_name || "Unassigned"}</div>
+                        <div className="flex items-center gap-1.5 mt-0.5">
+                          <span className="px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-700 font-bold text-[10px]">
+                            {plan.class_group}
+                          </span>
+                          {plan.department && (
+                            <span className="text-[10px] text-slate-400 font-medium truncate max-w-[110px]">{plan.department}</span>
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell className="p-3.5">
+                        <div className="font-bold text-slate-800 truncate max-w-[170px]">{plan.subject}</div>
+                        <div className="flex items-center gap-1 mt-0.5">
+                          <span
+                            className={`px-1.5 py-0.5 rounded-md text-[9.5px] font-black border ${
+                              (plan.subject_type || "Academic") === "Skill"
+                                ? "bg-amber-50 text-amber-800 border-amber-200"
+                                : "bg-slate-100 text-slate-600 border-slate-200"
+                            }`}
+                          >
+                            {plan.subject_type || "Academic"}
+                          </span>
+                          {(plan.revision_count || 0) > 0 && (
+                            <span className="px-1.5 py-0.5 rounded-md text-[9.5px] font-black bg-rose-50 text-rose-700 border border-rose-200">
+                              {plan.revision_count}× revision
+                            </span>
+                          )}
+                        </div>
                       </TableCell>
                       <TableCell className="p-3.5 text-center">
-                        <span className={`px-2.5 py-1 rounded-full text-[10px] font-black bg-slate-100 text-slate-700`}>
-                          {tasks.length > 0 ? `${filledPeriodsCount} / ${tasks.length} Periods` : `${filledPeriodsCount} Period${filledPeriodsCount === 1 ? "" : "s"}`}
-                        </span>
-                      </TableCell>
-                      <TableCell className="p-3.5 text-center">
+                        {/* Same computeWeekWrap numbers as the wrap strip and the header KPI. */}
                         <span
                           className={`px-2.5 py-1 rounded-full text-[10px] font-black ${
-                            conductedCount === filledPeriodsCount && filledPeriodsCount > 0
+                            wrap.planned > 0 && wrap.conducted === wrap.planned
                               ? "bg-emerald-100 text-emerald-800"
-                              : conductedCount > 0
+                              : wrap.conducted > 0
                               ? "bg-amber-100 text-amber-800"
                               : "bg-slate-100 text-slate-600"
                           }`}
                         >
-                          {conductedCount} / {filledPeriodsCount} Conducted
+                          {wrap.conducted} / {wrap.planned} conducted
                         </span>
+                        {wrap.pending > 0 && (
+                          <div className="text-[10px] text-slate-400 font-medium mt-0.5">{wrap.pending} pending</div>
+                        )}
                       </TableCell>
                       <TableCell className="p-3.5 text-center">
                         <span
@@ -3963,35 +4335,25 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
                           <button
                             type="button"
                             onClick={() => setInspectingPlan(plan)}
-                            className="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-500 hover:bg-zinc-900 hover:text-white font-bold text-[10.5px] transition-colors cursor-pointer flex items-center gap-1"
+                            className="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 hover:bg-zinc-900 hover:text-white font-bold text-[10.5px] transition-colors cursor-pointer flex items-center gap-1"
                           >
                             <Eye className="h-3 w-3" />
                             <span>{isViewOnly ? "View Audit" : "Inspect"}</span>
                           </button>
-                          {isSME && plan.status === "Submitted" && (
+                          {isSME && (
                             <button
                               type="button"
-                              onClick={() => {
-                                setSelectedPlanForReview(plan);
-                                setFeedbackInput(plan.sme_remarks || plan.cam_feedback || "");
-                              }}
-                              className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-600 hover:text-white text-emerald-700 font-bold text-[10.5px] transition-colors cursor-pointer flex items-center gap-1"
-                            >
-                              <CheckCircle className="h-3 w-3" />
-                              <span>Approve / Reject</span>
-                            </button>
-                          )}
-                          {isSME && plan.status === "Verified" && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setSelectedPlanForReview(plan);
-                                setFeedbackInput(plan.sme_remarks || plan.cam_feedback || "");
-                              }}
-                              className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold text-[10.5px] transition-colors cursor-pointer flex items-center gap-1"
+                              onClick={() => openReviewPanel(plan)}
+                              className={`px-2.5 py-1 rounded-lg font-bold text-[10.5px] transition-colors cursor-pointer flex items-center gap-1 ${
+                                bucket === "pending"
+                                  ? "bg-emerald-50 hover:bg-emerald-600 hover:text-white text-emerald-700"
+                                  : bucket === "revision"
+                                  ? "bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700"
+                                  : "bg-slate-100 hover:bg-slate-200 text-slate-600"
+                              }`}
                             >
                               <ShieldCheck className="h-3 w-3" />
-                              <span>Re-verify</span>
+                              <span>{bucket === "verified" ? "Re-verify" : "Review"}</span>
                             </button>
                           )}
                         </div>
@@ -4040,6 +4402,19 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
                     <h3 className="text-base font-black text-slate-900">
                       Week {inspectingPlan.week_number} Plan: {inspectingPlan.subject}
                     </h3>
+                    <button
+                      type="button"
+                      onClick={() => copyPlanRef(planRefs.get(inspectingPlan.id) || inspectingPlan.id)}
+                      title="Copy plan reference"
+                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-white border border-slate-200 font-mono text-[10px] font-bold text-slate-600 hover:text-amber-700 cursor-pointer"
+                    >
+                      <span>{planRefs.get(inspectingPlan.id) || inspectingPlan.id}</span>
+                      {copiedRef === (planRefs.get(inspectingPlan.id) || inspectingPlan.id) ? (
+                        <Check className="h-2.5 w-2.5 text-emerald-600" />
+                      ) : (
+                        <Copy className="h-2.5 w-2.5 text-slate-400" />
+                      )}
+                    </button>
                     <span
                       className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${
                         inspectingPlan.status === "Verified"
@@ -4083,6 +4458,73 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
 
             {/* Modal Content */}
             <div className="p-6 overflow-y-auto space-y-5">
+              {/* ─── Plan meta: what was submitted, when, and by whom ─── */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                  <div className="text-[9.5px] font-black uppercase tracking-wider text-slate-400">Unit</div>
+                  <div className="text-[11px] font-bold text-slate-800 truncate">{inspectingPlan.unit || "Not set"}</div>
+                </div>
+                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                  <div className="text-[9.5px] font-black uppercase tracking-wider text-slate-400">Submitted</div>
+                  <div className="text-[11px] font-bold text-slate-800 truncate">
+                    {formatSubmittedAt(inspectingPlan.submitted_at)}
+                  </div>
+                </div>
+                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                  <div className="text-[9.5px] font-black uppercase tracking-wider text-slate-400">Revisions asked</div>
+                  <div className="text-[11px] font-bold text-slate-800">
+                    {inspectingPlan.revision_count ?? 0}
+                  </div>
+                </div>
+                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                  <div className="text-[9.5px] font-black uppercase tracking-wider text-slate-400">Last reviewer</div>
+                  <div className="text-[11px] font-bold text-slate-800 truncate">
+                    {inspectingPlan.verified_by || "Not reviewed"}
+                  </div>
+                </div>
+                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                  <div className="text-[9.5px] font-black uppercase tracking-wider text-slate-400">Material</div>
+                  {inspectingPlan.material_url ? (
+                    <a
+                      href={inspectingPlan.material_url}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 hover:underline"
+                    >
+                      <ExternalLink className="h-3 w-3" />
+                      <span>Open link</span>
+                    </a>
+                  ) : (
+                    <div className="text-[11px] font-bold text-slate-500">None</div>
+                  )}
+                </div>
+              </div>
+
+              {(inspectingPlan.learning_objectives || inspectingPlan.topics_planned) && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {inspectingPlan.topics_planned && (
+                    <div className="p-3 rounded-xl bg-white border border-slate-200">
+                      <div className="text-[10px] font-black uppercase tracking-wider text-slate-400 mb-1">
+                        Topics planned
+                      </div>
+                      <p className="text-[11.5px] font-medium text-slate-700 whitespace-pre-wrap break-words">
+                        {inspectingPlan.topics_planned}
+                      </p>
+                    </div>
+                  )}
+                  {inspectingPlan.learning_objectives && (
+                    <div className="p-3 rounded-xl bg-white border border-slate-200">
+                      <div className="text-[10px] font-black uppercase tracking-wider text-slate-400 mb-1">
+                        Learning objectives
+                      </div>
+                      <p className="text-[11.5px] font-medium text-slate-700 whitespace-pre-wrap break-words">
+                        {inspectingPlan.learning_objectives}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* ─── Weekly wrap: planned / conducted / pending / days / completion ─── */}
               <PlanWrapStrip wrap={inspectionWrap} />
 
@@ -4158,6 +4600,14 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
                   )}
                 </div>
               )}
+
+              {/* Attributable decision trail */}
+              <div className="p-4 rounded-xl border border-slate-200 bg-white">
+                <span className="text-xs font-black uppercase tracking-wider text-slate-500 block mb-2.5">
+                  Review history
+                </span>
+                <PlanReviewHistory entries={inspectingPlan.review_history || []} />
+              </div>
             </div>
 
             {/* Modal Footer */}
@@ -4167,11 +4617,7 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
                 {isSME && (
                   <button
                     type="button"
-                    onClick={() => {
-                      setSelectedPlanForReview(inspectingPlan);
-                      setFeedbackInput(inspectingPlan.sme_remarks || inspectingPlan.cam_feedback || "");
-                      setInspectingPlan(null);
-                    }}
+                    onClick={() => openReviewPanel(inspectingPlan)}
                     className="px-4 py-2 min-h-[40px] rounded-xl bg-zinc-900 hover:bg-zinc-900 text-white text-xs font-black transition-colors cursor-pointer flex items-center gap-1.5"
                   >
                     <ShieldCheck className="h-4 w-4" />
@@ -4190,16 +4636,19 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
         </Dialog>
       )}
 
-      {/* ─── SME Review & Verification Decision Modal ─── */}
+      {/* ─── SME Review & Verification Decision Panel (Split Surface) ─── */}
       {selectedPlanForReview && isSME && (
         <Dialog
           open={true}
           onOpenChange={(next) => { if (!next) setSelectedPlanForReview(null); }}
           ariaLabel="SME Weekly Plan Verification"
           overlayClassName="bg-slate-950/60 backdrop-blur-sm animate-fadeIn"
-          panelClassName="max-w-lg max-h-[90vh] rounded-2xl p-0 space-y-0 animate-scaleUp"
+          panelClassName="max-w-6xl max-h-[90vh] rounded-2xl p-0 animate-scaleUp overflow-hidden"
         >
-            <div className="p-4 sm:p-6 space-y-4">
+          <div className="flex flex-col lg:flex-row w-full h-full">
+            {/* Left: schedule / evidence (stacked on mobile) */}
+            <div className="lg:w-[58%] flex flex-col min-h-0">
+            <div className="p-4 sm:p-6 space-y-4 overflow-y-auto">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div>
                   <h3 className="text-sm font-black text-slate-900 flex items-center gap-1.5">
@@ -4240,6 +4689,42 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
                     </span>
                   )}
                 </div>
+                <PlanWrapStrip wrap={reviewWrap} />
+                {reviewGroups.length === 0 ? (
+                  <div className="border border-dashed border-slate-200 rounded-xl p-6 text-center">
+                    <CalendarDays className="h-6 w-6 text-slate-300 mx-auto mb-2" />
+                    <p className="text-xs font-bold text-slate-500">No periods in this plan yet.</p>
+                    <p className="text-[11px] text-slate-400 mt-0.5">The mentor has not added sessions for this week.</p>
+                  </div>
+                ) : (
+                  <div className="border border-slate-200 rounded-xl overflow-hidden">
+                    <DayWiseScheduleTable groups={reviewGroups} wrap={reviewWrap} collapsed={collapsedDayKeys} onToggleDay={toggleDayGroup} />
+                  </div>
+                )}
+                <div className="grid grid-cols-2 gap-2 text-[11px]">
+                  <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                    <div className="text-[9.5px] font-black uppercase tracking-wider text-slate-400">Plan Ref</div>
+                    <div className="font-mono font-bold text-slate-800">{planRefs.get(selectedPlanForReview.id) || selectedPlanForReview.id}</div>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                    <div className="text-[9.5px] font-black uppercase tracking-wider text-slate-400">Submitted</div>
+                    <div className="font-bold text-slate-800">{formatSubmittedAt(selectedPlanForReview.submitted_at)}</div>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                    <div className="text-[9.5px] font-black uppercase tracking-wider text-slate-400">Revisions asked</div>
+                    <div className="font-bold text-slate-800">{selectedPlanForReview.revision_count ?? 0}</div>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                    <div className="text-[9.5px] font-black uppercase tracking-wider text-slate-400">Unit</div>
+                    <div className="font-bold text-slate-800 truncate">{selectedPlanForReview.unit || "Not set"}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            {/* Right: decision */}
+            <div className="lg:w-[42%] border-t lg:border-t-0 lg:border-l border-slate-200 flex flex-col min-h-0 bg-white">
+              <div className="p-4 sm:p-6 space-y-4 overflow-y-auto">
+              <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
                   SME Remarks &amp; Decision
                 </label>
@@ -4253,56 +4738,111 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
                 />
               </div>
 
-              <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
+                {(selectedPlanForReview.subject_type || "Academic") === "Skill" && (
+                  <div>
+                    <div className="text-xs font-bold text-slate-700 mb-1.5">Skill verdict</div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        disabled={submittingReview}
+                        onClick={() => setSkillDecision("cleared")}
+                        aria-pressed={skillDecision === "cleared"}
+                        className={`px-3 py-2 rounded-xl text-xs font-bold border cursor-pointer disabled:opacity-50 ${
+                          skillDecision === "cleared"
+                            ? "bg-emerald-50 border-emerald-400 text-emerald-800"
+                            : "bg-white border-slate-300 text-slate-700 hover:bg-emerald-50"
+                        }`}
+                      >
+                        Cleared
+                      </button>
+                      <button
+                        type="button"
+                        disabled={submittingReview}
+                        onClick={() => setSkillDecision("not_cleared")}
+                        aria-pressed={skillDecision === "not_cleared"}
+                        className={`px-3 py-2 rounded-xl text-xs font-bold border cursor-pointer disabled:opacity-50 ${
+                          skillDecision === "not_cleared"
+                            ? "bg-rose-50 border-rose-400 text-rose-800"
+                            : "bg-white border-slate-300 text-slate-700 hover:bg-rose-50"
+                        }`}
+                      >
+                        Not Cleared
+                      </button>
+                    </div>
+                    <p className="text-[10.5px] text-slate-400 mt-1.5 font-medium">
+                      Choosing a verdict and clicking Verify records both the SME decision and the skill outcome together.
+                    </p>
+                  </div>
+                )}
+
+                <div>
+                  <span className="block text-xs font-bold text-slate-700 mb-1.5">Decision</span>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      disabled={submittingReview}
+                      onClick={() => setReviewDecision("verify")}
+                      aria-pressed={reviewDecision === "verify"}
+                      className={`px-3 py-2 rounded-xl text-xs font-bold border cursor-pointer disabled:opacity-50 ${
+                        reviewDecision === "verify"
+                          ? "bg-emerald-50 border-emerald-400 text-emerald-800"
+                          : "bg-white border-slate-300 text-slate-700 hover:bg-emerald-50"
+                      }`}
+                    >
+                      Verify & Approve
+                    </button>
+                    <button
+                      type="button"
+                      disabled={submittingReview}
+                      onClick={() => setReviewDecision("revision")}
+                      aria-pressed={reviewDecision === "revision"}
+                      className={`px-3 py-2 rounded-xl text-xs font-bold border cursor-pointer disabled:opacity-50 ${
+                        reviewDecision === "revision"
+                          ? "bg-rose-50 border-rose-400 text-rose-800"
+                          : "bg-white border-slate-300 text-slate-700 hover:bg-rose-50"
+                      }`}
+                    >
+                      Request Revision
+                    </button>
+                  </div>
+                  {reviewDecision === "revision" && (
+                    <p className="text-[10.5px] text-rose-600 mt-1.5 font-medium">
+                      Revision requests need remarks — the mentor sees them in their plan studio.
+                    </p>
+                  )}
+                </div>
+
+                {reviewError && (
+                  <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium" role="alert">
+                    {reviewError}
+                  </div>
+                )}
+
+                <PlanReviewHistory entries={selectedPlanForReview.review_history || []} />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-end gap-2 px-4 sm:px-6 py-3.5 border-t border-slate-100 shrink-0">
                 <button
                   type="button"
                   disabled={submittingReview}
-                  onClick={() => setSelectedPlanForReview(null)}
+                  onClick={closeReviewPanel}
                   className="px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200"
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
-                  disabled={submittingReview || !feedbackInput.trim()}
-                  onClick={() => handleReviewAction("Needs Revision")}
-                  className="px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 disabled:opacity-50 cursor-pointer"
-                >
-                  Request Revision
-                </button>
-                {(selectedPlanForReview.subject_type || "Academic") === "Skill" && (
-                  <button
-                    type="button"
-                    disabled={submittingReview || skillVerdictBusy}
-                    onClick={() => handleSkillVerdict(selectedPlanForReview, "not_cleared")}
-                    className="px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-bold text-rose-700 bg-white hover:bg-rose-50 border border-rose-300 disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
-                  >
-                    <XCircle className="h-3.5 w-3.5" />
-                    <span>Skill: Not Cleared</span>
-                  </button>
-                )}
-                {(selectedPlanForReview.subject_type || "Academic") === "Skill" && (
-                  <button
-                    type="button"
-                    disabled={submittingReview || skillVerdictBusy}
-                    onClick={() => handleSkillVerdict(selectedPlanForReview, "cleared")}
-                    className="px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
-                  >
-                    <Award className="h-3.5 w-3.5" />
-                    <span>Skill: Cleared</span>
-                  </button>
-                )}
-                <button
-                  type="button"
                   disabled={submittingReview}
-                  onClick={() => handleReviewAction("Verified")}
+                  onClick={() => handleReviewAction(reviewDecision)}
                   className="px-4 py-2 min-h-[40px] rounded-xl text-xs font-black text-white bg-zinc-900 hover:bg-zinc-900 shadow-xs disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
                 >
                   <ShieldCheck className="h-3.5 w-3.5" />
-                  <span>Verify & Approve Plan</span>
+                  <span>{submittingReview ? "Saving…" : reviewDecision === "verify" ? "Verify & Approve" : "Request Revision"}</span>
                 </button>
               </div>
             </div>
+            </div>
+          </div>
         </Dialog>
       )}
     </div>

@@ -1257,6 +1257,22 @@ CREATE TABLE IF NOT EXISTS mentor_weekly_plans (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Immutable decision trail for SME/CM weekly-plan reviews (one row per decision).
+CREATE TABLE IF NOT EXISTS weekly_plan_reviews (
+    id VARCHAR(255) PRIMARY KEY,
+    plan_id VARCHAR(255) NOT NULL,
+    college_id VARCHAR(255),
+    mentor_id VARCHAR(255),
+    status VARCHAR(50) NOT NULL,
+    remarks TEXT,
+    actor_id VARCHAR(255),
+    actor_name VARCHAR(255),
+    actor_role VARCHAR(50),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_weekly_plan_reviews_plan ON weekly_plan_reviews(plan_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_weekly_plan_reviews_scope ON weekly_plan_reviews(college_id, mentor_id);
+
 CREATE TABLE IF NOT EXISTS student_achievements (
     id VARCHAR(255) PRIMARY KEY,
     college_id VARCHAR(255) NOT NULL,
