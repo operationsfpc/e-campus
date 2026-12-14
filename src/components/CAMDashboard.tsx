@@ -8758,6 +8758,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
   const [approvalsPage, setApprovalsPage] = useState<number>(1);
   const [approvalsPageSize, setApprovalsPageSize] = useState<number>(10);
   const [approvalsSearch, setApprovalsSearch] = useState<string>("");
+  const [selectedApprovalIds, setSelectedApprovalIds] = useState<string[]>([]);
   const activeTab = resolvedPropTab || localActiveTab;
   useEffect(() => {
     if (activeTab === "profile" && window.location.pathname !== "/profile") window.location.replace("/profile");
@@ -9279,6 +9280,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
   const [camAcadWeeklySem, setCamAcadWeeklySem] = useState<string>("");
   const [camAcadWeeklySubj, setCamAcadWeeklySubj] = useState<string>("");
   const [camAcadWeeklyWeek, setCamAcadWeeklyWeek] = useState<string>("1");
+  const [showCamAcadMoreFilters, setShowCamAcadMoreFilters] = useState<boolean>(false);
   const [camAcadWeeklyFrom, setCamAcadWeeklyFrom] = useState<string>("");
   const [camAcadWeeklyTo, setCamAcadWeeklyTo] = useState<string>("");
   const [camAcadWeeklySec, setCamAcadWeeklySec] = useState<string>(""); // Section filter for academic_tracker tab
@@ -10884,6 +10886,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
   const [configCollegeId, setConfigCollegeId] = useState<string>("");
 
   const [collegeHours, setCollegeHours] = useState<{ start: string; end: string }>({ start: "", end: "" });
+  const [collegeHoursError, setCollegeHoursError] = useState<string>("");
   const [isSavingCollegeHours, setIsSavingCollegeHours] = useState(false);
 
   useEffect(() => {
@@ -10923,14 +10926,17 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
     const endMin = parseTimeToMinutes(collegeHours.end);
 
     if (!startMin || !endMin) {
+      setCollegeHoursError("Please enter valid times like 08:30 AM and 04:30 PM.");
       toast("Please provide valid start and end times (e.g. 08:30 AM).", "warning");
       return;
     }
 
     if (endMin <= startMin) {
+      setCollegeHoursError("Day End Time must be later than Day Start Time.");
       toast("Day End Time must be later than Day Start Time.", "warning");
       return;
     }
+    setCollegeHoursError("");
 
     setIsSavingCollegeHours(true);
     try {
@@ -10992,6 +10998,9 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
   const [dailyModalWeekOffset, setDailyModalWeekOffset] = useState<number>(0);
   const [dailyModalViewMode, setDailyModalViewMode] = useState<"week" | "all">("week");
   const [selectedDailyDates, setSelectedDailyDates] = useState<string[]>([]);
+  const [dailyConfigLoadError, setDailyConfigLoadError] = useState<string | null>(null);
+  const [showDailySavePreview, setShowDailySavePreview] = useState<boolean>(false);
+  const [dailyFormBaseline, setDailyFormBaseline] = useState<string | null>(null);
 
   const modalWeekInfo = useMemo(() => {
     const today = getLocalDateStr();
@@ -11013,6 +11022,39 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
   }, [workingDays, dailyDayOrder, editingDailyId]);
 
   const dailyOrderCeiling = dayOrderCeiling(workingDays.length, dailyDayOrder);
+
+  // Dirty tracking for the Day Order modal: baseline is re-captured whenever
+  // the modal opens or the form is re-pointed at another record/date (edit,
+  // quick-configure, start-date navigation); field edits after that are dirty.
+  const dailyFormSnapshot = JSON.stringify([
+    dailyStartDateStr, dailyEndDateStr, dailyDayType, dailyDayOrder,
+    dailySessionMode, dailyNotes, dailyDeptScope,
+    cascadeSubsequentDays, autoAdvanceDayOrder, skipSundays,
+  ]);
+  useEffect(() => {
+    if (isDailyConfigModalOpen) setDailyFormBaseline(dailyFormSnapshot);
+    // dailyFormSnapshot intentionally excluded — re-baseline only on open/record change
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isDailyConfigModalOpen, editingDailyId, dailyStartDateStr]);
+  const isDailyFormDirty = isDailyConfigModalOpen && dailyFormBaseline !== null && dailyFormBaseline !== dailyFormSnapshot;
+
+  // Affected-date preview for the cascading save: every date in the selected
+  // range with its current stored value (old) vs the value about to be saved.
+  const dailySavePreviewRows = useMemo(() => {
+    if (!dailyStartDateStr || !dailyEndDateStr || dailyStartDateStr > dailyEndDateStr) return [];
+    const rows: { date: string; oldValue: string }[] = [];
+    for (let i = 0; i < 92; i++) {
+      const date = shiftDateStr(dailyStartDateStr, i);
+      if (date > dailyEndDateStr) break;
+      const existing = (dailyConfigsList || []).find((c: any) => c.dateStr === date);
+      rows.push({
+        date,
+        oldValue: existing ? `${existing.day_type || "working"} / ${existing.day_order || "None"}` : "Unconfigured",
+      });
+    }
+    return rows;
+  }, [dailyStartDateStr, dailyEndDateStr, dailyConfigsList]);
+  const dailySaveNewValue = dailyDayType === "holiday" ? "holiday / None" : `${dailyDayType} / ${dailyDayOrder}`;
 
   // One nav model for the desktop sidebar, the phone bottom bar and the More grid.
   const cmNavModel = useMemo(() => cmNavGroups(!!isKAMView), [isKAMView]);
@@ -13378,17 +13420,44 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
     return String(ymd);
   };
 
+  // Dept scope is stored inside notes as "[Dept: X]" (unchanged storage); this
+  // splits it back out for the Department picker / row chip.
+  const splitDeptScopeFromNotes = (notes?: string | null): { dept: string; notes: string } => {
+    const raw = notes || "";
+    const match = raw.match(/\[Dept:\s*([^\]]+)\]/i);
+    if (match && match[1]) {
+      return { dept: match[1].trim(), notes: raw.replace(/\[Dept:\s*[^\]]+\]/i, "").trim() };
+    }
+    return { dept: "All Departments", notes: raw };
+  };
+
+  const renderDailyConfigNotes = (notes?: string | null) => {
+    const { dept, notes: cleanNotes } = splitDeptScopeFromNotes(notes);
+    return (
+      <span className="inline-flex flex-wrap items-center gap-1.5">
+        {dept !== "All Departments" && (
+          <span className="px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-black">Dept: {dept}</span>
+        )}
+        <span>{cleanNotes || "—"}</span>
+      </span>
+    );
+  };
+
   const fetchDailyConfigs = async () => {
     if (!activeCollegeId) return;
     setIsDailyLoading(true);
+    setDailyConfigLoadError(null);
     try {
       const res = await fetch(`/api/daily-configs?college_id=${activeCollegeId}`);
       const data = await res.json();
       if (data.success) {
         setDailyConfigsList(data.configs || []);
+      } else {
+        setDailyConfigLoadError(data.message || data.error || "Failed to load day order configurations — please retry.");
       }
     } catch (e: any) {
       console.error("Error fetching daily configs:", e);
+      setDailyConfigLoadError(e?.message ? `Failed to load day order configurations: ${e.message}` : "Failed to load day order configurations — please retry.");
     } finally {
       setIsDailyLoading(false);
     }
@@ -13556,16 +13625,13 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
     const adapted = autoAdaptDayConfig(target, dailyConfigsList, daysLimit);
     if (adapted.isExisting) {
       setEditingDailyId(adapted.existingId || target);
-      setDailyDayType(adapted.dayType);
-      setDailyDayOrder(adapted.dayOrder);
-      setDailySessionMode(adapted.sessionMode);
-      setDailyNotes(adapted.notes || "");
-    } else {
-      setDailyDayType(adapted.dayType);
-      setDailyDayOrder(adapted.dayOrder);
-      setDailySessionMode(adapted.sessionMode);
-      setDailyNotes(adapted.notes || "");
     }
+    setDailyDayType(adapted.dayType);
+    setDailyDayOrder(adapted.dayOrder);
+    setDailySessionMode(adapted.sessionMode);
+    const parsed = splitDeptScopeFromNotes(adapted.notes || "");
+    setDailyDeptScope(parsed.dept);
+    setDailyNotes(parsed.notes);
   };
 
   const handleOpenDailyConfigModal = () => {
@@ -13609,7 +13675,9 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
     setDailyDayType(adapted.dayType);
     setDailyDayOrder(adapted.dayOrder);
     setDailySessionMode(adapted.sessionMode);
-    setDailyNotes(adapted.notes || "");
+    const parsedQuick = splitDeptScopeFromNotes(adapted.notes || "");
+    setDailyDeptScope(parsedQuick.dept);
+    setDailyNotes(parsedQuick.notes);
 
     const panel = document.getElementById("daily-config-form")?.closest("[role=dialog]");
     panel?.scrollTo({ top: 0, behavior: "smooth" });
@@ -13620,6 +13688,22 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
     // Leaving the record's values behind while the button reverts to
     // "Save Schedule" turned the next create into an overwrite of that date.
     resetDailyConfigForm();
+  };
+
+  const requestCloseDailyConfig = async () => {
+    if (isDailyFormDirty) {
+      const confirmed = await showConfirm({
+        title: "Discard unsaved changes?",
+        message: "You have unsaved changes in the Day Order configurator. Closing now will discard them.",
+        confirmLabel: "Discard Changes",
+        danger: true,
+      });
+      if (!confirmed) return;
+    }
+    setShowDailySavePreview(false);
+    setIsDailyConfigModalOpen(false);
+    resetDailyConfigForm();
+    setSelectedDailyDates([]);
   };
 
   const handleAutoAdaptNextWeek = async () => {
@@ -13759,6 +13843,12 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
       toast("Start Date cannot be after End Date.", "error");
       return;
     }
+    // Cascading saves rewrite subsequent days — show the affected dates with
+    // old → new values first; resubmitting from the preview confirms.
+    if (!showDailySavePreview) {
+      setShowDailySavePreview(true);
+      return;
+    }
     setIsDailySaving(true);
     try {
       const finalNotes = dailyDeptScope && dailyDeptScope !== "All Departments"
@@ -13787,6 +13877,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
         toast(data.message || (editingDailyId ? "Daily day order configuration updated successfully." : "Daily day order configuration saved successfully."), "success");
         setDailyNotes("");
         setEditingDailyId(null);
+        setShowDailySavePreview(false);
         setIsDailyConfigModalOpen(false);
         await fetchDailyConfigs();
         notifyDataChanged("daily-configs");
@@ -13803,6 +13894,29 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
   useEffect(() => {
     fetchDailyConfigs();
   }, [activeCollegeId]);
+
+  // Deep links: /cm/daily_config lands on Config with ?open=daily_config (set
+  // by the tab page) — open the configurator. /cm/approvals?tab=<category>
+  // redirects here with the query preserved — apply it as the category filter.
+  const dailyDeepLinkHandledRef = useRef(false);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const openParam = params.get("open");
+    if (!dailyDeepLinkHandledRef.current && (openParam === "daily_config" || openParam === "daily-config")) {
+      dailyDeepLinkHandledRef.current = true;
+      handleOpenDailyConfigModal();
+      params.delete("open");
+      const qs = params.toString();
+      window.history.replaceState(null, "", `${window.location.pathname}${qs ? `?${qs}` : ""}`);
+      return;
+    }
+    const tabParam = params.get("tab");
+    if (tabParam === "late_attendance" || tabParam === "exam_marks" || tabParam === "late_punches" || tabParam === "handovers") {
+      setApprovalsCategoryFilter(tabParam);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab]);
 
   const handleRegenerateClick = () => {
     setTimetableSubTab("generate");
@@ -14856,24 +14970,19 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       onMouseEnter={() => isCollapsed && setHoveredGroupId(group.id)}
                       onMouseLeave={() => isCollapsed && setHoveredGroupId(null)}
                     >
+                      <div className="flex items-center gap-1">
                       <button
                         type="button"
                         onClick={() => {
-                          if (isSingleItem) {
-                            setActiveTab(group.items[0].id as any);
-                          } else if (isCollapsed) {
-                            setActiveTab(group.items[0].id as any);
-                          } else {
-                            const isCurrentlyOpen = !!expandedGroups[group.id];
-                            if (!isCurrentlyOpen) {
-                              setExpandedGroups({ [group.id]: true });
-                              setActiveTab(group.items[0].id as any);
-                            } else {
-                              setExpandedGroups({});
-                            }
+                          // Label navigates to the first child (and opens the
+                          // group if collapsed); expanding/collapsing is the
+                          // chevron's job alone — no more accidental collapse.
+                          if (!isSingleItem && !isCollapsed && !expandedGroups[group.id]) {
+                            setExpandedGroups({ [group.id]: true });
                           }
+                          setActiveTab(group.items[0].id as any);
                         }}
-                        className={`sidebar-group-btn w-full flex items-center rounded-xl transition-all duration-200 cursor-pointer ${isCollapsed ? "justify-center px-0 py-3" : "justify-between px-3 py-2.5 text-left"
+                        className={`sidebar-group-btn flex-1 min-w-0 flex items-center rounded-xl transition-all duration-200 cursor-pointer ${isCollapsed ? "justify-center px-0 py-3" : "justify-between px-3 py-2.5 text-left"
                           } ${isAnyChildActive
                             ? isSingleItem
                               ? "sidebar-active-item"
@@ -14891,26 +15000,34 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           }`} />
                           {!isCollapsed && <span className="text-xs font-extrabold tracking-tight leading-tight">{group.title}</span>}
                         </div>
-                        {!isCollapsed && (
-                          <div className="flex items-center gap-2 shrink-0 ml-1">
-                            {totalPendingInGroup > 0 && (
-                              <span className={`text-[8px] font-extrabold px-1.5 py-0.5 rounded-full shadow-xs ${
-                                isAnyChildActive
-                                  ? isSingleItem
-                                    ? "bg-amber-500 text-zinc-950 font-black"
-                                    : "bg-zinc-900 text-white dark:bg-zinc-700 dark:text-white"
-                                  : "bg-rose-500 text-white"
-                              }`}>
-                                {totalPendingInGroup}
-                              </span>
-                            )}
-                            {!isSingleItem && (
-                              <ChevronRight className={`h-3.5 w-3.5 transition-transform duration-200 ${isExpanded ? "rotate-90" : ""
-                                } ${isAnyChildActive ? "text-amber-500 dark:text-amber-400" : "text-slate-300 dark:text-slate-600"}`} />
-                            )}
-                          </div>
+                        {!isCollapsed && totalPendingInGroup > 0 && (
+                          <span className={`text-[8px] font-extrabold px-1.5 py-0.5 rounded-full shadow-xs shrink-0 ml-1 ${
+                            isAnyChildActive
+                              ? isSingleItem
+                                ? "bg-amber-500 text-zinc-950 font-black"
+                                : "bg-zinc-900 text-white dark:bg-zinc-700 dark:text-white"
+                              : "bg-rose-500 text-white"
+                          }`}>
+                            {totalPendingInGroup}
+                          </span>
                         )}
                       </button>
+                      {!isCollapsed && !isSingleItem && (
+                        <button
+                          type="button"
+                          aria-label={isExpanded ? `Collapse ${group.title}` : `Expand ${group.title}`}
+                          aria-expanded={!!isExpanded}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (isExpanded) setExpandedGroups({});
+                            else setExpandedGroups({ [group.id]: true });
+                          }}
+                          className="shrink-0 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100/80 dark:hover:text-white dark:hover:bg-white/10 transition-colors cursor-pointer"
+                        >
+                          <ChevronRight className={`h-4 w-4 transition-transform duration-200 ${isExpanded ? "rotate-90" : ""} ${isAnyChildActive ? "text-amber-500 dark:text-amber-400" : ""}`} />
+                        </button>
+                      )}
+                      </div>
 
                       {/* Accordion Sub-Menu Expanding Directly Below (Expanded Sidebar Mode) */}
                       {(!isCollapsed && !isSingleItem && isExpanded) && (
@@ -15278,11 +15395,13 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
             }
             const chartAreaD = chartPathD ? `${chartPathD} L ${chartW} ${chartH} L 0 ${chartH} Z` : "";
             const peakDay = [...weekSlotCounts].sort((a, b) => b.slots - a.slots)[0] || { day: "Wed", slots: 0, fullDay: "Wednesday" };
+            const todayDailyConfig = (dailyConfigsList || []).find((c: any) => c.dateStr === getLocalDateStr());
+            const pendingAllocationCount = activeHandovers.filter(r => isNeedsCmAllocation(r.status)).length;
 
             return (
               <div className="space-y-6 animate-fadeIn font-sans">
 
-                {/* ── 1. WELCOME HERO BANNER (With 3D Graduation Cap on Books) ── */}
+                {/* ── 1. WELCOME BANNER + MORNING QUEUE TILES ── */}
                 <div className="rounded-3xl p-6 sm:p-9 brand-hero-banner shadow-card-lg border border-white/90 relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-6">
 
                   {/* Left Text Content */}
@@ -15320,54 +15439,43 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     </div>
                   </div>
 
-                  {/* Right 3D Illustration: Graduation Cap resting on stacked books */}
-                  <div className="relative w-64 h-44 sm:w-72 sm:h-48 shrink-0 z-10 flex items-center justify-center pointer-events-none select-none">
-                    <svg className="w-full h-full drop-shadow-2xl" viewBox="0 0 320 200" fill="none" xmlns="http://www.w3.org/2000/svg">
-                      <defs>
-                        <linearGradient id="camBook1" x1="0" y1="0" x2="1" y2="1">
-                          <stop offset="0%" stopColor={chart.blue} />
-                          <stop offset="100%" stopColor="#1D4ED8" />
-                        </linearGradient>
-                        <linearGradient id="camBook2" x1="0" y1="0" x2="1" y2="1">
-                          <stop offset="0%" stopColor={chart.info} />
-                          <stop offset="100%" stopColor={chart.violet600} />
-                        </linearGradient>
-                        <linearGradient id="camCapGrad" x1="0" y1="0" x2="1" y2="1">
-                          <stop offset="0%" stopColor={chart.indigo950} />
-                          <stop offset="100%" stopColor="#312E81" />
-                        </linearGradient>
-                        <linearGradient id="camTasselGrad" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor={chart.amber} />
-                          <stop offset="100%" stopColor={chart.goldDeep} />
-                        </linearGradient>
-                      </defs>
-
-                      {/* Bottom Book (Blue) */}
-                      <g transform="translate(40, 110)">
-                        <path d="M 0 25 L 180 40 L 220 20 L 40 5 Z" fill="#1E3A8A" />
-                        <path d="M 0 25 L 0 45 L 180 60 L 180 40 Z" fill="url(#camBook1)" rx="4" />
-                        <path d="M 180 42 L 216 23 L 216 38 L 180 57 Z" fill={chart.white} stroke={chart.hairline} strokeWidth="1" />
-                        <path d="M 4 27 L 178 41 L 216 22 L 42 8 Z" fill="#2563EB" />
-                      </g>
-
-                      {/* Top Book (Brand Accent) */}
-                      <g transform="translate(60, 80)">
-                        <path d="M 0 20 L 160 32 L 195 16 L 35 4 Z" fill={chart.indigoDeep} />
-                        <path d="M 0 20 L 0 36 L 160 48 L 160 32 Z" fill="url(#camBook2)" rx="4" />
-                        <path d="M 160 34 L 192 18 L 192 32 L 160 46 Z" fill={chart.white} stroke={chart.hairline} strokeWidth="1" />
-                        <path d="M 3 22 L 158 33 L 192 18 L 37 7 Z" fill={chart.info} />
-                      </g>
-
-                      {/* Graduation Cap */}
-                      <g transform="translate(80, 20)">
-                        <ellipse cx="100" cy="72" rx="42" ry="18" fill={chart.indigo950} />
-                        <path d="M 58 72 C 58 88 142 88 142 72 L 142 80 C 142 96 58 96 58 80 Z" fill={chart.ink} />
-                        <polygon points="100,20 185,50 100,80 15,50" fill="url(#camCapGrad)" stroke={chart.indigoDeep} strokeWidth="1" />
-                        <circle cx="100" cy="50" r="5" fill={chart.amber} />
-                        <path d="M 100 50 Q 140 60 148 95" fill="none" stroke="url(#camTasselGrad)" strokeWidth="3" strokeLinecap="round" />
-                        <polygon points="144,95 152,95 150,118 146,118" fill="url(#camTasselGrad)" rx="2" />
-                      </g>
-                    </svg>
+                  {/* Morning queue tiles (replace decorative illustration) */}
+                  <div className="relative z-10 grid grid-cols-1 sm:grid-cols-3 gap-3 w-full shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("handovers" as any)}
+                      className="min-h-[44px] text-left p-4 rounded-2xl bg-white/90 border border-amber-200 shadow-xs hover:border-amber-400 focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none transition-all cursor-pointer"
+                    >
+                      <span className="text-[10px] font-black uppercase tracking-wider text-amber-600 block">Pending Approvals</span>
+                      <span className="text-2xl font-black text-slate-900 block mt-1">{activeHandovers.length}</span>
+                      <span className="text-[11px] font-semibold text-slate-500 block mt-0.5">
+                        {pendingAllocationCount} need cover mapping · Review requests →
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleOpenDailyConfigModal}
+                      className="min-h-[44px] text-left p-4 rounded-2xl bg-white/90 border border-slate-200 shadow-xs hover:border-amber-400 focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none transition-all cursor-pointer"
+                    >
+                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 block">Today&apos;s Day Order</span>
+                      <span className="text-2xl font-black text-slate-900 block mt-1">
+                        {todayDailyConfig ? (todayDailyConfig.day_order || "None") : "—"}
+                      </span>
+                      <span className="text-[11px] font-semibold text-slate-500 block mt-0.5">
+                        {todayDailyConfig ? `${todayDailyConfig.day_type || "working"} · ${todayDailyConfig.session_mode || "Offline"}` : "Unconfigured — tap to set"}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("timetable" as any)}
+                      className="min-h-[44px] text-left p-4 rounded-2xl bg-white/90 border border-slate-200 shadow-xs hover:border-amber-400 focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none transition-all cursor-pointer"
+                    >
+                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 block">Open Timetable Clashes</span>
+                      <span className={`text-2xl font-black block mt-1 ${campusClashCount > 0 ? "text-rose-600" : "text-slate-900"}`}>{campusClashCount}</span>
+                      <span className="text-[11px] font-semibold text-slate-500 block mt-0.5">
+                        {campusClashCount > 0 ? "Double-bookings found · Open timetable →" : "No double-bookings"}
+                      </span>
+                    </button>
                   </div>
 
                   {/* Ambient Curved Wave Backgrounds */}
@@ -15383,9 +15491,10 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
 
                   {/* Card 1: Total Students */}
-                  <div
+                  <button
+                    type="button"
                     onClick={() => setActiveTab("students_list" as any)}
-                    className="relative bg-white rounded-2xl p-5 shadow-card border border-slate-100 overflow-hidden flex flex-col justify-between hover:border-amber-200 hover:shadow-card-lg transition-all cursor-pointer group"
+                    className="relative w-full text-left bg-white rounded-2xl p-5 shadow-card border border-slate-100 overflow-hidden flex flex-col justify-between hover:border-amber-200 hover:shadow-card-lg transition-all cursor-pointer group focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none"
                   >
                     <div className="flex items-start justify-between">
                       <div className="h-11 w-11 rounded-2xl bg-amber-50 text-amber-500 flex items-center justify-center shadow-xs">
@@ -15406,12 +15515,13 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     <svg className="absolute bottom-0 left-0 right-0 h-9 w-full pointer-events-none opacity-60" viewBox="0 0 200 40" fill="none" preserveAspectRatio="none">
                       <path d="M0,20 C50,35 150,5 200,20 L200,40 L0,40 Z" fill="#EEF2FF" />
                     </svg>
-                  </div>
+                  </button>
 
                   {/* Card 2: Assigned Batches */}
-                  <div
+                  <button
+                    type="button"
                     onClick={() => setActiveTab("curriculum" as any)}
-                    className="relative bg-white rounded-2xl p-5 shadow-card border border-slate-100 overflow-hidden flex flex-col justify-between hover:border-sky-200 hover:shadow-card-lg transition-all cursor-pointer group"
+                    className="relative w-full text-left bg-white rounded-2xl p-5 shadow-card border border-slate-100 overflow-hidden flex flex-col justify-between hover:border-sky-200 hover:shadow-card-lg transition-all cursor-pointer group focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none"
                   >
                     <div className="flex items-start justify-between">
                       <div className="h-11 w-11 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center shadow-xs">
@@ -15432,12 +15542,13 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     <svg className="absolute bottom-0 left-0 right-0 h-9 w-full pointer-events-none opacity-60" viewBox="0 0 200 40" fill="none" preserveAspectRatio="none">
                       <path d="M0,20 C50,35 150,5 200,20 L200,40 L0,40 Z" fill="#E0F2FE" />
                     </svg>
-                  </div>
+                  </button>
 
                   {/* Card 3: Faculty Mentors */}
-                  <div
+                  <button
+                    type="button"
                     onClick={() => setActiveTab("faculty" as any)}
-                    className="relative bg-white rounded-2xl p-5 shadow-card border border-slate-100 overflow-hidden flex flex-col justify-between hover:border-amber-200 hover:shadow-card-lg transition-all cursor-pointer group"
+                    className="relative w-full text-left bg-white rounded-2xl p-5 shadow-card border border-slate-100 overflow-hidden flex flex-col justify-between hover:border-amber-200 hover:shadow-card-lg transition-all cursor-pointer group focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none"
                   >
                     <div className="flex items-start justify-between">
                       <div className="h-11 w-11 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center shadow-xs">
@@ -15458,12 +15569,13 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     <svg className="absolute bottom-0 left-0 right-0 h-9 w-full pointer-events-none opacity-60" viewBox="0 0 200 40" fill="none" preserveAspectRatio="none">
                       <path d="M0,20 C50,35 150,5 200,20 L200,40 L0,40 Z" fill="#F3E8FF" />
                     </svg>
-                  </div>
+                  </button>
 
                   {/* Card 4: Attendance Avg */}
-                  <div
+                  <button
+                    type="button"
                     onClick={() => setActiveTab("monitoring" as any)}
-                    className="relative bg-white rounded-2xl p-5 shadow-card border border-slate-100 overflow-hidden flex flex-col justify-between hover:border-emerald-200 hover:shadow-card-lg transition-all cursor-pointer group"
+                    className="relative w-full text-left bg-white rounded-2xl p-5 shadow-card border border-slate-100 overflow-hidden flex flex-col justify-between hover:border-emerald-200 hover:shadow-card-lg transition-all cursor-pointer group focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none"
                   >
                     <div className="flex items-start justify-between">
                       <div className="h-11 w-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shadow-xs">
@@ -15484,7 +15596,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     <svg className="absolute bottom-0 left-0 right-0 h-9 w-full pointer-events-none opacity-60" viewBox="0 0 200 40" fill="none" preserveAspectRatio="none">
                       <path d="M0,20 C50,35 150,5 200,20 L200,40 L0,40 Z" fill={chart.greenSoft} />
                     </svg>
-                  </div>
+                  </button>
 
                 </div>
 
@@ -15603,48 +15715,6 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       </div>
                     </div>
 
-                    {/* Operational Alerts */}
-                    <div className="bg-white rounded-2xl p-5 shadow-card border border-slate-100 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <div className="h-6 w-6 rounded-lg bg-amber-50 text-amber-500 flex items-center justify-center">
-                            <Clock className="h-3.5 w-3.5" />
-                          </div>
-                          <h3 className="text-xs font-extrabold text-slate-900 uppercase tracking-wider">Campus Alerts</h3>
-                        </div>
-                      </div>
-
-                      <div className="space-y-2 pt-1">
-                        <div className="p-2.5 rounded-xl border border-amber-200 bg-amber-50/40 flex items-start gap-2.5">
-                          <Clock className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
-                          <div className="min-w-0">
-                            <div className="text-xs font-bold text-slate-800">Class Cover Handovers</div>
-                            <div className="text-[11px] text-slate-500 mt-0.5 font-medium">
-                              {activeHandovers.length} pending class swap cover requests waiting for approval.
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className={`p-2.5 rounded-xl border flex items-start gap-2.5 ${campusClashCount > 0 ? "border-rose-100 bg-rose-50/40" : "border-emerald-100 bg-emerald-50/40"}`}>
-                          {campusClashCount > 0 ? (
-                            <AlertTriangle className="h-4 w-4 text-rose-600 shrink-0 mt-0.5" />
-                          ) : (
-                            <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
-                          )}
-                          <div className="min-w-0">
-                            <div className="text-xs font-bold text-slate-800">
-                              {campusClashCount > 0 ? "Timetable Clashes Detected" : "Conflict Checks Verified"}
-                            </div>
-                            <div className="text-[11px] text-slate-500 mt-0.5 font-medium">
-                              {campusClashCount > 0
-                                ? `${campusClashCount} faculty, room or batch double-booking${campusClashCount === 1 ? "" : "s"} on this campus timetable.`
-                                : "No faculty, room or batch double-bookings in this campus timetable."}
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
                   </div>
 
                 </div>
@@ -15683,7 +15753,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
 
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                   <Panel
-                    title="Timetable Conflicts & Substitutions Monitor"
+                    title="Needs Attention — Conflicts & Pending Approvals"
                     className="lg:col-span-2 animate-gsap-card"
                   >
                     <div className="space-y-3">
@@ -15694,6 +15764,13 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           <p className="text-[11px] text-slate-500 mt-0.5 font-semibold leading-relaxed">
                             There are {activeHandovers.length} pending class swap cover requests waiting for department approval.
                           </p>
+                          <button
+                            type="button"
+                            onClick={() => setActiveTab("handovers" as any)}
+                            className="mt-1.5 text-[11px] font-black text-amber-700 hover:text-amber-800 underline underline-offset-2 cursor-pointer"
+                          >
+                            Review pending requests →
+                          </button>
                         </div>
                       </div>
 
@@ -15743,6 +15820,26 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
             >
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 text-xs font-semibold">
 
+                {/* Daily Day Orders — first-class config entry (also at /cm/daily_config) */}
+                <div className="space-y-3 bg-slate-50/50 p-5 rounded-xl border border-slate-100 lg:col-span-2">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h3 className="text-xs font-black text-slate-800 dark:text-slate-200 uppercase tracking-wider">Daily Day Orders</h3>
+                      <p className="text-[10px] text-slate-400 font-semibold mt-0.5">
+                        Configure working days, holidays, events and the Day 1–6 cycle. {dailyConfigsList.length} record{dailyConfigsList.length === 1 ? "" : "s"} configured
+                        {dailyConfigLoadError ? " · failed to refresh the count — open the configurator and use Retry" : ""}.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleOpenDailyConfigModal}
+                      className="min-h-[44px] px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold shadow-sm transition-all cursor-pointer inline-flex items-center gap-2"
+                    >
+                      <Calendar className="h-4 w-4" /> Open Daily Day Order Configurator
+                    </button>
+                  </div>
+                </div>
+
                 {/* Academic Year CRUD */}
                 <div className="space-y-4 bg-slate-50/50 p-5 rounded-xl border border-slate-100">
                   <h3 className="text-xs font-black text-slate-800 dark:text-slate-200 uppercase tracking-wider border-b border-slate-100 pb-2">Configure Academic Years</h3>
@@ -15787,11 +15884,11 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                 {y} {selectedYear === y && <CheckCircle2 className="h-3.5 w-3.5 text-amber-500" />}
                               </span>
                               <div className="flex gap-1.5">
-                                <Button variant="secondary" size="xs" onClick={() => handleEditYear(index)} title="Rename Academic Year" className="p-1">
-                                  <Edit2 className="h-3.5 w-3.5" />
+                                <Button variant="secondary" size="xs" onClick={() => handleEditYear(index)} title="Rename Academic Year" aria-label={`Edit academic year ${y}`} className="min-h-[44px] min-w-[44px] px-3 py-2 inline-flex items-center justify-center gap-1.5">
+                                  <Edit2 className="h-3.5 w-3.5" /> Edit
                                 </Button>
-                                <Button variant="danger" size="xs" onClick={() => handleDeleteYear(index)} title="Delete Academic Year" className="p-1">
-                                  <Trash2 className="h-3.5 w-3.5" />
+                                <Button variant="danger" size="xs" onClick={() => handleDeleteYear(index)} title="Delete Academic Year" aria-label={`Delete academic year ${y}`} className="min-h-[44px] min-w-[44px] px-3 py-2 inline-flex items-center justify-center gap-1.5">
+                                  <Trash2 className="h-3.5 w-3.5" /> Delete
                                 </Button>
                               </div>
                             </>
@@ -15834,15 +15931,31 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       label="Day Start Time"
                       placeholder="e.g. 08:30 AM"
                       value={collegeHours.start}
-                      onChange={e => setCollegeHours({ ...collegeHours, start: e.target.value })}
+                      onChange={e => { setCollegeHours({ ...collegeHours, start: e.target.value }); if (collegeHoursError) setCollegeHoursError(""); }}
+                      onBlur={e => {
+                        const v = e.target.value.trim();
+                        if (v && !/^\d{1,2}(:\d{2})?\s*(AM|PM)?$/i.test(v)) setCollegeHoursError("Use a time like 08:30 AM or 04:30 PM.");
+                        else if (v && collegeHours.end.trim() && parseTimeToMinutes(collegeHours.end) > 0 && parseTimeToMinutes(v) >= parseTimeToMinutes(collegeHours.end)) setCollegeHoursError("Day Start Time must be earlier than Day End Time.");
+                        else setCollegeHoursError("");
+                      }}
                     />
                     <Input
                       label="Day End Time"
                       placeholder="e.g. 04:30 PM"
                       value={collegeHours.end}
-                      onChange={e => setCollegeHours({ ...collegeHours, end: e.target.value })}
+                      onChange={e => { setCollegeHours({ ...collegeHours, end: e.target.value }); if (collegeHoursError) setCollegeHoursError(""); }}
+                      onBlur={e => {
+                        const v = e.target.value.trim();
+                        if (v && !/^\d{1,2}(:\d{2})?\s*(AM|PM)?$/i.test(v)) setCollegeHoursError("Use a time like 08:30 AM or 04:30 PM.");
+                        else if (v && collegeHours.start.trim() && parseTimeToMinutes(collegeHours.start) > 0 && parseTimeToMinutes(v) <= parseTimeToMinutes(collegeHours.start)) setCollegeHoursError("Day End Time must be later than Day Start Time.");
+                        else setCollegeHoursError("");
+                      }}
                     />
                   </div>
+                  {collegeHoursError && (
+                    <p role="alert" className="text-[11px] font-bold text-rose-600">{collegeHoursError}</p>
+                  )}
+                  <p className="text-[10px] text-slate-400 font-semibold">Times are entered as text (e.g. 08:30 AM) and validated on blur — an invalid or reversed range is flagged above and blocked on save.</p>
 
                   {/* Keep the operating-day choices aligned with campus creation settings. */}
                   <div className="pt-2">
@@ -17354,16 +17467,6 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                             <div className="flex items-center gap-2">
                               <button
                                 type="button"
-                                onClick={() => handleClearTimetableClick(viewerClassGroup)}
-                                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-red-200 bg-red-50 text-red-700 text-xs font-bold hover:bg-red-100 hover:border-red-300 transition-all cursor-pointer shadow-xs active:scale-95 duration-150"
-                                title={`Clear timetable for ${viewerClassGroup}`}
-                              >
-                                <Trash2 className="h-3.5 w-3.5 text-red-600 shrink-0" />
-                                <span>Clear Timetable</span>
-                              </button>
-
-                              <button
-                                type="button"
                                 onClick={handleRegenerateClick}
                                 className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-amber-200 bg-amber-50 text-amber-700 text-xs font-black hover:bg-amber-100 hover:border-amber-400 transition-all cursor-pointer shadow-xs active:scale-95 duration-150"
                                 title="Open in Timetable Generator Engine to edit, regenerate, download templates, or clear timetable"
@@ -17375,6 +17478,27 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           )}
                         </div>
                       </div>
+
+                      {/* Danger zone: destructive timetable clearing lives here, out of the filter row */}
+                      {timetableSubTab === "view" && viewerClassGroup && (
+                        <div className="mt-4 p-4 rounded-2xl border-2 border-dashed border-red-200 bg-red-50/40 flex flex-wrap items-center justify-between gap-3">
+                          <div>
+                            <p className="text-xs font-black text-red-700 uppercase tracking-wider">Danger Zone</p>
+                            <p className="text-[11px] font-semibold text-red-600 mt-0.5">
+                              Clear timetable permanently deletes the schedule for {viewerClassGroup} and releases all its periods. This cannot be undone.
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleClearTimetableClick(viewerClassGroup)}
+                            className="min-h-[44px] flex items-center gap-1.5 px-4 py-2 rounded-xl border border-red-300 bg-red-600 text-white text-xs font-black hover:bg-red-700 transition-all cursor-pointer shadow-xs active:scale-95 duration-150"
+                            title={`Clear timetable for ${viewerClassGroup}`}
+                          >
+                            <Trash2 className="h-3.5 w-3.5 shrink-0" />
+                            <span>Clear timetable</span>
+                          </button>
+                        </div>
+                      )}
 
                       {/* Hour Allocation Tracker */}
                       {(() => {
@@ -20213,6 +20337,100 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
               safeCurrentPage * approvalsPageSize
             );
 
+            // Exam-mark requests encode "Old Mark: X | Proposed Mark: Y" in the
+            // reason — surface both values in confirms instead of a generic prompt.
+            const getExamMarkChange = (r: any) => {
+              const reason = r?.reason || "";
+              const oldMark = reason.match(/Old Mark:\s*([\d.]+)/i)?.[1];
+              const newMark = reason.match(/Proposed Mark:\s*([\d.]+)/i)?.[1];
+              const student = reason.match(/Student:\s*([^|]+)/i)?.[1]?.trim();
+              return {
+                oldMark: oldMark ?? "—",
+                newMark: newMark ?? "—",
+                student: student || r?.targetStaffName || "this student",
+              };
+            };
+
+            // Bounded bulk triage: only simple rows (late-attendance unlocks and
+            // exam-mark edits) can be bulk-decided. Substitutions need a cover /
+            // subject choice per row, so they stay row-by-row via their dialogs.
+            const isBulkEligibleRequest = (r: any) =>
+              !readOnly &&
+              (isLateAttReq(r) || isExamMarkReq(r)) &&
+              (isAwaitingCm(r.status) || r.status === "pending" || r.status === "pending_cm");
+            const bulkEligibleOnPage = paginatedRequests.filter(isBulkEligibleRequest);
+            const allPageBulkSelected = bulkEligibleOnPage.length > 0 && bulkEligibleOnPage.every(r => selectedApprovalIds.includes(r.id));
+            const runBulkApprovalAction = async (status: "approved" | "rejected") => {
+              const targets = filteredRequests.filter(r => selectedApprovalIds.includes(r.id) && isBulkEligibleRequest(r)).slice(0, 25);
+              if (targets.length === 0) {
+                toast("No eligible requests selected for bulk action.", "warning");
+                return;
+              }
+              const lines = targets.slice(0, 8).map(r => `• ${r.requestorName || "Faculty"} — ${isLateAttReq(r) ? "Late Attendance" : "Exam Mark Edit"} (${r.dateFormatted || r.dateStr || "—"})${isExamMarkReq(r) ? `: ${getExamMarkChange(r).oldMark} → ${getExamMarkChange(r).newMark}` : ""}`);
+              const confirmed = await showConfirm({
+                title: status === "approved" ? `Approve ${targets.length} selected requests?` : `Decline ${targets.length} selected requests?`,
+                message: `${status === "approved" ? "Approve" : "Decline"} these ${targets.length} request(s)?\n${lines.join("\n")}${targets.length > 8 ? `\n… and ${targets.length - 8} more` : ""}`,
+                confirmLabel: status === "approved" ? `Approve Selected (${targets.length})` : `Decline Selected (${targets.length})`,
+                danger: status === "rejected",
+              });
+              if (!confirmed) return;
+              let done = 0;
+              let failed = 0;
+              for (const r of targets) {
+                try {
+                  await handleRequest(r.id, status, status === "approved" ? "Approved by CM" : "Declined by CM", "Campus Manager");
+                  done += 1;
+                } catch {
+                  failed += 1;
+                }
+              }
+              toast(
+                failed > 0
+                  ? `${done} request(s) processed, ${failed} failed — please retry the failed ones.`
+                  : `${done} request(s) ${status === "approved" ? "approved" : "declined"}.`,
+                failed > 0 ? "error" : "success"
+              );
+              setSelectedApprovalIds([]);
+            };
+
+            // Mobile-card actions reuse the same primitives/confirms as the table.
+            const handleMobileRequestAction = async (req: any, status: "approved" | "rejected") => {
+              const isExam = isExamMarkReq(req);
+              const isLate = isLateAttReq(req);
+              const change = getExamMarkChange(req);
+              const confirmed = await showConfirm(
+                isExam && status === "approved"
+                  ? { title: "Approve Mark Edit", message: `Approve exam mark for ${change.student}: ${change.oldMark} → ${change.newMark}? The new mark will be saved into the official exam record.`, confirmLabel: "Approve Mark" }
+                  : isExam
+                    ? { title: "Decline Mark Edit", message: `Decline the exam mark edit for ${change.student} (${change.oldMark} → ${change.newMark})?`, confirmLabel: "Decline", danger: true }
+                    : isLate && status === "approved"
+                      ? { title: "Approve Attendance Unlock", message: `Approve Late Attendance Edit Permission for ${req.requestorName}? They will be allowed to mark attendance for ${req.course || "this period"}.`, confirmLabel: "Approve Unlock" }
+                      : isLate
+                        ? { title: "Decline Late Attendance Request", message: `Decline the late attendance edit request from ${req.requestorName}?`, confirmLabel: "Decline", danger: true }
+                        : status === "approved"
+                          ? { title: "Approve Emergency Handover", message: `Approve this Emergency Handover Request from ${req.requestorName || "faculty"}? It will be forwarded to the cover staff.`, confirmLabel: "Approve" }
+                          : { title: "Decline Emergency Handover", message: `Decline this emergency handover request from ${req.requestorName || "faculty"}?`, confirmLabel: "Reject", danger: true }
+              );
+              if (!confirmed) return;
+              const key = `${status === "approved" ? "approve" : "reject"}_req_${req.id}`;
+              setActionLoading(key, true);
+              try {
+                await handleRequest(req.id, status, status === "approved" ? "Approved by CM" : "Declined by Campus Manager", "Campus Manager");
+                toast(
+                  status === "approved"
+                    ? isExam
+                      ? `Exam mark approved: ${change.student} ${change.oldMark} → ${change.newMark}.`
+                      : `Request from ${req.requestorName || "faculty"} approved.`
+                    : `Request from ${req.requestorName || "faculty"} declined.`,
+                  status === "approved" ? "success" : "info"
+                );
+              } catch (err: any) {
+                toast(`Couldn't ${status === "approved" ? "approve" : "decline"} the request from ${req.requestorName || "faculty"} — please retry.`, "error");
+              } finally {
+                setActionLoading(key, false);
+              }
+            };
+
             return (
               <div className="space-y-6">
                 {/* Top KPI Cards */}
@@ -20299,7 +20517,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                 <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-card space-y-4">
                   <div className="flex items-center justify-between flex-wrap gap-3 pb-3 border-b border-slate-100">
                     <div>
-                      <h2 className="text-base font-black text-slate-900">Requests &amp; Approvals Hub</h2>
+                      <h2 className="text-base font-black text-slate-900">Requests &amp; Approvals</h2>
                       <p className="text-xs text-slate-400 font-semibold mt-0.5">
                         Manage late attendance marking unlock permissions, emergency substitutions, and mark modifications.
                       </p>
@@ -20439,11 +20657,56 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     </button>
                   </div>
 
+                  {/* Bulk triage bar (bounded: simple late-attendance / exam-mark rows only) */}
+                  {selectedApprovalIds.length > 0 && !readOnly && (
+                    <div className="flex flex-wrap items-center gap-2 p-3 rounded-xl bg-slate-900 text-white">
+                      <span className="text-xs font-bold">{selectedApprovalIds.length} selected</span>
+                      <button
+                        type="button"
+                        onClick={() => void runBulkApprovalAction("approved")}
+                        className="min-h-[44px] px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors cursor-pointer"
+                      >
+                        Approve selected ({selectedApprovalIds.length})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void runBulkApprovalAction("rejected")}
+                        className="min-h-[44px] px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-colors cursor-pointer"
+                      >
+                        Decline selected ({selectedApprovalIds.length})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedApprovalIds([])}
+                        className="min-h-[44px] px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition-colors cursor-pointer"
+                      >
+                        Clear selection
+                      </button>
+                      <span className="text-[10px] font-semibold text-slate-300">Bulk applies to late-attendance &amp; exam-mark rows (max 25); substitutions are decided row-by-row.</span>
+                    </div>
+                  )}
+
                   {/* Modern Responsive Table */}
-                  <div className="overflow-x-auto rounded-xl border border-slate-200 shadow-2xs">
+                  <div className="hidden sm:block overflow-x-auto rounded-xl border border-slate-200 shadow-2xs">
                     <Table className="w-full border-collapse text-left text-xs font-semibold min-w-[1050px]">
                       <TableHeader>
                         <TableRow className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase text-[9.5px] tracking-wider">
+                          <TableHead className="p-3.5 border-r border-slate-100 w-[44px] text-center">
+                            <input
+                              type="checkbox"
+                              aria-label="Select all bulk-eligible requests on this page"
+                              checked={allPageBulkSelected}
+                              disabled={bulkEligibleOnPage.length === 0}
+                              onChange={() => {
+                                if (allPageBulkSelected) {
+                                  setSelectedApprovalIds(prev => prev.filter(id => !bulkEligibleOnPage.some(r => r.id === id)));
+                                } else {
+                                  setSelectedApprovalIds(prev => Array.from(new Set([...prev, ...bulkEligibleOnPage.map(r => r.id)])));
+                                }
+                              }}
+                              className="h-4 w-4 accent-slate-900 rounded border-slate-300 cursor-pointer disabled:opacity-40"
+                            />
+                          </TableHead>
                           <TableHead className="p-3.5 border-r border-slate-100 w-[180px]">Date &amp; Period</TableHead>
                           <TableHead className="p-3.5 border-r border-slate-100 w-[200px]">Class / Subject</TableHead>
                           <TableHead className="p-3.5 border-r border-slate-100 w-[170px]">Faculty Requestor</TableHead>
@@ -20459,6 +20722,19 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           const isExam = isExamMarkReq(req);
                           return (
                             <TableRow key={req.id} className="hover:bg-slate-50/60 transition-colors">
+                              <TableCell className="p-3.5 border-r border-slate-100 text-center">
+                                <input
+                                  type="checkbox"
+                                  aria-label={`Select request from ${req.requestorName || "faculty"} for bulk action`}
+                                  checked={selectedApprovalIds.includes(req.id)}
+                                  disabled={!isBulkEligibleRequest(req)}
+                                  title={isBulkEligibleRequest(req) ? "Select for bulk action" : "Substitutions and processed requests are decided row-by-row"}
+                                  onChange={() => {
+                                    setSelectedApprovalIds(prev => prev.includes(req.id) ? prev.filter(id => id !== req.id) : [...prev, req.id]);
+                                  }}
+                                  className="h-4 w-4 accent-slate-900 rounded border-slate-300 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                                />
+                              </TableCell>
                               {/* Date & Period */}
                               <TableCell className="p-3.5 border-r border-slate-100">
                                 <div className="space-y-1">
@@ -20578,11 +20854,13 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                         type="button"
                                         disabled={loadingActions[`approve_req_${req.id}`]}
                                         onClick={async () => {
-                                          if (await showConfirm({ message: `Approve this Exam Mark Modification Request? New mark will be saved into the official exam record.`, confirmLabel: "Approve Mark", title: "Approve Mark Edit" })) {
+                                          if (await showConfirm({ message: `Approve exam mark for ${getExamMarkChange(req).student}: ${getExamMarkChange(req).oldMark} → ${getExamMarkChange(req).newMark}? The new mark will be saved into the official exam record.`, confirmLabel: "Approve Mark", title: "Approve Mark Edit" })) {
                                             setActionLoading(`approve_req_${req.id}`, true);
                                             try {
                                               await handleRequest(req.id, "approved", "Approved by CM", "Campus Manager");
-                                              toast("Exam mark modification approved successfully!", "success");
+                                              toast(`Exam mark approved: ${getExamMarkChange(req).student} ${getExamMarkChange(req).oldMark} → ${getExamMarkChange(req).newMark}.`, "success");
+                                            } catch (err: any) {
+                                              toast(`Couldn't approve the exam mark request from ${req.requestorName || "faculty"} — please retry.`, "error");
                                             } finally {
                                               setActionLoading(`approve_req_${req.id}`, false);
                                             }
@@ -20601,11 +20879,13 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                         type="button"
                                         disabled={loadingActions[`reject_req_${req.id}`]}
                                         onClick={async () => {
-                                          if (await showConfirm({ message: "Are you sure you want to reject this mark modification request?", danger: true, confirmLabel: "Reject" })) {
+                                          if (await showConfirm({ message: `Decline the exam mark edit for ${getExamMarkChange(req).student} (${getExamMarkChange(req).oldMark} → ${getExamMarkChange(req).newMark})?`, danger: true, confirmLabel: "Reject", title: "Decline Mark Edit" })) {
                                             setActionLoading(`reject_req_${req.id}`, true);
                                             try {
                                               await handleRequest(req.id, "rejected", "Rejected by CM", "Campus Manager");
-                                              toast("Exam mark modification request rejected.", "info");
+                                              toast(`Exam mark request declined for ${getExamMarkChange(req).student}.`, "info");
+                                            } catch (err: any) {
+                                              toast(`Couldn't decline the exam mark request from ${req.requestorName || "faculty"} — please retry.`, "error");
                                             } finally {
                                               setActionLoading(`reject_req_${req.id}`, false);
                                             }
@@ -20641,7 +20921,9 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                             setActionLoading(`approve_req_${req.id}`, true);
                                             try {
                                               await handleRequest(req.id, "approved", "Approved by CM", "Campus Manager");
-                                              toast("Attendance unlock permission approved! Faculty can now mark attendance.", "success");
+                                              toast(`Attendance unlock approved for ${req.requestorName || "faculty"} — they can now mark attendance.`, "success");
+                                            } catch (err: any) {
+                                              toast(`Couldn't approve the late attendance request from ${req.requestorName || "faculty"} — please retry.`, "error");
                                             } finally {
                                               setActionLoading(`approve_req_${req.id}`, false);
                                             }
@@ -20668,7 +20950,9 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                             setActionLoading(`reject_req_${req.id}`, true);
                                             try {
                                               await handleRequest(req.id, "rejected", "Declined by Campus Manager", "Campus Manager");
-                                              toast("Late attendance request declined.", "info");
+                                              toast(`Late attendance request declined for ${req.requestorName || "faculty"}.`, "info");
+                                            } catch (err: any) {
+                                              toast(`Couldn't decline the late attendance request from ${req.requestorName || "faculty"} — please retry.`, "error");
                                             } finally {
                                               setActionLoading(`reject_req_${req.id}`, false);
                                             }
@@ -20707,7 +20991,9 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                           setActionLoading(`approve_req_${req.id}`, true);
                                           try {
                                             await handleRequest(req.id, "approved", "", "Campus Manager");
-                                            toast("Emergency request approved and forwarded to the cover staff.", "success");
+                                            toast(`Emergency request from ${req.requestorName || "faculty"} approved and forwarded to the cover staff.`, "success");
+                                          } catch (err: any) {
+                                            toast(`Couldn't approve the emergency request from ${req.requestorName || "faculty"} — please retry.`, "error");
                                           } finally {
                                             setActionLoading(`approve_req_${req.id}`, false);
                                           }
@@ -20730,7 +21016,9 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                           setActionLoading(`reject_req_${req.id}`, true);
                                           try {
                                             await handleRequest(req.id, "rejected", "Rejected by CM", "Campus Manager");
-                                            toast("Emergency request rejected.", "info");
+                                            toast(`Emergency request from ${req.requestorName || "faculty"} declined.`, "info");
+                                          } catch (err: any) {
+                                            toast(`Couldn't decline the emergency request from ${req.requestorName || "faculty"} — please retry.`, "error");
                                           } finally {
                                             setActionLoading(`reject_req_${req.id}`, false);
                                           }
@@ -20771,7 +21059,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
 
                         {paginatedRequests.length === 0 && (
                           <TableRow>
-                            <TableCell colSpan={7} className="p-12 text-center text-slate-400">
+                            <TableCell colSpan={8} className="p-12 text-center text-slate-400">
                               <div className="flex flex-col items-center justify-center gap-2">
                                 <CheckCircle className="h-8 w-8 text-emerald-400/80" />
                                 <p className="text-xs font-bold text-slate-600">No requests match the selected filters.</p>
@@ -20798,6 +21086,70 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         )}
                       </TableBody>
                     </Table>
+                  </div>
+
+                  {/* Mobile request cards (below sm the wide table is hidden) */}
+                  <div className="sm:hidden space-y-3">
+                    {paginatedRequests.map(req => {
+                      const isLate = isLateAttReq(req);
+                      const isExam = isExamMarkReq(req);
+                      const actionable = !readOnly && (isExam || isLate ? (isAwaitingCm(req.status) || req.status === "pending" || req.status === "pending_cm") : isAwaitingCm(req.status));
+                      return (
+                        <div key={req.id} className="p-4 rounded-2xl border border-slate-200 bg-white shadow-2xs space-y-2">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="text-sm font-black text-slate-900 truncate">{req.requestorName || "Faculty"}</p>
+                              <p className="text-[11px] font-semibold text-slate-500">
+                                {isLate ? "Late Attendance" : isExam ? "Exam Mark Edit" : "Substitution"} · {req.dateFormatted || req.dateStr || "—"} · {req.time || "Regular Period"}
+                              </p>
+                            </div>
+                            <span className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold border ${req.status === "approved" ? "bg-emerald-50 text-emerald-700 border-emerald-200" : req.status === "rejected" ? "bg-rose-50 text-rose-700 border-rose-200" : "bg-amber-50 text-amber-700 border-amber-200"}`}>
+                              {req.status === "approved" ? "Approved" : req.status === "rejected" ? "Declined" : "Pending"}
+                            </span>
+                          </div>
+                          <p className="text-xs font-semibold text-slate-700">{req.course || "—"}{req.classGroup ? ` · ${req.classGroup}` : ""}</p>
+                          {isExam && (
+                            <p className="text-[11px] font-bold text-slate-600">Mark: {getExamMarkChange(req).oldMark} → {getExamMarkChange(req).newMark} ({getExamMarkChange(req).student})</p>
+                          )}
+                          {req.reason && !isExam && (
+                            <p className="text-[11px] text-slate-500 line-clamp-2">{req.reason.replace(/^Late Attendance Edit Request:\s*/i, "")}</p>
+                          )}
+                          {actionable && (
+                            isNeedsCmAllocation(req.status) ? (
+                              <button
+                                type="button"
+                                onClick={() => openCamAssignModal(req)}
+                                className="w-full min-h-[44px] px-3 py-2 btn-gradient text-white rounded-xl text-xs font-bold cursor-pointer"
+                              >
+                                Map Free Faculty
+                              </button>
+                            ) : (
+                              <div className="grid grid-cols-2 gap-2">
+                                <button
+                                  type="button"
+                                  disabled={loadingActions[`approve_req_${req.id}`]}
+                                  onClick={() => void handleMobileRequestAction(req, "approved")}
+                                  className="min-h-[44px] px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold cursor-pointer disabled:opacity-60"
+                                >
+                                  {isExam ? "Approve Mark" : isLate ? "Approve Unlock" : "Approve"}
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={loadingActions[`reject_req_${req.id}`]}
+                                  onClick={() => void handleMobileRequestAction(req, "rejected")}
+                                  className="min-h-[44px] px-3 py-2 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-bold cursor-pointer disabled:opacity-60"
+                                >
+                                  {isExam ? "Reject" : "Decline"}
+                                </button>
+                              </div>
+                            )
+                          )}
+                        </div>
+                      );
+                    })}
+                    {paginatedRequests.length === 0 && (
+                      <p className="text-xs font-bold text-slate-400 text-center py-6">No requests match the selected filters.</p>
+                    )}
                   </div>
 
                   {/* Pagination Footer */}
@@ -21039,8 +21391,11 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                             setActionLoading(`approve_review_${reviewReq.id}`, true);
                             try {
                               await handleRequest(reviewReq.id, "approved", reviewReason, "Campus Manager", finalCourseName);
+                              toast(`Approved: ${reviewReq.requestorName || "faculty"} covered for ${finalCourseName}${finalCourseName !== reviewReq.course ? ` (was ${reviewReq.course})` : ""}.`, "success");
                               setReviewingRequestId(null);
                               setReviewReason("");
+                            } catch (err: any) {
+                              toast(`Couldn't approve the ${reviewReq.course || "class"} request from ${reviewReq.requestorName || "faculty"} — please retry.`, "error");
                             } finally {
                               setActionLoading(`approve_review_${reviewReq.id}`, false);
                             }
@@ -21417,6 +21772,9 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
               }
             };
 
+            const hasAdvancedCamAcadFilters = Boolean(camAcadWeeklySem || camAcadWeeklySubj || camAcadWeeklySec || camAcadWeeklyFrom || camAcadWeeklyTo);
+            const showAdvancedCamAcadFilters = showCamAcadMoreFilters || hasAdvancedCamAcadFilters;
+
             return (
               <div className="space-y-6 animate-fadeIn pb-12 font-sans">
                 {/* Top Header Banner */}
@@ -21496,6 +21854,8 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         </select>
                       </div>
 
+                      {showAdvancedCamAcadFilters && (
+                      <>
                       <div className="space-y-1.5">
                         <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Semester</label>
                         <select
@@ -21541,6 +21901,8 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           {subjectOptions.length === 0 && <option value="">No academic subjects</option>}
                         </select>
                       </div>
+                      </>
+                      )}
 
                       <div className="space-y-1.5">
                         <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Academic Week</label>
@@ -21562,6 +21924,8 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         </select>
                       </div>
 
+                      {showAdvancedCamAcadFilters && (
+                      <>
                       <div className="space-y-1.5">
                         <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">From Date</label>
                         <input
@@ -21584,6 +21948,37 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           className="w-full text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/80 bg-white"
                         />
                       </div>
+                      </>
+                      )}
+
+                      <div className="space-y-1.5">
+                        <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Filters</label>
+                        <button
+                          type="button"
+                          aria-expanded={showAdvancedCamAcadFilters}
+                          onClick={() => {
+                            if (hasAdvancedCamAcadFilters && !showCamAcadMoreFilters) {
+                              // Expanded only because advanced filters are in use — reset them to collapse.
+                              setCamAcadWeeklySem("");
+                              setCamAcadWeeklySubj("");
+                              setCamAcadWeeklySec("");
+                              setCamAcadWeeklyFrom("");
+                              setCamAcadWeeklyTo("");
+                            } else {
+                              setShowCamAcadMoreFilters(prev => !prev);
+                            }
+                          }}
+                          className="w-full min-h-[44px] text-xs font-bold px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 transition-colors cursor-pointer"
+                        >
+                          {hasAdvancedCamAcadFilters && !showCamAcadMoreFilters
+                            ? "More filters (in use — tap to reset)"
+                            : showAdvancedCamAcadFilters ? "Fewer filters" : "More filters"}
+                        </button>
+                      </div>
+
+                      <p className="col-span-full text-[11px] font-semibold text-slate-500">
+                        A specific Academic Week takes precedence: when a week is selected, the From/To dates are ignored for choosing the task. Set the week to “All Weeks” to filter by date range instead.
+                      </p>
                     </div>
 
                     {/* Task Guidelines Card */}
@@ -29097,7 +29492,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
       {isDailyConfigModalOpen && (
         <Dialog
           open={true}
-          onOpenChange={(next) => { if (!next) { setIsDailyConfigModalOpen(false); resetDailyConfigForm(); setSelectedDailyDates([]); } }}
+          onOpenChange={(next) => { if (!next) void requestCloseDailyConfig(); }}
           ariaLabel="Daily Day Order and Schedule Configurator"
           overlayClassName="z-[9999] bg-slate-950/60 backdrop-blur-sm overflow-y-auto animate-fadeIn"
           panelClassName="rounded-2xl max-w-4xl p-6 space-y-5 max-h-[90vh] overflow-y-auto my-auto"
@@ -29124,16 +29519,22 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
             </div>
             <button
               type="button"
-              onClick={() => {
-                setIsDailyConfigModalOpen(false);
-                resetDailyConfigForm();
-                setSelectedDailyDates([]);
-              }}
+              onClick={() => void requestCloseDailyConfig()}
+              aria-label="Close Day Order configurator"
               className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
             >
               <X className="h-5 w-5" />
             </button>
           </div>
+
+          {dailyConfigLoadError && (
+            <div role="alert" className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl border border-rose-200 bg-rose-50">
+              <p className="text-xs font-bold text-rose-700">{dailyConfigLoadError}</p>
+              <button type="button" onClick={() => void fetchDailyConfigs()} disabled={isDailyLoading} className="min-h-[44px] px-4 py-2 bg-white hover:bg-rose-100 border border-rose-200 text-rose-700 rounded-xl text-xs font-black transition-colors cursor-pointer disabled:opacity-50">
+                Retry
+              </button>
+            </div>
+          )}
 
           {/* Modal Form */}
           <form id="daily-config-form" onSubmit={handleSaveDailyConfig} className="space-y-3">
@@ -29177,6 +29578,9 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white text-xs font-semibold focus:ring-2 focus:ring-indigo-600/20 outline-none shadow-xs cursor-pointer text-slate-800"
                 >
                   <option value="All Departments">All Departments</option>
+                  {dailyDeptScope !== "All Departments" && !(departmentsList || []).some(d => d.name === dailyDeptScope) && (
+                    <option value={dailyDeptScope}>{dailyDeptScope}</option>
+                  )}
                   {(departmentsList || []).map(d => (
                     <option key={d.id || d.name} value={d.name}>{d.name}</option>
                   ))}
@@ -29257,6 +29661,32 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
               />
             </div>
 
+            {showDailySavePreview && (
+              <div className="p-3 rounded-xl border border-indigo-200 bg-indigo-50/60 space-y-2">
+                <p className="text-xs font-black text-indigo-900">Preview — {dailySavePreviewRows.length} date{dailySavePreviewRows.length === 1 ? "" : "s"} will be saved{cascadeSubsequentDays ? " and subsequent days cascade-recalculated" : ""}:</p>
+                <div className="space-y-1 max-h-44 overflow-y-auto">
+                  {dailySavePreviewRows.slice(0, 14).map(row => (
+                    <div key={row.date} className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-slate-700">
+                      <span className="font-black text-slate-900">{formatToIndianDate(row.date)}</span>
+                      <span>{row.oldValue} → <strong className="text-indigo-700">{dailySaveNewValue}</strong></span>
+                      {dailyDeptScope !== "All Departments" && <span className="px-1.5 py-0.5 rounded-md bg-indigo-100 text-indigo-700 border border-indigo-200 text-[10px] font-black">Dept: {dailyDeptScope}</span>}
+                    </div>
+                  ))}
+                  {dailySavePreviewRows.length > 14 && (
+                    <p className="text-[11px] font-bold text-slate-500">+ {dailySavePreviewRows.length - 14} more dates…</p>
+                  )}
+                </div>
+                <div className="flex items-center gap-2 pt-1">
+                  <button type="submit" disabled={isDailySaving} className="min-h-[44px] px-4 py-2 rounded-xl text-xs font-extrabold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition-all cursor-pointer disabled:opacity-50">
+                    {isDailySaving ? "Saving…" : "Confirm Save"}
+                  </button>
+                  <button type="button" onClick={() => setShowDailySavePreview(false)} className="min-h-[44px] px-4 py-2 rounded-xl text-xs font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 transition-all cursor-pointer">
+                    Back to Editing
+                  </button>
+                </div>
+              </div>
+            )}
+
             {/* Row 4: Clean Minimal Checklist + Form Action Buttons */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-slate-100">
               {/* Checklist */}
@@ -29308,6 +29738,8 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                 >
                   {isDailySaving ? (
                     <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Saving...</>
+                  ) : showDailySavePreview ? (
+                    "Confirm Save ➔"
                   ) : editingDailyId ? (
                     cascadeSubsequentDays ? "Update & Cascade ➔" : "Update Record"
                   ) : (
@@ -29585,7 +30017,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                               </TableCell>
                               <TableCell className="p-3 font-black text-slate-900">{cfg.day_order || "None"}</TableCell>
                               <TableCell className="p-3 font-semibold text-slate-600">{cfg.session_mode || "Offline"}</TableCell>
-                              <TableCell className="p-3 text-slate-500 max-w-[200px] truncate" title={cfg.notes}>{cfg.notes || "-"}</TableCell>
+                              <TableCell className="p-3 text-slate-500 max-w-[200px]" title={cfg.notes}>{renderDailyConfigNotes(cfg.notes)}</TableCell>
                               <TableCell className="p-3 text-right">
                                 <div className="flex justify-end gap-1.5">
                                   <button
@@ -29651,7 +30083,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                               </TableCell>
                               <TableCell className="p-3 font-bold text-slate-900">{cfg.day_order || "None"}</TableCell>
                               <TableCell className="p-3 font-semibold text-slate-600">{cfg.session_mode || "Offline"}</TableCell>
-                              <TableCell className="p-3 text-slate-500 max-w-[200px] truncate" title={cfg.notes}>{cfg.notes || "-"}</TableCell>
+                              <TableCell className="p-3 text-slate-500 max-w-[200px]" title={cfg.notes}>{renderDailyConfigNotes(cfg.notes)}</TableCell>
                               <TableCell className="p-3 text-right">
                                 <div className="flex justify-end gap-1.5">
                                   <button

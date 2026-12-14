@@ -15,8 +15,8 @@ interface CMApprovalsHubProps {
 
 export function CMApprovalsHub({ collegeId, onCollegeChange }: CMApprovalsHubProps = {}) {
   const { requests, mentors, colleges, currentCAM, approvedHandovers, handleRequest, currentRole, currentUser } = useApp();
-  const { toast } = useToast();
-  
+  const { toast, confirm: showConfirm } = useToast();
+
   const isCmUser = 
     currentRole === "cm" || 
     (currentUser?.role as string) === "cm" || 
@@ -79,6 +79,16 @@ export function CMApprovalsHub({ collegeId, onCollegeChange }: CMApprovalsHubPro
   const [selectedSubjName, setSelectedSubjName] = useState("");
   const [customSubjName, setCustomSubjName] = useState("");
   const [selectedCoverMentorId, setSelectedCoverMentorId] = useState<string | null>(null);
+
+  // Review state must not bleed across requests: a reason/subject/cover picked
+  // for one request leaking into the next produced silent wrong approvals.
+  useEffect(() => {
+    setReviewReason("");
+    setHandoverSubject("original");
+    setSelectedSubjName("");
+    setCustomSubjName("");
+    setSelectedCoverMentorId(null);
+  }, [selectedRequestId]);
 
   // Filter requests for this CM's campus
   const campusRequests = useMemo(() => {
@@ -170,6 +180,11 @@ export function CMApprovalsHub({ collegeId, onCollegeChange }: CMApprovalsHubPro
 
   const handleRequestAction = async (id: string, status: "approved" | "rejected") => {
     if (!selectedRequest) return;
+    // Declining is destructive and needs an auditable reason — block it upfront.
+    if (status === "rejected" && !reviewReason.trim()) {
+      toast("Please add a reason before declining this request.", "warning");
+      return;
+    }
     setActionLoading(prev => ({ ...prev, [id]: true }));
     try {
       let finalCourseName = selectedRequest.course;
@@ -198,12 +213,31 @@ export function CMApprovalsHub({ collegeId, onCollegeChange }: CMApprovalsHubPro
         !!selectedCoverMentorId &&
         !!finalTargetStaffId;
 
+      // Confirm sheet before anything fires (defense-in-depth: this hub is
+      // retired from /cm/approvals routing but still mounted at /cam/approvals).
+      const coverMentorName = selectedCoverMentorId
+        ? (mentors.find(m => m.id === selectedCoverMentorId)?.name || finalTargetStaffId)
+        : selectedRequest.targetStaffName;
+      const subjectChange = finalCourseName && finalCourseName !== selectedRequest.course
+        ? `\nSubject: ${selectedRequest.course || "—"} → ${finalCourseName}`
+        : "";
+      const coverChange = shouldReassign && coverMentorName && coverMentorName !== selectedRequest.targetStaffName
+        ? `\nCover: ${selectedRequest.targetStaffName || "—"} → ${coverMentorName}`
+        : "";
+      const confirmed = await showConfirm({
+        title: status === "approved" ? "Approve this request?" : "Decline this request?",
+        message: `${status === "approved" ? "Approve" : "Decline"} the ${selectedRequest.reasonCategory || "request"} from ${selectedRequest.requestorName || "this faculty"} for ${selectedRequest.dateStr || selectedRequest.dateFormatted || "this class"} (${selectedRequest.course || "—"} · ${selectedRequest.classGroup || "General"})?${subjectChange}${coverChange}${status === "rejected" ? `\nReason: ${reviewReason.trim()}` : ""}`,
+        confirmLabel: status === "approved" ? "Approve Request" : "Decline Request",
+        danger: status === "rejected",
+      });
+      if (!confirmed) return;
+
       await handleRequest(id, status, reviewReason, "Campus Manager", finalCourseName, {
         action: shouldReassign ? "cm_reassign" : undefined,
         targetStaffId: shouldReassign ? finalTargetStaffId : undefined
       });
 
-      toast(`Request ${status} successfully.`, "success");
+      toast(`Request from ${selectedRequest.requestorName || "faculty"} ${status}.`, "success");
       setSelectedRequestId(null);
       setReviewReason("");
     } catch (err: any) {
@@ -394,7 +428,7 @@ export function CMApprovalsHub({ collegeId, onCollegeChange }: CMApprovalsHubPro
                     key={cat}
                     onClick={() => setCategoryFilter(cat as any)}
                     className={cn(
-                      "shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap border cursor-pointer min-h-[32px] flex items-center justify-center",
+                      "shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap border cursor-pointer min-h-[44px] flex items-center justify-center",
                       categoryFilter === cat 
                         ? "bg-slate-900 text-white border-slate-900 shadow-xs" 
                         : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:text-slate-900"
@@ -433,6 +467,21 @@ export function CMApprovalsHub({ collegeId, onCollegeChange }: CMApprovalsHubPro
                 <div className="text-center p-8 text-slate-400">
                   <Inbox className="w-12 h-12 mx-auto mb-3 opacity-20" />
                   <p className="font-semibold text-sm">No pending requests found.</p>
+                  {(searchQuery || categoryFilter !== "all") && (
+                    <>
+                      <p className="text-xs font-semibold mt-1.5">
+                        Active filters: {categoryFilter !== "all" ? categoryFilter : "All categories"}
+                        {searchQuery ? ` · “${searchQuery}”` : ""}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => { setSearchQuery(""); setCategoryFilter("all"); setSelectedRequestId(null); }}
+                        className="mt-3 min-h-[44px] px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                      >
+                        Reset Filters
+                      </button>
+                    </>
+                  )}
                 </div>
               )}
             </div>
@@ -530,7 +579,7 @@ export function CMApprovalsHub({ collegeId, onCollegeChange }: CMApprovalsHubPro
                             type="button"
                             onClick={() => setHandoverSubject("original")}
                             className={cn(
-                              "px-3.5 py-1.5 rounded-lg text-xs font-bold border transition-all cursor-pointer min-h-[32px]",
+                              "px-3.5 py-1.5 rounded-lg text-xs font-bold border transition-all cursor-pointer min-h-[44px]",
                               handoverSubject === "original"
                                 ? "bg-slate-900 text-white border-slate-900 shadow-xs"
                                 : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
@@ -542,7 +591,7 @@ export function CMApprovalsHub({ collegeId, onCollegeChange }: CMApprovalsHubPro
                             type="button"
                             onClick={() => setHandoverSubject("substitute_own")}
                             className={cn(
-                              "px-3.5 py-1.5 rounded-lg text-xs font-bold border transition-all cursor-pointer min-h-[32px]",
+                              "px-3.5 py-1.5 rounded-lg text-xs font-bold border transition-all cursor-pointer min-h-[44px]",
                               handoverSubject === "substitute_own"
                                 ? "bg-slate-900 text-white border-slate-900 shadow-xs"
                                 : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
@@ -554,7 +603,7 @@ export function CMApprovalsHub({ collegeId, onCollegeChange }: CMApprovalsHubPro
                             type="button"
                             onClick={() => setHandoverSubject("custom")}
                             className={cn(
-                              "px-3.5 py-1.5 rounded-lg text-xs font-bold border transition-all cursor-pointer min-h-[32px]",
+                              "px-3.5 py-1.5 rounded-lg text-xs font-bold border transition-all cursor-pointer min-h-[44px]",
                               handoverSubject === "custom"
                                 ? "bg-slate-900 text-white border-slate-900 shadow-xs"
                                 : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
@@ -585,6 +634,9 @@ export function CMApprovalsHub({ collegeId, onCollegeChange }: CMApprovalsHubPro
                       rows={3}
                       className="w-full bg-slate-50 border border-slate-200 focus:bg-white rounded-xl px-4 py-3 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 min-h-[80px] resize-none placeholder:text-slate-400"
                     />
+                    {!reviewReason.trim() && (
+                      <p className="text-[11px] font-semibold text-rose-600">A reason is required to decline — the Decline button unlocks once you add one.</p>
+                    )}
                   </div>
 
                   <div className="flex items-center gap-3 pt-3 border-t border-slate-100">
@@ -600,7 +652,8 @@ export function CMApprovalsHub({ collegeId, onCollegeChange }: CMApprovalsHubPro
                     
                     <button
                       type="button"
-                      disabled={actionLoading[selectedRequest.id]}
+                      disabled={actionLoading[selectedRequest.id] || !reviewReason.trim()}
+                      title={!reviewReason.trim() ? "Add a reason above before declining" : undefined}
                       onClick={() => handleRequestAction(selectedRequest.id, "rejected")}
                       className="flex-1 h-11 px-5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-sm font-bold shadow-xs active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                     >

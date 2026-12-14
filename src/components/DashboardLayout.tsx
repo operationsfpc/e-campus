@@ -931,7 +931,8 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
 
       {/* Top indeterminate sync progress line */}
       {isDataLoading && (
-        <div className="absolute top-0 left-0 right-0 h-0.5 z-50 overflow-hidden bg-slate-200 dark:bg-slate-800">
+        <div role="status" aria-live="polite" className="absolute top-0 left-0 right-0 h-0.5 z-50 overflow-hidden bg-slate-200 dark:bg-slate-800">
+          <span className="sr-only">Loading workspace data\u2026</span>
           <div className="h-full bg-slate-900 dark:bg-slate-100 animate-pulse w-full" />
         </div>
       )}

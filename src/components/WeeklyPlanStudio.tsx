@@ -618,6 +618,8 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
   const [customDatesOverride, setCustomDatesOverride] = useState<boolean>(false);
   const [unitName, setUnitName] = useState<string>("Unit 1");
   const [showHistory, setShowHistory] = useState<boolean>(false);
+  /** Excel import helpers start collapsed behind the "Import" disclosure (M-F14). */
+  const [showImportHelpers, setShowImportHelpers] = useState<boolean>(false);
   const [showDateModal, setShowDateModal] = useState<boolean>(false);
   /** Dates as they were when the modal opened, so Cancel truly reverts live edits. */
   const [dateSnapshot, setDateSnapshot] = useState<{ start: string; end: string }>({ start: "", end: "" });
@@ -687,6 +689,12 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [isDirty]);
+
+  // A plan sent back for revision opens with its history expanded by default, so the
+  // mentor sees the decision trail without hunting for it. They can still collapse it.
+  useEffect(() => {
+    if (currentStatus === "Needs Revision") setShowHistory(true);
+  }, [currentStatus, currentPlanId]);
 
   // Real-time synchronization: invalidate instead of refetching on every focus.
   useEffect(() => {
@@ -2258,6 +2266,17 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
   })();
   const hasLog = submissionLog.length > 0;
 
+  // The remark the mentor must address: the plan's own feedback column first, then the
+  // latest recorded review-history remark (covers rows where the column was cleared).
+  const revisionRemark = currentStatus === "Needs Revision"
+    ? (currentFeedback || [...(currentPlanRecord?.review_history || [])].reverse().find(entry => entry.remarks?.trim())?.remarks || "")
+    : "";
+  const submitLabel = currentStatus === "Needs Revision"
+    ? `Re-submit Week ${selectedWeek}`
+    : currentStatus === "Submitted"
+    ? "Re-submit Week Plan"
+    : `Submit Week ${selectedWeek} to SME`;
+
   return (
     <div ref={studioTopRef} className="space-y-5 font-sans">
       {/* ─── Top Header Card with Non-Wrapping Single-Row Toolbar ─── */}
@@ -2311,28 +2330,43 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
 
           {/* Context-aware Action Toolbar */}
           <div className="flex items-center gap-2 flex-wrap shrink-0">
-            {/* Excel helpers: hidden when Verified */}
+            {/* Excel helpers: hidden when Verified, collapsed behind "Import" by default (M-F14) */}
             {!isVerified && (
               <>
                 <input type="file" ref={fileInputRef} onChange={handleFileUpload} accept=".xlsx,.xls" className="hidden" />
                 <button
                   type="button"
-                  onClick={handleDownloadTemplate}
+                  aria-expanded={showImportHelpers}
+                  onClick={() => setShowImportHelpers(v => !v)}
                   className="px-3 py-1.5 rounded-lg text-[11px] font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                  title="Download pre-filled Excel schedule template"
-                >
-                  <Download className="h-3 w-3 text-amber-500" />
-                  <span>Template</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="px-3 py-1.5 rounded-lg text-[11px] font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                  title="Upload completed Excel sheet"
+                  title="Excel template and upload helpers"
                 >
                   <Upload className="h-3 w-3 text-amber-500" />
-                  <span>Upload</span>
+                  <span>Import</span>
+                  <ChevronDown className={`h-3 w-3 transition-transform duration-200 ${showImportHelpers ? "rotate-180" : ""}`} />
                 </button>
+                {showImportHelpers && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleDownloadTemplate}
+                      className="px-3 py-1.5 rounded-lg text-[11px] font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                      title="Download pre-filled Excel schedule template"
+                    >
+                      <Download className="h-3 w-3 text-amber-500" />
+                      <span>Template</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="px-3 py-1.5 rounded-lg text-[11px] font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                      title="Upload completed Excel sheet"
+                    >
+                      <Upload className="h-3 w-3 text-amber-500" />
+                      <span>Upload</span>
+                    </button>
+                  </>
+                )}
               </>
             )}
 
@@ -2400,7 +2434,7 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
                 className="px-4 py-1.5 rounded-lg text-[11px] font-black text-white btn-gradient border border-amber-500/30 hover:border-amber-500/60 shadow-xs transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap"
               >
                 <Send className="h-3 w-3" />
-                <span>{currentStatus === "Submitted" ? "Re-submit Week Plan" : `Submit Week ${selectedWeek} to SME`}</span>
+                <span>{submitLabel}</span>
               </button>
             )}
           </div>
@@ -2449,12 +2483,15 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
         })()}
 
         {/* Status Alerts */}
-        {currentStatus === "Needs Revision" && currentFeedback && (
-          <div className="mt-3 p-3.5 rounded-xl bg-amber-50 border border-amber-200 flex items-start gap-3">
+        {currentStatus === "Needs Revision" && (
+          <div className="mt-3 p-3.5 rounded-xl bg-amber-50 border border-amber-200 flex items-start gap-3" role="status">
             <AlertCircle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
             <div className="text-xs flex-1">
-              <span className="font-black text-amber-900 uppercase">SME Revision Required: </span>
-              <span className="text-amber-800 font-medium">{currentFeedback}</span>
+              <span className="font-black text-amber-900 uppercase">Revision Required: </span>
+              <span className="text-amber-800 font-medium">
+                {revisionRemark || "This week was sent back for revision — see the submission history below for the recorded remarks."}
+              </span>
+              <div className="mt-1 font-semibold text-amber-900">Address this remark, then re-submit.</div>
             </div>
           </div>
         )}
@@ -2864,6 +2901,19 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
           )}
         </div>
 
+        {/* Sent-back remark sits directly above the editor rows, not only in history */}
+        {currentStatus === "Needs Revision" && (
+          <div className="mx-5 mt-3 p-3 rounded-xl bg-amber-50 border border-amber-200 flex items-start gap-2.5" role="status">
+            <AlertCircle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+            <p className="text-xs flex-1">
+              <span className="font-black text-amber-900">Address this remark, then re-submit: </span>
+              <span className="text-amber-800 font-medium">
+                {revisionRemark || "no remark was recorded — check the submission history above."}
+              </span>
+            </p>
+          </div>
+        )}
+
         {/* Table */}
         <div className="overflow-x-auto">
           <Table className="w-full text-left border-collapse text-xs min-w-[1180px]">
@@ -3251,6 +3301,34 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
           </Table>
         </div>
       </div>
+
+      {/* Mobile sticky submit bar (M-F14): primary actions stay within thumb reach
+          while editing on a phone. Desktop keeps the toolbar actions above. */}
+      {isEditable && (
+        <div
+          className="sticky bottom-0 z-40 md:hidden rounded-2xl border border-slate-200 bg-white/95 backdrop-blur shadow-lg p-3 flex items-center gap-2"
+          style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
+        >
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => handleSavePlan("Draft")}
+            className="flex-1 min-h-[44px] px-3 py-2.5 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+          >
+            <Save className="h-4 w-4" />
+            <span>Save Draft</span>
+          </button>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => handleSavePlan("Submitted")}
+            className="flex-1 min-h-[44px] px-3 py-2.5 rounded-xl text-xs font-black text-white btn-gradient border border-amber-500/30 shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+          >
+            <Send className="h-4 w-4" />
+            <span>{submitLabel}</span>
+          </button>
+        </div>
+      )}
     </div>
   );
 };
@@ -3562,15 +3640,26 @@ const QUEUE_TABS: { key: PlanQueueTab; label: string }[] = [
   { key: "all", label: "All plans" }
 ];
 
+/** Neutral bucket wording for CM/KAM (C-F18): states are described, not SME "review" work. */
+const NEUTRAL_QUEUE_LABELS: Record<PlanQueueTab, string> = {
+  pending: "Awaiting SME review",
+  revision: "Awaiting mentor update",
+  verified: "Verified",
+  draft: "Drafts",
+  all: "All plans"
+};
+
 const PlanQueueTabs: React.FC<{
   active: PlanQueueTab;
   counts: QueueCounts;
   onChange: (tab: PlanQueueTab) => void;
-}> = ({ active, counts, onChange }) => (
-  <div role="group" aria-label="Review queue filter" className="flex items-center gap-1.5 p-1 bg-slate-100 rounded-xl overflow-x-auto">
+  neutral?: boolean;
+}> = ({ active, counts, onChange, neutral = false }) => (
+  <div role="group" aria-label={neutral ? "Weekly plans filter" : "Review queue filter"} className="flex items-center gap-1.5 p-1 bg-slate-100 rounded-xl overflow-x-auto">
     {QUEUE_TABS.map(tab => {
       const count = tab.key === "all" ? counts.total : counts[tab.key];
       const isActive = active === tab.key;
+      const label = neutral ? NEUTRAL_QUEUE_LABELS[tab.key] : tab.label;
       return (
         <button
           key={tab.key}
@@ -3582,7 +3671,7 @@ const PlanQueueTabs: React.FC<{
             isActive ? "bg-white text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"
           }`}
         >
-          <span>{tab.label}</span>
+          <span>{label}</span>
           <span
             aria-label={`${count} plans`}
             className={`px-1.5 py-0.5 rounded-md text-[9.5px] font-black tabular-nums ${
@@ -3697,6 +3786,14 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
   const reviewRemarksRef = useRef<HTMLTextAreaElement | null>(null);
   /** Skill verdict the reviewer picked for the open skill plan (required before Verify). */
   const [skillDecision, setSkillDecision] = useState<"cleared" | "not_cleared" | null>(null);
+  // CM "Request changes" only (C-F19) — mirrors the SME panel, writes cam_feedback.
+  const [cmRequestPlan, setCmRequestPlan] = useState<WeeklyPlanRecord | null>(null);
+  const [cmFeedbackInput, setCmFeedbackInput] = useState<string>("");
+  const [submittingCmRequest, setSubmittingCmRequest] = useState<boolean>(false);
+  const [cmRequestError, setCmRequestError] = useState<string>("");
+  /** CM remarks drafts kept apart from the SME drafts above, so one reviewer's note never loads as the other's. */
+  const cmRemarksDraftsRef = useRef<Record<string, string>>({});
+  const cmRemarksRef = useRef<HTMLTextAreaElement | null>(null);
   /** Plan row emphasised by j/k keyboard navigation in the review queue. */
   const [highlightedPlanId, setHighlightedPlanId] = useState<string | null>(null);
   const [copiedRef, setCopiedRef] = useState<string | null>(null);
@@ -3933,6 +4030,96 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
     const raf = window.requestAnimationFrame(() => reviewRemarksRef.current?.focus());
     return () => window.cancelAnimationFrame(raf);
   }, [selectedPlanForReview]);
+
+  // Same for the CM request-changes dialog.
+  useEffect(() => {
+    if (!cmRequestPlan) return;
+    const raf = window.requestAnimationFrame(() => cmRemarksRef.current?.focus());
+    return () => window.cancelAnimationFrame(raf);
+  }, [cmRequestPlan]);
+
+  /**
+   * CM "Request changes" (C-F19). The WeeklyPlanViewer only ever runs for
+   * cm/sme/kam/admin, so role === "cm" here is never the mentor-author.
+   * API finding (src/app/api/weekly-plan/route.ts PATCH): allowedRoles include
+   * "cm" (only mentors are 403'd), status must be "Verified" | "Needs Revision"
+   * — there is no remarks-only/status-preserving PATCH — and a CM body with
+   * camFeedback writes only the cam_feedback column, leaving sme_remarks intact.
+   * So this sends a real Needs Revision decision with CAS, and never a skill
+   * verdict (that column belongs to the SME decision). Gated in the detail
+   * footer to non-Draft, non-Verified plans so a CM never flips a locked
+   * Verified plan back.
+   */
+  const openCmRequestPanel = useCallback((plan: WeeklyPlanRecord) => {
+    setInspectingPlan(null);
+    setCmRequestPlan(plan);
+    setCmFeedbackInput(cmRemarksDraftsRef.current[plan.id] ?? plan.cam_feedback ?? "");
+    setCmRequestError("");
+  }, []);
+
+  const closeCmRequestPanel = useCallback(() => {
+    if (cmRequestPlan && cmFeedbackInput !== (cmRequestPlan.cam_feedback || "")) {
+      cmRemarksDraftsRef.current[cmRequestPlan.id] = cmFeedbackInput;
+    }
+    setCmRequestPlan(null);
+    setCmRequestError("");
+    setSubmittingCmRequest(false);
+  }, [cmRequestPlan, cmFeedbackInput]);
+
+  const handleCmRequestChanges = async () => {
+    if (!cmRequestPlan) return;
+
+    const trimmed = cmFeedbackInput.trim();
+    if (!trimmed) {
+      setCmRequestError("Explain what update is needed before requesting changes.");
+      window.requestAnimationFrame(() => cmRemarksRef.current?.focus());
+      return;
+    }
+
+    setSubmittingCmRequest(true);
+    setCmRequestError("");
+    try {
+      const data = await apiFetch("/api/weekly-plan", {
+        method: "PATCH",
+        body: {
+          id: cmRequestPlan.id,
+          status: "Needs Revision",
+          // CM column only: SME remarks must survive a CM request (and vice versa).
+          camFeedback: trimmed,
+          verifiedBy: reviewerName,
+          expectedStatus: cmRequestPlan.status,
+          expectedUpdatedAt: cmRequestPlan.updated_at
+        }
+      });
+      if (data.success) {
+        const decidedPlan = cmRequestPlan;
+        const decidedRef = planRefs.get(decidedPlan.id) || decidedPlan.id;
+        toast(
+          `Changes requested for Week ${decidedPlan.week_number} (${decidedRef}). The mentor has been asked to update this plan; SME remarks are preserved.`,
+          "success"
+        );
+        delete cmRemarksDraftsRef.current[decidedPlan.id];
+        setCmRequestPlan(null);
+        setCmRequestError("");
+        await queryClient.invalidateQueries({ queryKey: ["weekly-plan"] });
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new CustomEvent("fp_weekly_plan_updated"));
+        }
+        setHighlightedPlanId(decidedPlan.id);
+      } else {
+        setCmRequestError(data.message || "Failed to request changes.");
+        toast(data.message || "Failed to request changes", "error");
+        if (data.code === "STALE_PLAN") {
+          await queryClient.invalidateQueries({ queryKey: ["weekly-plan"] });
+        }
+      }
+    } catch (e: any) {
+      setCmRequestError(e?.message || "Network error while requesting changes.");
+      toast("Error: " + (e?.message || "network error"), "error");
+    } finally {
+      setSubmittingCmRequest(false);
+    }
+  };
 
   // Keep the j/k highlight visible: paginate to its page, scroll it into view, focus its row.
   useEffect(() => {
@@ -4219,11 +4406,7 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
           <div className="min-w-0">
             <div className="flex items-baseline gap-2 flex-wrap">
               <h2 className="text-base font-black tracking-tight text-slate-900">
-                {isSME
-                  ? "SME Weekly Teaching Plan Verification"
-                  : role === "kam"
-                  ? "KAM Academic Plan Oversight"
-                  : "Campus Weekly Plan Monitor"}
+                {isSME ? "SME Weekly Teaching Plan Verification" : "Faculty weekly plans"}
               </h2>
               {isSME && smeScope?.label && (
                 <span className="text-[11px] font-semibold text-amber-700">
@@ -4236,6 +4419,12 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
                 </span>
               )}
             </div>
+            {!isSME && (
+              <p className="mt-1 text-[11px] font-medium text-slate-500">
+                Read faculty weekly plans for your campus and check delivery. Where an update is needed, a CM can request
+                changes from the mentor in the plan detail; SME verification of submitted plans is unchanged.
+              </p>
+            )}
             {/* One-line scope summary; per-status counts live on the queue tabs below. */}
             <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] font-medium text-slate-500">
               <span>
@@ -4292,15 +4481,15 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
         {/* ─── Review queue: tabs carry the status filter, counts are live ─── */}
         <div className="mt-4 space-y-3 border-t border-slate-100 pt-3">
           <div className="flex flex-col lg:flex-row lg:items-center gap-3">
-            <PlanQueueTabs active={activeTab} counts={queueCounts} onChange={setActiveTab} />
-            {isSME && (
-              <span className="inline-flex flex-wrap items-center gap-1 text-[10px] font-medium text-slate-500">
-                <kbd className="px-1 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono font-bold text-slate-600">j</kbd>
-                <kbd className="px-1 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono font-bold text-slate-600">k</kbd> navigate ·
-                <kbd className="px-1 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono font-bold text-slate-600">Enter</kbd> inspect ·
-                <kbd className="px-1 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono font-bold text-slate-600">a</kbd>/<kbd className="px-1 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono font-bold text-slate-600">r</kbd> open review
-              </span>
-            )}
+            <PlanQueueTabs active={activeTab} counts={queueCounts} onChange={setActiveTab} neutral={!isSME} />
+            {/* Shortcut legend for every role (C-F20); SME keeps the fuller a/r keys. */}
+            <span className="inline-flex flex-wrap items-center gap-1 text-[10px] font-medium text-slate-500">
+              <kbd className="px-1 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono font-bold text-slate-600">j</kbd>/<kbd className="px-1 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono font-bold text-slate-600">k</kbd> move ·
+              <kbd className="px-1 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono font-bold text-slate-600">Enter</kbd> open
+              {isSME && (
+                <> · <kbd className="px-1 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono font-bold text-slate-600">a</kbd>/<kbd className="px-1 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono font-bold text-slate-600">r</kbd> open review</>
+              )}
+            </span>
 
             <div className="relative flex-1 min-w-[220px]">
               <Search className="h-3.5 w-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -4420,7 +4609,9 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
                       {activeTab === "pending" ? (
                         <>
                           <CheckCircle2 className="h-6 w-6 text-emerald-500" />
-                          <p className="text-xs font-black text-slate-700">Queue clear — nothing waiting on you.</p>
+                          <p className="text-xs font-black text-slate-700">
+                            {isSME ? "Queue clear — nothing waiting on you." : "Nothing awaiting SME review."}
+                          </p>
                           <p className="text-[11px] text-slate-400 font-medium">
                             New submissions appear here the moment a mentor sends a plan.
                           </p>
@@ -4428,9 +4619,13 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
                       ) : activeTab === "revision" ? (
                         <>
                           <AlertCircle className="h-6 w-6 text-rose-400" />
-                          <p className="text-xs font-black text-slate-700">No plans need revision.</p>
+                          <p className="text-xs font-black text-slate-700">
+                            {isSME ? "No plans need revision." : "No plans awaiting a mentor update."}
+                          </p>
                           <p className="text-[11px] text-slate-400 font-medium">
-                            Plans you send back are pinned here until the mentor re-submits.
+                            {isSME
+                              ? "Plans you send back are pinned here until the mentor re-submits."
+                              : "Plans the mentor has been asked to update appear here until they re-submit."}
                           </p>
                         </>
                       ) : activeTab === "verified" ? (
@@ -4591,7 +4786,7 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
                             className="px-2.5 py-1 min-h-[40px] rounded-lg border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:text-slate-900 font-bold text-[10.5px] transition-colors cursor-pointer flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
                           >
                             <Eye className="h-3 w-3" />
-                            <span>{isViewOnly ? "View Audit" : "Inspect"}</span>
+                            <span>{isViewOnly ? "View plan" : "Inspect"}</span>
                           </button>
                           {isSME && bucket !== "draft" && (
                             <button
@@ -4664,7 +4859,11 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
                       )}
                     </button>
                     <PlanStatusLabel status={inspectingPlan.status} />
-                    {isViewOnly && (
+                    {role === "cm" ? (
+                      <span className="text-[10px] font-bold text-amber-700">
+                        Can request changes
+                      </span>
+                    ) : isViewOnly && (
                       <span className="text-[10px] font-bold text-slate-400">
                         View only
                       </span>
@@ -4790,11 +4989,11 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
                 )}
               </div>
 
-              {/* SME Remarks & Verification Details */}
+              {/* Remarks & Verification Details */}
               {(inspectingPlan.sme_remarks || inspectingPlan.cam_feedback) && (
                 <div>
                   <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                    SME remarks &amp; feedback
+                    {isSME ? "SME remarks & feedback" : "Remarks & feedback"}
                   </span>
                   <p className="mt-1 whitespace-pre-wrap text-[12px] font-medium leading-relaxed text-slate-700">
                     {inspectingPlan.sme_remarks || inspectingPlan.cam_feedback}
@@ -4820,6 +5019,16 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
             <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 px-4 sm:px-6 py-3.5 border-t border-slate-100 bg-white">
               <span className="font-mono text-[10px] font-bold text-slate-400">{planRefs.get(inspectingPlan.id) || inspectingPlan.id}</span>
               <div className="flex items-center gap-2">
+                {role === "cm" && planQueueBucket(inspectingPlan.status) !== "draft" && inspectingPlan.status !== "Verified" && (
+                  <button
+                    type="button"
+                    onClick={() => openCmRequestPanel(inspectingPlan)}
+                    className="px-4 py-2 min-h-[40px] rounded-xl text-rose-700 bg-rose-50 border border-rose-300 hover:bg-rose-100 text-xs font-black transition-colors cursor-pointer flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
+                  >
+                    <AlertCircle className="h-4 w-4" />
+                    <span>Request changes</span>
+                  </button>
+                )}
                 {isSME && planQueueBucket(inspectingPlan.status) !== "draft" && (
                   <button
                     type="button"
@@ -4839,6 +5048,109 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
                 </button>
               </div>
             </div>
+        </Dialog>
+      )}
+
+      {/* ─── CM Request Changes Panel (C-F19) ─── */}
+      {cmRequestPlan && (
+        <Dialog
+          open={true}
+          onOpenChange={(next) => { if (!next) closeCmRequestPanel(); }}
+          ariaLabel="Request changes to weekly plan"
+          overlayClassName="bg-slate-950/60 backdrop-blur-sm animate-fadeIn"
+          panelClassName="max-w-xl max-h-[90vh] rounded-2xl p-0 animate-scaleUp overflow-hidden flex flex-col"
+        >
+          <div className="p-4 sm:p-6 space-y-4 overflow-y-auto">
+            <div className="flex items-start justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h3 className="text-sm font-black tracking-tight text-slate-900">
+                  Request changes — Week {cmRequestPlan.week_number} plan
+                </h3>
+                <p className="text-xs text-slate-500 font-medium mt-0.5">
+                  Faculty: {cmRequestPlan.mentor_name} • {cmRequestPlan.subject} •{" "}
+                  {planRefs.get(cmRequestPlan.id) || cmRequestPlan.id}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={closeCmRequestPanel}
+                aria-label="Close request changes"
+                className="h-10 w-10 min-h-[40px] min-w-[40px] shrink-0 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <p className="text-[11px] leading-relaxed text-slate-600 font-medium">
+              This marks the plan <span className="font-bold text-slate-800">Needs Revision</span> and asks the mentor
+              to update it. Your note is saved as CM feedback; any SME remarks stay unchanged, and the SME still
+              verifies the re-submitted plan.
+            </p>
+
+            {(cmRequestPlan.sme_remarks || cmRequestPlan.cam_feedback) && (
+              <div>
+                <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  Previous remarks &amp; feedback
+                </span>
+                <p className="mt-1 whitespace-pre-wrap text-[12px] font-medium leading-relaxed text-slate-700">
+                  {cmRequestPlan.sme_remarks || cmRequestPlan.cam_feedback}
+                </p>
+              </div>
+            )}
+
+            <div>
+              <label htmlFor="cm-request-remarks" className="block text-xs font-bold text-slate-700 mb-1">
+                What update is needed? <span aria-hidden="true" className="text-rose-600">*</span>
+              </label>
+              <p id="cm-request-help" className="text-[10.5px] text-slate-600 font-medium mb-1.5">
+                Required — the mentor sees this note when the plan is sent back.
+              </p>
+              <textarea
+                id="cm-request-remarks"
+                ref={cmRemarksRef}
+                aria-invalid={cmRequestError ? true : undefined}
+                aria-describedby={cmRequestError ? "cm-request-help cm-request-error" : "cm-request-help"}
+                rows={4}
+                placeholder="Explain what the mentor should update..."
+                value={cmFeedbackInput}
+                onChange={e => setCmFeedbackInput(e.target.value)}
+                className={`w-full p-3 bg-sunken inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl text-xs text-slate-800 outline-none focus:ring-1 focus:ring-rose-400 border ${cmRequestError ? "border-rose-400" : "border-slate-200"}`}
+              />
+            </div>
+
+            {cmRequestError && (
+              <div id="cm-request-error" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium" role="alert">
+                {cmRequestError}
+              </div>
+            )}
+
+            <div>
+              <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
+                Review history
+              </span>
+              <PlanReviewHistory entries={cmRequestPlan.review_history || []} />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-end gap-2 px-4 sm:px-6 py-3.5 border-t border-slate-100 shrink-0">
+            <button
+              type="button"
+              disabled={submittingCmRequest}
+              onClick={closeCmRequestPanel}
+              className="px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 cursor-pointer disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={submittingCmRequest}
+              onClick={handleCmRequestChanges}
+              className="px-4 py-2 min-h-[48px] rounded-xl text-xs font-black text-rose-700 bg-rose-50 border border-rose-300 hover:bg-rose-100 cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 flex items-center gap-1.5"
+            >
+              <AlertCircle className="h-4 w-4" />
+              <span>{submittingCmRequest ? "Saving…" : "Request changes"}</span>
+            </button>
+          </div>
         </Dialog>
       )}
 

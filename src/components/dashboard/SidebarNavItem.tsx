@@ -27,6 +27,8 @@ export interface SidebarNavItemProps {
   href?: string;
   /** Pending-approvals style badge count; hidden when 0. */
   count?: number;
+  /** Task-based hint shown as tooltip and read by screen readers (e.g. "Log lessons taught"). */
+  description?: string;
   onSelect?: (id: string) => void;
   /** Hover/focus prefetch hook. */
   onHover?: (id: string) => void;
@@ -43,10 +45,12 @@ export function SidebarNavItem({
   collapsed,
   href,
   count = 0,
+  description,
   onSelect,
   onHover,
 }: SidebarNavItemProps) {
-  const shared = `w-full flex items-center rounded-xl text-xs font-bold tracking-tight transition-all duration-200 cursor-pointer group ${
+  const accessibleLabel = `${label}${description ? `. ${description}` : ""}${count > 0 ? `. ${count} pending` : ""}`;
+  const shared = `relative w-full flex items-center rounded-xl text-xs font-bold tracking-tight transition-all duration-200 cursor-pointer group ${
     collapsed ? "justify-center px-0 py-2.5" : "justify-start gap-3 px-3 py-2 text-left"
   } ${active ? "sidebar-active-item" : INACTIVE_ITEM}`;
 
@@ -62,6 +66,14 @@ export function SidebarNavItem({
           <span className="absolute -top-1.5 -right-1.5 block h-2.5 w-2.5 rounded-full bg-rose-500 ring-2 ring-white dark:ring-zinc-900" />
         )}
       </div>
+      {collapsed && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 whitespace-nowrap rounded-lg bg-zinc-900 px-2.5 py-1.5 text-[11px] font-bold text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+        >
+          {label}
+        </span>
+      )}
       {!collapsed && <span className="truncate">{label}</span>}
       {!collapsed && count > 0 && (
         <span
@@ -79,7 +91,8 @@ export function SidebarNavItem({
     return (
       <a
         href={href}
-        title={collapsed ? label : undefined}
+        aria-label={accessibleLabel}
+        title={description || (collapsed ? label : undefined)}
         onMouseEnter={() => onHover?.(id)}
         onFocus={() => onHover?.(id)}
         onClick={(e) => {
@@ -98,7 +111,8 @@ export function SidebarNavItem({
   return (
     <button
       type="button"
-      title={collapsed ? label : undefined}
+      aria-label={accessibleLabel}
+      title={description || (collapsed ? label : undefined)}
       onMouseEnter={() => onHover?.(id)}
       onFocus={() => onHover?.(id)}
       onClick={() => onSelect?.(id)}

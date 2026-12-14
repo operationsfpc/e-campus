@@ -53,6 +53,10 @@ export const FacultyConcernsTab: React.FC<FacultyConcernsTabProps> = ({
 
   const [activeConcernMode, setActiveConcernMode] = useState<"student" | "mentor">("student");
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [studentPage, setStudentPage] = useState(1);
+  const [mentorPage, setMentorPage] = useState(1);
+  const PAGE_SIZE = 20;
   const [data, setData] = useState<{
     studentConcerns: any[];
     mentorConcerns: any[];
@@ -157,9 +161,14 @@ export const FacultyConcernsTab: React.FC<FacultyConcernsTabProps> = ({
 
   const fetchConcerns = async () => {
     setIsLoading(true);
+    setLoadError(null);
     try {
       const q = new URLSearchParams({ collegeId });
       const res = await apiFetch<any>(`/api/campus/concerns?${q.toString()}`);
+      if (!res?.success || !res.data) {
+        setLoadError(res?.error || res?.message || "Failed to load concerns — please retry.");
+        return;
+      }
       if (res?.success && res.data) {
         setData(res.data);
         if (selectedMentorForDetails) {
@@ -173,6 +182,7 @@ export const FacultyConcernsTab: React.FC<FacultyConcernsTabProps> = ({
       }
     } catch (e: any) {
       console.warn("Failed to load campus concerns:", e.message);
+      setLoadError(e?.message || "Failed to load concerns — please retry.");
     } finally {
       setIsLoading(false);
     }
@@ -202,6 +212,29 @@ export const FacultyConcernsTab: React.FC<FacultyConcernsTabProps> = ({
     return Array.from(set).sort();
   }, [data.mentorConcerns]);
 
+  // Severity exists on the underlying records (student log metrics / mentor
+  // cm_concerns), not on the aggregates — derive each row's worst severity so
+  // the default sort surfaces critical cases first.
+  const severityRank = (sev?: string | null): number => {
+    switch ((sev || "").toLowerCase()) {
+      case "critical": return 4;
+      case "high": return 3;
+      case "medium": return 2;
+      case "low": return 1;
+      default: return 0;
+    }
+  };
+  const parseLogMetrics = (log: any): any => {
+    try {
+      if (!log?.metrics_json) return null;
+      return typeof log.metrics_json === "string" ? JSON.parse(log.metrics_json) : log.metrics_json;
+    } catch { return null; }
+  };
+  const studentSeverityRank = (s: any): number =>
+    Math.max(0, ...((s.logs || []) as any[]).map((l: any) => severityRank(parseLogMetrics(l)?.severity)));
+  const mentorSeverityRank = (m: any): number =>
+    Math.max(0, ...((m.cm_concerns || []) as any[]).map((c: any) => severityRank(c.severity)));
+
   // Filtered Students
   const filteredStudents = useMemo(() => {
     return data.studentConcerns.filter((s) => {
@@ -226,7 +259,7 @@ export const FacultyConcernsTab: React.FC<FacultyConcernsTabProps> = ({
       else if (studentCategoryFilter === "placement_risk") matchesCat = !s.hire_score || Number(s.hire_score) < 50;
 
       return matchesSearch && matchesDept && matchesCat;
-    });
+    }).sort((a, b) => studentSeverityRank(b) - studentSeverityRank(a) || (a.name || "").localeCompare(b.name || ""));
   }, [data.studentConcerns, studentSearch, studentDeptFilter, studentCategoryFilter]);
 
   // Filtered Mentors
@@ -250,8 +283,18 @@ export const FacultyConcernsTab: React.FC<FacultyConcernsTabProps> = ({
       else if (mentorRiskFilter === "high_performers") matchesRisk = m.composite_score >= 85;
 
       return matchesSearch && matchesDept && matchesRisk;
-    });
+    }).sort((a, b) => mentorSeverityRank(b) - mentorSeverityRank(a) || (a.name || "").localeCompare(b.name || ""));
   }, [data.mentorConcerns, mentorSearch, mentorDeptFilter, mentorRiskFilter]);
+
+  // Pagination (20/page) — reset whenever the visible set's filters change.
+  useEffect(() => { setStudentPage(1); }, [studentSearch, studentDeptFilter, studentCategoryFilter]);
+  useEffect(() => { setMentorPage(1); }, [mentorSearch, mentorDeptFilter, mentorRiskFilter]);
+  const studentTotalPages = Math.max(1, Math.ceil(filteredStudents.length / PAGE_SIZE));
+  const safeStudentPage = Math.min(studentPage, studentTotalPages);
+  const paginatedStudents = filteredStudents.slice((safeStudentPage - 1) * PAGE_SIZE, safeStudentPage * PAGE_SIZE);
+  const mentorTotalPages = Math.max(1, Math.ceil(filteredMentors.length / PAGE_SIZE));
+  const safeMentorPage = Math.min(mentorPage, mentorTotalPages);
+  const paginatedMentors = filteredMentors.slice((safeMentorPage - 1) * PAGE_SIZE, safeMentorPage * PAGE_SIZE);
 
   // =========================================================================
   // HANDLERS FOR CM CREATING NEW STUDENT LOG
@@ -745,13 +788,22 @@ export const FacultyConcernsTab: React.FC<FacultyConcernsTabProps> = ({
           {/* Student Concerns Grid */}
           {isLoading ? (
             <div className="p-12 text-center text-xs text-slate-400 font-bold">Loading student concerns data...</div>
+          ) : loadError ? (
+            <div role="alert" className="p-8 bg-rose-50 border border-rose-200 rounded-2xl text-center space-y-3">
+              <p className="text-xs font-bold text-rose-700">Couldn’t load student concerns: {loadError}</p>
+              <button type="button" onClick={fetchConcerns} className="min-h-[44px] px-4 py-2 bg-white hover:bg-rose-100 border border-rose-200 text-rose-700 rounded-xl text-xs font-black transition-colors cursor-pointer">Retry</button>
+            </div>
           ) : filteredStudents.length === 0 ? (
-            <div className="p-12 bg-white border border-slate-200 rounded-2xl text-center text-xs text-slate-400">
-              No students match the selected filter criteria.
+            <div className="p-12 bg-white border border-slate-200 rounded-2xl text-center text-xs text-slate-400 space-y-3">
+              <p>{data.studentConcerns.length === 0 ? "No student concerns recorded yet." : "No students match the selected filter criteria."}</p>
+              {data.studentConcerns.length > 0 && (
+                <button type="button" onClick={() => { setStudentSearch(""); setStudentDeptFilter("all"); setStudentCategoryFilter("all"); }} className="min-h-[44px] px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-colors cursor-pointer">Reset Filters</button>
+              )}
             </div>
           ) : (
+            <>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {filteredStudents.map((st) => (
+              {paginatedStudents.map((st) => (
                 <div
                   key={st.id}
                   className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between space-y-4"
@@ -877,6 +929,14 @@ export const FacultyConcernsTab: React.FC<FacultyConcernsTabProps> = ({
                 </div>
               ))}
             </div>
+            {studentTotalPages > 1 && (
+              <div className="flex items-center justify-between gap-3 pt-1">
+                <button type="button" disabled={safeStudentPage <= 1} onClick={() => setStudentPage(p => Math.max(1, p - 1))} className="min-h-[44px] px-4 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 disabled:opacity-40 cursor-pointer">Previous</button>
+                <span className="text-xs font-bold text-slate-500">Page {safeStudentPage} of {studentTotalPages} · {filteredStudents.length} students</span>
+                <button type="button" disabled={safeStudentPage >= studentTotalPages} onClick={() => setStudentPage(p => Math.min(studentTotalPages, p + 1))} className="min-h-[44px] px-4 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 disabled:opacity-40 cursor-pointer">Next</button>
+              </div>
+            )}
+            </>
           )}
         </div>
       )}
@@ -975,13 +1035,22 @@ export const FacultyConcernsTab: React.FC<FacultyConcernsTabProps> = ({
           {/* Mentor Concerns Grid */}
           {isLoading ? (
             <div className="p-12 text-center text-xs text-slate-400 font-bold">Loading mentor performance data...</div>
+          ) : loadError ? (
+            <div role="alert" className="p-8 bg-rose-50 border border-rose-200 rounded-2xl text-center space-y-3">
+              <p className="text-xs font-bold text-rose-700">Couldn’t load mentor concerns: {loadError}</p>
+              <button type="button" onClick={fetchConcerns} className="min-h-[44px] px-4 py-2 bg-white hover:bg-rose-100 border border-rose-200 text-rose-700 rounded-xl text-xs font-black transition-colors cursor-pointer">Retry</button>
+            </div>
           ) : filteredMentors.length === 0 ? (
-            <div className="p-12 bg-white border border-slate-200 rounded-2xl text-center text-xs text-slate-400">
-              No mentors match the selected filter criteria.
+            <div className="p-12 bg-white border border-slate-200 rounded-2xl text-center text-xs text-slate-400 space-y-3">
+              <p>{data.mentorConcerns.length === 0 ? "No mentor concerns recorded yet." : "No mentors match the selected filter criteria."}</p>
+              {data.mentorConcerns.length > 0 && (
+                <button type="button" onClick={() => { setMentorSearch(""); setMentorDeptFilter("all"); setMentorRiskFilter("all"); }} className="min-h-[44px] px-4 py-2 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-colors cursor-pointer">Reset Filters</button>
+              )}
             </div>
           ) : (
+            <>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {filteredMentors.map((m) => (
+              {paginatedMentors.map((m) => (
                 <div
                   key={m.id}
                   className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between space-y-4"
@@ -1089,6 +1158,14 @@ export const FacultyConcernsTab: React.FC<FacultyConcernsTabProps> = ({
                 </div>
               ))}
             </div>
+            {mentorTotalPages > 1 && (
+              <div className="flex items-center justify-between gap-3 pt-1">
+                <button type="button" disabled={safeMentorPage <= 1} onClick={() => setMentorPage(p => Math.max(1, p - 1))} className="min-h-[44px] px-4 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 disabled:opacity-40 cursor-pointer">Previous</button>
+                <span className="text-xs font-bold text-slate-500">Page {safeMentorPage} of {mentorTotalPages} · {filteredMentors.length} mentors</span>
+                <button type="button" disabled={safeMentorPage >= mentorTotalPages} onClick={() => setMentorPage(p => Math.min(mentorTotalPages, p + 1))} className="min-h-[44px] px-4 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 disabled:opacity-40 cursor-pointer">Next</button>
+              </div>
+            )}
+            </>
           )}
         </div>
       )}

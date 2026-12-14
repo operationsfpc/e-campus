@@ -65,7 +65,7 @@ export function cmNavGroups(isKAMView: boolean): CmNavGroup[] {
       items: [
         { id: "faculty", label: "Mentor Subject Allocation", icon: Users, hint: "Assign mentors to subjects" },
         { id: "concerns", label: "Concerns", icon: AlertTriangle, hint: "Student & Mentor performance details" },
-        { id: "handovers", label: "Class Swap Requests", icon: CalendarCheck2, hint: "Approvals for swaps, leaves & late punches" },
+        { id: "handovers", label: "Requests & Approvals", icon: CalendarCheck2, hint: "Approvals for swaps, leaves & late punches" },
         { id: "faculty_weekly_plan", label: "Weekly Plan", icon: CalendarRange, hint: "Mentor weekly teaching plan" },
         { id: "mentor_skill_tracker", label: "Mentor Skill Dev Tracker", icon: GraduationCap, hint: "Mentor skill submissions" },
         { id: "demo_schedule", label: "Demo Schedule", icon: Award, hint: "Demo sessions and L&D allocation" },
@@ -150,7 +150,7 @@ const PRIMARY_ICONS: Record<string, LucideIcon> = {
 export function cmMobileTabs(isKAMView: boolean): CmMobileTab[] {
   return CM_PRIMARY_TAB_IDS.map((id) => {
     const leaf = cmLeafById(cmNavGroups(isKAMView), id);
-    return { id, label: id === "handovers" ? "Approvals" : (leaf?.label ?? id), icon: PRIMARY_ICONS[id] ?? Settings };
+    return { id, label: leaf?.label ?? id, icon: PRIMARY_ICONS[id] ?? Settings };
   });
 }
 

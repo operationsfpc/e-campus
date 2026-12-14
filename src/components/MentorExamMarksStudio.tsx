@@ -74,7 +74,9 @@ interface StudentRosterRow {
 
 export const MentorExamMarksStudio: React.FC = () => {
   const { currentMentor, coursesList, subjectsList } = useApp();
-  const { toast } = useToast();
+  const { toast, confirm: showConfirm } = useToast();
+  // F20: one publish verb everywhere (header + footer used different labels).
+  const PUBLISH_LABEL = "Save & Publish Attendance & Marks";
   const queryClient = useQueryClient();
   const now = useServerClock();
 
@@ -428,6 +430,36 @@ export const MentorExamMarksStudio: React.FC = () => {
       toast("All student marks and attendance are already saved.", "info");
       return;
     }
+    // F5: validate the scale and every entered mark before anything is published.
+    if (!globalMaxMarks || globalMaxMarks <= 0) {
+      toast("Set a valid maximum (“Out Of”) mark above 0 before publishing.", "error");
+      return;
+    }
+    const blankMarks = pendingRoster.filter((st) => {
+      const state = marksState[st.student_id];
+      return !state?.isAbsent && !state?.isOD && !state?.marks?.trim();
+    });
+    const absentCount = pendingRoster.filter((st) => marksState[st.student_id]?.isAbsent).length;
+    const odCount = pendingRoster.filter((st) => marksState[st.student_id]?.isOD).length;
+    const outOfRange = pendingRoster.filter((st) => {
+      const state = marksState[st.student_id];
+      if (!state?.marks?.trim() || state.isAbsent) return false;
+      const value = parseFloat(state.marks);
+      return Number.isNaN(value) || value < 0 || value > globalMaxMarks;
+    });
+    if (outOfRange.length > 0) {
+      toast(
+        `Cannot publish: ${outOfRange.length} mark${outOfRange.length === 1 ? " is" : "s are"} outside 0–${globalMaxMarks}. Correct those entries, then publish again.`,
+        "error"
+      );
+      return;
+    }
+    const confirmed = await showConfirm({
+      title: "Publish attendance & marks?",
+      message: `Publish ${selectedExam.exam_type} — ${selectedExam.subject_name} (out of ${globalMaxMarks}) for ${pendingRoster.length} students? ${blankMarks.length} still have no mark entered, ${absentCount} are absent and ${odCount} are on duty (saved with no mark). Once published, these entries lock and corrections need Campus Manager (CM) approval.`,
+      confirmLabel: PUBLISH_LABEL,
+    });
+    if (!confirmed) return;
     setIsSavingMarks(true);
 
     try {
@@ -824,12 +856,12 @@ export const MentorExamMarksStudio: React.FC = () => {
                   {isSavingMarks ? (
                     <>
                       <RefreshCw className="h-4 w-4 animate-spin" />
-                      <span>Publishing Marks & Attendance...</span>
+                      <span>Saving...</span>
                     </>
                   ) : (
                     <>
                       <Save className="h-4 w-4" />
-                      <span>Save & Publish Attendance & Marks</span>
+                      <span>{PUBLISH_LABEL}</span>
                     </>
                   )}
                 </button>
@@ -1298,7 +1330,7 @@ export const MentorExamMarksStudio: React.FC = () => {
                   className="px-6 py-2 btn-gradient border border-amber-500/30 hover:border-amber-500/60 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Save className="h-4 w-4" />
-                  <span>{isSavingMarks ? "Saving..." : "Save & Publish Marks"}</span>
+                  <span>{isSavingMarks ? "Saving..." : PUBLISH_LABEL}</span>
                 </button>
               </div>
             </div>

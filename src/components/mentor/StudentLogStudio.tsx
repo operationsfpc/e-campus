@@ -120,6 +120,10 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [logTitle, setLogTitle] = useState("");
   const [logDetails, setLogDetails] = useState("");
+  // Inline field errors (F15) — shown under the field itself, not only as a toast.
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const clearFieldError = (key: string) =>
+    setFieldErrors((prev) => (prev[key] ? { ...prev, [key]: "" } : prev));
 
   // Category-specific fields
   // 1. Achievements
@@ -168,14 +172,34 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const errors: Record<string, string> = {};
     if (!selectedStudent) {
-      toast("Please select a student first", "error");
-      return;
+      errors.student = "Select a student from the list on the left first — pick a name, or use the 360° Directory to choose one.";
     }
     if (!logTitle.trim()) {
-      toast("Please enter a title for the log", "error");
+      errors.title = "Give this log a short title (for example: Unit 3 assessment, hackathon win, or repeated absence).";
+    }
+    if (activeCategory === "marks") {
+      const obtained = typeof marksObtained === "number" ? marksObtained : NaN;
+      const maximum = typeof maxMarks === "number" ? maxMarks : NaN;
+      if (Number.isNaN(maximum) || maximum <= 0) {
+        errors.maxMarks = "Maximum marks must be above 0.";
+      } else if (Number.isNaN(obtained) || obtained < 0 || obtained > maximum) {
+        errors.marksObtained = `Marks obtained must be between 0 and ${maximum}.`;
+      }
+      if (!vivaRating || vivaRating < 1 || vivaRating > 5) {
+        errors.vivaRating = "Pick a viva rating from 1 to 5.";
+      }
+    }
+    if (activeCategory === "placement" && typeof leetcodeCount === "number" && leetcodeCount < 0) {
+      errors.leetcodeCount = "LeetCode count cannot be negative — enter 0 if none solved yet.";
+    }
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      toast(Object.values(errors)[0], "error");
       return;
     }
+    if (!selectedStudent) return;
 
     setIsSubmitting(true);
     try {
@@ -284,10 +308,11 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
           <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
             {/* Batch Filter */}
             <div className="flex items-center gap-3 flex-1 min-w-0">
-              <span className="text-xs font-black text-slate-700 uppercase tracking-wider shrink-0">
+              <label htmlFor="student-log-directory-batch" className="text-xs font-black text-slate-700 uppercase tracking-wider shrink-0">
                 Filter Batch:
-              </span>
+              </label>
               <select
+                id="student-log-directory-batch"
                 value={selectedClassGroup}
                 onChange={(e) => setSelectedClassGroup(e.target.value)}
                 className="h-10 px-3 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 bg-slate-50 focus:bg-white outline-none focus:ring-2 focus:ring-amber-500/20 max-w-xs w-full"
@@ -306,6 +331,8 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
               <input
                 type="text"
+                id="student-log-directory-search"
+                aria-label="Search students"
                 placeholder="Search student by name, roll no, reg no, dept, email..."
                 value={studentSearch}
                 onChange={(e) => setStudentSearch(e.target.value)}
@@ -479,10 +506,11 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
         {/* Left Column: Course & Student Selection (4 cols) */}
         <div className="lg:col-span-4 space-y-4">
           <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-sm space-y-3">
-            <label className="text-xs font-black text-slate-900 uppercase tracking-wider block">
+            <label htmlFor="student-log-batch" className="text-xs font-black text-slate-900 uppercase tracking-wider block">
               1. Select Batch / Class Group
             </label>
             <select
+              id="student-log-batch"
               value={selectedClassGroup}
               onChange={(e) => {
                 setSelectedClassGroup(e.target.value);
@@ -499,13 +527,14 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
             </select>
 
             <div className="pt-2">
-              <label className="text-xs font-black text-slate-900 uppercase tracking-wider block mb-2">
+              <label htmlFor="student-log-student-search" className="text-xs font-black text-slate-900 uppercase tracking-wider block mb-2">
                 2. Select Course Student
               </label>
               <div className="relative mb-2">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
                 <input
                   type="text"
+                  id="student-log-student-search"
                   placeholder="Search student name or roll..."
                   value={studentSearch}
                   onChange={(e) => setStudentSearch(e.target.value)}
@@ -523,7 +552,7 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
                       <button
                         key={st.id}
                         type="button"
-                        onClick={() => setSelectedStudentId(st.id)}
+                        onClick={() => { setSelectedStudentId(st.id); clearFieldError("student"); }}
                         className={`w-full text-left p-3 flex items-center justify-between transition-colors cursor-pointer ${
                           isSelected ? "bg-amber-50 border-l-4 border-amber-500" : "hover:bg-slate-50"
                         }`}
@@ -551,6 +580,9 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
                   {selectedStudent.department || "Dept"} • {selectedStudent.email || "No Email"}
                 </p>
               </div>
+            )}
+            {fieldErrors.student && (
+              <p role="alert" className="text-[11px] font-semibold text-rose-600">{fieldErrors.student}</p>
             )}
           </div>
         </div>
@@ -586,10 +618,13 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">
+                <label htmlFor="student-log-title" className="text-xs font-bold text-slate-700 block mb-1">
                   Title / Subject of Record <span className="text-rose-500">*</span>
                 </label>
                 <input
+                  id="student-log-title"
+                  aria-invalid={Boolean(fieldErrors.title)}
+                  aria-describedby={fieldErrors.title ? "student-log-title-error" : undefined}
                   type="text"
                   required
                   placeholder={
@@ -602,17 +637,21 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
                       : "e.g. Repeated Absenteeism & Missed Project Deadline"
                   }
                   value={logTitle}
-                  onChange={(e) => setLogTitle(e.target.value)}
+                  onChange={(e) => { setLogTitle(e.target.value); clearFieldError("title"); }}
                   className="w-full h-10 px-3 border border-slate-200 rounded-xl text-xs font-medium outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
                 />
+                {fieldErrors.title && (
+                  <p id="student-log-title-error" role="alert" className="mt-1 text-[11px] font-semibold text-rose-600">{fieldErrors.title}</p>
+                )}
               </div>
 
               {/* Category-Specific Form Inputs */}
               {activeCategory === "achievement" && (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="text-xs font-bold text-slate-700 block mb-1">Achievement Type</label>
+                    <label htmlFor="student-log-ach-type" className="text-xs font-bold text-slate-700 block mb-1">Achievement Type</label>
                     <select
+                      id="student-log-ach-type"
                       value={achType}
                       onChange={(e) => setAchType(e.target.value)}
                       className="w-full h-10 px-3 border border-slate-200 rounded-xl text-xs font-bold bg-white"
@@ -625,8 +664,9 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
                     </select>
                   </div>
                   <div>
-                    <label className="text-xs font-bold text-slate-700 block mb-1">Date Achieved</label>
+                    <label htmlFor="student-log-ach-date" className="text-xs font-bold text-slate-700 block mb-1">Date Achieved</label>
                     <input
+                      id="student-log-ach-date"
                       type="date"
                       value={achDate}
                       onChange={(e) => setAchDate(e.target.value)}
@@ -634,8 +674,9 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="text-xs font-bold text-slate-700 block mb-1">Certificate / Proof Link</label>
+                    <label htmlFor="student-log-proof" className="text-xs font-bold text-slate-700 block mb-1">Certificate / Proof Link</label>
                     <input
+                      id="student-log-proof"
                       type="url"
                       placeholder="https://drive.google.com/..."
                       value={achProofUrl}
@@ -649,26 +690,33 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
               {activeCategory === "marks" && (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="text-xs font-bold text-slate-700 block mb-1">Marks Obtained</label>
+                    <label htmlFor="student-log-marks-obtained" className="text-xs font-bold text-slate-700 block mb-1">Marks Obtained</label>
                     <input
+                      id="student-log-marks-obtained"
+                      aria-invalid={Boolean(fieldErrors.marksObtained)}
                       type="number"
                       value={marksObtained}
-                      onChange={(e) => setMarksObtained(e.target.value === "" ? "" : Number(e.target.value))}
+                      onChange={(e) => { setMarksObtained(e.target.value === "" ? "" : Number(e.target.value)); clearFieldError("marksObtained"); }}
                       className="w-full h-10 px-3 border border-slate-200 rounded-xl text-xs font-bold"
                     />
+                    {fieldErrors.marksObtained && <p role="alert" className="mt-1 text-[11px] font-semibold text-rose-600">{fieldErrors.marksObtained}</p>}
                   </div>
                   <div>
-                    <label className="text-xs font-bold text-slate-700 block mb-1">Maximum Marks</label>
+                    <label htmlFor="student-log-max-marks" className="text-xs font-bold text-slate-700 block mb-1">Maximum Marks</label>
                     <input
+                      id="student-log-max-marks"
+                      aria-invalid={Boolean(fieldErrors.maxMarks)}
                       type="number"
                       value={maxMarks}
-                      onChange={(e) => setMaxMarks(e.target.value === "" ? "" : Number(e.target.value))}
+                      onChange={(e) => { setMaxMarks(e.target.value === "" ? "" : Number(e.target.value)); clearFieldError("maxMarks"); }}
                       className="w-full h-10 px-3 border border-slate-200 rounded-xl text-xs font-bold"
                     />
+                    {fieldErrors.maxMarks && <p role="alert" className="mt-1 text-[11px] font-semibold text-rose-600">{fieldErrors.maxMarks}</p>}
                   </div>
                   <div>
-                    <label className="text-xs font-bold text-slate-700 block mb-1">Viva Performance (1-5)</label>
+                    <label htmlFor="student-log-viva" className="text-xs font-bold text-slate-700 block mb-1">Viva Performance (1-5)</label>
                     <select
+                      id="student-log-viva"
                       value={vivaRating}
                       onChange={(e) => setVivaRating(Number(e.target.value))}
                       className="w-full h-10 px-3 border border-slate-200 rounded-xl text-xs font-bold bg-white"
@@ -686,8 +734,9 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
               {activeCategory === "placement" && (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="text-xs font-bold text-slate-700 block mb-1">Readiness Level</label>
+                    <label htmlFor="student-log-readiness" className="text-xs font-bold text-slate-700 block mb-1">Readiness Level</label>
                     <select
+                      id="student-log-readiness"
                       value={placementReadiness}
                       onChange={(e) => setPlacementReadiness(e.target.value)}
                       className="w-full h-10 px-3 border border-slate-200 rounded-xl text-xs font-bold bg-white"
@@ -698,17 +747,21 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
                     </select>
                   </div>
                   <div>
-                    <label className="text-xs font-bold text-slate-700 block mb-1">LeetCode Solved</label>
+                    <label htmlFor="student-log-leetcode" className="text-xs font-bold text-slate-700 block mb-1">LeetCode Solved</label>
                     <input
+                      id="student-log-leetcode"
+                      aria-invalid={Boolean(fieldErrors.leetcodeCount)}
                       type="number"
                       value={leetcodeCount}
-                      onChange={(e) => setLeetcodeCount(e.target.value === "" ? "" : Number(e.target.value))}
+                      onChange={(e) => { setLeetcodeCount(e.target.value === "" ? "" : Number(e.target.value)); clearFieldError("leetcodeCount"); }}
                       className="w-full h-10 px-3 border border-slate-200 rounded-xl text-xs font-bold"
                     />
+                    {fieldErrors.leetcodeCount && <p role="alert" className="mt-1 text-[11px] font-semibold text-rose-600">{fieldErrors.leetcodeCount}</p>}
                   </div>
                   <div>
-                    <label className="text-xs font-bold text-slate-700 block mb-1">Portfolio / GitHub Link</label>
+                    <label htmlFor="student-log-portfolio" className="text-xs font-bold text-slate-700 block mb-1">Portfolio / GitHub Link</label>
                     <input
+                      id="student-log-portfolio"
                       type="url"
                       placeholder="https://github.com/..."
                       value={portfolioUrl}
@@ -722,8 +775,9 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
               {activeCategory === "complaint" && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="text-xs font-bold text-slate-700 block mb-1">Concern Nature</label>
+                    <label htmlFor="student-log-concern" className="text-xs font-bold text-slate-700 block mb-1">Concern Nature</label>
                     <select
+                      id="student-log-concern"
                       value={complaintType}
                       onChange={(e) => setComplaintType(e.target.value)}
                       className="w-full h-10 px-3 border border-slate-200 rounded-xl text-xs font-bold bg-white"
@@ -736,14 +790,15 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
                     </select>
                   </div>
                   <div>
-                    <label className="text-xs font-bold text-slate-700 block mb-1">Severity Flag</label>
+                    <label htmlFor="student-log-severity" className="text-xs font-bold text-slate-700 block mb-1">Severity Flag</label>
                     <select
+                      id="student-log-severity"
                       value={complaintSeverity}
                       onChange={(e) => setComplaintSeverity(e.target.value as any)}
                       className="w-full h-10 px-3 border border-slate-200 rounded-xl text-xs font-bold bg-white"
                     >
                       <option value="low">Low - Warning Notice</option>
-                      <option value="medium">Medium - Requires CM Attention</option>
+                      <option value="medium">Medium - Requires CM (Campus Manager) Attention</option>
                       <option value="high">High - Critical Escalation</option>
                     </select>
                   </div>
@@ -751,10 +806,11 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
               )}
 
               <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">Detailed Remarks / Feedback</label>
+                <label htmlFor="student-log-details" className="text-xs font-bold text-slate-700 block mb-1">Detailed Remarks / Feedback</label>
                 <textarea
+                  id="student-log-details"
                   rows={3}
-                  placeholder="Provide detailed observation, marks feedback, or context for the Campus Manager..."
+                  placeholder="Provide detailed observation, marks feedback, or context for the Campus Manager (CM)..."
                   value={logDetails}
                   onChange={(e) => setLogDetails(e.target.value)}
                   className="w-full p-3 border border-slate-200 rounded-xl text-xs font-medium outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"

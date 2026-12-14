@@ -74,7 +74,11 @@ import {
   ShieldCheck,
   ClipboardEdit,
   BookOpenCheck,
-  FolderDown
+  FolderDown,
+  ChevronDown,
+  HelpCircle,
+  TrendingUp,
+  Target
 } from "lucide-react";
 import dynamic from "next/dynamic";
 
@@ -116,7 +120,7 @@ const formatPunchTime = (timeStr?: string | null) => {
 
 /* ─── Mentor Daily Attendance Punch Widget ─── */
 const MentorPunchWidget: React.FC<{ mentor: Mentor }> = ({ mentor }) => {
-  const { toast } = useToast();
+  const { toast, confirm: showConfirm } = useToast();
   const { requests, setRequests, refreshData, colleges, attendanceLockEnabled } = useApp();
   const queryClient = useQueryClient();
   const [punchStatus, setPunchStatus] = useState<string>("Not Punched");
@@ -258,7 +262,7 @@ const MentorPunchWidget: React.FC<{ mentor: Mentor }> = ({ mentor }) => {
     }
   };
 
-  const triggerPunchClick = (status: "Present" | "OD") => {
+  const triggerPunchClick = async (status: "Present" | "OD") => {
     if (isAlreadyPunched) {
       toast(`Attendance is already marked as ${punchStatus} for today and cannot be changed.`, "warning");
       return;
@@ -268,7 +272,12 @@ const MentorPunchWidget: React.FC<{ mentor: Mentor }> = ({ mentor }) => {
       return;
     }
     if (status === "Present") {
-      handlePunch("Present");
+      const ok = await showConfirm({
+        title: "Mark today's attendance as Present?",
+        message: "This punches you in as Present for today and locks immediately \u2014 it cannot be undone or changed here. If you punched by mistake, contact the Campus Manager (CM).",
+        confirmLabel: "Punch Present",
+      });
+      if (ok) handlePunch("Present");
     } else {
       setTargetStatus(status);
       setShowReasonInput(true);
@@ -288,7 +297,7 @@ const MentorPunchWidget: React.FC<{ mentor: Mentor }> = ({ mentor }) => {
               <span className="text-[10px] font-medium text-slate-400 font-mono">({todayStr})</span>
               {approvedLateCamReq && punchStatus === "Not Punched" && (
                 <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[9.5px] font-extrabold">
-                  ✓ CM Unlocked
+                  ✓ CM (Campus Manager) Unlocked
                 </span>
               )}
             </div>
@@ -362,11 +371,11 @@ const MentorPunchWidget: React.FC<{ mentor: Mentor }> = ({ mentor }) => {
             <div className="flex items-center gap-2 min-w-0">
               <Clock className="h-3.5 w-3.5 text-amber-600 shrink-0" />
               <span className="truncate font-medium">
-                Late Punch Request sent to CM: <span className="italic">"{pendingLateCamReq.reason?.replace("[Late Mentor Attendance Punch] ", "")}"</span>
+                Late Punch Request sent to CM (Campus Manager): <span className="italic">"{pendingLateCamReq.reason?.replace("[Late Mentor Attendance Punch] ", "")}"</span>
               </span>
             </div>
             <span className="text-[10px] font-black uppercase text-amber-700 bg-white px-2 py-0.5 rounded border border-amber-200 shrink-0">
-              Pending CM
+              Pending Campus Manager (CM)
             </span>
           </div>
         ) : (
@@ -403,7 +412,7 @@ const MentorPunchWidget: React.FC<{ mentor: Mentor }> = ({ mentor }) => {
                   });
                   const json = await res.json();
                   if (json.success) {
-                    toast("Late Punch request sent to CM for approval!", "success");
+                    toast("Late Punch request sent to CM (Campus Manager) for approval!", "success");
                     // Surgical update: prepend the new request to state without a full reload
                     if (json.request) {
                       setRequests(prev => [json.request, ...prev]);
@@ -419,7 +428,7 @@ const MentorPunchWidget: React.FC<{ mentor: Mentor }> = ({ mentor }) => {
               }}
               className="w-full sm:w-auto px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold shrink-0 transition-all cursor-pointer disabled:opacity-50 flex items-center justify-center gap-1.5"
             >
-              {submittingLatePunchReq ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Request CM Exemption"}
+              {submittingLatePunchReq ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Request CM (Campus Manager) Exemption"}
             </button>
           </div>
         )
@@ -445,7 +454,7 @@ const MentorPunchWidget: React.FC<{ mentor: Mentor }> = ({ mentor }) => {
             <button
               type="button"
               disabled={submitting}
-              onClick={() => handlePunch(targetStatus, reason)}
+              onClick={async () => { const ok = await showConfirm({ title: `Mark today as ${targetStatus} (On Duty)?`, message: "This records your On Duty status for today and locks immediately \u2014 it cannot be undone here. Contact the Campus Manager (CM) if this is a mistake.", confirmLabel: "Submit Punch" }); if (ok) handlePunch(targetStatus, reason); }}
               className="flex-1 sm:flex-none px-3.5 py-1.5 rounded-lg text-xs font-bold text-white btn-gradient border border-amber-500/30 hover:border-amber-500/60 shadow-xs cursor-pointer"
             >
               Submit Punch →
@@ -1507,7 +1516,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
 
   const verificationPlansQuery = useQuery({
     queryKey: qk.weeklyPlanBasic(mentorCollegeId || "all", currentMentor?.id || "none"),
-    enabled: isAttendanceStudioOpen && !!currentMentor?.id,
+    enabled: !!currentMentor?.id,
     queryFn: async () => {
       const q = `mentorId=${encodeURIComponent(currentMentor?.id || "")}${mentorCollegeId ? `&collegeId=${encodeURIComponent(mentorCollegeId)}` : ""}&includeAudit=false`;
       const data = await apiFetch(`/api/weekly-plan?${q}`);
@@ -1902,6 +1911,25 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
     "leave": "handovers"
   };
   const MENTOR_TAB_IDS = ["home", "timetable", "handovers", "attendance", "exams", "profile", "tracker", "academic_tracker", "materials", "demo_evaluations", "more_menu", "leave_requests", "interviews", "weekly_plan", "my_skill_tracker", "student_log"];
+  const JUMP_TABS: Array<{ id: typeof localActiveTab; label: string; desc: string }> = [
+    { id: "home", label: "Home", desc: "Today's agenda, punch & workload" },
+    { id: "timetable", label: "My Schedule", desc: "Weekly timetable \u2014 request a handover from here" },
+    { id: "attendance", label: "Student Attendance", desc: "Past attendance records" },
+    { id: "weekly_plan", label: "Weekly Teaching Plan", desc: "Submit & track plans for subject-matter expert (SME) verification" },
+    { id: "academic_tracker", label: "Academic Tracker", desc: "Log date-wise period topics, units & marks" },
+    { id: "materials", label: "Study Materials Hub", desc: "Publish notes, PPTs & question banks" },
+    { id: "tracker", label: "Student Skill Matrix", desc: "Weekly skill tasks & submissions per subject" },
+    { id: "exams", label: "Exam Marks Entry", desc: "Enter CIA (Continuous Internal Assessment) & exam marks" },
+    { id: "student_log", label: "Student Log", desc: "Record achievements, marks & conduct per student" },
+    { id: "interviews", label: "Interview Module", desc: "Evaluate student interviews" },
+    { id: "my_skill_tracker", label: "Mentor Skill Development", desc: "Your skill tasks, subject-matter expert feedback & demo prep" },
+    { id: "demo_evaluations", label: "Demo Evaluations", desc: "Scheduled demos & evaluations needing reschedule" },
+    { id: "handovers", label: "Handovers", desc: "Leave, swap & coverage requests \u2014 sent and received" },
+    { id: "profile", label: "Profile", desc: "Your profile, subjects & assigned classes" },
+  ];
+  const [pendingTabLabel, setPendingTabLabel] = useState("");
+  const [isJumpOpen, setIsJumpOpen] = useState(false);
+  const [jumpQuery, setJumpQuery] = useState("");
   // Unknown slugs (e.g. a stale notification link stored in the DB) fall back to the
   // default tab instead of rendering an empty workspace.
   const resolvedPropTab = (() => {
@@ -1916,6 +1944,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
   const [isTabPending, startTabTransition] = useTransition();
 
   const handleTabChange = useCallback((tab: typeof localActiveTab) => {
+    setPendingTabLabel(JUMP_TABS.find((t) => t.id === tab)?.label || String(tab).replace(/_/g, " "));
     startTabTransition(() => {
       if (onTabChange) onTabChange(tab);
       else setLocalActiveTab(tab);
@@ -1923,6 +1952,16 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
   }, [onTabChange]);
 
   const setActiveTab = handleTabChange;
+
+  // F13: Ctrl/Cmd-K jump palette (Esc closes). The combo itself is handled even while typing.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setJumpQuery(""); setIsJumpOpen(true); }
+      else if (e.key === "Escape") setIsJumpOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const [highlightedDate, setHighlightedDate] = useState<string | null>(null);
 
@@ -1985,6 +2024,9 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
   }, [setActiveTab, setWeekOffset]);
 
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isDevOpen, setIsDevOpen] = useState(false);
+  const [showHandoverHelp, setShowHandoverHelp] = useState(false);
+  const [showTimetableHelp, setShowTimetableHelp] = useState(false);
   useEffect(() => {
     if (typeof window !== "undefined") {
       const stored = localStorage.getItem("fp_sidebar_collapsed") === "true";
@@ -3998,6 +4040,9 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
   const sidebarNotificationCount = useMemo(() => {
     return requests.filter(r => r.targetStaffId === currentMentor.id && r.status === "pending").length;
   }, [requests, currentMentor.id]);
+  const weeklyPlanRevisionCount = useMemo(() => weeklyPlansForVerification.filter((p: any) => p.status === "Needs Revision").length, [weeklyPlansForVerification]);
+  const demoRescheduleCount = useMemo(() => (demoSessions || []).filter((d: any) => d.mentorId === currentMentor.id && d.status === "reallocation_required").length, [demoSessions, currentMentor.id]);
+  const mentorAttentionCount = sidebarNotificationCount + weeklyPlanRevisionCount + demoRescheduleCount;
 
   // Tracker tab — class stats (submissions, marks, current week) — expensive nested loop
   const memoizedTrackerStats = useMemo(() => {
@@ -4104,9 +4149,9 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
     <div className="flex-1 flex flex-col md:flex-row bg-warm-canvas text-slate-800 font-sans h-full overflow-hidden">
       {(() => {
         const getNotificationCount = (tabId: string) => {
-          if (tabId === "handovers" && currentMentor) {
-            return sidebarNotificationCount;
-          }
+          if (tabId === "handovers" && currentMentor) return sidebarNotificationCount;
+          if (tabId === "weekly_plan") return weeklyPlanRevisionCount;
+          if (tabId === "demo_evaluations") return demoRescheduleCount;
           return 0;
         };
 
@@ -4123,14 +4168,14 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
             title: "Academic & Curriculum",
             items: [
               { id: "weekly_plan", label: "Weekly Teaching Plan", icon: CalendarRange },
-              { id: "academic_tracker", label: "Academic Tracker", icon: BookOpenCheck },
+              { id: "academic_tracker", label: "Academic Tracker", icon: BookOpenCheck, description: "Log date-wise period topics, units & marks" },
               { id: "materials", label: "Study Materials Hub", icon: FolderDown },
             ]
           },
           {
             title: "Students & Evaluations",
             items: [
-              { id: "tracker", label: "Student Skill Matrix", icon: GraduationCap },
+              { id: "tracker", label: "Student Skill Matrix", icon: Target, description: "Weekly skill tasks & submissions per subject" },
               { id: "exams", label: "Exam Marks Entry", icon: FileText },
               { id: "student_log", label: "Student Log", icon: ClipboardEdit },
               { id: "interviews", label: "Interview Module", icon: Video },
@@ -4139,10 +4184,10 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
           {
           title: "My Development & Requests",
             items: [
-              { id: "my_skill_tracker", label: "Mentor Skill Development", icon: GraduationCap },
+              { id: "my_skill_tracker", label: "Mentor Skill Development", icon: TrendingUp, description: "Your skill tasks, subject-matter expert feedback & demo prep" },
               { id: "demo_evaluations", label: "Demo Evaluations", icon: Sparkles },
               { id: "handovers", label: "Handovers", icon: Clock },
-              { id: "leave_requests", label: "My Leave Requests", icon: Calendar },
+              { id: "handovers", label: "My Leave Requests", icon: Calendar, description: "Leave & coverage requests \u2014 managed in Handovers" },
               { id: "profile", label: "Profile", icon: User },
             ]
           }
@@ -4151,21 +4196,34 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
         return (
           <aside className={`hidden md:flex shrink-0 flex-col justify-between sticky top-6 z-30 floating-sidebar transition-all duration-300 ${isCollapsed ? "w-20 p-3" : "w-64 p-5"}`}>
             <div className="flex flex-col flex-1 min-h-0 overflow-y-auto pr-0.5">
+              {isCollapsed ? (
+                <button type="button" onClick={() => { setJumpQuery(""); setIsJumpOpen(true); }} aria-label="Jump to a section (Ctrl or Command K)" title="Jump to a section (Ctrl/\u2318K)" className="mb-2 mx-auto flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer"><Search className="h-4 w-4" /></button>
+              ) : (
+                <button type="button" onClick={() => { setJumpQuery(""); setIsJumpOpen(true); }} className="mb-2 flex w-full items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-bold text-slate-500 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer"><Search className="h-3.5 w-3.5 shrink-0" /> Jump to a section <kbd className="ml-auto rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-black">Ctrl K</kbd></button>
+              )}
               <nav className={`sidebar-role-mentor py-1 space-y-2.5 ${isCollapsed ? "px-1" : "px-3"}`}>
                 {MENTOR_SIDEBAR_SECTIONS.map((section, sIdx) => (
                   <div key={section.title} className="space-y-0.5">
                     {!isCollapsed ? (
-                      <div className={`px-3 pb-1 text-[9px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500 ${sIdx > 0 ? "pt-2 border-t border-slate-100/70 dark:border-slate-800/60" : "pt-0.5"}`}>
-                        {section.title}
-                      </div>
+                      section.title === "My Development & Requests" ? (
+                        <button type="button" onClick={() => setIsDevOpen((v) => !v)} aria-expanded={isDevOpen} className="w-full flex items-center justify-between px-3 pb-1 pt-2 border-t border-slate-100/70 dark:border-slate-800/60 text-[9px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500 cursor-pointer">
+                          <span>{section.title}</span>
+                          <ChevronDown className={`h-3.5 w-3.5 transition-transform ${isDevOpen ? "rotate-180" : ""}`} />
+                        </button>
+                      ) : (
+                        <div className={`px-3 pb-1 text-[9px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500 ${sIdx > 0 ? "pt-2 border-t border-slate-100/70 dark:border-slate-800/60" : "pt-0.5"}`}>
+                          {section.title}
+                        </div>
+                      )
                     ) : (
                       sIdx > 0 && <div className="my-1.5 border-t border-slate-100/80 dark:border-slate-800" />
                     )}
-                    {section.items.map(t => (
+                    {!(section.title === "My Development & Requests" && !isCollapsed && !isDevOpen) && section.items.map(t => (
                       <SidebarNavItem
-                        key={t.id}
+                        key={`${t.id}-${t.label}`}
                         id={t.id}
                         label={t.label}
+                        description={(t as any).description}
                         icon={t.icon}
                         active={activeTab === t.id}
                         collapsed={isCollapsed}
@@ -4207,7 +4265,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
           { id: "home", label: "Home", icon: Home },
           { id: "timetable", label: "My Schedule", icon: Calendar },
           { id: "attendance", label: "Attendance", icon: ClipboardList },
-          { id: "tracker", label: "Student Matrix", icon: GraduationCap },
+          { id: "tracker", label: "Student Matrix", icon: Target },
           { id: "more_menu", label: "More", icon: Menu },
         ];
         const isBottomTab = ["home", "timetable", "attendance", "tracker"].includes(activeTab);
@@ -4218,7 +4276,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                 const Icon = t.icon;
                 const isActive = activeTab === t.id || (t.id === "more_menu" && !isBottomTab);
                 const count = t.id === "more_menu" && currentMentor
-                  ? sidebarNotificationCount
+                  ? mentorAttentionCount
                   : 0;
                 return (
                   <button
@@ -4230,12 +4288,12 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                     <div className="relative">
                       <Icon className={`h-5 w-5 transition-transform ${isActive ? "scale-110 text-amber-500" : ""}`} />
                       {count > 0 && (
-                        <span className="absolute -top-1.5 -right-1.5 h-3.5 w-3.5 bg-rose-500 text-white text-[8px] font-bold rounded-full flex items-center justify-center">
+                        <span className="absolute -top-1.5 -right-1.5 min-w-3.5 h-3.5 px-0.5 bg-rose-500 text-white text-[11px] font-bold rounded-full flex items-center justify-center">
                           {count}
                         </span>
                       )}
                     </div>
-                    <span className={`text-[9px] font-semibold tracking-wide leading-none ${isActive ? "text-zinc-950 dark:text-white" : "text-slate-400"}`}>
+                    <span className={`text-[11px] font-semibold tracking-wide leading-none ${isActive ? "text-zinc-950 dark:text-white" : "text-slate-400"}`}>
                       {t.label}
                     </span>
                     {isActive && (
@@ -4252,8 +4310,25 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
       <main className="flex-grow overflow-x-hidden overflow-y-auto h-full floating-main-panel p-4 md:p-6 space-y-6 pb-20 md:pb-6 scroll-touch relative">
         {/* Tab-switch pending indicator */}
         {isTabPending && (
-          <div className="absolute inset-x-0 top-0 h-0.5 z-40 overflow-hidden">
+          <div role="status" aria-live="polite" className="absolute inset-x-0 top-0 h-0.5 z-40 overflow-hidden">
+            <span className="sr-only">Loading {pendingTabLabel || "page"}\u2026</span>
             <div className="h-full bg-amber-500 w-full" />
+          </div>
+        )}
+        {isJumpOpen && (
+          <div className="fixed inset-0 z-[70] flex items-start justify-center bg-slate-950/50 p-4 pt-24" onClick={() => setIsJumpOpen(false)}>
+            <div role="dialog" aria-modal="true" aria-label="Jump to a section" className="w-full max-w-md rounded-2xl bg-white p-3 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+              <input autoFocus value={jumpQuery} onChange={(e) => setJumpQuery(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { const first = JUMP_TABS.filter((t) => `${t.label} ${t.desc}`.toLowerCase().includes(jumpQuery.toLowerCase().trim())); if (first[0]) { setActiveTab(first[0].id as any); setIsJumpOpen(false); } } }} placeholder="Jump to a section\u2026 (Esc to close)" aria-label="Search sections" className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-semibold outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20" />
+              <div className="mt-2 max-h-[50vh] overflow-y-auto">
+                {JUMP_TABS.filter((t) => !jumpQuery.trim() || `${t.label} ${t.desc}`.toLowerCase().includes(jumpQuery.toLowerCase().trim())).map((t) => (
+                  <button key={t.id} type="button" onClick={() => { setActiveTab(t.id as any); setIsJumpOpen(false); }} className="flex w-full flex-col rounded-xl px-3 py-2 text-left hover:bg-amber-50 cursor-pointer">
+                    <span className="text-xs font-black text-slate-800">{t.label}</span>
+                    <span className="text-[11px] text-slate-400 font-medium">{t.desc}</span>
+                  </button>
+                ))}
+                {JUMP_TABS.filter((t) => !jumpQuery.trim() || `${t.label} ${t.desc}`.toLowerCase().includes(jumpQuery.toLowerCase().trim())).length === 0 && <p className="px-3 py-4 text-xs text-slate-400 font-semibold">No section matches \u201c{jumpQuery}\u201d. Try \u201cschedule\u201d, \u201cmarks\u201d or \u201cplan\u201d.</p>}
+              </div>
+            </div>
           </div>
         )}
         {/* Tab More Menu: Grid of remaining tabs */}
@@ -4270,7 +4345,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
             {
               title: "Students & Evaluations",
               items: [
-                { id: "exams", label: "Exam Marks Entry", desc: "Enter CIA, internal test scores & assessment marks", icon: FileText, color: "text-amber-700 bg-amber-50" },
+                { id: "exams", label: "Exam Marks Entry", desc: "Enter CIA (Continuous Internal Assessment) & exam marks", icon: FileText, color: "text-amber-700 bg-amber-50" },
                 { id: "student_log", label: "Student Log", desc: "Record student achievements, test marks & conduct logs", icon: ClipboardEdit, color: "text-amber-600 bg-amber-50" },
                 { id: "interviews", label: "Interview Module", desc: "Evaluate student interviews & Google Meet", icon: Video, color: "text-amber-700 bg-amber-50" },
               ]
@@ -4278,9 +4353,10 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
             {
               title: "My Development & Requests",
               items: [
-                { id: "my_skill_tracker", label: "Mentor Skill Development", desc: "Track your skill tasks, SME feedback and demo results", icon: GraduationCap, color: "text-teal-600 bg-teal-50" },
+                { id: "my_skill_tracker", label: "Mentor Skill Development", desc: "Track your skill tasks, subject-matter expert feedback & demo results", icon: TrendingUp, color: "text-teal-600 bg-teal-50" },
                 { id: "demo_evaluations", label: "Demo Evaluations", desc: "View scheduled demos and completed SME evaluations", icon: Sparkles, color: "text-pink-600 bg-pink-50" },
                 { id: "handovers", label: "Handovers", desc: "Manage class swaps and coverage handovers", icon: Clock, color: "text-amber-600 bg-zinc-100" },
+                { id: "handovers", label: "My Leave Requests", desc: "Leave, swap & coverage requests \u2014 all managed under Handovers", icon: Calendar, color: "text-amber-600 bg-zinc-100" },
                 { id: "profile", label: "Profile", desc: "View profile stats, subjects & assigned classes", icon: User, color: "text-slate-600 bg-slate-100" },
               ]
             }
@@ -4300,10 +4376,10 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       {section.items.map((item) => {
                         const Icon = item.icon;
-                        const count = item.id === "handovers" && currentMentor ? sidebarNotificationCount : 0;
+                        const count = item.id === "handovers" && currentMentor ? mentorAttentionCount : item.id === "weekly_plan" ? weeklyPlanRevisionCount : item.id === "demo_evaluations" ? demoRescheduleCount : 0;
                         return (
                           <button
-                            key={item.id}
+                            key={`${item.id}-${item.label}`}
                             type="button"
                             onClick={() => setActiveTab(item.id as any)}
                             className="p-4 bg-white border border-slate-100 rounded-2xl text-left hover:border-amber-500 hover:ring-2 hover:ring-amber-100/50 transition-all flex items-center gap-3.5 shadow-card cursor-pointer group"
@@ -4315,7 +4391,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                               <div className="flex items-center justify-between gap-1">
                                 <span className="block text-xs font-bold text-slate-800 truncate">{item.label}</span>
                                 {count > 0 && (
-                                  <span className="text-[9px] font-black px-1.5 py-0.5 rounded-full bg-rose-500 text-white shrink-0">
+                                  <span className="text-[11px] font-black px-1.5 py-0.5 rounded-full bg-rose-500 text-white shrink-0">
                                     {count}
                                   </span>
                                 )}
@@ -4338,58 +4414,14 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
         {activeTab === "home" && (
           <>
             {currentMentor && <MentorPunchWidget mentor={currentMentor} />}
-
-            {/*  Dedicated Metrics Grid */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              {/* Card 1: Timetable Target */}
-              <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-card flex items-center gap-3.5 hover:shadow-card-lg transition-all">
-                <div className="h-10 w-10 rounded-xl bg-zinc-100 flex items-center justify-center text-amber-500 shrink-0">
-                  <Calendar className="h-5 w-5" />
-                </div>
-                <div>
-                  <span className="text-[10px] text-slate-400 font-extrabold uppercase tracking-wider block">Scheduled Hours</span>
-                  <span className="text-lg font-black text-slate-800">{toHrs(targetMinutes)} hrs</span>
-                </div>
+            {mentorAttentionCount > 0 && (
+              <div role="status" className="flex flex-wrap items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3">
+                <span className="text-xs font-black text-amber-900">Needs your reply ({mentorAttentionCount}):</span>
+                {sidebarNotificationCount > 0 && <button type="button" onClick={() => setActiveTab("handovers")} className="rounded-lg bg-white border border-amber-200 px-2.5 py-1 text-[11px] font-bold text-amber-900 hover:bg-amber-100 cursor-pointer">{sidebarNotificationCount} handover request{sidebarNotificationCount === 1 ? "" : "s"}</button>}
+                {weeklyPlanRevisionCount > 0 && <button type="button" onClick={() => setActiveTab("weekly_plan")} className="rounded-lg bg-white border border-amber-200 px-2.5 py-1 text-[11px] font-bold text-amber-900 hover:bg-amber-100 cursor-pointer">{weeklyPlanRevisionCount} plan{weeklyPlanRevisionCount === 1 ? "" : "s"} needing revision</button>}
+                {demoRescheduleCount > 0 && <button type="button" onClick={() => setActiveTab("demo_evaluations")} className="rounded-lg bg-white border border-amber-200 px-2.5 py-1 text-[11px] font-bold text-amber-900 hover:bg-amber-100 cursor-pointer">{demoRescheduleCount} demo{demoRescheduleCount === 1 ? "" : "s"} to reschedule</button>}
               </div>
-
-              {/* Card 2: Coverages Received */}
-              <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-card flex items-center gap-3.5 hover:shadow-card-lg transition-all">
-                <div className="h-10 w-10 rounded-xl bg-teal-50 flex items-center justify-center text-teal-600 shrink-0">
-                  <PlusCircle className="h-5 w-5" />
-                </div>
-                <div>
-                  <span className="text-[10px] text-slate-400 font-extrabold uppercase tracking-wider block">Handover Requests Received (+)</span>
-                  <span className="text-lg font-black text-teal-600">
-                    {coveredMinutes > 0 ? `+${toHrs(coveredMinutes)} hrs` : "0 hrs"}
-                  </span>
-                </div>
-              </div>
-
-              {/* Card 3: Handovers Given */}
-              <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-card flex items-center gap-3.5 hover:shadow-card-lg transition-all">
-                <div className="h-10 w-10 rounded-xl bg-rose-50 flex items-center justify-center text-rose-600 shrink-0">
-                  <MinusCircle className="h-5 w-5" />
-                </div>
-                <div>
-                  <span className="text-[10px] text-slate-400 font-extrabold uppercase tracking-wider block">Handovers Given (-)</span>
-                  <span className="text-lg font-black text-rose-600">
-                    {handedOverMinutes > 0 ? `-${toHrs(handedOverMinutes)} hrs` : "0 hrs"}
-                  </span>
-                </div>
-              </div>
-
-              {/* Card 4: Net Actual Workload */}
-              <div className="bg-white p-4 rounded-2xl border border-amber-200 shadow-card flex items-center gap-3.5 relative overflow-hidden hover:shadow-card-lg transition-all">
-                <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-amber-500 to-teal-400"></div>
-                <div className="h-10 w-10 rounded-xl bg-amber-100/50 flex items-center justify-center text-amber-700 shrink-0">
-                  <Clock className="h-5 w-5" />
-                </div>
-                <div>
-                  <span className="text-[10px] text-slate-600 font-extrabold uppercase tracking-wider block">Net Workload</span>
-                  <span className="text-lg font-black text-gradient">{toHrs(totalMinutes)} hrs</span>
-                </div>
-              </div>
-            </div>
+            )}
 
             {/*  Mentor Dashboard Widgets Area */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -4401,6 +4433,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                       <CalendarCheck2 className="h-5 w-5 text-amber-500 shrink-0" />
                       <div>
                         <h3 className="text-sm font-bold text-slate-900">Today's Class Agenda</h3>
+                        <p className="text-[11px] text-slate-400 font-semibold">{agendaDay}, {weekDates.find((d) => d.day === agendaDay)?.formatted || "this week"}</p>
                       </div>
                     </div>
 
@@ -4451,6 +4484,10 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                         {dayInterviews.map((inv: any) => (
                           <div
                             key={inv.id}
+                            role="button"
+                            tabIndex={0}
+                            aria-label={`Open interview evaluation for ${inv.subject}`}
+                            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setActiveTab("interviews" as any); } }}
                             onClick={() => setActiveTab("interviews" as any)}
                             className="p-3.5 rounded-xl border border-amber-200 bg-amber-50/70 hover:bg-amber-50/70 transition-all cursor-pointer flex items-center justify-between shadow-2xs group mb-2"
                           >
@@ -4503,7 +4540,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                                   </div>
                                   <div>
                                     <div className="flex items-center gap-2">
-                                      <h4 className="font-extrabold text-xs text-pink-900">L&D Presentation: {demoSession.subject}</h4>
+                                      <h4 className="font-extrabold text-xs text-pink-900">L&D (Learning & Development) Presentation: {demoSession.subject}</h4>
                                       <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-full ${demoSession.status === "completed" ? "bg-emerald-100 text-emerald-800" :
                                         demoSession.status === "reallocation_required" ? "bg-amber-100 text-amber-800" :
                                           "bg-pink-100 text-pink-700"
@@ -4512,7 +4549,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                                       </span>
                                     </div>
                                     <p className="text-[10px] text-pink-700 font-medium mt-0.5">
-                                      SME Evaluator: <strong>{demoSession.smeName}</strong> • Time: <strong>{demoSession.timeSlot}</strong>
+                                      SME (Subject Matter Expert) Evaluator: <strong>{demoSession.smeName}</strong> • Time: <strong>{demoSession.timeSlot}</strong>
                                     </p>
                                   </div>
                                 </div>
@@ -4526,6 +4563,10 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                           return (
                             <div
                               key={idx}
+                              role="button"
+                              tabIndex={0}
+                              aria-label={`Open attendance for ${getCanonicalSubjectName(item.slot.course)} at ${formatTimeLabel(item.slot.time)}`}
+                              onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && item.slot) { e.preventDefault(); handleCellClick(agendaDay, dateStr, dateFormatted || "", item.slot.time); } }}
                               onClick={() => {
                                 if (item.slot) {
                                   handleCellClick(agendaDay, dateStr, dateFormatted || "", item.slot.time);
@@ -4553,7 +4594,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                                   <p className="text-[10px] text-slate-400 font-semibold mt-0.5">
                                     {formatTimeLabel(item.slot.time)} • Room: <span className="font-bold text-slate-700">{item.slot.location}</span>
                                   </p>
-                                  <div className="flex items-center gap-1.5 mt-1.5">
+                                  <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
                                     <span className="text-[9px] font-extrabold text-slate-500 bg-slate-50 border border-slate-200 px-1.5 py-0.5 rounded">
                                       {getShortClassGroup(item.slot.classGroup).name}
                                     </span>
@@ -4562,6 +4603,29 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                                         {getShortClassGroup(item.slot.classGroup).sem}
                                       </span>
                                     )}
+                                    {item.type === "own" && !item.hasAttendance && weeklyPlansLoaded && (() => {
+                                      const planOk = weeklyPlansForVerification.some((plan: any) => {
+                                        if (plan.status !== "Verified") return false;
+                                        if (plan.subject && item.slot.course && plan.subject.toLowerCase().trim() !== item.slot.course.toLowerCase().trim() && !isSubjectNameMatch(item.slot.course, plan.subject)) return false;
+                                        if (plan.class_group && item.slot.classGroup && !isCohortMatching(plan.class_group, item.slot.classGroup) && !isCohortMatching(item.slot.classGroup, plan.class_group)) return false;
+                                        let tasks: any[] = [];
+                                        try { tasks = typeof plan.session_plan === "string" ? JSON.parse(plan.session_plan) : (plan.session_plan || []); } catch { tasks = []; }
+                                        const norm = (t: string) => (t || "").toLowerCase().replace(/\s+/g, "");
+                                        return tasks.some((t: any) => {
+                                          if (!t.topic || !String(t.topic).trim()) return false;
+                                          const taskDate = t.date ? String(t.date).slice(0, 10) : "";
+                                          const inRange = taskDate ? taskDate === dateStr : plan.start_date && plan.end_date ? dateStr >= plan.start_date && dateStr <= plan.end_date : false;
+                                          if (!inRange) return false;
+                                          const taskPeriod = String(t.periodSlot || "");
+                                          return Boolean(taskPeriod && (norm(taskPeriod) === norm(item.slot.time) || taskPeriod === item.slot.time));
+                                        });
+                                      });
+                                      return planOk ? (
+                                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded"><CheckCircle className="h-3 w-3 shrink-0" /> SME-verified plan ready</span>
+                                      ) : (
+                                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded"><Clock className="h-3 w-3 shrink-0" /> Plan not verified yet \u2014 attendance locked</span>
+                                      );
+                                    })()}
                                   </div>
                                 </div>
                               </div>
@@ -4598,7 +4662,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                                   if (pendingLateCamReq) {
                                     return (
                                       <span className="text-[9.5px] font-black text-amber-700 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200 flex items-center justify-center gap-1 w-full sm:w-auto text-center">
-                                        <Clock className="h-3 w-3 shrink-0" /> Pending CM
+                                        <Clock className="h-3 w-3 shrink-0" /> Pending Campus Manager (CM)
                                       </span>
                                     );
                                   }
@@ -4625,7 +4689,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                                         }}
                                         className="w-full sm:w-auto text-center px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-black text-[9.5px] uppercase tracking-wider rounded-lg shadow-xs transition-all cursor-pointer flex items-center justify-center gap-1"
                                       >
-                                        <Clock className="h-3 w-3 shrink-0" /> Request CM
+                                        <Clock className="h-3 w-3 shrink-0" /> Request CM (Campus Manager)
                                       </button>
                                     );
                                   }
@@ -4859,7 +4923,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                       <div className="flex items-center justify-between border-b border-pink-100/50 pb-2">
                         <div className="flex items-center gap-2">
                           <Sparkles className="h-4.5 w-4.5 text-pink-500" />
-                          <h3 className="text-xs font-black text-slate-800 uppercase tracking-widest">Upcoming L&D Reviews</h3>
+                          <h3 className="text-xs font-black text-slate-800 uppercase tracking-widest">Upcoming L&D (Learning & Development) Reviews</h3>
                         </div>
                         <span className="px-2 py-0.5 bg-pink-50 border border-pink-100 text-pink-600 text-[8px] font-black uppercase rounded-lg">
                           {upcomingDemos.length} Scheduled
@@ -4881,7 +4945,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                               <span className="text-[9px] font-bold text-slate-500">{demo.timeSlot}</span>
                             </div>
                             <div className="text-xs font-black text-slate-800">{demo.subject}</div>
-                            <div className="text-[9.5px] text-slate-500 font-semibold">SME Evaluator: {demo.smeName}</div>
+                            <div className="text-[9.5px] text-slate-500 font-semibold">SME (Subject Matter Expert) Evaluator: {demo.smeName}</div>
                             {effectiveMeetLink && (
                               <a
                                 href={effectiveMeetLink}
@@ -4906,41 +4970,47 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                   );
                 })()}
                 {/* Quick Action Center */}
-                <div className="hidden md:block bg-white border border-slate-100 rounded-2xl p-5 shadow-card space-y-4">
+                <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card space-y-4">
                   <h3 className="text-xs font-black text-slate-800 uppercase tracking-widest border-b border-slate-100 pb-2">Quick Actions</h3>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-3 gap-3">
                     <button
                       type="button"
-                      onClick={() => {
-                        const element = document.getElementById("timetable-grid");
-                        if (element) {
-                          element.scrollIntoView({ behavior: "smooth" });
-                        } else {
-                          setActiveTab("timetable");
-                        }
-                      }}
+                      onClick={() => setActiveTab("attendance")}
                       className="flex flex-col items-center justify-center p-3.5 rounded-2xl border border-slate-100 hover:border-amber-300 hover:bg-amber-50/10 text-center gap-2 transition-all cursor-pointer bg-white shadow-card"
                     >
                       <div className="h-9 w-9 rounded-xl bg-zinc-100 flex items-center justify-center text-amber-500 shrink-0">
                         <Calendar className="h-4.5 w-4.5" />
                       </div>
                       <div>
-                        <span className="block text-[11px] font-black text-slate-800 leading-tight">Request Swap</span>
-                        <span className="text-[8px] text-slate-400 font-extrabold uppercase tracking-wider mt-0.5 block">Grid</span>
+                        <span className="block text-[11px] font-black text-slate-800 leading-tight">Mark Attendance</span>
+                        <span className="text-[8px] text-slate-400 font-extrabold uppercase tracking-wider mt-0.5 block">Today</span>
                       </div>
                     </button>
 
                     <button
                       type="button"
-                      onClick={() => setActiveTab("handovers")}
+                      onClick={() => setActiveTab("weekly_plan")}
                       className="flex flex-col items-center justify-center p-3.5 rounded-2xl border border-slate-100 hover:border-amber-300 hover:bg-amber-50/10 text-center gap-2 transition-all cursor-pointer bg-white shadow-card"
                     >
                       <div className="h-9 w-9 rounded-xl bg-amber-50 flex items-center justify-center text-amber-700 shrink-0">
-                        <Clock className="h-4.5 w-4.5" />
+                        <CalendarRange className="h-4.5 w-4.5" />
                       </div>
                       <div>
-                        <span className="block text-[11px] font-black text-slate-800 leading-tight">Handover Logs</span>
-                        <span className="text-[8px] text-slate-400 font-extrabold uppercase tracking-wider mt-0.5 block">History</span>
+                        <span className="block text-[11px] font-black text-slate-800 leading-tight">Submit Weekly Plan</span>
+                        <span className="text-[8px] text-slate-400 font-extrabold uppercase tracking-wider mt-0.5 block">Expert Review</span>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("student_log")}
+                      className="flex flex-col items-center justify-center p-3.5 rounded-2xl border border-slate-100 hover:border-amber-300 hover:bg-amber-50/10 text-center gap-2 transition-all cursor-pointer bg-white shadow-card"
+                    >
+                      <div className="h-9 w-9 rounded-xl bg-rose-50 flex items-center justify-center text-rose-600 shrink-0">
+                        <ClipboardEdit className="h-4.5 w-4.5" />
+                      </div>
+                      <div>
+                        <span className="block text-[11px] font-black text-slate-800 leading-tight">Log Student Issue</span>
+                        <span className="text-[8px] text-slate-400 font-extrabold uppercase tracking-wider mt-0.5 block">Record</span>
                       </div>
                     </button>
                   </div>
@@ -5023,6 +5093,58 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
 
 
 
+            {/*  Dedicated Metrics Grid */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              {/* Card 1: Timetable Target */}
+              <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-card flex items-center gap-3.5 hover:shadow-card-lg transition-all">
+                <div className="h-10 w-10 rounded-xl bg-zinc-100 flex items-center justify-center text-amber-500 shrink-0">
+                  <Calendar className="h-5 w-5" />
+                </div>
+                <div>
+                  <span className="text-[10px] text-slate-400 font-extrabold uppercase tracking-wider block">Scheduled Hours</span>
+                  <span className="text-lg font-black text-slate-800">{toHrs(targetMinutes)} hrs</span>
+                </div>
+              </div>
+
+              {/* Card 2: Coverages Received */}
+              <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-card flex items-center gap-3.5 hover:shadow-card-lg transition-all">
+                <div className="h-10 w-10 rounded-xl bg-teal-50 flex items-center justify-center text-teal-600 shrink-0">
+                  <PlusCircle className="h-5 w-5" />
+                </div>
+                <div>
+                  <span className="text-[10px] text-slate-400 font-extrabold uppercase tracking-wider block">Handover Requests Received (+)</span>
+                  <span className="text-lg font-black text-teal-600">
+                    {coveredMinutes > 0 ? `+${toHrs(coveredMinutes)} hrs` : "0 hrs"}
+                  </span>
+                </div>
+              </div>
+
+              {/* Card 3: Handovers Given */}
+              <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-card flex items-center gap-3.5 hover:shadow-card-lg transition-all">
+                <div className="h-10 w-10 rounded-xl bg-rose-50 flex items-center justify-center text-rose-600 shrink-0">
+                  <MinusCircle className="h-5 w-5" />
+                </div>
+                <div>
+                  <span className="text-[10px] text-slate-400 font-extrabold uppercase tracking-wider block">Handovers Given (-)</span>
+                  <span className="text-lg font-black text-rose-600">
+                    {handedOverMinutes > 0 ? `-${toHrs(handedOverMinutes)} hrs` : "0 hrs"}
+                  </span>
+                </div>
+              </div>
+
+              {/* Card 4: Net Actual Workload */}
+              <div className="bg-white p-4 rounded-2xl border border-amber-200 shadow-card flex items-center gap-3.5 relative overflow-hidden hover:shadow-card-lg transition-all">
+                <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-amber-500 to-teal-400"></div>
+                <div className="h-10 w-10 rounded-xl bg-amber-100/50 flex items-center justify-center text-amber-700 shrink-0">
+                  <Clock className="h-5 w-5" />
+                </div>
+                <div>
+                  <span className="text-[10px] text-slate-600 font-extrabold uppercase tracking-wider block">Net Workload</span>
+                  <span className="text-lg font-black text-gradient">{toHrs(totalMinutes)} hrs</span>
+                </div>
+              </div>
+            </div>
+
           </>
         )}
 
@@ -5034,8 +5156,16 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                 <div className="flex items-center gap-2">
                   <Calendar className="h-5 w-5 text-amber-600" />
                   <h2 className="text-lg font-bold text-gray-900">My Schedule</h2>
+                  <button type="button" onClick={() => setShowTimetableHelp((v) => !v)} aria-expanded={showTimetableHelp} aria-label="Help: how to use My Schedule" title="How to use My Schedule" className="flex h-6 w-6 items-center justify-center rounded-full border border-slate-300 text-slate-500 hover:text-slate-900 hover:border-slate-400 cursor-pointer"><HelpCircle className="h-3.5 w-3.5" /></button>
                 </div>
-
+                {showTimetableHelp && (
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 font-medium space-y-1">
+                    <p>Tap any period to mark attendance or request a handover for that class.</p>
+                    <p>Amber = attendance pending, green = marked, blue = covering or handed over.</p>
+                    <p>On phones the grid scrolls sideways \u2014 the day column stays pinned on the left.</p>
+                  </div>
+                )}
+                <p className="text-[11px] text-slate-400 font-semibold md:hidden">Swipe sideways to see all periods \u2014 tap a period to open it.</p>
                 {/* Week Navigation */}
                 <div className="flex items-center gap-1 bg-gray-100/80 p-1 rounded-xl border border-gray-200/60 shadow-inner">
                   <button
@@ -5313,10 +5443,10 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                                 <div className="h-full flex flex-col justify-between p-2 rounded-xl border border-pink-200 bg-pink-50/70 text-xs shadow-2xs">
                                   <div>
                                     <div className="flex items-center justify-between gap-1 mb-1">
-                                      <span className="px-1.5 py-0.5 rounded btn-gradient text-[8px] font-black text-white uppercase tracking-wide">
+                                      <span className="px-1.5 py-0.5 rounded btn-gradient text-[11px] font-black text-white uppercase tracking-wide">
                                         DEMO PRESENTATION
                                       </span>
-                                      <span className={`text-[7.5px] font-black uppercase px-1 py-0.5 rounded ${demoSession.status === "completed" ? "bg-emerald-100 text-emerald-800" :
+                                      <span className={`text-[11px] font-black uppercase px-1 py-0.5 rounded ${demoSession.status === "completed" ? "bg-emerald-100 text-emerald-800" :
                                         demoSession.status === "reallocation_required" ? "bg-amber-100 text-amber-800" :
                                           "bg-pink-100 text-pink-700"
                                         }`}>
@@ -5327,7 +5457,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                                       {demoSession.subject}
                                     </div>
                                     <div className="text-[9px] text-pink-700 font-bold truncate">
-                                      SME: {demoSession.smeName}
+                                      SME (Subject Matter Expert): {demoSession.smeName}
                                     </div>
                                   </div>
                                   <div className="text-[8.5px] text-pink-600 font-semibold truncate pt-1 border-t border-pink-100">
@@ -5344,6 +5474,10 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                             return (
                               <td key={time} className="p-1.5 h-24 border-r border-gray-100 last:border-r-0 transition-all bg-amber-50/20">
                                 <div
+                                  role="button"
+                                  tabIndex={0}
+                                  aria-label={`Open exam session on ${date.day} at ${formatTimeLabel(time)}`}
+                                  onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && slot) { e.preventDefault(); handleCellClick(date.day, date.dateStr, date.formatted, time); } }}
                                   onClick={() => {
                                     if (slot) {
                                       handleCellClick(date.day, date.dateStr, date.formatted, time);
@@ -5353,7 +5487,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                                 >
                                   <div>
                                     <div className="flex items-center justify-between gap-1 mb-1">
-                                      <span className="px-1.5 py-0.5 rounded bg-zinc-900 text-[8px] font-black text-white uppercase tracking-wide">
+                                      <span className="px-1.5 py-0.5 rounded bg-zinc-900 text-[11px] font-black text-white uppercase tracking-wide">
                                         {examInfo?.exam_type || "EXAMINATION"}
                                       </span>
                                       {examInfo?.hall_room && (
@@ -5416,6 +5550,10 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                           return (
                             <td
                               key={time}
+                              role={slot && !isFilteredOut ? "button" : undefined}
+                              tabIndex={slot && !isFilteredOut ? 0 : undefined}
+                              aria-label={slot && !isFilteredOut ? `Open ${getCanonicalSubjectName(slot.course)} on ${date.day} at ${formatTimeLabel(time)}` : undefined}
+                              onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && slot && !isFilteredOut) { e.preventDefault(); handleCellClick(date.day, date.dateStr, date.formatted, time); } }}
                               onClick={slot && !isFilteredOut ? () => handleCellClick(date.day, date.dateStr, date.formatted, time) : undefined}
                               className={`p-1.5 h-24 border-r border-gray-100 last:border-r-0 transition-all ${slot && !isFilteredOut ? "cursor-pointer hover:bg-gray-50/50" : isFilterActive ? "bg-white" : "bg-gray-50/10"
                                 }`}
@@ -5430,12 +5568,12 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                                       return (
                                         <div className="flex flex-wrap items-center gap-1 mb-1.5 max-w-full">
                                           {/* Department Badge */}
-                                          <span className="px-1.2 py-0.5 rounded bg-amber-50 border border-amber-200 text-[8px] font-black text-amber-700 uppercase tracking-wide truncate max-w-[50px]" title={name}>
+                                          <span className="px-1.2 py-0.5 rounded bg-amber-50 border border-amber-200 text-[11px] font-black text-amber-700 uppercase tracking-wide truncate max-w-[50px]" title={name}>
                                             {name}
                                           </span>
                                           {/* Year Badge */}
                                           {yearStr && (
-                                            <span className="px-1 py-0.5 rounded bg-amber-50 border border-amber-300 text-[7.5px] font-black text-amber-700 uppercase shrink-0">
+                                            <span className="px-1 py-0.5 rounded bg-amber-50 border border-amber-300 text-[11px] font-black text-amber-700 uppercase shrink-0">
                                               {yearStr.replace(" Year", " Yr")}
                                             </span>
                                           )}
@@ -5457,8 +5595,8 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                                       <span className="truncate font-semibold">{slot.location}</span>
                                     </div>
                                     {cellData?.demoSession && (
-                                      <div className="mt-1 flex items-center gap-1 px-1.5 py-0.5 rounded bg-pink-100 dark:bg-pink-950/70 border border-pink-200 dark:border-pink-800 text-[8px] font-black text-pink-700 dark:text-pink-300">
-                                        <span>L&D Demo: {cellData.demoSession.subject} ({cellData.demoSession.smeName || "SME"})</span>
+                                      <div className="mt-1 flex items-center gap-1 px-1.5 py-0.5 rounded bg-pink-100 dark:bg-pink-950/70 border border-pink-200 dark:border-pink-800 text-[11px] font-black text-pink-700 dark:text-pink-300">
+                                        <span>L&D (Learning & Development) Demo: {cellData.demoSession.subject} ({cellData.demoSession.smeName || "SME"})</span>
                                       </div>
                                     )}
                                   </div>
@@ -5478,7 +5616,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                                       if (pendingLateCamReq) {
                                         return (
                                           <span className="text-[8.5px] font-black text-amber-700 flex items-center gap-0.5 uppercase tracking-wider">
-                                            CM Pending
+                                            Campus Manager (CM) Pending
                                           </span>
                                         );
                                       }
@@ -5492,7 +5630,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                                       if (isDeadlineExpired) {
                                         return (
                                           <span className="text-[8.5px] font-black text-rose-700 flex items-center gap-0.5 uppercase tracking-wider">
-                                            Request CM
+                                            Request CM (Campus Manager)
                                           </span>
                                         );
                                       }
@@ -5527,7 +5665,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                                       return <span className="text-gray-500">My Class</span>;
                                     })()}
 
-                                    <span className={`px-1.5 py-0.5 rounded-sm text-[7.5px] font-extrabold uppercase ${isCovering || approvedReq
+                                    <span className={`px-1.5 py-0.5 rounded-sm text-[11px] font-extrabold uppercase ${isCovering || approvedReq
                                       ? 'bg-blue-100 text-blue-700 border border-blue-200/50'
                                       : pendingReq
                                         ? 'bg-amber-100 text-amber-700 border border-amber-200/50'
@@ -5571,6 +5709,10 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
 
                                   return (
                                     <div
+                                      role="button"
+                                      tabIndex={0}
+                                      aria-label="Open interview module"
+                                      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setActiveTab("interviews"); } }}
                                       onClick={() => setActiveTab("interviews")}
                                       className={`h-full flex flex-col justify-between p-2 rounded-xl border text-xs shadow-xs transition-all cursor-pointer ${isCompleted
                                         ? "bg-emerald-50/80 border-emerald-300 text-emerald-950 hover:border-emerald-400"
@@ -5643,7 +5785,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                                           {demoSession.subject}
                                         </div>
                                         <div className="text-[8px] text-gray-500 font-semibold truncate leading-none">
-                                          SME: {demoSession.smeName}
+                                          SME (Subject Matter Expert): {demoSession.smeName}
                                         </div>
                                       </div>
                                       <div className="flex items-center justify-between text-[7.5px] mt-1 pt-1.5 border-t border-slate-100 dark:border-slate-800 font-black uppercase">
@@ -5680,14 +5822,25 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
             <div className="flex items-center gap-2 mb-2">
               <ListTodo className="h-5 w-5 text-amber-700" />
               <h2 className="text-lg font-bold text-gray-900">Handovers</h2>
+              <button type="button" onClick={() => setShowHandoverHelp((v) => !v)} aria-expanded={showHandoverHelp} aria-label="Help: how handovers work" title="How handovers work" className="flex h-6 w-6 items-center justify-center rounded-full border border-slate-300 text-slate-500 hover:text-slate-900 hover:border-slate-400 cursor-pointer"><HelpCircle className="h-3.5 w-3.5" /></button>
             </div>
+            <div role="note" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 font-medium">Looking for <strong>leave requests</strong> or approvals? They live here \u2014 requests you sent are below, and coverage tasks assigned to you are further down. There is no separate leave page.</div>
+            {showHandoverHelp && (
+              <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600 font-medium space-y-1">
+                <p>To hand over a class: open <strong>My Schedule</strong>, tap the period, then choose <strong>Request Handover</strong>.</p>
+                <p>Sent requests show their approval status here; you can cancel one while it is still pending.</p>
+                <p>Coverage tasks assigned to you appear under \u201cReceived\u201d \u2014 check the reason and date before the class.</p>
+              </div>
+            )}
 
             {/* Section 1: Requests Sent */}
             <div className="space-y-3">
               <h3 className="text-xs font-black text-gray-400 uppercase tracking-widest">Handovers Requested By You (Sent)</h3>
               {myRequests.length === 0 ? (
-                <div className="text-center py-6 border border-gray-100 rounded-xl bg-gray-50/50">
+                <div className="text-center py-6 border border-gray-100 rounded-xl bg-gray-50/50 space-y-3">
                   <p className="text-xs text-gray-500">No sent handover requests submitted yet.</p>
+                  <button type="button" onClick={() => setActiveTab("timetable")} className="px-3.5 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-bold cursor-pointer">New handover request</button>
+                  <p className="text-[11px] text-slate-400 font-medium">Pick a period in My Schedule, then choose Request Handover.</p>
                 </div>
               ) : (
                 <div className="overflow-x-auto rounded-xl border border-gray-200 shadow-sm">
@@ -5772,7 +5925,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                             {(isAnyPendingCmRequest(req.status)) && (
                               <button
                                 type="button"
-                                onClick={async () => { const r = await cancelRequest(req.id); toast(r.message, r.success ? "success" : "error"); }}
+                                onClick={async () => { const ok = await showConfirm({ title: "Cancel this handover request?", message: `Cancel your ${req.course} handover on ${req.dateFormatted} (${req.dateStr}) with ${req.targetStaffName}? This cannot be undone \u2014 you would need to send a new request.`, confirmLabel: "Cancel request", danger: true }); if (!ok) return; const r = await cancelRequest(req.id); toast(r.message, r.success ? "success" : "error"); }}
                                 className="px-2.5 py-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 hover:text-red-700 border border-red-200 transition-colors inline-flex items-center gap-1 text-[10px] font-bold shadow-sm"
                                 title="Cancel Request"
                               >
@@ -5795,8 +5948,9 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
             <div className="space-y-3 pt-2">
               <h3 className="text-xs font-black text-gray-400 uppercase tracking-widest">Coverage Tasks Assigned To You (Received)</h3>
               {myCoverageRequests.length === 0 ? (
-                <div className="text-center py-6 border border-gray-100 rounded-xl bg-gray-50/50">
+                <div className="text-center py-6 border border-gray-100 rounded-xl bg-gray-50/50 space-y-3">
                   <p className="text-xs text-gray-500">No coverage tasks assigned to you yet.</p>
+                  <button type="button" onClick={() => setActiveTab("timetable")} className="px-3.5 py-2 rounded-lg border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">Open My Schedule</button>
                 </div>
               ) : (
                 <div className="overflow-x-auto rounded-xl border border-gray-200 shadow-sm">
@@ -6240,7 +6394,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                                 </span>
                               ) : pendingLateCamReq ? (
                                 <span className="px-2 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold inline-block">
-                                  CM Pending
+                                  Campus Manager (CM) Pending
                                 </span>
                               ) : isDeadlineExpired ? (
                                 <button
@@ -6248,7 +6402,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                                   onClick={() => todayDateObj && handleCellClick(todayDateObj.day, todayStr, todayDateObj.formatted, slot.time)}
                                   className="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold cursor-pointer hover:bg-rose-100 transition-colors"
                                 >
-                                  Request CM
+                                  Request CM (Campus Manager)
                                 </button>
                               ) : (
                                 <button
@@ -6631,7 +6785,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                       <span className="font-bold text-slate-900 text-sm">Period Ended — Attendance Locked</span>
                     </div>
                     <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black tracking-wider uppercase bg-amber-100 text-amber-800 border border-amber-300">
-                      Pending CM
+                      Pending Campus Manager (CM)
                     </span>
                   </div>
 
@@ -6731,7 +6885,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                     }}
                     className="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition-all shadow-sm cursor-pointer flex items-center justify-center gap-1.5"
                   >
-                    <Send className="w-3.5 h-3.5" /> Request CM Approval to Mark Attendance
+                    <Send className="w-3.5 h-3.5" /> Request CM (Campus Manager) Approval to Mark Attendance
                   </button>
                 </div>
               ) : selectedCell.type === "own" && approvedReq ? (
@@ -6828,7 +6982,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                   {formError && (
                     <div className="p-2.5 bg-red-50 border border-red-200 rounded-lg text-xs text-red-600 flex items-start gap-1.5" role="alert">
                       <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                      <span>{formError}</span>
+                      <span>{formError} <span className="font-semibold">Check the fields above, fix anything missing, then try again.</span></span>
                     </div>
                   )}
 
@@ -6973,7 +7127,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
 
           const handleSaveAttendance = async () => {
             if (hasSessionAttendance) {
-              setFormError("Attendance has already been submitted for this period and is locked. Contact the CM if a correction is required.");
+              setFormError("Attendance has already been submitted for this period and is locked. Contact the Campus Manager (CM) if a correction is required.");
               return;
             }
             if (isRegularOwnSession && !weeklyPlansLoaded) {
@@ -7008,6 +7162,12 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
               }
             }
 
+            const proceed = await showConfirm({
+              title: "Submit attendance? This locks the record",
+              message: `Submit attendance for ${selectedCell.slot!.course} on ${selectedCell.dateStr}? ${presentCount} present, ${absentCount} absent, ${odCount} on duty. Once submitted the record locks, and corrections need Campus Manager (CM) approval.`,
+              confirmLabel: "Submit attendance",
+            });
+            if (!proceed) return;
             setIsSubmittingAttendance(true);
             setFormError("");
             try {
@@ -7290,7 +7450,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
               {hasSessionAttendance && (
                 <div className="px-5 py-2.5 bg-slate-100 border-b border-slate-200 flex items-start gap-2.5 shrink-0">
                   <Lock className="w-4 h-4 text-slate-600 shrink-0 mt-0.5" />
-                  <p className="text-xs text-slate-700"><strong>Attendance submitted and locked.</strong> Contact the CM if a correction is required.</p>
+                  <p className="text-xs text-slate-700"><strong>Attendance submitted and locked.</strong> Contact the Campus Manager (CM) if a correction is required.</p>
                 </div>
               )}
               {/* ── Weekly Plan Verification Panel ── */}
@@ -7455,7 +7615,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
               {formError && (
                 <div className="p-3 mx-4 mt-3 bg-red-50 border border-red-200 rounded-xl flex items-start gap-2 text-xs text-red-600 shrink-0" role="alert">
                   <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-                  <span>{formError}</span>
+                  <span>{formError} <span className="font-semibold">Check the fields above, fix anything missing, then try again.</span></span>
                 </div>
               )}
 
@@ -7649,7 +7809,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                     Request Edit Permission
                   </h3>
                   <p className="text-xs text-slate-500 font-medium mt-1">
-                    This attendance record is locked. Request CM approval to edit.
+                    This attendance record is locked. Request Campus Manager (CM) approval to edit.
                   </p>
                 </div>
                 <button
@@ -7721,7 +7881,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
               {formError && (
                 <div className="p-3 bg-red-50 border border-red-200 rounded-xl flex items-start gap-2 text-xs text-red-600 mb-4" role="alert">
                   <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-                  <span>{formError}</span>
+                  <span>{formError} <span className="font-semibold">Check the fields above, fix anything missing, then try again.</span></span>
                 </div>
               )}
 
@@ -8020,7 +8180,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                         aria-label="Subject"
                       >
                         {subjectOptions.length === 0 ? (
-                          <option value="">No skill subjects found</option>
+                          <option value="">No skill subjects found \u2014 try another department or semester above</option>
                         ) : (
                           subjectOptions.map((s: string) => <option key={s} value={s}>{s}</option>)
                         )}
@@ -8649,7 +8809,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                                     aria-label="Subject"
                                   >
                                     {subjectOptions.length === 0 ? (
-                          <option value="">No skill subjects found</option>
+                          <option value="">No skill subjects found \u2014 try another department or semester above</option>
                         ) : (
                           subjectOptions.map((s: string) => <option key={s} value={s}>{s}</option>)
                         )}

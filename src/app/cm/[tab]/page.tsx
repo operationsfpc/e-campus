@@ -14,7 +14,7 @@ const CAMDashboard = dynamic(() => import("@/components/CAMDashboard").then(m =>
 const normalizeCmTab = (t: string): string => {
   if (t === "schedule") return "timetable";
   if (t === "daily_config" || t === "daily-configs") return "config";
-  if (t === "leave-approvals" || t === "leaves" || t === "requests") return "handovers";
+  if (t === "leave-approvals" || t === "leaves" || t === "requests" || t === "approvals") return "handovers";
   if (t === "weekly-plan") return "faculty_weekly_plan";
   if (t === "academic-tracker") return "academic_tracker";
   if (t === "exams" || t === "marks") return "exams_and_marks";
@@ -32,6 +32,16 @@ export default function CAMTabPage() {
   useEffect(() => {
     if (routeTab) setActiveTab(routeTab);
   }, [routeTab]);
+
+  // /cm/daily_config deep link: land on Config with ?open=daily_config so
+  // CAMDashboard opens the Day Order configurator modal on mount.
+  useEffect(() => {
+    if (rawTab === "daily_config" || rawTab === "daily-configs") {
+      if (typeof window !== "undefined" && !window.location.search.includes("open=daily_config")) {
+        window.history.replaceState(null, "", "/cm/config?open=daily_config");
+      }
+    }
+  }, [rawTab]);
 
   useEffect(() => {
     const onPopState = () => {
