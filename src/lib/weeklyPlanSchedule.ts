@@ -302,11 +302,24 @@ export interface QueuePlanLike {
   submitted_at?: string | null;
   updated_at?: string | null;
   created_at?: string | null;
+  verified_at?: string | null;
 }
 
-/** Epoch ms of the plan's last review-relevant moment (0 when unknown). */
+/**
+ * Epoch ms of the moment the plan entered its current queue bucket (0 when unknown).
+ * Pending ages from submission; a revision ages from when the SME sent it back
+ * (verified_at), not from the original submission, so being touched again does not
+ * reset the mentor-blocked clock (or the reverse: an old submission must not make a
+ * fresh revision look ancient).
+ */
 export function planQueueTimestamp(plan: QueuePlanLike): number {
-  const raw = plan?.submitted_at || plan?.updated_at || plan?.created_at || "";
+  const bucket = planQueueBucket(plan?.status);
+  const raw =
+    bucket === "revision"
+      ? plan?.verified_at || plan?.updated_at || plan?.submitted_at || plan?.created_at || ""
+      : bucket === "verified"
+      ? plan?.verified_at || plan?.submitted_at || plan?.updated_at || plan?.created_at || ""
+      : plan?.submitted_at || plan?.updated_at || plan?.created_at || "";
   const ts = Date.parse(String(raw));
   return Number.isFinite(ts) ? ts : 0;
 }

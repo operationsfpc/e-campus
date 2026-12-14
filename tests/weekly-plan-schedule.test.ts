@@ -303,6 +303,23 @@ describe("review queue helpers", () => {
         .toBe(Date.parse("2026-03-01T00:00:00Z"));
       expect(planQueueTimestamp({})).toBe(0);
     });
+
+    it("ages a revision from when it was sent back, not the original submission", () => {
+      const now = Date.parse("2026-03-15T12:00:00Z");
+      const revision = {
+        status: "Needs Revision",
+        submitted_at: "2026-03-01T00:00:00Z",
+        verified_at: "2026-03-14T12:00:00Z"
+      };
+      expect(planQueueTimestamp(revision)).toBe(Date.parse("2026-03-14T12:00:00Z"));
+      expect(daysWaiting(revision, now)).toBe(1);
+      // Pending ignores a stale verified_at and ages from submission.
+      expect(planQueueTimestamp({
+        status: "Submitted",
+        submitted_at: "2026-03-10T00:00:00Z",
+        verified_at: "2026-03-01T00:00:00Z"
+      })).toBe(Date.parse("2026-03-10T00:00:00Z"));
+    });
   });
 
   describe("countQueueBuckets", () => {
