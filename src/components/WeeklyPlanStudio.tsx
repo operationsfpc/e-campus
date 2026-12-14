@@ -3115,8 +3115,11 @@ const DayWiseScheduleTable: React.FC<DayWiseScheduleTableProps> = ({
         const weekday = group.day || isoDateWeekday(group.date);
         const shortDate = formatShortDate(group.date);
         const positionalLabel = `Day ${groupIdx + 1}`;
-        const hasCustomOrder = Boolean(group.dayOrder && group.dayOrder !== positionalLabel);
-        const isNoneOrder = group.dayOrder === "None";
+        // CAM-set order only matters when it differs from the sequential position.
+        const camOrder =
+          group.dayOrder && group.dayOrder !== "None" && group.dayOrder !== positionalLabel
+            ? group.dayOrder
+            : "";
         const dayMeta = [weekday, shortDate].filter(Boolean).join(" · ");
 
         return (
@@ -3137,25 +3140,17 @@ const DayWiseScheduleTable: React.FC<DayWiseScheduleTableProps> = ({
                     ) : (
                       <ChevronRight className="h-3.5 w-3.5 text-slate-500 shrink-0" />
                     )}
-                    <span className="px-2 py-0.5 rounded-md text-[10px] font-black bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap">
+                    <span className="px-2 py-0.5 rounded-md text-[11px] font-black bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap">
                       {positionalLabel}
                     </span>
-                    {dayMeta && (
-                      <span className="text-[11px] font-black text-slate-900 whitespace-nowrap">{dayMeta}</span>
+                    {dayMeta ? (
+                      <span className="text-[12px] font-black text-slate-900 whitespace-nowrap">{dayMeta}</span>
+                    ) : (
+                      <span className="text-[11px] font-medium italic text-slate-400 whitespace-nowrap">Unscheduled</span>
                     )}
-                    {hasCustomOrder && !isNoneOrder && (
-                      <span className="px-1.5 py-0.5 rounded-md text-[9.5px] font-black bg-white text-slate-600 border border-slate-200 whitespace-nowrap">
-                        {group.dayOrder}
-                      </span>
-                    )}
-                    {isNoneOrder && (
-                      <span className="px-1.5 py-0.5 rounded-md text-[9.5px] font-bold bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap">
-                        Day Order None
-                      </span>
-                    )}
-                    {!group.date && (
-                      <span className="px-1.5 py-0.5 rounded-md text-[9.5px] font-bold bg-slate-100 text-slate-500 border border-slate-200 whitespace-nowrap">
-                        No date
+                    {camOrder && (
+                      <span className="text-[10px] font-medium text-slate-400 whitespace-nowrap">
+                        CAM order: {camOrder}
                       </span>
                     )}
                   </span>
