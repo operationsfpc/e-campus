@@ -312,7 +312,8 @@ export async function POST(request: Request) {
         const values = chunk.map(() => "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").join(", ");
         await tx.run(
           `INSERT INTO student_attendance (id, studentId, slotId, dateStr, status, markedBy, timestamp, type, mode, attendanceTypeSub)
-           VALUES ${values}`,
+           VALUES ${values}
+           ON CONFLICT (id) DO NOTHING`,
           ...chunk.flat()
         );
       }

@@ -6,7 +6,7 @@ import { getDb, chunkList, type QueryFailure } from "@/lib/db";
 import { generate15MinSlotsForSegment, parseTimeToMinutes } from "@/lib/interview-priority-engine";
 import { notifyExternalInterviewsAfterResponse } from "@/lib/interview-notifications";
 import { createGoogleCalendarEvent, generateStudentGCalUrl } from "@/lib/google-calendar";
-import { generateId } from "@/lib/id";
+import { createHash } from "crypto";
 import { getInstitutionDateStr } from "@/lib/localDate";
 
 export async function POST(request: Request) {
@@ -99,6 +99,19 @@ export async function POST(request: Request) {
       }
 
       // 2. Conference room — use existing link if valid, otherwise try to create one via GAS
+      // Claim this exact read before the GAS Meet creation and slot rewrite below:
+      // the status check above is read-then-write, so two simultaneous confirms
+      // both passed it and each minted a Meet room. The loser SOFT-fails here with
+      // the same 409; a crash after the claim still leaves status
+      // 'pending_final_confirmation', so a retry can claim again.
+      const expectedUpdatedAt = (interview as any).updated_at;
+      const claimRes: any = expectedUpdatedAt === null || expectedUpdatedAt === undefined
+        ? await db.run("UPDATE student_interviews SET updated_at = ? WHERE id = ? AND status = 'pending_final_confirmation' AND updated_at IS NULL", [now, interview_id])
+        : await db.run("UPDATE student_interviews SET updated_at = ? WHERE id = ? AND status = 'pending_final_confirmation' AND updated_at = ?", [now, interview_id, expectedUpdatedAt]);
+      if ((claimRes?.changes ?? 0) !== 1) {
+        return NextResponse.json({ success: false, message: "This interview is already being confirmed by another user. Refresh to see the latest status." }, { status: 409 });
+      }
+
       let realMeetLink: string | null =
         interview.gmeet_link && interview.gmeet_link.includes("meet.google.com")
           ? interview.gmeet_link
@@ -147,13 +160,20 @@ export async function POST(request: Request) {
         );
 
         for (const s of slots) {
-          const slotId = generateId("slot");
           const realStudent = enrolledStudents[studentCursor] || {
             id: s.student_id,
             name: s.student_name,
             email: undefined
           };
           studentCursor++;
+
+          // Deterministic slot id from the booking's natural key: a retried confirm
+          // rewrites (DELETE + INSERT in one tx) the same slot rows, and a true
+          // double-confirm folds via ON CONFLICT instead of duplicating slots.
+          const slotId = `slot_${createHash("sha256")
+            .update([interview_id, alloc.id, s.mentor_id, realStudent.id || s.student_id, s.slot_start_time, s.slot_end_time].join("|"))
+            .digest("hex")
+            .slice(0, 16)}`;
 
           // Isolated 1-on-1 Google Calendar link (strictly student + mentor ONLY, zero cross-student email sharing)
           const studentGCalUrl = generateStudentGCalUrl({
@@ -200,7 +220,8 @@ export async function POST(request: Request) {
         for (const part of chunkList(slotRows, 200)) {
           await tx.run(
             `INSERT INTO student_interview_slots (${SLOT_COLUMNS.join(", ")})
-             VALUES ${part.map(() => `(${SLOT_COLUMNS.map(() => "?").join(", ")})`).join(", ")}`,
+             VALUES ${part.map(() => `(${SLOT_COLUMNS.map(() => "?").join(", ")})`).join(", ")}
+           ON CONFLICT (id) DO NOTHING`,
             part.flat()
           );
         }

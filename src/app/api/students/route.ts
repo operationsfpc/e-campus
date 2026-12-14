@@ -1,5 +1,6 @@
 export const maxDuration = 60;
 
+import { createHash } from "crypto";
 import { NextResponse } from "next/server";
 import { getDb, type QueryFailure } from "@/lib/db";
 import { hashPassword } from "@/lib/auth";
@@ -260,7 +261,16 @@ export async function POST(request: Request) {
       if (!rawClassGroup) continue;
 
       let stId = (rawId || roll_number || register_number || (email ? email.split("@")[0] : "")).toString().trim();
-      if (!stId) stId = generateId("STU");
+      if (!stId) {
+        // No roll/register/email to derive an id from: hash the row's natural fields
+        // so re-importing the same sheet folds onto the same student (ON CONFLICT
+        // below) instead of minting a fresh STU id per import.
+        const norm = (v: unknown) => String(v ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+        stId = `STU_${createHash("sha256")
+          .update([stName, rawClassGroup, section, department, college_id, phone, dob, parent_phone].map(norm).join("|"))
+          .digest("hex")
+          .slice(0, 16)}`;
+      }
 
       const stEmail = email ? email.toString().trim() : null;
       const emailPrefix = stEmail ? stEmail.split("@")[0].toLowerCase() : "";

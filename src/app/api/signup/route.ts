@@ -82,14 +82,24 @@ export async function POST(request: Request) {
       if (!existingReq || existingReq.status === "pending" || existingReq.status === "approved") {
         return NextResponse.json({ success: false, message: "A signup request for this email is already pending approval." }, { status: 400 });
       }
-      // The deterministic id belongs to an old rejected request — mint a fresh one so
-      // re-applying after rejection still works (the probe above only blocks pending).
-      const retryId = generateId("req");
-      await db.run(
+      // The deterministic id belongs to an old rejected request — derive the next
+      // cycle id from the count of prior rows for this email so re-applying after
+      // rejection works, while two simultaneous re-applies still collide on the PK
+      // (a random retry id let both through).
+      const cycleRow = await db.get(
+        "SELECT COUNT(*) AS n FROM signup_requests WHERE LOWER(email) = ?",
+        [cleanEmail]
+      ).catch(() => null);
+      const retryId = `req_${createHash("sha256").update(`${cleanEmail}|${requested_role}|${Number(cycleRow?.n || 1)}`).digest("hex").slice(0, 16)}`;
+      const retryRes: any = await db.run(
         `INSERT INTO signup_requests (id, name, email, password_hash, requested_role, status, college_id, notes)
-         VALUES (?, ?, ?, ?, ?, 'pending', ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, 'pending', ?, ?)
+         ON CONFLICT (id) DO NOTHING`,
         [retryId, String(name).trim(), cleanEmail, await hashPasswordAsync(String(password)), requested_role, college_id || null, notes || null]
       );
+      if ((retryRes?.changes ?? 0) === 0) {
+        return NextResponse.json({ success: false, message: "A signup request for this email is already pending approval." }, { status: 400 });
+      }
     }
 
     return NextResponse.json({ success: true, message: "Signup request submitted successfully. Please wait for administrator approval." });

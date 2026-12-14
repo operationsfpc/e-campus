@@ -65,23 +65,39 @@ export async function POST(request: Request) {
     }
 
     // SME row + login must commit together (see POST /api/cm for the failure mode).
-    await db.transaction(async (tx) => {
-      await tx.run(
-        "INSERT INTO sme_users (id, name, email, subject) VALUES (?, ?, ?, ?)",
-        [id, name, cleanEmail, subject || null]
-      );
+    // ON CONFLICT (id) DO NOTHING folds simultaneous identical creates (both passed
+    // the probe above) onto one SME; the loser skips the credential sweep/insert —
+    // it must never reset the winner's login — and gets the same 400 as the probe.
+    let created = true;
+    try {
+      await db.transaction(async (tx) => {
+        const insertRes: any = await tx.run(
+          "INSERT INTO sme_users (id, name, email, subject) VALUES (?, ?, ?, ?) ON CONFLICT (id) DO NOTHING",
+          [id, name, cleanEmail, subject || null]
+        );
+        created = insertRes?.changes !== 0;
+        if (!created) return;
 
-      // Clean old credentials associated with this email
-      await tx.run("DELETE FROM users WHERE LOWER(email) = ?", cleanEmail);
+        // Clean old credentials associated with this email
+        await tx.run("DELETE FROM users WHERE LOWER(email) = ?", cleanEmail);
 
-      // Create corresponding entry in centralized users table
-      const now = new Date().toISOString();
-      await tx.run(
-        `INSERT INTO users (id, email, password_hash, role, reference_id, status, must_change_password, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [id, cleanEmail, hashPassword(DEFAULT_PASSWORD), "sme", id, "Active", 1, now, now]
-      );
-    });
+        // Create corresponding entry in centralized users table
+        const now = new Date().toISOString();
+        await tx.run(
+          `INSERT INTO users (id, email, password_hash, role, reference_id, status, must_change_password, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [id, cleanEmail, hashPassword(DEFAULT_PASSWORD), "sme", id, "Active", 1, now, now]
+        );
+      });
+    } catch (txError: any) {
+      const isUniqueViolation =
+        txError?.code === "23505" || /unique constraint|duplicate key/i.test(txError?.message || "");
+      if (!isUniqueViolation) throw txError;
+      created = false;
+    }
+    if (!created) {
+      return NextResponse.json({ success: false, message: "An SME with this ID or Email already exists." }, { status: 400 });
+    }
 
     return NextResponse.json({ success: true, message: "SME created successfully." });
   } catch (error: any) {

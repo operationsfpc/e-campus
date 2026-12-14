@@ -163,12 +163,15 @@ describe("interview assignment writes", () => {
     await run(payload);
 
     expect(h.writes.map(w => w.sql).filter(sql => !/INTO (notifications|event_outbox)/.test(sql))).toEqual([
+      // The updated_at claim lands first so a simultaneous assign can lose it (409)
+      // before any Meet creation or counter write happens.
+      expect.stringContaining("UPDATE student_interviews SET updated_at = ? WHERE id = ? AND updated_at IS NULL"),
       expect.stringContaining("UPDATE student_interviews"),
       expect.stringContaining("DELETE FROM student_interview_slots"),
       expect.stringContaining("INSERT INTO student_interview_slots")
     ]);
 
-    const insert = h.writes[2];
+    const insert = h.writes[3];
     const rows = (insert.sql.match(/\(\?(?:, \?){15}\)/g) || []);
     expect(rows).toHaveLength(6);
     expect(insert.params).toHaveLength(6 * 16);

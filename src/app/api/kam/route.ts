@@ -218,18 +218,39 @@ export async function POST(request: Request) {
 
     const now = new Date().toISOString();
     // Profile and login land together: a KAM row without a credential can never
-    // sign in and is invisible to the Users directory.
-    await db.transaction(async (tx) => {
-      await tx.run(
-        "INSERT INTO kam_users (id, name, email, title) VALUES (?, ?, ?, ?)",
-        [cleanId, name.trim(), cleanEmail, cleanTitle]
-      );
-      await tx.run(
-        `INSERT INTO users (id, email, password_hash, role, reference_id, status, must_change_password, created_at, updated_at)
-         VALUES (?, ?, ?, 'kam', ?, 'Active', 1, ?, ?)`,
-        [cleanId, cleanEmail, hashPassword(DEFAULT_PASSWORD), cleanId, now, now]
-      );
-    });
+    // sign in and is invisible to the Users directory. ON CONFLICT (id) DO NOTHING
+    // folds simultaneous identical creates (both passed the probes above) onto one
+    // profile; the loser skips the credential insert and returns the existing row
+    // instead of a PK-violation 500.
+    let created = true;
+    try {
+      await db.transaction(async (tx) => {
+        const insertRes: any = await tx.run(
+          "INSERT INTO kam_users (id, name, email, title) VALUES (?, ?, ?, ?) ON CONFLICT (id) DO NOTHING",
+          [cleanId, name.trim(), cleanEmail, cleanTitle]
+        );
+        created = insertRes?.changes !== 0;
+        if (!created) return;
+        await tx.run(
+          `INSERT INTO users (id, email, password_hash, role, reference_id, status, must_change_password, created_at, updated_at)
+           VALUES (?, ?, ?, 'kam', ?, 'Active', 1, ?, ?)`,
+          [cleanId, cleanEmail, hashPassword(DEFAULT_PASSWORD), cleanId, now, now]
+        );
+      });
+    } catch (txError: any) {
+      const isUniqueViolation =
+        txError?.code === "23505" || /unique constraint|duplicate key/i.test(txError?.message || "");
+      if (!isUniqueViolation) throw txError;
+      created = false;
+    }
+
+    if (!created) {
+      const winner = await db.get("SELECT id, email FROM kam_users WHERE id = ?", [cleanId]).catch(() => null);
+      if (winner && String(winner.email || "").toLowerCase() === cleanEmail) {
+        return NextResponse.json({ success: true, message: "KAM created successfully", created: false });
+      }
+      return NextResponse.json({ success: false, message: `A KAM or login with ID "${cleanId}" already exists.` }, { status: 400 });
+    }
 
     return NextResponse.json({ success: true, message: "KAM created successfully" });
   } catch (error: any) {
@@ -285,7 +306,7 @@ export async function PUT(request: Request) {
         );
       } else {
         await tx.run(
-          "INSERT INTO kam_users (id, name, email, title) VALUES (?, ?, ?, ?)",
+          "INSERT INTO kam_users (id, name, email, title) VALUES (?, ?, ?, ?) ON CONFLICT (id) DO NOTHING",
           [cleanId, name.trim(), cleanEmail, cleanTitle]
         );
       }

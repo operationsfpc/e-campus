@@ -3722,9 +3722,16 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
       return;
     }
     if (isSkillPlan && decision === "verify" && !trimmed) {
-      setReviewError("Skill plans need remarks when they are cleared.");
+      setReviewError("Skill plans need remarks before they can be verified.");
       return;
     }
+
+    // The verdict the reviewer chose is what gets recorded. Deriving it from the
+    // PLAN decision instead silently inverted an explicit "Not Cleared" into
+    // "Cleared" on verify (and "Cleared" into "not_cleared" on revision).
+    const skillVerdict = isSkillPlan
+      ? (skillDecision ?? (decision === "verify" ? "cleared" : "not_cleared"))
+      : undefined;
 
     setSubmittingReview(true);
     setReviewError("");
@@ -3739,11 +3746,7 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
           verifiedBy: reviewerName,
           expectedStatus: selectedPlanForReview.status,
           expectedUpdatedAt: selectedPlanForReview.updated_at,
-          skillVerdict: isSkillPlan
-            ? decision === "verify"
-              ? "cleared"
-              : "not_cleared"
-            : undefined
+          skillVerdict
         }
       });
       if (data.success) {
@@ -4609,7 +4612,7 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
                       </button>
                     </div>
                     <p className="text-[10.5px] text-slate-400 mt-1.5 font-medium">
-                      Choosing a verdict and clicking Verify records both the SME decision and the skill outcome together.
+                      The skill verdict you choose is recorded together with your plan decision.
                     </p>
                   </div>
                 )}

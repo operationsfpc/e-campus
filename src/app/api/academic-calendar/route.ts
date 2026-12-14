@@ -262,7 +262,8 @@ export async function GET(request: Request) {
       await db.run(
         `INSERT INTO academic_years (year_name)
          SELECT y.value FROM unnest(ARRAY['2025-2026', '2026-2027', '2027-2028']) AS y(value)
-         WHERE NOT EXISTS (SELECT 1 FROM academic_years a WHERE a.year_name = y.value)`
+         WHERE NOT EXISTS (SELECT 1 FROM academic_years a WHERE a.year_name = y.value)
+         ON CONFLICT (year_name) DO NOTHING`
       );
       yearsRows = await db.all("SELECT year_name FROM academic_years");
     }

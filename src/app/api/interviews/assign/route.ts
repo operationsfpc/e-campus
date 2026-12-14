@@ -8,7 +8,7 @@ import { checkMentorAvailability, loadAvailabilityContext } from "@/lib/availabi
 import type { AvailabilityContext } from "@/lib/availability";
 import { createGoogleCalendarEvent, generateStudentGCalUrl, normalizeGoogleMeetLink } from "@/lib/google-calendar";
 import { ensureMigration } from "@/lib/migrations";
-import { generateId } from "@/lib/id";
+import { createHash } from "crypto";
 import { getInstitutionDateStr } from "@/lib/localDate";
 import { dispatchSystemNotification } from "@/lib/notifications";
 
@@ -173,6 +173,18 @@ export async function POST(request: Request) {
       
       const requestedTotal = Number(interview.student_count) || 10;
       finalStatus = totalAccepted >= requestedTotal ? "assigned" : "capacity_partially_accepted";
+    }
+
+    // Claim this exact read of the interview before the Meet creation and counter
+    // writes below: a simultaneous identical assign loses here (409) instead of
+    // double-counting capacity and minting a second Meet room. A sequential retry
+    // after a committed assign re-reads the new updated_at and proceeds.
+    const expectedUpdatedAt = (interview as any).updated_at;
+    const claimRes: any = expectedUpdatedAt === null || expectedUpdatedAt === undefined
+      ? await db.run("UPDATE student_interviews SET updated_at = ? WHERE id = ? AND updated_at IS NULL", [now, interview_id])
+      : await db.run("UPDATE student_interviews SET updated_at = ? WHERE id = ? AND updated_at = ?", [now, interview_id, expectedUpdatedAt]);
+    if ((claimRes?.changes ?? 0) !== 1) {
+      return NextResponse.json({ success: false, message: "This interview schedule was just changed by another user. Refresh and try again." }, { status: 409 });
     }
 
     const assignedIdsStr = JSON.stringify(combinedMentorIds);
@@ -362,7 +374,6 @@ export async function POST(request: Request) {
         const baseTime = ms.time_slot || assignedTimeSlot || "09:00 AM";
 
         for (let k = 0; k < count; k++) {
-          const slotId = generateId("slot");
           const st = enrolledStudents[sIndex] || null;
           sIndex++;
 
@@ -374,6 +385,14 @@ export async function POST(request: Request) {
 
           const slotTiming = formatTimeSlotWindow(baseTime, k);
           slotRunningIndex++;
+
+          // Deterministic slot id from the booking's natural key: simultaneous
+          // identical assigns fold onto the same slot rows (ON CONFLICT below)
+          // instead of writing duplicate slot sets under fresh ids.
+          const slotId = `slot_${createHash("sha256")
+            .update([interview_id, "alloc_direct", ms.mentor_id, stId || stName, slotTiming.start, slotTiming.end].join("|"))
+            .digest("hex")
+            .slice(0, 16)}`;
 
           // Internal interviews do NOT use Google Meet (in-person physical on campus)
           const effectiveMeetLink = isInternal ? null : nextMeetLink;
@@ -418,7 +437,8 @@ export async function POST(request: Request) {
           await tx.run(clearPreviousSlots, interview_id);
           for (const part of chunkBy(slotRows, SLOT_INSERT_CHUNK)) {
             await tx.run(
-              `INSERT INTO student_interview_slots (${SLOT_COLUMNS.join(", ")}) VALUES ${part.map(() => rowPlaceholders).join(", ")}`,
+              `INSERT INTO student_interview_slots (${SLOT_COLUMNS.join(", ")}) VALUES ${part.map(() => rowPlaceholders).join(", ")}
+               ON CONFLICT (id) DO NOTHING`,
               part.flat()
             );
           }
