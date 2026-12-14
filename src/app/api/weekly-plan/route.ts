@@ -90,28 +90,39 @@ export async function GET(request: Request) {
       trackerQuery += " ORDER BY date DESC LIMIT 300";
       slices.push({ label: "academic_tracker", sql: trackerQuery, params: trackerParams });
 
-      let demoQuery = "SELECT id, mentorId, mentorName, smeId, smeName, dateStr, timeSlot, subject, stream, week, status, marks, comments FROM demo_sessions WHERE 1=1";
-      const demoParams: any[] = [];
-      if (mentorId && mentorId !== "all") {
-        demoQuery += " AND mentorId = ?";
-        demoParams.push(mentorId);
+      // Demo rows only feed the audit summary, which read-oriented list calls (the SME
+      // queue at "all campuses") never render. Fetching them unscoped on every queue
+      // load was pure waste — only read them for a concrete mentor/campus scope.
+      const hasConcreteScope =
+        !!(mentorId && mentorId !== "all") || !!(collegeId && collegeId !== "all");
+      if (hasConcreteScope) {
+        let demoQuery = "SELECT id, mentorId, mentorName, smeId, smeName, dateStr, timeSlot, subject, stream, week, status, marks, comments FROM demo_sessions WHERE 1=1";
+        const demoParams: any[] = [];
+        if (mentorId && mentorId !== "all") {
+          demoQuery += " AND mentorId = ?";
+          demoParams.push(mentorId);
+        }
+        demoQuery += " ORDER BY dateStr DESC LIMIT 100";
+        slices.push({ label: "demo_sessions", sql: demoQuery, params: demoParams });
       }
-      demoQuery += " ORDER BY dateStr DESC LIMIT 100";
-      slices.push({ label: "demo_sessions", sql: demoQuery, params: demoParams });
     }
 
     slices.push(
       { label: "subjects", sql: "SELECT name, type, department, mentor_group, subject_group FROM subjects", params: [] },
       {
         label: "mentor_skill_clearances",
-        sql: "SELECT mentor_id, subject, week_number, scope, status, score, remarks, verified_by, verified_at FROM mentor_skill_clearances",
+        // Bounded: verdicts for plans from long ago matter far less than not scanning
+        // the whole clearances table on every weekly-plan list load.
+        sql: "SELECT mentor_id, subject, week_number, scope, status, score, remarks, verified_by, verified_at FROM mentor_skill_clearances ORDER BY verified_at DESC LIMIT 2000",
         params: []
       }
     );
 
     if (withAudit) {
       // Scoped like the plans slice (no plan-id IN list) so the whole read stays one
-      // batched round trip. Rows are grouped by plan_id below.
+      // batched round trip. Rows are grouped by plan_id below. Newest-first with a cap
+      // so the read stays bounded as history grows; buckets are re-sorted oldest-first
+      // in memory before use.
       let reviewQuery = "SELECT * FROM weekly_plan_reviews WHERE 1=1";
       const reviewParams: any[] = [];
       if (collegeId && collegeId !== "all") {
@@ -122,7 +133,7 @@ export async function GET(request: Request) {
         reviewQuery += " AND mentor_id = ?";
         reviewParams.push(mentorId);
       }
-      reviewQuery += " ORDER BY created_at ASC";
+      reviewQuery += " ORDER BY created_at DESC LIMIT 2000";
       slices.push({ label: "weekly_plan_reviews", sql: reviewQuery, params: reviewParams });
     }
 
@@ -152,6 +163,10 @@ export async function GET(request: Request) {
       const bucket = reviewsByPlan.get(key);
       if (bucket) bucket.push(review);
       else reviewsByPlan.set(key, [review]);
+    }
+    // The slice is read newest-first (bounded); timelines display oldest-first.
+    for (const bucket of reviewsByPlan.values()) {
+      bucket.sort((a: any, b: any) => String(a.created_at || "").localeCompare(String(b.created_at || "")));
     }
 
     // Enforce Subject-Group scoping when an SME queries weekly plans so they only see

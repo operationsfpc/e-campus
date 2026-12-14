@@ -35,7 +35,6 @@ import {
   Layers,
   Sparkles,
   Edit2,
-  TrendingUp,
   BarChart3,
   HelpCircle,
   ArrowRight,
@@ -74,7 +73,7 @@ import {
   type QueueCounts,
   type WeekWrap
 } from "@/lib/weeklyPlanSchedule";
-import { Table, TableHeader, TableBody, TableFooter, TableRow, TableHead, TableCell } from "@/components/ui/table";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Dialog } from "@/components/ui/dialog";
 
 const isExactSubjectMatch = (a?: string | null, b?: string | null): boolean => {
@@ -3039,54 +3038,70 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
 /** Shared empty set so a freshly opened plan keeps a stable reference and every day starts expanded. */
 const EMPTY_DAY_KEYS: Set<string> = new Set();
 
+/** Single status treatment (dot + label) shared by the queue row, inspection header and decision panel. */
+const PlanStatusLabel: React.FC<{ status: string }> = ({ status }) => {
+  const tone =
+    status === "Verified"
+      ? { dot: "bg-emerald-500", text: "text-emerald-700" }
+      : status === "Needs Revision"
+      ? { dot: "bg-rose-500", text: "text-rose-700" }
+      : status === "Submitted"
+      ? { dot: "bg-amber-500", text: "text-amber-700" }
+      : { dot: "bg-slate-300", text: "text-slate-500" };
+  return (
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+      <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full shrink-0 ${tone.dot}`} />
+      <span className={`text-[11px] font-bold ${tone.text}`}>{status}</span>
+    </span>
+  );
+};
+
 interface PlanWrapStripProps {
   wrap: WeekWrap;
 }
 
-const PlanWrapStrip: React.FC<PlanWrapStripProps> = ({ wrap }) => (
-  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
-    <div className="p-2.5 rounded-xl border border-slate-200 bg-slate-50">
-      <span className="text-[9.5px] font-black uppercase tracking-wider text-slate-400 block">Planned</span>
-      <span className="text-lg font-black text-slate-900 leading-tight block">{wrap.planned}</span>
-      <span className="text-[9.5px] font-bold text-slate-500">Periods with a topic</span>
-    </div>
-
-    <div className="p-2.5 rounded-xl border border-emerald-200 bg-emerald-50/70">
-      <span className="text-[9.5px] font-black uppercase tracking-wider text-emerald-600 block">Conducted</span>
-      <span className="text-lg font-black text-emerald-900 leading-tight block">{wrap.conducted}</span>
-      <span className="text-[9.5px] font-bold text-emerald-700">Completed in tracker</span>
-    </div>
-
-    <div className="p-2.5 rounded-xl border border-amber-200 bg-amber-50/70">
-      <span className="text-[9.5px] font-black uppercase tracking-wider text-amber-600 block">Pending</span>
-      <span className="text-lg font-black text-amber-900 leading-tight block">{wrap.pending}</span>
-      <span className="text-[9.5px] font-bold text-amber-700">Backlog / upcoming</span>
-    </div>
-
-    <div className="p-2.5 rounded-xl border border-slate-200 bg-white">
-      <span className="text-[9.5px] font-black uppercase tracking-wider text-slate-400 block">Days</span>
-      <span className="text-lg font-black text-slate-900 leading-tight block">{wrap.days}</span>
-      <span className="text-[9.5px] font-bold text-slate-500">
-        {wrap.holidays > 0 ? `${wrap.holidays} holiday` : "Teaching days"}
-      </span>
-    </div>
-
-    <div className="p-2.5 rounded-xl border border-slate-200 bg-white">
-      <span className="text-[9.5px] font-black uppercase tracking-wider text-slate-400 block">Completion</span>
-      <span className="text-lg font-black text-slate-900 leading-tight block">{wrap.completionPct}%</span>
-      <div className="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden mt-1">
-        <div
-          className="bg-emerald-500 h-1.5 rounded-full transition-all duration-500"
-          style={{ width: `${Math.min(100, Math.max(0, wrap.completionPct))}%` }}
-        />
+/** One hairline-divided strip instead of five separate metric cards. */
+const PlanWrapStrip: React.FC<PlanWrapStripProps> = ({ wrap }) => {
+  const cells: { label: string; value: string; sub?: string }[] = [
+    { label: "Planned", value: String(wrap.planned), sub: "periods with a topic" },
+    { label: "Conducted", value: String(wrap.conducted), sub: "in tracker" },
+    { label: "Pending", value: String(wrap.pending), sub: "backlog / upcoming" },
+    {
+      label: "Days",
+      value: String(wrap.days),
+      sub: [
+        wrap.holidays > 0 ? `${wrap.holidays} ${wrap.holidays === 1 ? "holiday" : "holidays"}` : "teaching days",
+        wrap.unassigned > 0 ? `${wrap.unassigned} unscheduled` : "",
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    },
+  ];
+  return (
+    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-px bg-slate-200 border border-slate-200 rounded-xl overflow-hidden">
+      {cells.map(cell => (
+        <div key={cell.label} className="bg-white px-3 py-2.5">
+          <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-400">{cell.label}</span>
+          <span className="block text-base font-black tabular-nums text-slate-900 leading-snug">{cell.value}</span>
+          <span className="block text-[10px] font-medium text-slate-400">{cell.sub}</span>
+        </div>
+      ))}
+      <div className="bg-white px-3 py-2.5">
+        <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-400">Completion</span>
+        <span className="block text-base font-black tabular-nums text-slate-900 leading-snug">{wrap.completionPct}%</span>
+        <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-slate-100">
+          <div
+            className="h-full rounded-full bg-emerald-500 transition-all duration-500"
+            style={{ width: `${Math.min(100, Math.max(0, wrap.completionPct))}%` }}
+          />
+        </div>
       </div>
     </div>
-  </div>
-);
+  );
+};
 
 interface DayWiseScheduleTableProps {
   groups: DayGroup[];
-  wrap: WeekWrap;
   /** Keys of the days the reviewer collapsed; every day starts open. */
   collapsed: Set<string>;
   onToggleDay: (key: string) => void;
@@ -3094,18 +3109,17 @@ interface DayWiseScheduleTableProps {
 
 const DayWiseScheduleTable: React.FC<DayWiseScheduleTableProps> = ({
   groups,
-  wrap,
   collapsed,
   onToggleDay
 }) => (
-  <Table className="w-full text-xs min-w-[760px]" containerClassName="max-h-[46vh]">
+  <Table className="w-full text-xs min-w-[720px]" containerClassName="max-h-[46vh]">
     <TableHeader>
-      <TableRow className="bg-slate-100/80 text-[10px] font-black uppercase tracking-wider text-slate-600 border-b border-slate-200">
-        <TableHead className="py-2.5 px-3 w-14 text-center">#</TableHead>
-        <TableHead className="py-2.5 px-3 w-36">Period Slot</TableHead>
-        <TableHead className="py-2.5 px-3 w-28">Mode</TableHead>
-        <TableHead className="py-2.5 px-3">Topic Planned / Description</TableHead>
-        <TableHead className="py-2.5 px-3 w-40">Tracker Conduction</TableHead>
+      <TableRow className="bg-white text-[10px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-200">
+        <TableHead className="py-2 px-3 w-10 text-center">#</TableHead>
+        <TableHead className="py-2 px-3 w-36">Period</TableHead>
+        <TableHead className="py-2 px-3 w-24">Mode</TableHead>
+        <TableHead className="py-2 px-3">Topic planned</TableHead>
+        <TableHead className="py-2 px-3 w-40">Tracker</TableHead>
       </TableRow>
     </TableHeader>
 
@@ -3125,7 +3139,7 @@ const DayWiseScheduleTable: React.FC<DayWiseScheduleTableProps> = ({
         return (
           <React.Fragment key={group.key}>
             {/* ── Day group header (click to collapse) ── */}
-            <TableRow className="bg-slate-50/90 hover:bg-slate-100/70 border-y border-slate-200">
+            <TableRow className="bg-slate-50 hover:bg-slate-100/70 border-y border-slate-200">
               <TableCell colSpan={5} className="p-0">
                 <button
                   type="button"
@@ -3140,11 +3154,11 @@ const DayWiseScheduleTable: React.FC<DayWiseScheduleTableProps> = ({
                     ) : (
                       <ChevronRight className="h-3.5 w-3.5 text-slate-500 shrink-0" />
                     )}
-                    <span className="px-2 py-0.5 rounded-md text-[11px] font-black bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap">
+                    <span className="text-[12px] font-black text-slate-900 whitespace-nowrap">
                       {positionalLabel}
                     </span>
                     {dayMeta ? (
-                      <span className="text-[12px] font-black text-slate-900 whitespace-nowrap">{dayMeta}</span>
+                      <span className="text-[11px] font-semibold text-slate-500 whitespace-nowrap">{dayMeta}</span>
                     ) : (
                       <span className="text-[11px] font-medium italic text-slate-400 whitespace-nowrap">Unscheduled</span>
                     )}
@@ -3155,42 +3169,30 @@ const DayWiseScheduleTable: React.FC<DayWiseScheduleTableProps> = ({
                     )}
                   </span>
 
-                  <span className="flex items-center gap-1.5 shrink-0">
+                  <span className="flex items-center gap-2.5 shrink-0">
                     {group.isHoliday ? (
-                      <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-rose-100 text-rose-800 inline-flex items-center gap-1">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-rose-600 whitespace-nowrap">
                         <AlertCircle className="h-3 w-3" />
                         <span>Holiday</span>
                       </span>
-                    ) : (
+                    ) : group.planned > 0 ? (
                       <>
-                        <span className="px-2 py-0.5 rounded-md text-[10px] font-black bg-white text-slate-700 border border-slate-200 whitespace-nowrap">
-                          {group.planned} {group.planned === 1 ? "period" : "periods"}
+                        <span className="text-[11px] font-semibold text-slate-500 tabular-nums whitespace-nowrap">
+                          <span className="font-black text-slate-900">{group.conducted}</span> of {group.planned} conducted
+                          {group.pending > 0 && <span className="text-amber-700 font-bold"> · {group.pending} pending</span>}
                         </span>
-                        <span
-                          className={`px-2 py-0.5 rounded-md text-[10px] font-black whitespace-nowrap ${
-                            group.planned > 0 && group.conducted === group.planned
-                              ? "bg-emerald-100 text-emerald-800"
-                              : group.conducted > 0
-                              ? "bg-amber-100 text-amber-800"
-                              : "bg-slate-200 text-slate-600"
-                          }`}
-                        >
-                          {group.conducted}/{group.planned}
+                        <span className="hidden sm:block w-16 h-1.5 rounded-full bg-slate-200 overflow-hidden">
+                          <span
+                            className="block h-full rounded-full bg-emerald-500 transition-all duration-500"
+                            style={{ width: `${Math.min(100, group.pct)}%` }}
+                          />
                         </span>
-                        {group.planned > 0 && (
-                          <>
-                            <span className="text-[10px] font-black text-slate-500 tabular-nums w-8 text-right">
-                              {group.pct}%
-                            </span>
-                            <span className="w-14 bg-slate-200 rounded-full h-1.5 overflow-hidden hidden sm:block">
-                              <span
-                                className="bg-emerald-500 h-1.5 rounded-full block transition-all duration-500"
-                                style={{ width: `${Math.min(100, group.pct)}%` }}
-                              />
-                            </span>
-                          </>
-                        )}
+                        <span className="text-[10px] font-bold text-slate-400 tabular-nums w-8 text-right">
+                          {group.pct}%
+                        </span>
                       </>
+                    ) : (
+                      <span className="text-[11px] font-medium text-slate-400 whitespace-nowrap">No periods</span>
                     )}
                   </span>
                 </button>
@@ -3207,12 +3209,10 @@ const DayWiseScheduleTable: React.FC<DayWiseScheduleTableProps> = ({
                 return (
                   <TableRow key={`${group.key}-${taskIdx}`} className={conducted && planned ? "bg-emerald-50/20" : ""}>
                     <TableCell className="py-2 px-3 text-center">
-                      <span className="inline-flex items-center justify-center h-5 min-w-[26px] px-1 rounded-md bg-white text-amber-700 font-black text-[10.5px] border border-amber-200">
-                        P{taskIdx + 1}
-                      </span>
+                      <span className="text-[11px] font-bold tabular-nums text-slate-400">{taskIdx + 1}</span>
                     </TableCell>
                     <TableCell className="py-2 px-3">
-                      <span className="inline-flex items-center gap-1.5 font-bold text-slate-700 text-[11px] bg-slate-50 border border-slate-200/80 px-2 py-1 rounded-lg whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700 text-[11px] whitespace-nowrap">
                         <Clock className="h-3 w-3 text-slate-400 shrink-0" />
                         <span>{task.periodSlot || `Period ${taskIdx + 1}`}</span>
                       </span>
@@ -3221,13 +3221,13 @@ const DayWiseScheduleTable: React.FC<DayWiseScheduleTableProps> = ({
                       {holidayRow ? (
                         <span className="text-slate-400 italic text-[11px]">—</span>
                       ) : (
-                        <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700 whitespace-nowrap">
+                        <span className="text-[11px] font-medium text-slate-500 whitespace-nowrap">
                           {task.teachingMode || "—"}
                         </span>
                       )}
                     </TableCell>
                     <TableCell className="py-2 px-3">
-                      <div className={`font-bold ${planned ? "text-slate-900" : "text-slate-400 italic"}`}>
+                      <div className={`font-semibold ${planned ? "text-slate-800" : "text-slate-400 italic"}`}>
                         {planned ? task.topic : "No topic specified"}
                       </div>
                       {task.objectives && (
@@ -3247,12 +3247,12 @@ const DayWiseScheduleTable: React.FC<DayWiseScheduleTableProps> = ({
                     </TableCell>
                     <TableCell className="py-2 px-3">
                       {conducted && planned ? (
-                        <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800 inline-flex items-center gap-1 whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 whitespace-nowrap">
                           <CheckCircle className="h-3 w-3" />
                           <span>Conducted</span>
                         </span>
                       ) : planned ? (
-                        <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-amber-100 text-amber-800 inline-flex items-center gap-1 whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 whitespace-nowrap">
                           <Clock className="h-3 w-3" />
                           <span>Pending</span>
                         </span>
@@ -3268,8 +3268,8 @@ const DayWiseScheduleTable: React.FC<DayWiseScheduleTableProps> = ({
                           .filter(Boolean);
                         if (bits.length === 0) return null;
                         return (
-                          <div className="text-[9.5px] font-medium text-slate-500 mt-0.5 whitespace-nowrap">
-                            Tracker: {bits.join(" · ")}
+                          <div className="text-[10px] font-medium text-slate-400 mt-0.5 whitespace-nowrap">
+                            {bits.join(" · ")}
                           </div>
                         );
                       })()}
@@ -3278,66 +3278,10 @@ const DayWiseScheduleTable: React.FC<DayWiseScheduleTableProps> = ({
                 );
               })}
 
-            {/* ── Day subtotal ── */}
-            {isOpen && !group.isHoliday && group.planned > 0 && (
-              <TableRow className="bg-white hover:bg-white">
-                <TableCell colSpan={5} className="py-1.5 px-3">
-                  <span className="text-[10px] font-bold text-slate-500">
-                    Day total: <span className="text-slate-800 font-black">{group.conducted} of {group.planned}</span> periods
-                    conducted
-                    {group.pending > 0 ? ` · ${group.pending} pending` : " · all clear"}
-                  </span>
-                </TableCell>
-              </TableRow>
-            )}
           </React.Fragment>
         );
       })}
     </TableBody>
-
-    {/* ── Weekly wrap-up row ── */}
-    <TableFooter>
-      <TableRow className="bg-slate-100/80 hover:bg-slate-100/80 border-t border-slate-200">
-        <TableCell colSpan={5} className="py-2.5 px-3">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <span className="text-[10px] font-black uppercase tracking-wider text-slate-500">Week wrap-up</span>
-            <span className="text-[11px] font-black text-slate-900">
-              {wrap.conducted} of {wrap.planned} periods conducted
-            </span>
-            <span
-              className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
-                wrap.completionPct >= 100 && wrap.planned > 0
-                  ? "bg-emerald-100 text-emerald-800"
-                  : wrap.completionPct >= 50
-                  ? "bg-amber-100 text-amber-800"
-                  : "bg-slate-200 text-slate-600"
-              }`}
-            >
-              {wrap.completionPct}%
-            </span>
-            <span className="text-[10.5px] font-bold text-slate-500">{wrap.pending} pending</span>
-            <span className="text-[10.5px] font-bold text-slate-500">
-              {wrap.days} {wrap.days === 1 ? "day" : "days"}
-            </span>
-            {wrap.holidays > 0 && (
-              <span className="text-[10.5px] font-bold text-rose-600">
-                {wrap.holidays} {wrap.holidays === 1 ? "holiday" : "holidays"}
-              </span>
-            )}
-            {wrap.unassigned > 0 && (
-              <span className="text-[10.5px] font-bold text-rose-600">
-                {wrap.unassigned} unscheduled
-              </span>
-            )}
-            {wrap.planned === 0 && (
-              <span className="text-[10.5px] font-bold text-slate-400 italic">
-                No periods were planned this week
-              </span>
-            )}
-          </div>
-        </TableCell>
-      </TableRow>
-    </TableFooter>
   </Table>
 );
 
@@ -3641,11 +3585,10 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
     return filteredPlans.slice(start, start + pageSize);
   }, [filteredPlans, safePage, pageSize]);
 
-  // Infographic aggregates for the current scope (same maths as the per-plan wrap)
+  // One-line scope summary under the header (same maths as the per-plan wrap);
+  // the queue tabs already carry the per-status counts.
   const totalCount = scopePlans.length;
   const verifiedCount = queueCounts.verified;
-  const pendingCount = queueCounts.pending;
-  const revisionCount = queueCounts.revision;
 
   let plannedTopicsSum = 0;
   let conductedTopicsSum = 0;
@@ -3734,7 +3677,8 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
 
       if ((e.key === "a" || e.key === "r") && (role === "sme" || role === "admin")) {
         const plan = filteredPlans[currentIdx === -1 ? 0 : currentIdx];
-        if (!plan) return;
+        // Drafts are not submitted yet — there is nothing to approve or send back.
+        if (!plan || planQueueBucket(plan.status) === "draft") return;
         e.preventDefault();
         openReviewPanel(plan);
         setReviewDecision(e.key === "a" ? "verify" : "revision");
@@ -3937,40 +3881,51 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
     <div className="space-y-5 font-sans">
       {/* ─── Top Role & Scope Banner ─── */}
       <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4">
-          <div className="flex items-center gap-3">
-            <div
-              className={`h-11 w-11 rounded-xl flex items-center justify-center shrink-0 border ${
-                isSME
-                  ? "bg-amber-50 border-amber-200 text-amber-700"
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex items-baseline gap-2 flex-wrap">
+              <h2 className="text-base font-black tracking-tight text-slate-900">
+                {isSME
+                  ? "SME Weekly Teaching Plan Verification"
                   : role === "kam"
-                  ? "bg-sky-50 border-sky-100 text-sky-600"
-                  : "bg-amber-50 border-amber-200 text-amber-500"
-              }`}
-            >
-              <CalendarRange className="h-6 w-6" />
+                  ? "KAM Academic Plan Oversight"
+                  : "Campus Weekly Plan Monitor"}
+              </h2>
+              {isSME && smeScope?.label && (
+                <span className="text-[11px] font-semibold text-amber-700">
+                  {smeScope.label}
+                </span>
+              )}
+              {collegeName && (
+                <span className="text-[11px] font-medium text-slate-400">
+                  {collegeName}
+                </span>
+              )}
             </div>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-base font-black text-slate-900">
-                  {isSME
-                    ? "SME Weekly Teaching Plan Verification"
-                    : role === "kam"
-                    ? "KAM Academic Plan Oversight"
-                    : "Campus Weekly Plan Monitor"}
-                </h2>
-                {isSME && smeScope?.label && (
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-50 text-amber-800 border border-amber-200">
-                    Subject Group: {smeScope.label}
+            {/* One-line scope summary; per-status counts live on the queue tabs below. */}
+            <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] font-medium text-slate-500">
+              <span>
+                <span className="font-black tabular-nums text-slate-900">{totalCount}</span> plans
+              </span>
+              {plannedTopicsSum > 0 ? (
+                <>
+                  <span aria-hidden="true" className="text-slate-300">•</span>
+                  <span>
+                    <span className="font-black tabular-nums text-slate-900">{conductedTopicsSum} of {plannedTopicsSum}</span> periods conducted ({completionPercentage}%)
                   </span>
-                )}
-                {collegeName && (
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-700">
-                    {collegeName}
+                  <span aria-hidden="true" className="text-slate-300">•</span>
+                  <span>
+                    <span className="font-black tabular-nums text-slate-900">{pendingTopicsSum}</span> pending
                   </span>
-                )}
-              </div>
-            </div>
+                </>
+              ) : (
+                <span className="text-slate-400 italic">no periods planned yet</span>
+              )}
+              <span aria-hidden="true" className="text-slate-300">•</span>
+              <span>
+                <span className="font-black tabular-nums text-slate-900">{verifiedCount}</span> verified
+              </span>
+            </p>
           </div>
 
           <div className="flex items-center gap-2">
@@ -3999,81 +3954,9 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
           </div>
         </div>
 
-        {/* ─── Infographics / Visual KPI Summary Cards ─── */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 pt-4">
-          <div className="p-3 bg-slate-50 border border-slate-100 rounded-xl space-y-1">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">Total Plans</span>
-              <FileSpreadsheet className="h-4 w-4 text-slate-400" />
-            </div>
-            <div className="text-xl font-black text-slate-900">{totalCount}</div>
-            <span className="text-[10px] font-bold text-slate-500 block">Submitted Cohorts</span>
-          </div>
-
-          <div className="p-3 bg-amber-50/60 border border-amber-200 rounded-xl space-y-1">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-black uppercase tracking-wider text-amber-500">Planned Topics</span>
-              <BookOpen className="h-4 w-4 text-amber-500" />
-            </div>
-            <div className="text-xl font-black text-zinc-950">{plannedTopicsSum}</div>
-            <span className="text-[10px] font-bold text-amber-500 block">Scheduled Periods</span>
-          </div>
-
-          <div className="p-3 bg-emerald-50/70 border border-emerald-200/80 rounded-xl space-y-1">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-black uppercase tracking-wider text-emerald-600">Conducted</span>
-              <CheckCircle className="h-4 w-4 text-emerald-600" />
-            </div>
-            <div className="text-xl font-black text-emerald-900">{conductedTopicsSum}</div>
-            <span className="text-[10px] font-bold text-emerald-700 block">Completed in Tracker</span>
-          </div>
-
-          <div className="p-3 bg-amber-50/70 border border-amber-200/80 rounded-xl space-y-1">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-black uppercase tracking-wider text-amber-600">Pending Topics</span>
-              <Clock3 className="h-4 w-4 text-amber-600" />
-            </div>
-            <div className="text-xl font-black text-amber-900">{pendingTopicsSum}</div>
-            <span className="text-[10px] font-bold text-amber-700 block">Backlog / Upcoming</span>
-          </div>
-
-          <div className="p-3 bg-white border border-slate-100 rounded-2xl space-y-1 shadow-card">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">Completion</span>
-              <TrendingUp className="h-4 w-4 text-emerald-500" />
-            </div>
-            <div className="text-xl font-black text-slate-900">{completionPercentage}%</div>
-            <div className="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden mt-1">
-              <div
-                className="bg-emerald-500 h-1.5 rounded-full transition-all duration-500"
-                style={{ width: `${Math.min(100, completionPercentage)}%` }}
-              />
-            </div>
-          </div>
-
-          <div className="p-3 bg-white border border-slate-100 rounded-2xl space-y-1 shadow-card">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">SME Verified</span>
-              <ShieldCheck className="h-4 w-4 text-amber-700" />
-            </div>
-            <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
-              <span className="px-2 py-0.5 rounded-md text-[10px] font-black bg-emerald-100 text-emerald-800">
-                {verifiedCount} ✓
-              </span>
-              <span className="px-2 py-0.5 rounded-md text-[10px] font-black bg-amber-100 text-amber-800">
-                {pendingCount} Pending
-              </span>
-              {revisionCount > 0 && (
-                <span className="px-2 py-0.5 rounded-md text-[10px] font-black bg-rose-100 text-rose-800">
-                  {revisionCount} Rev
-                </span>
-              )}
-            </div>
-          </div>
-        </div>
 
         {/* ─── Review queue: tabs carry the status filter, counts are live ─── */}
-        <div className="pt-4 border-t border-slate-100 mt-4 space-y-3">
+        <div className="mt-4 space-y-3 border-t border-slate-100 pt-3">
           <div className="flex flex-col lg:flex-row lg:items-center gap-3">
             <PlanQueueTabs active={activeTab} counts={queueCounts} onChange={setActiveTab} />
             {isSME && (
@@ -4109,17 +3992,17 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
           </div>
 
         {/* ─── Scope filters (status lives in the tabs above) ─── */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           {allColleges.length > 1 && (
-            <div>
-              <label className="block text-[10px] font-black uppercase tracking-wider text-slate-400 mb-1">
-                Campus / College
+            <div className="flex items-center gap-2">
+              <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                Campus
               </label>
               <select
                 aria-label="Campus / College"
                 value={selectedCollege}
                 onChange={e => setSelectedCollege(e.target.value)}
-                className="w-full p-2 bg-sunken dark:bg-[var(--surface-well)] border border-slate-200 dark:border-slate-800 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
+                className="w-auto min-w-[190px] px-2.5 py-1.5 bg-sunken dark:bg-[var(--surface-well)] border border-slate-200 dark:border-slate-800 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
               >
                 <option value="all">All Campuses</option>
                 {allColleges.map(c => (
@@ -4131,15 +4014,15 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
             </div>
           )}
 
-          <div>
-            <label className="block text-[10px] font-black uppercase tracking-wider text-slate-400 mb-1">
-              Academic Week
+          <div className="flex items-center gap-2">
+            <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              Week
             </label>
             <select
               aria-label="Academic Week"
               value={selectedWeek}
               onChange={e => setSelectedWeek(e.target.value)}
-              className="w-full p-2 bg-sunken dark:bg-[var(--surface-well)] border border-slate-200 dark:border-slate-800 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
+              className="w-auto min-w-[150px] px-2.5 py-1.5 bg-sunken dark:bg-[var(--surface-well)] border border-slate-200 dark:border-slate-800 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
             >
               <option value="all">All Academic Weeks</option>
               {Array.from({ length: 16 }, (_, i) => i + 1).map(w => (
@@ -4158,14 +4041,16 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
         <div className="overflow-x-auto">
           <Table className="w-full text-left border-collapse text-xs min-w-[900px]">
             <TableHeader>
-              <TableRow className="bg-slate-50 border-b border-slate-200 text-[10px] font-black uppercase tracking-wider text-slate-600">
-                <TableHead className="p-3.5">Plan Ref</TableHead>
-                <TableHead className="p-3.5">Week / Dates</TableHead>
-                <TableHead className="p-3.5">Faculty / Cohort</TableHead>
+              <TableRow className="bg-slate-50 border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                <TableHead className="p-3.5">Plan</TableHead>
+                <TableHead className="p-3.5">Week</TableHead>
+                <TableHead className="p-3.5">Faculty</TableHead>
                 <TableHead className="p-3.5">Subject</TableHead>
-                <TableHead className="p-3.5 text-center">Periods</TableHead>
+                <TableHead className="p-3.5 text-center">Conducted</TableHead>
                 <TableHead className="p-3.5 text-center">Status</TableHead>
-                <TableHead className="p-3.5 text-center">Action</TableHead>
+                <TableHead className="p-3.5 text-right">
+                  <span className="sr-only">Actions</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody className="divide-y divide-slate-100 font-medium">
@@ -4232,9 +4117,9 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
                     <TableRow
                       key={plan.id}
                       onClick={() => setInspectingPlan(plan)}
-                      className={`hover:bg-amber-50/40 cursor-pointer transition-colors group ${
-                        bucket === "revision" ? "bg-rose-50/30" : ""
-                      } ${plan.id === highlightedPlanId ? "ring-2 ring-inset ring-amber-400 bg-amber-50/60" : ""}`}
+                      className={`hover:bg-slate-50 cursor-pointer transition-colors group ${
+                        plan.id === highlightedPlanId ? "ring-2 ring-inset ring-amber-400 bg-amber-50/50" : ""
+                      }`}
                     >
                       <TableCell className="p-3.5">
                         <button
@@ -4246,105 +4131,102 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
                           title="Copy plan reference"
                           className="inline-flex items-center gap-1.5 font-mono text-[10.5px] font-bold text-slate-600 hover:text-amber-700 cursor-pointer"
                         >
-                          <span className="border-b border-dotted border-slate-300">{ref}</span>
+                          <span>{ref}</span>
                           {copiedRef === ref ? (
                             <Check className="h-3 w-3 text-emerald-600" />
                           ) : (
                             <Copy className="h-3 w-3 text-slate-300 group-hover:text-slate-500" />
                           )}
                         </button>
-                        <div className="mt-0.5 text-[10px] font-medium text-slate-400">
-                          {waiting === null ? "no submission date" : waiting === 0 ? "waiting today" : `waiting ${waiting}d`}
+                        <div
+                          className={`mt-0.5 text-[10px] ${
+                            bucket === "pending" || bucket === "revision"
+                              ? waiting !== null && waiting >= 2
+                                ? "font-bold text-amber-700"
+                                : "font-medium text-slate-400"
+                              : "font-medium text-slate-400"
+                          }`}
+                        >
+                          {bucket === "draft"
+                            ? "not submitted yet"
+                            : bucket === "verified"
+                            ? plan.verified_at
+                              ? `verified ${String(plan.verified_at).slice(0, 10)}`
+                              : "verified"
+                            : waiting === null
+                            ? "no submission date"
+                            : waiting === 0
+                            ? "waiting today"
+                            : `waiting ${waiting}d`}
                         </div>
                       </TableCell>
                       <TableCell className="p-3.5">
-                        <div className="font-black text-amber-700">Week {plan.week_number}</div>
-                        <div className="text-[10px] text-slate-500 font-medium">
-                          {plan.start_date || plan.end_date ? `${plan.start_date || "—"} → ${plan.end_date || "—"}` : "Unscheduled"}
+                        <div className="font-bold text-slate-800">Week {plan.week_number}</div>
+                        <div className="text-[10px] text-slate-400 font-medium tabular-nums whitespace-nowrap">
+                          {plan.start_date || plan.end_date ? `${(plan.start_date || "").slice(5) || "—"} → ${(plan.end_date || "").slice(5) || "—"}` : "Unscheduled"}
                         </div>
                       </TableCell>
                       <TableCell className="p-3.5">
-                        <div className="font-extrabold text-slate-900 truncate max-w-[170px]">{plan.mentor_name || "Unassigned"}</div>
-                        <div className="flex items-center gap-1.5 mt-0.5">
-                          <span className="px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-700 font-bold text-[10px]">
-                            {plan.class_group}
-                          </span>
-                          {plan.department && (
-                            <span className="text-[10px] text-slate-400 font-medium truncate max-w-[110px]">{plan.department}</span>
+                        <div className="font-bold text-slate-800 truncate max-w-[180px]">{plan.mentor_name || "Unassigned"}</div>
+                        <div className="mt-0.5 truncate max-w-[220px] text-[11px] font-medium text-slate-500">
+                          {plan.class_group}
+                          {plan.department ? <span className="text-slate-400"> · {plan.department}</span> : null}
+                        </div>
+                      </TableCell>
+                      <TableCell className="p-3.5">
+                        <div className="font-semibold text-slate-800 truncate max-w-[190px]" title={plan.subject}>{plan.subject}</div>
+                        <div className="mt-0.5 flex items-center gap-2 text-[10px] font-medium text-slate-400">
+                          {(plan.subject_type || "Academic") === "Skill" ? (
+                            <span className="px-1.5 py-0.5 rounded-md text-[9.5px] font-black bg-amber-50 text-amber-800 border border-amber-200">
+                              Skill
+                            </span>
+                          ) : (
+                            <span>Academic</span>
                           )}
-                        </div>
-                      </TableCell>
-                      <TableCell className="p-3.5">
-                        <div className="font-bold text-slate-800 truncate max-w-[170px]">{plan.subject}</div>
-                        <div className="flex items-center gap-1 mt-0.5">
-                          <span
-                            className={`px-1.5 py-0.5 rounded-md text-[9.5px] font-black border ${
-                              (plan.subject_type || "Academic") === "Skill"
-                                ? "bg-amber-50 text-amber-800 border-amber-200"
-                                : "bg-slate-100 text-slate-600 border-slate-200"
-                            }`}
-                          >
-                            {plan.subject_type || "Academic"}
-                          </span>
                           {(plan.revision_count || 0) > 0 && (
-                            <span className="px-1.5 py-0.5 rounded-md text-[9.5px] font-black bg-rose-50 text-rose-700 border border-rose-200">
+                            <span className="font-bold text-rose-600">
                               {plan.revision_count}× revision
                             </span>
                           )}
                         </div>
                       </TableCell>
                       <TableCell className="p-3.5 text-center">
-                        {/* Same computeWeekWrap numbers as the wrap strip and the header KPI. */}
-                        <span
-                          className={`px-2.5 py-1 rounded-full text-[10px] font-black ${
-                            wrap.planned > 0 && wrap.conducted === wrap.planned
-                              ? "bg-emerald-100 text-emerald-800"
-                              : wrap.conducted > 0
-                              ? "bg-amber-100 text-amber-800"
-                              : "bg-slate-100 text-slate-600"
-                          }`}
-                        >
-                          {wrap.conducted} / {wrap.planned} conducted
-                        </span>
-                        {wrap.pending > 0 && (
-                          <div className="text-[10px] text-slate-400 font-medium mt-0.5">{wrap.pending} pending</div>
+                        {/* Same computeWeekWrap numbers as the wrap strip and the header summary. */}
+                        {wrap.planned === 0 ? (
+                          <span className="text-[11px] font-medium italic text-slate-400">No periods</span>
+                        ) : (
+                          <>
+                            <span className="text-[13px] font-black tabular-nums text-slate-900">
+                              {wrap.conducted}
+                              <span className="font-semibold text-slate-400"> / {wrap.planned}</span>
+                            </span>
+                            <div className="text-[10px] font-medium text-slate-400">
+                              conducted{wrap.pending > 0 ? ` · ${wrap.pending} pending` : ""}
+                            </div>
+                          </>
                         )}
                       </TableCell>
                       <TableCell className="p-3.5 text-center">
-                        <span
-                          className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase ${
-                            plan.status === "Verified"
-                              ? "bg-emerald-100 text-emerald-800"
-                              : plan.status === "Needs Revision"
-                              ? "bg-rose-100 text-rose-800"
-                              : plan.status === "Submitted"
-                              ? "bg-amber-100 text-amber-800"
-                              : "bg-slate-100 text-slate-600"
-                          }`}
-                        >
-                          {plan.status}
-                        </span>
+                        <PlanStatusLabel status={plan.status} />
                       </TableCell>
-                      <TableCell className="p-3.5 text-center" onClick={e => e.stopPropagation()}>
-                        <div className="flex items-center justify-center gap-1.5">
+                      <TableCell className="p-3.5" onClick={e => e.stopPropagation()}>
+                        <div className="flex items-center justify-end gap-1.5">
                           <button
                             type="button"
                             onClick={() => setInspectingPlan(plan)}
-                            className="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 hover:bg-zinc-900 hover:text-white font-bold text-[10.5px] transition-colors cursor-pointer flex items-center gap-1"
+                            className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900 font-bold text-[10.5px] transition-colors cursor-pointer flex items-center gap-1"
                           >
                             <Eye className="h-3 w-3" />
                             <span>{isViewOnly ? "View Audit" : "Inspect"}</span>
                           </button>
-                          {isSME && (
+                          {isSME && bucket !== "draft" && (
                             <button
                               type="button"
                               onClick={() => openReviewPanel(plan)}
                               className={`px-2.5 py-1 rounded-lg font-bold text-[10.5px] transition-colors cursor-pointer flex items-center gap-1 ${
-                                bucket === "pending"
-                                  ? "bg-emerald-50 hover:bg-emerald-600 hover:text-white text-emerald-700"
-                                  : bucket === "revision"
-                                  ? "bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700"
-                                  : "bg-slate-100 hover:bg-slate-200 text-slate-600"
+                                bucket === "verified"
+                                  ? "border border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900"
+                                  : "bg-zinc-900 text-white hover:bg-zinc-700"
                               }`}
                             >
                               <ShieldCheck className="h-3 w-3" />
@@ -4387,14 +4269,10 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
           panelClassName="max-w-5xl max-h-[90vh] flex flex-col overflow-hidden rounded-2xl p-0 space-y-0 animate-scaleUp"
         >
             {/* Modal Header */}
-            <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-100 bg-slate-50/80">
-              <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-500 shrink-0">
-                  <CalendarRange className="h-5 w-5" />
-                </div>
-                <div>
+            <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-100 bg-white">
+              <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h3 className="text-base font-black text-slate-900">
+                    <h3 className="text-base font-black tracking-tight text-slate-900">
                       Week {inspectingPlan.week_number} Plan: {inspectingPlan.subject}
                     </h3>
                     <button
@@ -4410,22 +4288,10 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
                         <Copy className="h-2.5 w-2.5 text-slate-400" />
                       )}
                     </button>
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${
-                        inspectingPlan.status === "Verified"
-                          ? "bg-emerald-100 text-emerald-800"
-                          : inspectingPlan.status === "Needs Revision"
-                          ? "bg-rose-100 text-rose-800"
-                          : inspectingPlan.status === "Submitted"
-                          ? "bg-amber-100 text-amber-800"
-                          : "bg-slate-100 text-slate-600"
-                      }`}
-                    >
-                      {inspectingPlan.status}
-                    </span>
+                    <PlanStatusLabel status={inspectingPlan.status} />
                     {isViewOnly && (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-600">
-                        View-Only Mode
+                      <span className="text-[10px] font-bold text-slate-400">
+                        View only
                       </span>
                     )}
                   </div>
@@ -4439,7 +4305,6 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
                       </span>
                     )}
                   </p>
-                </div>
               </div>
               <button
                 type="button"
@@ -4454,31 +4319,25 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
             {/* Modal Content */}
             <div className="p-6 overflow-y-auto space-y-5">
               {/* ─── Plan meta: what was submitted, when, and by whom ─── */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
-                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                  <div className="text-[9.5px] font-black uppercase tracking-wider text-slate-400">Unit</div>
-                  <div className="text-[11px] font-bold text-slate-800 truncate">{inspectingPlan.unit || "Not set"}</div>
+              <div className="flex flex-wrap gap-x-6 gap-y-2 rounded-xl border border-slate-200 bg-slate-50/60 px-4 py-3">
+                <div className="flex items-baseline gap-1.5">
+                  <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400">Unit</span>
+                  <span className="text-[11px] font-bold text-slate-800">{inspectingPlan.unit || "Not set"}</span>
                 </div>
-                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                  <div className="text-[9.5px] font-black uppercase tracking-wider text-slate-400">Submitted</div>
-                  <div className="text-[11px] font-bold text-slate-800 truncate">
-                    {formatSubmittedAt(inspectingPlan.submitted_at)}
-                  </div>
+                <div className="flex items-baseline gap-1.5">
+                  <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400">Submitted</span>
+                  <span className="text-[11px] font-bold text-slate-800">{formatSubmittedAt(inspectingPlan.submitted_at)}</span>
                 </div>
-                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                  <div className="text-[9.5px] font-black uppercase tracking-wider text-slate-400">Revisions asked</div>
-                  <div className="text-[11px] font-bold text-slate-800">
-                    {inspectingPlan.revision_count ?? 0}
-                  </div>
+                <div className="flex items-baseline gap-1.5">
+                  <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400">Revisions asked</span>
+                  <span className="text-[11px] font-bold text-slate-800">{inspectingPlan.revision_count ?? 0}</span>
                 </div>
-                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                  <div className="text-[9.5px] font-black uppercase tracking-wider text-slate-400">Last reviewer</div>
-                  <div className="text-[11px] font-bold text-slate-800 truncate">
-                    {inspectingPlan.verified_by || "Not reviewed"}
-                  </div>
+                <div className="flex items-baseline gap-1.5">
+                  <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400">Last reviewer</span>
+                  <span className="text-[11px] font-bold text-slate-800">{inspectingPlan.verified_by || "Not reviewed"}</span>
                 </div>
-                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                  <div className="text-[9.5px] font-black uppercase tracking-wider text-slate-400">Material</div>
+                <div className="flex items-baseline gap-1.5">
+                  <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400">Material</span>
                   {inspectingPlan.material_url ? (
                     <a
                       href={inspectingPlan.material_url}
@@ -4490,29 +4349,29 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
                       <span>Open link</span>
                     </a>
                   ) : (
-                    <div className="text-[11px] font-bold text-slate-500">None</div>
+                    <span className="text-[11px] font-medium text-slate-500">None</span>
                   )}
                 </div>
               </div>
 
               {(inspectingPlan.learning_objectives || inspectingPlan.topics_planned) && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-3">
                   {inspectingPlan.topics_planned && (
-                    <div className="p-3 rounded-xl bg-white border border-slate-200">
-                      <div className="text-[10px] font-black uppercase tracking-wider text-slate-400 mb-1">
+                    <div>
+                      <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                         Topics planned
                       </div>
-                      <p className="text-[11.5px] font-medium text-slate-700 whitespace-pre-wrap break-words">
+                      <p className="text-[12px] font-medium leading-relaxed text-slate-700 whitespace-pre-wrap break-words">
                         {inspectingPlan.topics_planned}
                       </p>
                     </div>
                   )}
                   {inspectingPlan.learning_objectives && (
-                    <div className="p-3 rounded-xl bg-white border border-slate-200">
-                      <div className="text-[10px] font-black uppercase tracking-wider text-slate-400 mb-1">
+                    <div>
+                      <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                         Learning objectives
                       </div>
-                      <p className="text-[11.5px] font-medium text-slate-700 whitespace-pre-wrap break-words">
+                      <p className="text-[12px] font-medium leading-relaxed text-slate-700 whitespace-pre-wrap break-words">
                         {inspectingPlan.learning_objectives}
                       </p>
                     </div>
@@ -4525,18 +4384,14 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
 
               {/* ─── Day-wise teaching schedule & conduction audit ─── */}
               <div className="space-y-3">
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h4 className="text-xs font-black text-slate-900 uppercase tracking-wider">
-                      Day-Wise Teaching Schedule &amp; Conduction Audit
-                    </h4>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-50 text-amber-700 border border-amber-200">
-                      Cross-Referenced with Academic Tracker
-                    </span>
-                  </div>
+                <div className="flex items-baseline justify-between gap-2 flex-wrap">
+                  <h4 className="text-sm font-bold tracking-tight text-slate-900">
+                    Day-wise schedule
+                    <span className="ml-2 text-[11px] font-medium text-slate-400">cross-checked with the academic tracker</span>
+                  </h4>
                   {inspectionGroups.length > 1 && (
-                    <span className="text-[10px] font-bold text-slate-400">
-                      Click a day header to collapse it
+                    <span className="text-[10px] font-medium text-slate-400">
+                      Click a day to collapse
                     </span>
                   )}
                 </div>
@@ -4553,7 +4408,6 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
                   <div className="border border-slate-200 rounded-xl overflow-hidden">
                     <DayWiseScheduleTable
                       groups={inspectionGroups}
-                      wrap={inspectionWrap}
                       collapsed={collapsedDayKeys}
                       onToggleDay={toggleDayGroup}
                     />
@@ -4563,33 +4417,15 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
 
               {/* SME Remarks & Verification Details */}
               {(inspectingPlan.sme_remarks || inspectingPlan.cam_feedback) && (
-                <div
-                  className={`p-4 rounded-xl border ${
-                    inspectingPlan.status === "Verified"
-                      ? "bg-emerald-50 border-emerald-200"
-                      : "bg-amber-50 border-amber-200"
-                  }`}
-                >
-                  <span
-                    className={`text-xs font-black uppercase tracking-wider block ${
-                      inspectingPlan.status === "Verified" ? "text-emerald-900" : "text-amber-900"
-                    }`}
-                  >
-                    SME Remarks & Academic Feedback:
+                <div>
+                  <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    SME remarks &amp; feedback
                   </span>
-                  <p
-                    className={`text-xs font-medium mt-1 ${
-                      inspectingPlan.status === "Verified" ? "text-emerald-800" : "text-amber-800"
-                    }`}
-                  >
+                  <p className="mt-1 whitespace-pre-wrap text-[12px] font-medium leading-relaxed text-slate-700">
                     {inspectingPlan.sme_remarks || inspectingPlan.cam_feedback}
                   </p>
                   {inspectingPlan.verified_by && (
-                    <span
-                      className={`text-[10px] font-bold block mt-1 ${
-                        inspectingPlan.status === "Verified" ? "text-emerald-700" : "text-amber-700"
-                      }`}
-                    >
+                    <span className="mt-1 block text-[10px] font-medium text-slate-400">
                       Reviewed by {inspectingPlan.verified_by} on {inspectingPlan.verified_at}
                     </span>
                   )}
@@ -4597,8 +4433,8 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
               )}
 
               {/* Attributable decision trail */}
-              <div className="p-4 rounded-xl border border-slate-200 bg-white">
-                <span className="text-xs font-black uppercase tracking-wider text-slate-500 block mb-2.5">
+              <div>
+                <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
                   Review history
                 </span>
                 <PlanReviewHistory entries={inspectingPlan.review_history || []} />
@@ -4606,10 +4442,10 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
             </div>
 
             {/* Modal Footer */}
-            <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 px-4 sm:px-6 py-3.5 border-t border-slate-100 bg-slate-50/50">
-              <span className="text-xs text-slate-400 font-medium">Plan ID: {inspectingPlan.id}</span>
+            <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 px-4 sm:px-6 py-3.5 border-t border-slate-100 bg-white">
+              <span className="font-mono text-[10px] font-bold text-slate-400">{planRefs.get(inspectingPlan.id) || inspectingPlan.id}</span>
               <div className="flex items-center gap-2">
-                {isSME && (
+                {isSME && planQueueBucket(inspectingPlan.status) !== "draft" && (
                   <button
                     type="button"
                     onClick={() => openReviewPanel(inspectingPlan)}
@@ -4622,7 +4458,7 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
                 <button
                   type="button"
                   onClick={() => setInspectingPlan(null)}
-                  className="px-4 py-2 min-h-[40px] rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
+                  className="px-4 py-2 min-h-[40px] rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
                 >
                   Close
                 </button>
@@ -4646,9 +4482,8 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
             <div className="p-4 sm:p-6 space-y-4 overflow-y-auto">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div>
-                  <h3 className="text-sm font-black text-slate-900 flex items-center gap-1.5">
-                    <ShieldCheck className="h-4 w-4 text-amber-700" />
-                    <span>SME Weekly Plan Verification</span>
+                  <h3 className="text-sm font-black tracking-tight text-slate-900">
+                    SME Weekly Plan Verification
                   </h3>
                   <p className="text-xs text-slate-500 font-medium">
                     Faculty: {selectedPlanForReview.mentor_name} • Week {selectedPlanForReview.week_number} •{" "}
@@ -4669,51 +4504,47 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
               </div>
 
               <div>
-                {/* Current plan status context for SME */}
-                <div className="flex items-center gap-3 mb-3 p-2.5 rounded-lg bg-slate-50 border border-slate-100">
-                  <span className="text-[10px] font-black uppercase text-slate-400 shrink-0">Current Status</span>
-                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${
-                    selectedPlanForReview.status === "Verified"       ? "bg-emerald-100 text-emerald-800" :
-                    selectedPlanForReview.status === "Needs Revision" ? "bg-rose-100 text-rose-800" :
-                    selectedPlanForReview.status === "Submitted"      ? "bg-amber-100 text-amber-800" :
-                    "bg-slate-200 text-slate-600"
-                  }`}>{selectedPlanForReview.status}</span>
+                {/* Current status + plan meta, one quiet row */}
+                <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400">Status</span>
+                    <PlanStatusLabel status={selectedPlanForReview.status} />
+                  </span>
+                  <span className="inline-flex items-baseline gap-1.5">
+                    <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400">Ref</span>
+                    <span className="font-mono text-[11px] font-bold text-slate-800">{planRefs.get(selectedPlanForReview.id) || selectedPlanForReview.id}</span>
+                  </span>
+                  <span className="inline-flex items-baseline gap-1.5">
+                    <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400">Submitted</span>
+                    <span className="text-[11px] font-bold text-slate-800">{formatSubmittedAt(selectedPlanForReview.submitted_at)}</span>
+                  </span>
+                  <span className="inline-flex items-baseline gap-1.5">
+                    <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400">Revisions</span>
+                    <span className="text-[11px] font-bold text-slate-800">{selectedPlanForReview.revision_count ?? 0}</span>
+                  </span>
+                  <span className="inline-flex items-baseline gap-1.5">
+                    <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400">Unit</span>
+                    <span className="text-[11px] font-bold text-slate-800">{selectedPlanForReview.unit || "Not set"}</span>
+                  </span>
                   {(selectedPlanForReview.sme_remarks || selectedPlanForReview.cam_feedback) && (
-                    <span className="text-[10.5px] text-slate-500 font-medium ml-auto max-w-xs truncate">
+                    <span className="ml-auto max-w-xs truncate text-[10.5px] font-medium text-slate-400">
                       Last remark: “{selectedPlanForReview.sme_remarks || selectedPlanForReview.cam_feedback}”
                     </span>
                   )}
                 </div>
                 <PlanWrapStrip wrap={reviewWrap} />
                 {reviewGroups.length === 0 ? (
-                  <div className="border border-dashed border-slate-200 rounded-xl p-6 text-center">
+                  <div className="mt-3 border border-dashed border-slate-200 rounded-xl p-6 text-center">
                     <CalendarDays className="h-6 w-6 text-slate-300 mx-auto mb-2" />
                     <p className="text-xs font-bold text-slate-500">No periods in this plan yet.</p>
                     <p className="text-[11px] text-slate-400 mt-0.5">The mentor has not added sessions for this week.</p>
                   </div>
                 ) : (
-                  <div className="border border-slate-200 rounded-xl overflow-hidden">
-                    <DayWiseScheduleTable groups={reviewGroups} wrap={reviewWrap} collapsed={collapsedDayKeys} onToggleDay={toggleDayGroup} />
+                  <div className="mt-3 border border-slate-200 rounded-xl overflow-hidden">
+                    <DayWiseScheduleTable groups={reviewGroups} collapsed={collapsedDayKeys} onToggleDay={toggleDayGroup} />
                   </div>
                 )}
-                <div className="grid grid-cols-2 gap-2 text-[11px]">
-                  <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                    <div className="text-[9.5px] font-black uppercase tracking-wider text-slate-400">Plan Ref</div>
-                    <div className="font-mono font-bold text-slate-800">{planRefs.get(selectedPlanForReview.id) || selectedPlanForReview.id}</div>
-                  </div>
-                  <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                    <div className="text-[9.5px] font-black uppercase tracking-wider text-slate-400">Submitted</div>
-                    <div className="font-bold text-slate-800">{formatSubmittedAt(selectedPlanForReview.submitted_at)}</div>
-                  </div>
-                  <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                    <div className="text-[9.5px] font-black uppercase tracking-wider text-slate-400">Revisions asked</div>
-                    <div className="font-bold text-slate-800">{selectedPlanForReview.revision_count ?? 0}</div>
-                  </div>
-                  <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                    <div className="text-[9.5px] font-black uppercase tracking-wider text-slate-400">Unit</div>
-                    <div className="font-bold text-slate-800 truncate">{selectedPlanForReview.unit || "Not set"}</div>
-                  </div>
-                </div>
+
               </div>
             </div>
             {/* Right: decision */}
@@ -4813,7 +4644,12 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
                   </div>
                 )}
 
-                <PlanReviewHistory entries={selectedPlanForReview.review_history || []} />
+                <div>
+                  <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
+                    Review history
+                  </span>
+                  <PlanReviewHistory entries={selectedPlanForReview.review_history || []} />
+                </div>
               </div>
 
               <div className="flex flex-wrap items-center justify-end gap-2 px-4 sm:px-6 py-3.5 border-t border-slate-100 shrink-0">
