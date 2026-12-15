@@ -153,9 +153,9 @@ export default function SemesterDateSettings({ collegeId, collegeName, defaultAc
       </form>
 
       {configs.length > 0 && (
-        <div className="overflow-x-auto rounded-xl border border-slate-100">
+        <div className="max-h-[min(55dvh,520px)] overflow-auto overscroll-contain scroll-touch rounded-xl border border-slate-100">
           <table className="w-full min-w-[680px] text-left text-xs">
-            <thead className="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-2">Course</th><th className="px-3 py-2">Semester</th><th className="px-3 py-2">Academic Year</th><th className="px-3 py-2">Start</th><th className="px-3 py-2">End</th><th className="px-3 py-2">Edit</th></tr></thead>
+            <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-2">Course</th><th className="px-3 py-2">Semester</th><th className="px-3 py-2">Academic Year</th><th className="px-3 py-2">Start</th><th className="px-3 py-2">End</th><th className="px-3 py-2">Edit</th></tr></thead>
             <tbody className="divide-y divide-slate-100">
               {configs.map(row => <tr key={row.id} className="text-slate-700"><td className="px-3 py-2 font-semibold">{courseName(row.course_id)}</td><td className="px-3 py-2">Semester {row.semester}</td><td className="px-3 py-2">{row.academic_year}</td><td className="px-3 py-2">{row.start_date.slice(0, 10)}</td><td className="px-3 py-2">{row.end_date.slice(0, 10)}</td><td className="px-3 py-2"><button type="button" onClick={() => edit(row)} disabled={readOnly} className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1 font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50"><Edit2 className="h-3 w-3" />Edit</button></td></tr>)}
             </tbody>

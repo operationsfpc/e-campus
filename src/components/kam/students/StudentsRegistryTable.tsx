@@ -411,7 +411,7 @@ export const StudentsRegistryTable: React.FC<StudentsRegistryTableProps> = ({
       </div>
 
       {/* ── HIGH-DENSITY AUDIT REGISTRY TABLE (NO MODAL / TABLE ALONE) ── */}
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 rounded-2xl shadow-card overflow-hidden">
+      <div className="bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 rounded-2xl shadow-card max-h-[min(60dvh,600px)] overflow-y-auto overscroll-contain">
         <div className="overflow-x-auto">
           <Table>
             <TableHeader className="bg-zinc-50 dark:bg-zinc-800/60 border-b border-zinc-200 dark:border-zinc-800">
@@ -799,10 +799,10 @@ function StudentInlineInspectionRow({ studentId, collegeId, rollNumber, studentN
 
       {/* SUB-VIEW 1: CIA & EXAM MARKS */}
       {activeSubView === "marks" && (
-        <div className="overflow-x-auto">
+        <div className="max-h-[min(55dvh,520px)] overflow-auto overscroll-contain scroll-touch">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-zinc-200 dark:border-zinc-800 text-zinc-400 font-bold uppercase text-[10px]">
+              <tr className="border-b border-zinc-200 dark:border-zinc-800 text-zinc-400 font-bold uppercase text-[11px]">
                 <th className="py-2 px-3">Date</th>
                 <th className="py-2 px-3">Assessment Type</th>
                 <th className="py-2 px-3">Subject</th>
@@ -859,10 +859,10 @@ function StudentInlineInspectionRow({ studentId, collegeId, rollNumber, studentN
 
       {/* SUB-VIEW 2: SESSION ATTENDANCE LOGS */}
       {activeSubView === "attendance" && (
-        <div className="overflow-x-auto">
+        <div className="max-h-[min(55dvh,520px)] overflow-auto overscroll-contain scroll-touch">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-zinc-200 dark:border-zinc-800 text-zinc-400 font-bold uppercase text-[10px]">
+              <tr className="border-b border-zinc-200 dark:border-zinc-800 text-zinc-400 font-bold uppercase text-[11px]">
                 <th className="py-2 px-3">Date</th>
                 <th className="py-2 px-3">Slot Time</th>
                 <th className="py-2 px-3">Subject</th>
@@ -904,10 +904,10 @@ function StudentInlineInspectionRow({ studentId, collegeId, rollNumber, studentN
 
       {/* SUB-VIEW 3: FEE REALIZATION & INVOICES */}
       {activeSubView === "fees" && (
-        <div className="overflow-x-auto">
+        <div className="max-h-[min(55dvh,520px)] overflow-auto overscroll-contain scroll-touch">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-zinc-200 dark:border-zinc-800 text-zinc-400 font-bold uppercase text-[10px]">
+              <tr className="border-b border-zinc-200 dark:border-zinc-800 text-zinc-400 font-bold uppercase text-[11px]">
                 <th className="py-2 px-3">Fee Type</th>
                 <th className="py-2 px-3">Due / Recorded Date</th>
                 <th className="py-2 px-3 text-center">Amount Due</th>

@@ -290,7 +290,7 @@ describe("fee dashboard server queries", () => {
     tree = render();
     expect(text(select(tree, "All Departments"))).toContain("CompleteRosterDept");
     expect(text(select(tree, "All Academic Years"))).toContain("Year IV");
-    const templateCollege = find(tree, n => n.props["aria-label"] === "College");
+    const templateCollege = find(tree, n => n.props["aria-label"] === "Campus");
     expect(text(templateCollege)).toContain("Context College");
     const templateDept = find(tree, n => n.props["aria-label"] === "Department");
     expect(text(templateDept)).toContain("Context Course");
@@ -360,7 +360,7 @@ describe("complete on-demand fee downloads", () => {
     expect(h.write).toHaveBeenCalledOnce();
     const rows = h.sheet.mock.calls[0][0];
     expect(rows).toHaveLength(607);
-    expect(rows[606]).toMatchObject({ "Student ID": "s606", "College": "College A", "Total Target Fee (₹)": 200, "Paid Fee (₹)": 60, "Remaining Dues (₹)": 140, "Fee Status": "Partial" });
+    expect(rows[606]).toMatchObject({ "Student ID": "s606", "Campus": "College A", "Total Target Fee (₹)": 200, "Paid Fee (₹)": 60, "Remaining Dues (₹)": 140, "Fee Status": "Partial" });
     expect(Object.keys(rows[0])).toHaveLength(14);
     expect(h.api).toHaveBeenCalledTimes(7);
     for (const [url] of h.api.mock.calls) {
@@ -405,7 +405,7 @@ describe("complete on-demand fee downloads", () => {
     h.api.mockImplementation(pageLoader([]));
     await button(render("overview"), "Download (.xlsx)").props.onClick();
     expect(h.sheet.mock.calls[0][0]).toEqual([{
-      "Registration Number": "", "College Name": "College A", "Student Name": "", "Year": "Year III",
+      "Registration Number": "", "Campus Name": "College A", "Student Name": "", "Year": "Year III",
       "Email": "", "Mobile Number": "", "Department": "CSE", "Semester": "Semester 5",
       "FPC FEES PAID": "", "FPC FEES PENDING": "", "Amount": "", "Payment Link": "",
     }]);

@@ -175,10 +175,10 @@ export function KAMMentorAttendanceView({
         ) : filteredRecords.length === 0 ? (
           <div className="p-8 text-center text-slate-400 text-xs font-semibold">No attendance records found for the selected filters.</div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="max-h-[min(55dvh,520px)] overflow-auto overscroll-contain scroll-touch">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-slate-100 dark:border-slate-800 text-slate-400 font-bold uppercase text-[10px]">
+                <tr className="border-b border-slate-100 dark:border-slate-800 text-slate-400 font-bold uppercase text-[11px]">
                   <th className="py-3 px-3">Faculty Name</th>
                   <th className="py-3 px-3">Department</th>
                   <th className="py-3 px-3">Punch-In Time</th>
