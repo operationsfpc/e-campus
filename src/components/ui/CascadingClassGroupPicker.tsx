@@ -78,6 +78,7 @@ export const CascadingClassGroupPicker: React.FC<CascadingClassGroupPickerProps>
   const emit = (course: CascadingClassGroupCourse | null, sem: number, sec: string) => {
     if (!course) {
       emitRef.current.onClassGroupChange("");
+      emitRef.current.onDepartmentChange("");
       return;
     }
     const clamped = Math.max(1, Math.min(maxSemesterFor(course), Math.round(sem) || 1));
@@ -120,19 +121,36 @@ export const CascadingClassGroupPicker: React.FC<CascadingClassGroupPickerProps>
   };
 
   if (collegeId && collegeCourses.length === 0) {
+    const fallbackInputClass =
+      "w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-bold text-slate-800 outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/80 dark:bg-[var(--surface-1)] dark:text-slate-200";
     return (
-      <div className="space-y-1">
-        <label className={labelClass}>Class Group</label>
-        <input
-          type="text"
-          aria-label="Class Group"
-          required
-          disabled={disabled}
-          value={classGroup}
-          onChange={(e) => onClassGroupChange(e.target.value)}
-          placeholder="e.g. BCA - Semester 2 - A"
-          className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-bold text-slate-800 outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/80 dark:bg-[var(--surface-1)] dark:text-slate-200"
-        />
+      <div className="space-y-2">
+        <div className="space-y-1">
+          <label className={labelClass}>Department / Group</label>
+          <input
+            type="text"
+            aria-label="Department or Group"
+            required
+            disabled={disabled}
+            value={department}
+            onChange={(e) => onDepartmentChange(e.target.value)}
+            placeholder="e.g. Computer Science"
+            className={fallbackInputClass}
+          />
+        </div>
+        <div className="space-y-1">
+          <label className={labelClass}>Class Group</label>
+          <input
+            type="text"
+            aria-label="Class Group"
+            required
+            disabled={disabled}
+            value={classGroup}
+            onChange={(e) => onClassGroupChange(e.target.value)}
+            placeholder="e.g. BCA - Semester 2 - A"
+            className={fallbackInputClass}
+          />
+        </div>
         <p className="text-[11px] font-semibold text-slate-400">
           No courses configured for this campus yet — type the class group manually.
         </p>

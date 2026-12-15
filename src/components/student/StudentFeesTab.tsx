@@ -32,6 +32,12 @@ export default function StudentFeesTab({ currentStudent }: StudentFeesTabProps) 
 
   const handleFeePayment = async () => {
     if (!feePayModal || !feePayAmount || !currentStudent) return;
+    const amt = Number(feePayAmount);
+    const outstanding = feePayModal.amount - feePayModal.paid_amount;
+    if (!(amt > 0) || amt > outstanding) {
+      toast(`Enter an amount between ₹1 and ₹${outstanding}.`, "error");
+      return;
+    }
     setFeePaySubmitting(true);
     try {
       const res = await fetch("/api/fees", {
@@ -289,7 +295,8 @@ export default function StudentFeesTab({ currentStudent }: StudentFeesTabProps) 
                   <label className="text-[11px] font-bold text-slate-600 block mb-1">Payment Amount (₹)</label>
                   <input
                     aria-label="Amount in Rupees"
-                    type="number"
+                    type="number" min={1} step="any" inputMode="decimal"
+                    aria-invalid={Boolean(feePayAmount) && (!(Number(feePayAmount) > 0) || Number(feePayAmount) > feePayModal.amount - feePayModal.paid_amount)}
                     value={feePayAmount}
                     onChange={(e) => setFeePayAmount(e.target.value)}
                     max={feePayModal.amount - feePayModal.paid_amount}

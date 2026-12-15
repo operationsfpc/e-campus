@@ -25746,7 +25746,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         <select
                           aria-label="Event Category"
                           value={evFormCategory}
-                          onChange={e => setEvFormCategory(e.target.value)}
+                          onChange={e => { setEvFormCategory(e.target.value); setIsCustomCategory(e.target.value === "custom"); }}
                           className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl bg-sunken/50 font-bold text-slate-800 outline-none"
                         >
                           <option value="Coding Fest & Hackathon">Coding Fest &amp; Hackathon</option>
@@ -25757,6 +25757,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           <option value="Sports Meet & Tournament">Sports Meet &amp; Tournament</option>
                           <option value="Campus Placement Drive">Campus Placement Drive</option>
                           <option value="Academic Milestone & CIA Exam">Academic Milestone &amp; CIA Exam</option>
+                          <option value="custom">+ Other / Custom Category...</option>
                         </select>
                       </div>
 
@@ -25776,6 +25777,22 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         </select>
                       </div>
                     </div>
+
+                    {(isCustomCategory || evFormCategory === "custom") && (
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-bold text-amber-600 uppercase">Custom Event Category</label>
+                        <SuggestionInput
+                          ariaLabel="Custom Event Category"
+                          placeholder="e.g. Alumni Meet, Inauguration Day"
+                          value={evFormCustomCategory}
+                          onChange={setEvFormCustomCategory}
+                          suggestions={[]}
+                          maxLength={60}
+                          trimOnBlur
+                          inputClassName="w-full p-2.5 border border-amber-200 rounded-xl bg-amber-50/40 font-semibold text-slate-800 outline-none text-xs"
+                        />
+                      </div>
+                    )}
 
                     {/* Department & Audience */}
                     <div className="grid grid-cols-2 gap-3">
@@ -26160,13 +26177,15 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         <label className="text-[11px] font-bold text-amber-500 uppercase">
                           Enter Custom Achievement Category
                         </label>
-                        <input
-                          type="text"
-                          aria-label="Enter Custom Achievement Category"
+                        <SuggestionInput
+                          ariaLabel="Enter Custom Achievement Category"
                           placeholder="e.g. Patent Filing, Inter-College Debate Championship"
                           value={achFormCustomCategory}
-                          onChange={e => setAchFormCustomCategory(e.target.value)}
-                          className="w-full p-2.5 border border-amber-200 rounded-xl bg-amber-50/40 font-semibold text-slate-800 outline-none"
+                          onChange={setAchFormCustomCategory}
+                          suggestions={Array.from(new Set((achievementsList || []).map((a: any) => a.category).filter(Boolean)))}
+                          maxLength={60}
+                          trimOnBlur
+                          inputClassName="w-full p-2.5 border border-amber-200 rounded-xl bg-amber-50/40 font-semibold text-slate-800 outline-none text-xs"
                         />
                       </div>
                     )}

@@ -38,12 +38,12 @@ export const SectionListEditor: React.FC<SectionListEditorProps> = ({
       const token = piece.trim().toUpperCase();
       if (!token) continue;
       if (!isValidSectionToken(token)) {
-        failure = `"${token}" is not a valid section code — use 1–4 characters (letters, numbers, - or &), no spaces.`;
-        break;
+        if (!failure) failure = `"${token}" is not a valid section code — use 1–4 characters (letters, numbers, - or &), no spaces.`;
+        continue;
       }
       if (value.includes(token) || accepted.includes(token)) {
-        failure = `Section ${token} is already added.`;
-        break;
+        if (!failure) failure = `Section ${token} is already added.`;
+        continue;
       }
       if (value.length + accepted.length >= maxSections) {
         failure = `A course can have at most ${maxSections} sections.`;
