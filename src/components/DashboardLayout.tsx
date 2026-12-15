@@ -1360,7 +1360,7 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
                   Account Email
                 </label>
                 <input
-                  type="text"
+                  type="email"
                   readOnly
                   value={currentUserEmail}
                   className="w-full px-3.5 py-2.5 rounded-xl bg-slate-100/70 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/60 text-xs font-mono font-semibold text-slate-600 dark:text-slate-300 cursor-not-allowed"
@@ -1655,7 +1655,12 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
                       <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Contact Phone (Optional)</label>
                       <input
                         name="contactPhone"
-                        type="text"
+                        type="tel"
+                        inputMode="tel"
+                        autoComplete="tel"
+                        maxLength={15}
+                        pattern="^[+0-9 ()-]+$"
+                        title="Enter a valid phone number (digits, +, spaces or dashes)"
                         defaultValue={getReporterDetails().contactInfo}
                         placeholder="e.g. +91 9876543210"
                         className="w-full px-3 py-2 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] dark:border-slate-700 bg-sunken dark:bg-slate-800 text-xs outline-none focus:border-slate-700 font-medium"

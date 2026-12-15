@@ -171,6 +171,7 @@ export function BulkRangeDeleteModal<T = any>({
                     <label className="text-[10px] text-zinc-400 uppercase font-bold tracking-wider">From Date</label>
                     <Input
                       type="date"
+                      max={endDate || undefined}
                       value={startDate}
                       onChange={e => setStartDate(e.target.value)}
                       className="w-full bg-zinc-900 border-zinc-700 text-zinc-100 rounded-xl px-3 py-2 text-xs font-bold focus:border-amber-500 focus:ring-1 focus:ring-amber-500"
@@ -180,6 +181,7 @@ export function BulkRangeDeleteModal<T = any>({
                     <label className="text-[10px] text-zinc-400 uppercase font-bold tracking-wider">To Date</label>
                     <Input
                       type="date"
+                      min={startDate || undefined}
                       value={endDate}
                       onChange={e => setEndDate(e.target.value)}
                       className="w-full bg-zinc-900 border-zinc-700 text-zinc-100 rounded-xl px-3 py-2 text-xs font-bold focus:border-amber-500 focus:ring-1 focus:ring-amber-500"
@@ -200,7 +202,7 @@ export function BulkRangeDeleteModal<T = any>({
                       min={1}
                       max={items.length}
                       value={fromIndex}
-                      onChange={e => setFromIndex(Number(e.target.value) || 1)}
+                      onChange={e => setFromIndex(Math.max(1, Math.min(Math.max(1, items.length), Number(e.target.value) || 1)))}
                       className="w-full bg-zinc-900 border-zinc-700 text-zinc-100 rounded-xl px-3 py-2 text-xs font-bold focus:border-amber-500 focus:ring-1 focus:ring-amber-500"
                     />
                   </div>
@@ -211,7 +213,7 @@ export function BulkRangeDeleteModal<T = any>({
                       min={fromIndex}
                       max={items.length}
                       value={toIndex}
-                      onChange={e => setToIndex(Number(e.target.value) || items.length)}
+                      onChange={e => setToIndex(Math.max(1, Math.min(Math.max(1, items.length), Number(e.target.value) || items.length)))}
                       className="w-full bg-zinc-900 border-zinc-700 text-zinc-100 rounded-xl px-3 py-2 text-xs font-bold focus:border-amber-500 focus:ring-1 focus:ring-amber-500"
                     />
                   </div>

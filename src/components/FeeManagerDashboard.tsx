@@ -774,6 +774,10 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
   // Update existing Fee Record (including Status & Proof Link)
   const handleUpdateFeeStatus = async (feeId: string, studentId: string) => {
     if (savingFeeId) return;
+    const amt = Number(editTotalAmount) || 0;
+    const paid = Number(editPaidAmount) || 0;
+    if (amt < 0 || paid < 0) { toastFe("Fee amounts cannot be negative."); return; }
+    if (paid > amt) { toastFe("Paid amount cannot exceed the target amount."); return; }
     setSavingFeeId(feeId);
     try {
       const res = await fetch("/api/fees", {
@@ -808,6 +812,10 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
   // Create new Semester Fee Record for student
   const handleCreateFee = async (studentId: string) => {
     if (savingFeeId) return;
+    const amt = Number(newAmount) || 0;
+    const paid = Number(newPaidAmount) || 0;
+    if (!(amt > 0)) { toastFe("Enter a target fee amount greater than ₹0."); return; }
+    if (paid < 0 || paid > amt) { toastFe("Paid amount must be between ₹0 and the target amount."); return; }
     setSavingFeeId(studentId);
     try {
       const res = await fetch("/api/fees", {
@@ -1826,7 +1834,7 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
                                     <div>
                                       <label className="text-[9px] text-slate-400 font-bold block mb-1">Target Amount (₹)</label>
                                       <Input
-                                        type="number"
+                                        type="number" min={0} step="any" inputMode="decimal" required
                                         value={newAmount}
                                         onChange={(e) => setNewAmount(e.target.value)}
                                         aria-label="Target Amount (₹)"
@@ -1837,7 +1845,7 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
                                     <div>
                                       <label className="text-[9px] text-slate-400 font-bold block mb-1">Paid Amount (₹)</label>
                                       <Input
-                                        type="number"
+                                        type="number" min={0} step="any" inputMode="decimal"
                                         value={newPaidAmount}
                                         onChange={(e) => setNewPaidAmount(e.target.value)}
                                         aria-label="Paid Amount (₹)"
@@ -1967,7 +1975,7 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
                                               <div>
                                                 <label className="text-[9px] text-slate-400 font-bold block mb-1">Target Amount (₹)</label>
                                                 <Input
-                                                  type="number"
+                                                  type="number" min={0} step="any" inputMode="decimal"
                                                   value={editTotalAmount}
                                                   onChange={(e) => setEditTotalAmount(e.target.value)}
                                                   aria-label="Target Amount (₹)"
@@ -1977,7 +1985,7 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
                                               <div>
                                                 <label className="text-[9px] text-slate-400 font-bold block mb-1">Paid Amount (₹)</label>
                                                 <Input
-                                                  type="number"
+                                                  type="number" min={0} step="any" inputMode="decimal"
                                                   value={editPaidAmount}
                                                   onChange={(e) => setEditPaidAmount(e.target.value)}
                                                   aria-label="Paid Amount (₹)"
