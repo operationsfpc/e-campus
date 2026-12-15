@@ -74,7 +74,7 @@ export default function LndTemplateChooserModal({
   
           {/* Header */}
           <div className="flex items-center gap-3 border-b border-slate-100 dark:border-slate-800 pb-3.5">
-            <div className="p-2.5 bg-indigo-600/10 text-indigo-600 rounded-xl shrink-0 border border-indigo-600/20">
+            <div className="p-2.5 bg-amber-600/10 text-amber-600 rounded-xl shrink-0 border border-amber-600/20">
               <FileSpreadsheet className="h-5 w-5" />
             </div>
             <div>
@@ -200,7 +200,7 @@ export default function LndTemplateChooserModal({
                     value={activeGroup}
                     aria-label="Mentor Group"
                     onChange={(e) => setTemplateMentorGroup(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-xs font-bold rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] dark:border-slate-800 bg-sunken/50 dark:bg-slate-800/50 text-slate-800 dark:text-white focus:ring-2 focus:ring-indigo-600 cursor-pointer"
+                    className="w-full px-3.5 py-2.5 text-xs font-bold rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] dark:border-slate-800 bg-sunken/50 dark:bg-slate-800/50 text-slate-800 dark:text-white focus:ring-2 focus:ring-amber-600 cursor-pointer"
                   >
                     <option value="All">All Mentor Groups (Comprehensive Multi-College Roster)</option>
                     {availableGroups.map(group => (
@@ -213,7 +213,7 @@ export default function LndTemplateChooserModal({
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <div className="p-2 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-100 dark:border-slate-800/80 text-center">
                     <span className="text-[9px] font-black uppercase text-slate-400 block">Colleges Included</span>
-                    <span className="text-xs font-black text-indigo-600 dark:text-indigo-400">{allCollegesTimetableStatus.applicableColleges.length} Campuses</span>
+                    <span className="text-xs font-black text-amber-600 dark:text-amber-400">{allCollegesTimetableStatus.applicableColleges.length} Campuses</span>
                   </div>
                   <div className="p-2 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-100 dark:border-slate-800/80 text-center">
                     <span className="text-[9px] font-black uppercase text-slate-400 block">Faculty Mentors</span>
@@ -221,7 +221,7 @@ export default function LndTemplateChooserModal({
                   </div>
                   <div className="p-2 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-100 dark:border-slate-800/80 text-center">
                     <span className="text-[9px] font-black uppercase text-slate-400 block">Assigned SMEs</span>
-                    <span className="text-xs font-black text-indigo-600 dark:text-indigo-400">{groupSmes.length}</span>
+                    <span className="text-xs font-black text-amber-600 dark:text-amber-400">{groupSmes.length}</span>
                   </div>
                 </div>
               </div>
@@ -260,7 +260,7 @@ export default function LndTemplateChooserModal({
                       type="button"
                       onClick={refreshTimetableView}
                       disabled={isTimetableRefreshing}
-                      className="p-1 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 rounded-lg transition-colors cursor-pointer flex items-center gap-1 text-[10px] disabled:opacity-60 disabled:cursor-wait"
+                      className="p-1 text-slate-400 hover:text-amber-600 dark:hover:text-amber-400 rounded-lg transition-colors cursor-pointer flex items-center gap-1 text-[10px] disabled:opacity-60 disabled:cursor-wait"
                       title="Reload the generated timetables and day orders"
                     >
                       <RefreshCw className={`h-3 w-3 ${isTimetableRefreshing ? "animate-spin" : ""}`} />
@@ -339,7 +339,7 @@ export default function LndTemplateChooserModal({
           </div>
   
           {/* Template Package Overview Card */}
-          <div className="px-3.5 py-2.5 bg-indigo-600/5 dark:bg-indigo-600/10 rounded-xl border border-indigo-600/20 dark:border-indigo-600/30 text-[10.5px] text-slate-600 dark:text-slate-300 flex items-center gap-2">
+          <div className="px-3.5 py-2.5 bg-amber-600/5 dark:bg-amber-600/10 rounded-xl border border-amber-600/20 dark:border-amber-600/30 text-[10.5px] text-slate-600 dark:text-slate-300 flex items-center gap-2">
             <CheckCircle className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
             <span className="text-[10.5px] text-slate-600 dark:text-slate-300">
               Includes <strong>Master_LnD_Schedule</strong>, <strong>Master_Grid</strong> matrix with live faculty availability dropdowns, and <strong>Mentor_Summary</strong>.
@@ -360,7 +360,7 @@ export default function LndTemplateChooserModal({
               onClick={() => handleDownloadDemoTemplate(templateMentorGroup || "All")}
               disabled={!allCollegesTimetableStatus.canDownload}
               className={`px-5 py-2.5 rounded-xl text-xs font-extrabold flex items-center gap-2 transition-all shadow-md ${allCollegesTimetableStatus.canDownload
-                  ? "bg-gradient-to-r from-indigo-600 to-violet-600 hover:opacity-95 text-white shadow-indigo-600/25 cursor-pointer"
+                  ? "bg-gradient-to-r from-amber-600 to-violet-600 hover:opacity-95 text-white shadow-amber-600/25 cursor-pointer"
                   : "bg-slate-200 dark:bg-slate-800 text-slate-400 cursor-not-allowed border border-slate-300 dark:border-slate-700 shadow-none"
                 }`}
               title={allCollegesTimetableStatus.canDownload

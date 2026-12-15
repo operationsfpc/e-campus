@@ -44,7 +44,7 @@ export default function LndImportPreviewModal({
                   L&D Schedule Excel Import Preview
                 </h3>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold">
-                  Target Subject Group: <strong className="text-indigo-600 dark:text-indigo-400">{demoImportPreview?.targetSubjectGroup}</strong>
+                  Target Subject Group: <strong className="text-amber-600 dark:text-amber-400">{demoImportPreview?.targetSubjectGroup}</strong>
                 </p>
               </div>
             </div>
@@ -127,7 +127,7 @@ export default function LndImportPreviewModal({
                           {item.dayName}
                           <span className="block text-[9.5px] font-medium text-slate-400">{item.dateStr}</span>
                         </td>
-                        <td className="p-2.5 font-bold text-indigo-600 dark:text-indigo-400">{item.timeSlot}</td>
+                        <td className="p-2.5 font-bold text-amber-600 dark:text-amber-400">{item.timeSlot}</td>
                         <td className="p-2.5 font-semibold text-slate-800 dark:text-slate-200">{item.mentorName}</td>
                         <td className="p-2.5 font-semibold text-slate-800 dark:text-slate-200">{item.smeName}</td>
                         <td className="p-2.5 text-slate-600 dark:text-slate-300 font-medium">{item.subject}</td>

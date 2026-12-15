@@ -36,13 +36,13 @@ export default function LndSmeTimetable({
       {/* Evaluator Header */}
       <div className="px-5 py-3 bg-gradient-to-r from-slate-50 to-white dark:from-slate-900/90 dark:to-[var(--surface-1)] border-b border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="h-8 w-8 rounded-lg bg-amber-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-black text-xs border border-pink-200/50 dark:border-pink-800/50">
+          <div className="h-8 w-8 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center font-black text-xs border border-rose-200/50 dark:border-rose-800/50">
             {sme.name?.charAt(0) || "S"}
           </div>
           <div>
             <div className="flex items-center gap-2">
               <span className="text-xs font-black text-slate-800 dark:text-white uppercase tracking-wider">{sme.name}</span>
-              <span className="px-2 py-0.5 rounded-full text-[9px] font-black bg-pink-100 dark:bg-pink-950/40 text-indigo-600 dark:text-indigo-400">
+              <span className="px-2 py-0.5 rounded-full text-[9px] font-black bg-rose-100 dark:bg-rose-950/40 text-amber-600 dark:text-amber-400">
                 {sme.subject || "Evaluator"}
               </span>
             </div>
@@ -66,7 +66,7 @@ export default function LndSmeTimetable({
                 const dayInfo = getEffectiveDayOrderInfo(date.dateStr, date.day, idx, selectedCollegeId !== "all" ? selectedCollegeId : undefined);
                 return (
                   <th key={date.dateStr} className="p-3 text-[10.5px] font-black text-slate-700 dark:text-slate-300 border-l border-slate-100 dark:border-slate-800 w-[14%] text-center">
-                    <div className={`font-black text-[11px] tracking-tight ${dayInfo.isHoliday ? "text-rose-600 dark:text-rose-400" : "text-indigo-600 dark:text-indigo-400"}`}>
+                    <div className={`font-black text-[11px] tracking-tight ${dayInfo.isHoliday ? "text-rose-600 dark:text-rose-400" : "text-amber-600 dark:text-amber-400"}`}>
                       {dayInfo.isHoliday ? "Holiday" : dayInfo.dayOrder}
                     </div>
                     <div className="text-[9px] text-slate-400 font-bold tracking-tight mt-0.5">{date.day.slice(0, 3)} ({date.formatted})</div>
@@ -122,7 +122,7 @@ export default function LndSmeTimetable({
 
                     return (
                       <td key={date.dateStr} className="p-2 border-r border-slate-100 dark:border-slate-800 align-middle">
-                        <div className="space-y-1 p-1.5 rounded-lg bg-pink-50/80 dark:bg-pink-950/25 border border-pink-200/80 dark:border-pink-800/40 transition-all text-left shadow-2xs">
+                        <div className="space-y-1 p-1.5 rounded-lg bg-rose-50/80 dark:bg-rose-950/25 border border-rose-200/80 dark:border-rose-800/40 transition-all text-left shadow-2xs">
                           <div className="flex items-center gap-1">
                             <select
                               value={assignedMid}
@@ -135,7 +135,7 @@ export default function LndSmeTimetable({
                                 }
                               }}
                               aria-label={`Allocated faculty: ${assignedMName}`}
-                              className="w-full text-[10.5px] font-bold bg-white dark:bg-slate-900 border border-pink-200/80 dark:border-pink-800/60 text-pink-950 dark:text-pink-100 rounded-md px-1.5 py-1 focus:outline-none focus:ring-1 focus:ring-pink-400 cursor-pointer transition-colors truncate"
+                              className="w-full text-[10.5px] font-bold bg-white dark:bg-slate-900 border border-rose-200/80 dark:border-rose-800/60 text-rose-950 dark:text-rose-100 rounded-md px-1.5 py-1 focus:outline-none focus:ring-1 focus:ring-rose-400 cursor-pointer transition-colors truncate"
                             >
                               <option value={assignedMid}>
                                 {assignedMName} ({assignedCollege}) [Booked]
@@ -154,20 +154,20 @@ export default function LndSmeTimetable({
                               type="button"
                               onClick={() => handleQuickAllocateMentor(sme.id, "__CLEAR__", date.dateStr, slot, sess.id)}
                               title="Clear slot"
-                              className="p-1 rounded-md text-pink-400 hover:text-rose-600 hover:bg-pink-100/70 dark:hover:bg-pink-900/40 transition-colors shrink-0 cursor-pointer"
+                              className="p-1 rounded-md text-rose-400 hover:text-rose-600 hover:bg-rose-100/70 dark:hover:bg-rose-900/40 transition-colors shrink-0 cursor-pointer"
                             >
                               <X className="h-3.5 w-3.5" />
                             </button>
                           </div>
-                          <div className="flex items-center justify-between px-1 text-[8px] font-bold text-pink-700/90 dark:text-pink-300">
+                          <div className="flex items-center justify-between px-1 text-[8px] font-bold text-rose-700/90 dark:text-rose-300">
                             <span
                               onClick={() => setEditSession(sess)}
                               title="Click to view full session details"
-                              className="bg-pink-100/90 dark:bg-pink-900/60 text-pink-800 dark:text-pink-200 px-1.5 py-0.5 rounded font-black tracking-tight uppercase cursor-pointer hover:bg-pink-200/80 transition-colors"
+                              className="bg-rose-100/90 dark:bg-rose-900/60 text-rose-800 dark:text-rose-200 px-1.5 py-0.5 rounded font-black tracking-tight uppercase cursor-pointer hover:bg-rose-200/80 transition-colors"
                             >
                               Booked
                             </span>
-                            <span className="text-[7.5px] text-pink-600/80 dark:text-pink-400 truncate max-w-[90px]">
+                            <span className="text-[7.5px] text-rose-600/80 dark:text-rose-400 truncate max-w-[90px]">
                               {assignedCollege}
                             </span>
                           </div>

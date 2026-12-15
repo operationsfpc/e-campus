@@ -16,8 +16,8 @@ export default function LndEvaluatorPills({ smes, selectedId, onSelect }: LndEva
   const pill = (active: boolean) =>
     `px-2.5 py-1 rounded-full text-[10px] font-black border transition-all cursor-pointer ${
       active
-        ? "bg-indigo-600 text-white border-indigo-600 shadow-2xs"
-        : "bg-white/80 dark:bg-slate-900/60 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-600/50 hover:text-indigo-600 dark:hover:text-indigo-400"
+        ? "bg-amber-600 text-white border-amber-600 shadow-2xs"
+        : "bg-white/80 dark:bg-slate-900/60 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-amber-600/50 hover:text-amber-600 dark:hover:text-amber-400"
     }`;
 
   return (

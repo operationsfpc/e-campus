@@ -160,7 +160,7 @@ export default function LndMasterMatrix({
                           : "bg-slate-100/80 text-slate-600 dark:bg-slate-800/70 dark:text-slate-300"
                       }`}
                     >
-                      <span className={info.isHoliday ? "" : "text-indigo-600 dark:text-indigo-400"}>{info.dayOrder}</span>
+                      <span className={info.isHoliday ? "" : "text-amber-600 dark:text-amber-400"}>{info.dayOrder}</span>
                       <span className="text-slate-400 dark:text-slate-500"> · {date.day.slice(0, 3)} ({date.formatted})</span>
                       <span className="text-slate-400 dark:text-slate-500">
                         {info.isHoliday ? " · campus closed" : ` · ${info.periods} timetable period${info.periods === 1 ? "" : "s"}`}
@@ -218,13 +218,13 @@ export default function LndMasterMatrix({
                           const mentorName = sess.mentorName || sess.mentor_name || "Unassigned";
                           return (
                             <td key={slot} className={cell}>
-                              <div className="space-y-0.5 rounded-lg bg-pink-50/80 dark:bg-pink-950/25 border border-pink-200/80 dark:border-pink-800/40 p-1.5 text-left shadow-2xs">
+                              <div className="space-y-0.5 rounded-lg bg-rose-50/80 dark:bg-rose-950/25 border border-rose-200/80 dark:border-rose-800/40 p-1.5 text-left shadow-2xs">
                                 <div className="flex items-center gap-1">
                                   <button
                                     type="button"
                                     onClick={() => onOpenSession(sess)}
                                     title="View session details"
-                                    className="flex-1 min-w-0 text-[10px] font-bold text-pink-950 dark:text-pink-100 truncate text-left cursor-pointer hover:underline"
+                                    className="flex-1 min-w-0 text-[10px] font-bold text-rose-950 dark:text-rose-100 truncate text-left cursor-pointer hover:underline"
                                   >
                                     {mentorName}
                                   </button>
@@ -232,12 +232,12 @@ export default function LndMasterMatrix({
                                     type="button"
                                     aria-label={`Clear ${mentorName} from ${slot} on ${date.dateStr}`}
                                     onClick={() => onAllocate(sme.id, "__CLEAR__", date.dateStr, slot, sess.id)}
-                                    className="p-0.5 rounded text-pink-400 hover:text-rose-600 hover:bg-pink-100/70 dark:hover:bg-pink-900/40 shrink-0 cursor-pointer"
+                                    className="p-0.5 rounded text-rose-400 hover:text-rose-600 hover:bg-rose-100/70 dark:hover:bg-rose-900/40 shrink-0 cursor-pointer"
                                   >
                                     <X className="h-3 w-3" aria-hidden="true" />
                                   </button>
                                 </div>
-                                <span className="block px-1 text-[8px] font-bold uppercase text-pink-700/90 dark:text-pink-300 truncate">
+                                <span className="block px-1 text-[8px] font-bold uppercase text-rose-700/90 dark:text-rose-300 truncate">
                                   Booked · {sess.collegeName || "Campus"}
                                 </span>
                               </div>

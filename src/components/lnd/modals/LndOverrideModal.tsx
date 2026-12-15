@@ -101,7 +101,7 @@ export default function LndOverrideModal({
   
           <div className="overflow-y-auto max-h-[88dvh] overscroll-contain scroll-touch pr-2">
             <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
-              <div className="p-1.5 rounded-lg bg-indigo-600/10 text-indigo-600">
+              <div className="p-1.5 rounded-lg bg-amber-600/10 text-amber-600">
                 <Settings className="h-4.5 w-4.5" />
               </div>
               <h3 className="text-sm font-black uppercase text-slate-900 dark:text-white tracking-wider">
@@ -185,7 +185,7 @@ export default function LndOverrideModal({
                   aria-label="Date"
                   value={editSession.dateStr}
                   onChange={(e) => setEditSession({ ...editSession, dateStr: e.target.value })}
-                  className="w-full px-3 py-1.5 text-xs font-bold border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-600/30 focus:border-indigo-600 cursor-pointer"
+                  className="w-full px-3 py-1.5 text-xs font-bold border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-600/30 focus:border-amber-600 cursor-pointer"
                 />
               </div>
   

@@ -1281,7 +1281,7 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
                               }
                               setWizardCourses(prev => prev.filter((_, i) => i !== idx));
                             }}
-                            className="h-auto text-[10px] text-red-500 font-extrabold hover:text-red-700 bg-red-50 hover:bg-red-100 px-2 py-1 rounded-xl transition-colors cursor-pointer"
+                            className="h-auto text-[10px] text-rose-500 font-extrabold hover:text-rose-700 bg-rose-50 hover:bg-rose-100 px-2 py-1 rounded-xl transition-colors cursor-pointer"
                           >
                             Remove
                           </Button>
@@ -1320,7 +1320,7 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
 
                   {/* Course Name */}
                   <div className="space-y-1">
-                    <label className={`text-[9.5px] uppercase font-bold block transition-colors ${courseFieldErrors.name ? "text-red-500" : "text-gray-400"}`}>
+                    <label className={`text-[9.5px] uppercase font-bold block transition-colors ${courseFieldErrors.name ? "text-rose-500" : "text-gray-400"}`}>
                       Course Name *
                     </label>
                     <Input
@@ -1335,11 +1335,11 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
                       placeholder="e.g. B.Sc Computer Science"
                       className={`w-full rounded-xl px-3 py-2 font-bold text-xs focus:outline-none focus:ring-2 transition-all ${
                         courseFieldErrors.name
-                          ? "border-2 border-red-400 bg-red-50 focus:ring-red-200"
+                          ? "border-2 border-rose-400 bg-rose-50 focus:ring-rose-200"
                           : "bg-white border border-gray-200 focus:ring-amber-500/30 focus:border-amber-500"
                       }`}
                     />
-                    {courseFieldErrors.name && <p role="alert" className="text-[9px] text-red-500 font-bold mt-0.5">Course name is required</p>}
+                    {courseFieldErrors.name && <p role="alert" className="text-[9px] text-rose-500 font-bold mt-0.5">Course name is required</p>}
                   </div>
 
                   {/* Duration Buttons */}
@@ -1370,7 +1370,7 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
 
                   {/* Single Room Input */}
                   <div className="space-y-1">
-                    <label className={`text-[11px] uppercase font-bold block transition-colors ${courseFieldErrors.room ? "text-red-500" : "text-gray-400"}`}>
+                    <label className={`text-[11px] uppercase font-bold block transition-colors ${courseFieldErrors.room ? "text-rose-500" : "text-gray-400"}`}>
                       Room / Classroom *
                     </label>
                     <RoomInput
@@ -1385,7 +1385,7 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
                       }}
                       suggestions={parseRoomsList(campusForm.rooms)}
                     />
-                    {courseFieldErrors.room && <p role="alert" className="text-[11px] text-red-500 font-bold mt-0.5">Room / Classroom is required</p>}
+                    {courseFieldErrors.room && <p role="alert" className="text-[11px] text-rose-500 font-bold mt-0.5">Room / Classroom is required</p>}
                   </div>
 
                   {/* Sections */}
@@ -1797,7 +1797,7 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
                                       [activeConfigShift]: { ...prev[activeConfigShift], breaks: updatedBreaks }
                                     }));
                                   }}
-                                  className="h-auto w-auto text-[10px] text-red-500 font-extrabold hover:text-red-700 bg-red-50 hover:bg-red-100 px-2 py-1 rounded-lg transition-colors cursor-pointer"
+                                  className="h-auto w-auto text-[10px] text-rose-500 font-extrabold hover:text-rose-700 bg-rose-50 hover:bg-rose-100 px-2 py-1 rounded-lg transition-colors cursor-pointer"
                                 >
                                   Remove
                                 </Button>

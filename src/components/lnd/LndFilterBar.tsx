@@ -259,7 +259,7 @@ export default function LndFilterBar({
             <span className="h-2 w-2 rounded-full bg-mint-500 shrink-0" />
             Free Slot
           </span>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-pink-50 text-pink-800 dark:bg-pink-950/40 dark:text-pink-300 border border-pink-200/70 dark:border-pink-800/50">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-200/70 dark:border-rose-800/50">
             <span className="h-2 w-2 rounded-full bg-amber-500 shrink-0" />
             Confirmed Booked
           </span>
