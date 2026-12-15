@@ -2,7 +2,7 @@
 
 import { chart } from "@/lib/chartPalette";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/apiFetch";
 import { collectFeeStudentRows, feeStudentsUrl, type FeeStudentFilters } from "@/lib/feePages";
@@ -328,6 +328,7 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
   const [newPaidAmount, setNewPaidAmount] = useState<string>("0");
   const [newStatus, setNewStatus] = useState<string>("unpaid");
   const [newProofLink, setNewProofLink] = useState<string>("");
+  const editAdjustmentIntentRef = useRef<{ signature: string; key: string } | null>(null);
 
   // Excel Bulk Upload States
   const [showUploadModal, setShowUploadModal] = useState(false);
@@ -774,10 +775,17 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
   // Update existing Fee Record (including Status & Proof Link)
   const handleUpdateFeeStatus = async (feeId: string, studentId: string) => {
     if (savingFeeId) return;
-    const amt = Number(editTotalAmount) || 0;
-    const paid = Number(editPaidAmount) || 0;
-    if (amt < 0 || paid < 0) { toastFe("Fee amounts cannot be negative."); return; }
+    const amt = Number(editTotalAmount);
+    const paid = Number(editPaidAmount);
+    if (!Number.isFinite(amt) || !Number.isFinite(paid) || amt < 0 || paid < 0) { toastFe("Fee amounts must be valid non-negative numbers."); return; }
     if (paid > amt) { toastFe("Paid amount cannot exceed the target amount."); return; }
+    const signature = [feeId, amt, paid, editTermName, editProofLink].join("|");
+    if (editAdjustmentIntentRef.current?.signature !== signature) {
+      editAdjustmentIntentRef.current = {
+        signature,
+        key: globalThis.crypto?.randomUUID?.() || `adjust_${Date.now()}_${Math.random().toString(36).slice(2)}`,
+      };
+    }
     setSavingFeeId(feeId);
     try {
       const res = await fetch("/api/fees", {
@@ -788,15 +796,16 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
           studentId,
           isDirectUpdate: true,
           termName: editTermName,
-          amount: Number(editTotalAmount) || 0,
-          paidAmount: Number(editPaidAmount) || 0,
-          status: editStatus,
+          amount: amt,
+          paidAmount: paid,
+          idempotencyKey: editAdjustmentIntentRef.current.key,
           paymentProof: editProofLink,
           payLink: editProofLink
         })
       });
       const json = await res.json();
       if (json.success) {
+        editAdjustmentIntentRef.current = null;
         setEditingFeeId(null);
         await fetchData();
       } else {
@@ -827,7 +836,6 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
           termName: newTermName,
           amount: Number(newAmount) || 0,
           paidAmount: Number(newPaidAmount) || 0,
-          status: newStatus,
           paymentProof: newProofLink,
           payLink: newProofLink
         })

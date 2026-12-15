@@ -7,6 +7,7 @@ import { collectFeeStudentRows, feeStudentsUrl, type FeeStudentsPage } from "../
 // Hook state/effects are replayed; UI primitives stay as elements for prop/text assertions.
 const h = vi.hoisted(() => ({
   state: [] as any[], stateCursor: 0, effectCursor: 0, changed: false,
+  refs: [] as any[], refCursor: 0,
   deps: [] as unknown[][], effects: [] as (() => void)[],
   options: [] as any[], results: {} as Record<string, any>,
   api: vi.fn(), toast: vi.fn(), invalidate: vi.fn(), write: vi.fn(), sheet: vi.fn(),
@@ -23,6 +24,11 @@ vi.mock("react", async (original) => {
         if (!Object.is(value, h.state[index])) h.changed = true;
         h.state[index] = value;
       }];
+    },
+    useRef: (initial: any) => {
+      const index = h.refCursor++;
+      if (!(index in h.refs)) h.refs[index] = { current: typeof initial === "function" ? initial() : initial };
+      return h.refs[index];
     },
     useMemo: (fn: () => unknown) => fn(),
     useEffect: (fn: () => void, deps: unknown[]) => {
@@ -80,6 +86,7 @@ function render(tab: Tab = "students") {
   for (let attempts = 0; attempts < 10; attempts++) {
     h.stateCursor = 0;
     h.effectCursor = 0;
+    h.refCursor = 0;
     h.options = [];
     h.effects = [];
     h.changed = false;

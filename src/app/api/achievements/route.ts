@@ -17,6 +17,7 @@ const detId = (prefix: string, ...parts: unknown[]) =>
   `${prefix}_${createHash("sha256").update(parts.map(normKey).join("|")).digest("hex").slice(0, 16)}`;
 const normVal = (v: unknown) => String(v ?? "").trim().toLowerCase();
 import { getInstitutionDateStr } from "@/lib/localDate";
+import { isValidCalendarDate } from "@/lib/inputValidation";
 
 export async function GET(request: Request) {
   try {
@@ -74,6 +75,16 @@ export async function POST(request: Request) {
     const db = await getDb();
     const body = await request.json();
 
+    const normalizedCategory = String(body.category ?? "Hackathon & Competitions").trim();
+    if (!normalizedCategory || normalizedCategory.toLowerCase() === "custom" || normalizedCategory.length > 60) {
+      return NextResponse.json({ success: false, message: "A named category of at most 60 characters is required." }, { status: 400 });
+    }
+    const normalizedDate = body.dateStr === undefined ? getInstitutionDateStr() : String(body.dateStr ?? "");
+    if (!isValidCalendarDate(normalizedDate)) {
+      return NextResponse.json({ success: false, message: "Achievement date must be a valid YYYY-MM-DD date." }, { status: 400 });
+    }
+    Object.assign(body, { category: normalizedCategory, dateStr: normalizedDate });
+
     const {
       id,
       collegeId,
@@ -88,7 +99,6 @@ export async function POST(request: Request) {
       proofLink = "",
       photos = null,
       studentIds = [],
-      studentNames = [],
       participationType = "individual",
       teamName = "",
       achievementLevel = "National Level",
@@ -100,13 +110,29 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, message: "Achievement title is required" }, { status: 400 });
     }
 
-    const studentIdsStr = typeof studentIds === "string" ? studentIds : JSON.stringify(studentIds || []);
     const studentIdList: string[] = (() => {
       try {
         const parsed = typeof studentIds === "string" ? JSON.parse(studentIds) : studentIds;
-        return Array.isArray(parsed) ? parsed.map(String) : [String(studentIds || "")];
-      } catch { return [String(studentIds || "")]; }
+        const values = Array.isArray(parsed) ? parsed : [parsed];
+        return Array.from(new Set(values.map(value => String(value ?? "").trim()).filter(Boolean)));
+      } catch { return []; }
     })();
+    if (studentIdList.length === 0) {
+      return NextResponse.json({ success: false, message: "Select at least one student for this achievement." }, { status: 400 });
+    }
+    const studentRows = await db.all(
+      `SELECT id, name, college_id FROM students WHERE id IN (${studentIdList.map(() => "?").join(",")})`,
+      ...studentIdList
+    );
+    const studentsById = new Map<string, any>(studentRows.map((row: any) => [String(row.id), row]));
+    if (studentIdList.some(id => !studentsById.has(id))) {
+      return NextResponse.json({ success: false, message: "One or more selected students do not exist." }, { status: 400 });
+    }
+    if (collegeId && collegeId !== "general" && studentIdList.some(id => studentsById.get(id)?.college_id !== collegeId)) {
+      return NextResponse.json({ success: false, message: "Selected students must belong to the achievement's campus." }, { status: 400 });
+    }
+    const studentIdsStr = JSON.stringify(studentIdList);
+    const studentNamesStr = JSON.stringify(studentIdList.map(id => studentsById.get(id)?.name || ""));
     const sortedStudentKey = studentIdList.map(normKey).filter(Boolean).sort().join(",");
 
     const differs = (row: any) =>
@@ -145,7 +171,6 @@ export async function POST(request: Request) {
         return NextResponse.json({ success: true, message: "Student achievement recorded successfully.", created: false, record: existingAch });
       }
     }
-    const studentNamesStr = typeof studentNames === "string" ? studentNames : JSON.stringify(studentNames || []);
     const photosStr = photos ? (typeof photos === "string" ? photos : JSON.stringify(photos)) : null;
 
     const isPg = (db as any).isPostgres;
@@ -263,7 +288,7 @@ export async function POST(request: Request) {
 
     // Log to audit_logs for campus e-audit traceability
     const auditId = generateId("audit");
-    const studentCount = Array.isArray(studentIds) ? studentIds.length : 1;
+    const studentCount = studentIdList.length;
     const auditDesc = `Student Achievement Recorded: "${title.trim()}" (${badge})${topic ? ` [Topic: ${topic.trim()}]` : ""} for ${studentCount} student(s) by ${addedBy}.`;
 
     await db.run(

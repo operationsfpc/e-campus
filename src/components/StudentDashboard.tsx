@@ -2,7 +2,7 @@
 
 import { chart } from "@/lib/chartPalette";
 
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useApp, Slot, StudentAttendance } from "@/context/AppContext";
 import { useToast } from "@/context/ToastContext";
@@ -1416,6 +1416,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   const [feePayMethod, setFeePayMethod] = useState("online");
   const [feePaySubmitting, setFeePaySubmitting] = useState(false);
   const [feePaySuccess, setFeePaySuccess] = useState<string | null>(null);
+  const feePaymentIntentRef = useRef<{ signature: string; key: string } | null>(null);
 
   // Subject Materials (Unit-Wise Study Hub) Real State
   const [selectedMaterialSubject, setSelectedMaterialSubject] = useState<string>("");
@@ -1456,6 +1457,19 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
   const handleFeePayment = async () => {
     if (!feePayModal || !feePayAmount || !currentStudent) return;
+    const amt = Number(feePayAmount);
+    const outstanding = Number(feePayModal.amount) - Number(feePayModal.paid_amount);
+    if (!Number.isFinite(amt) || amt < 1 || amt > outstanding) {
+      toast(`Enter an amount between ₹1 and ₹${Math.max(0, outstanding)}.`, "error");
+      return;
+    }
+    const signature = `${feePayModal.id}:${amt}:${feePayMethod}`;
+    if (feePaymentIntentRef.current?.signature !== signature) {
+      feePaymentIntentRef.current = {
+        signature,
+        key: globalThis.crypto?.randomUUID?.() || `fee_${Date.now()}_${Math.random().toString(36).slice(2)}`,
+      };
+    }
     setFeePaySubmitting(true);
     try {
       const res = await fetch("/api/fees", {
@@ -1464,12 +1478,14 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         body: JSON.stringify({
           feeId: feePayModal.id,
           studentId: currentStudent.id,
-          amount: Number(feePayAmount),
+          amount: amt,
           paymentMethod: feePayMethod,
+          idempotencyKey: feePaymentIntentRef.current.key,
         }),
       });
       const json = await res.json();
       if (json.success) {
+        feePaymentIntentRef.current = null;
         setFeePaySuccess(json.receiptNo || "Recorded");
         await feeQuery.refetch();
       } else {

@@ -1400,6 +1400,25 @@ const migrations: Migration[] = [
           .catch(() => {});
       }
     }
+  },
+  {
+    // The exam popup's per-row subject-type picker (ACADEMIC/SKILL/LAB/GENERAL)
+    // was sent to /api/exams and silently dropped, so overrides reverted to the
+    // catalog-derived value on reload. Persist it; rows predating the column
+    // keep the ACADEMIC default the UI already falls back to.
+    name: "exam_schedules_subject_type",
+    run: async (db) => {
+      const isPg = (db as any).isPostgres;
+      if (isPg) {
+        await db
+          .exec(`ALTER TABLE exam_schedules ADD COLUMN IF NOT EXISTS subject_type VARCHAR(32) DEFAULT 'ACADEMIC'`)
+          .catch((err: any) => console.warn("[migrations] exam_schedules.subject_type:", err?.message || err));
+      } else {
+        await db
+          .exec(`ALTER TABLE exam_schedules ADD COLUMN subject_type VARCHAR(32) DEFAULT 'ACADEMIC'`)
+          .catch(() => {});
+      }
+    }
   }
 ];
 

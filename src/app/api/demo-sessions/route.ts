@@ -294,7 +294,15 @@ export async function POST(request: Request) {
         [auditId, `L&D session allocated for ${mentorName} with SME ${smeName} on ${dateStr} at ${timeSlot}`, new Date().toISOString()]
       );
 
-      return NextResponse.json({ success: true, message: "L&D session allocated successfully!" });
+      return NextResponse.json({
+        success: true,
+        message: "L&D session allocated successfully!",
+        sessionId,
+        session: {
+          id: sessionId, mentorId, mentorName, smeId, smeName,
+          dateStr, timeSlot, subject, stream, week, status: "scheduled"
+        }
+      });
 
     } else if (action === "makeup-book") {
       const { originalSessionId, dateStr, timeSlot } = body;
@@ -535,21 +543,102 @@ export async function POST(request: Request) {
       if (!sessionId || !dateStr || !timeSlot || !smeId || !smeName) {
         return NextResponse.json({ success: false, message: "Missing required fields for update" }, { status: 400 });
       }
+      const fullEdit = Boolean(mentorId && mentorName);
+      if (fullEdit && (!String(subject || "").trim() || !String(stream || "").trim())) {
+        return NextResponse.json({ success: false, message: "Mentor group and class group are required for a full session edit." }, { status: 400 });
+      }
 
-      if (mentorId && mentorName) {
-        await db.run(
-          `UPDATE demo_sessions 
+      const existingSession = await db.get(
+        "SELECT id, mentorId, smeId, dateStr, timeSlot FROM demo_sessions WHERE id = ?",
+        [sessionId]
+      );
+      if (!existingSession) {
+        return NextResponse.json({ success: false, message: "L&D session not found." }, { status: 404 });
+      }
+
+      // An edit that changes who/when (mentor, SME, date or slot) must pass the
+      // same gates as a fresh booking — approved leave, mentor/SME clashes, the
+      // SME's declared windows and reallocation reservations — otherwise this
+      // action could move a demo into a period booking would refuse. Pure
+      // metadata edits (same schedule tuple) skip the gates so correcting a
+      // name/subject on an already-held slot is never blocked by them. The
+      // session itself is excluded from clash/reservation reads.
+      const effectiveMentorId = fullEdit ? mentorId : existingSession.mentorId;
+      const scheduleChanged =
+        dateStr !== existingSession.dateStr ||
+        timeSlot !== existingSession.timeSlot ||
+        smeId !== existingSession.smeId ||
+        effectiveMentorId !== existingSession.mentorId;
+      if (scheduleChanged) {
+        await ensureMigration("demo_reallocation_requests");
+        const updateSlices = [
+          {
+            label: "mentorLeave",
+            sql: `SELECT id, request_type FROM faculty_leave_requests
+                  WHERE mentor_id = ? AND status = 'approved' AND start_date <= ? AND end_date >= ?`,
+            params: [effectiveMentorId, dateStr, dateStr],
+          },
+          {
+            label: "mentorDemoClash",
+            sql: "SELECT id FROM demo_sessions WHERE mentorId = ? AND dateStr = ? AND id != ? AND status NOT IN ('completed', 'not_conducted') AND (timeSlot = ? OR ? LIKE ('%' || timeSlot || '%') OR timeSlot LIKE ('%' || ? || '%'))",
+            params: [effectiveMentorId, dateStr, sessionId, timeSlot, timeSlot, timeSlot],
+          },
+          {
+            label: "smeDemoClash",
+            sql: "SELECT id FROM demo_sessions WHERE smeId = ? AND dateStr = ? AND id != ? AND status NOT IN ('completed', 'not_conducted') AND (timeSlot = ? OR ? LIKE ('%' || timeSlot || '%') OR timeSlot LIKE ('%' || ? || '%'))",
+            params: [smeId, dateStr, sessionId, timeSlot, timeSlot, timeSlot],
+          },
+          { label: "smeWindows", ...smeWindowsSlice(smeId, dateStr) },
+          {
+            label: "reservation",
+            sql: `SELECT id FROM demo_reallocation_requests
+                  WHERE status IN ('pending', 'approved') AND id != (SELECT id FROM demo_reallocation_requests WHERE demo_session_id = ? AND status = 'pending' LIMIT 1)
+                    AND sme_id = ? AND proposed_date_str = ?
+                    AND (proposed_time_slot = ? OR ? LIKE ('%' || proposed_time_slot || '%') OR proposed_time_slot LIKE ('%' || ? || '%'))`,
+            params: [sessionId, smeId, dateStr, timeSlot, timeSlot, timeSlot],
+          },
+        ];
+        const updateFailed: QueryFailure[] = [];
+        const updateReads = await db.multiQuery(updateSlices, updateFailed);
+        if (updateFailed.length > 0) return preflightFailureResponse(updateFailed, "update demo");
+        const [mentorLeaveRows, mentorDemoClashRows, smeDemoClashRows, smeWindowRows, reservationRows] = updateReads;
+
+        if (mentorLeaveRows?.[0]) {
+          return NextResponse.json({ success: false, message: `Cannot update session: Mentor is on approved ${mentorLeaveRows[0].request_type || 'leave'} on ${dateStr}.` }, { status: 400 });
+        }
+        if (mentorDemoClashRows?.length) {
+          return NextResponse.json({ success: false, message: "The mentor already has another demo session at this date/time." }, { status: 400 });
+        }
+        if (smeDemoClashRows?.length) {
+          return NextResponse.json({ success: false, message: `SME ${smeName} already has another demo session at this date/time.` }, { status: 400 });
+        }
+        const windowCheck = evaluateSmeDemoWindows(smeWindowRows || [], weekdayOf(dateStr), dateStr, timeSlot);
+        if (!windowCheck.ok) {
+          return NextResponse.json({ success: false, message: `Cannot update session: ${windowCheck.reason}` }, { status: 400 });
+        }
+        if (reservationRows?.length) {
+          return NextResponse.json({ success: false, message: "This period is reserved for a pending demo reallocation (awaiting L&D approval)." }, { status: 400 });
+        }
+      }
+
+      let updateResult: any;
+      if (fullEdit) {
+        updateResult = await db.run(
+          `UPDATE demo_sessions
            SET dateStr = ?, timeSlot = ?, smeId = ?, smeName = ?, mentorId = ?, mentorName = ?, subject = ?, stream = ?, week = COALESCE(?, week)
            WHERE id = ?`,
-          [dateStr, timeSlot, smeId, smeName, mentorId, mentorName, subject || "", stream || "", week, sessionId]
+          [dateStr, timeSlot, smeId, smeName, mentorId, mentorName, String(subject).trim(), String(stream).trim(), week, sessionId]
         );
       } else {
-        await db.run(
-          `UPDATE demo_sessions 
+        updateResult = await db.run(
+          `UPDATE demo_sessions
            SET dateStr = ?, timeSlot = ?, smeId = ?, smeName = ?
            WHERE id = ?`,
           [dateStr, timeSlot, smeId, smeName, sessionId]
         );
+      }
+      if ((updateResult?.changes ?? 0) === 0) {
+        return NextResponse.json({ success: false, message: "L&D session not found." }, { status: 404 });
       }
       return NextResponse.json({ success: true, message: "L&D session updated successfully." });
 
@@ -978,7 +1067,10 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ success: false, message: "Missing session id" }, { status: 400 });
     }
 
-    await db.run("DELETE FROM demo_sessions WHERE id = ?", [id]);
+    const result = await db.run("DELETE FROM demo_sessions WHERE id = ?", [id]);
+    if ((result?.changes ?? 0) === 0) {
+      return NextResponse.json({ success: false, message: "L&D session not found." }, { status: 404 });
+    }
     return NextResponse.json({ success: true, message: "L&D session deleted successfully." });
   } catch (error: any) {
     const authRes = apiAuthErrorResponse(error);

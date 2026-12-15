@@ -8,11 +8,30 @@ import { getDb, type QueryFailure } from "@/lib/db";
 import { requireAuth } from "@/lib/authGuard";
 import { ensureMigration } from "@/lib/migrations";
 import { getInstitutionDateStr } from "@/lib/localDate";
+import { isValidCalendarDate } from "@/lib/inputValidation";
 
 const DAY_ORDER_CYCLE = ["Day 1", "Day 2", "Day 3", "Day 4", "Day 5", "Day 6"];
 
 function toYMD(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function validateCalendarEvent(input: any): { error?: string; event: { name: string; date: string; end_date: string | null; category: string } } {
+  const name = String(input?.name ?? "").trim();
+  const date = String(input?.date ?? "");
+  const rawEnd = input?.end_date ? String(input.end_date) : "";
+  const category = String(input?.category ?? "Coding Fest & Hackathon").trim();
+  const fallback = { name, date, end_date: rawEnd || null, category };
+  if (!name) return { error: "Event title is required.", event: fallback };
+  if (!category || category.toLowerCase() === "custom") return { error: "A named event category is required.", event: fallback };
+  if (!isValidCalendarDate(date)) return { error: "Event start date must be a valid YYYY-MM-DD date.", event: fallback };
+  if (rawEnd && !isValidCalendarDate(rawEnd)) return { error: "Event end date must be a valid YYYY-MM-DD date.", event: fallback };
+  if (rawEnd && rawEnd < date) return { error: "Event end date cannot be before its start date.", event: fallback };
+  if (rawEnd) {
+    const days = Math.floor((Date.parse(`${rawEnd}T00:00:00Z`) - Date.parse(`${date}T00:00:00Z`)) / 86400000) + 1;
+    if (days > 60) return { error: "Events cannot span more than 60 days.", event: fallback };
+  }
+  return { event: fallback };
 }
 
 function eventDatesInRange(startDate: string, endDate?: string | null): string[] {
@@ -299,14 +318,15 @@ export async function POST(request: Request) {
       await db.run("INSERT INTO academic_years (year_name) VALUES (?) ON CONFLICT (year_name) DO NOTHING", [year_name.trim()]);
       return NextResponse.json({ success: true, message: "Academic year added successfully" });
     } else if (type === "event") {
-      const { 
-        id, name, date, end_date, desc, category, department, audience, 
-        status, venue, college_id, photos, coordinator, chief_guest, registration_link 
-      } = data;
-
-      if (!name || !date) {
-        return NextResponse.json({ success: false, message: "Missing name or date" }, { status: 400 });
+      const validation = validateCalendarEvent(data);
+      if (validation.error) {
+        return NextResponse.json({ success: false, message: validation.error }, { status: 400 });
       }
+      Object.assign(data, validation.event);
+      const {
+        id, name, date, end_date, desc, category, department, audience,
+        status, venue, college_id, photos, coordinator, chief_guest, registration_link
+      } = data;
       const photosStr = typeof photos === "string" ? photos : (Array.isArray(photos) ? JSON.stringify(photos) : null);
       let previousEvent: any = id
         ? await db.get(`SELECT date, end_date, college_id FROM academic_events WHERE id = ?`, [id]).catch(() => null)
@@ -429,6 +449,12 @@ export async function POST(request: Request) {
       });
     } else if (type === "batch_events") {
       const events = Array.isArray(data) ? data : [];
+      const validations = events.map(validateCalendarEvent);
+      const invalidIndex = validations.findIndex(v => v.error);
+      if (invalidIndex >= 0) {
+        return NextResponse.json({ success: false, message: `Event ${invalidIndex + 1}: ${validations[invalidIndex].error}` }, { status: 400 });
+      }
+      validations.forEach((validation, index) => Object.assign(events[index], validation.event));
       let count = 0;
       let adoptedCount = 0;
       for (const ev of events) {

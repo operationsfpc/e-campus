@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CheckCircle2, RefreshCw, X, CreditCard, AlertCircle, IndianRupee } from "lucide-react";
 import { qk } from "@/lib/queryKeys";
@@ -29,14 +29,22 @@ export default function StudentFeesTab({ currentStudent }: StudentFeesTabProps) 
   const [feePayMethod, setFeePayMethod] = useState("online");
   const [feePaySubmitting, setFeePaySubmitting] = useState(false);
   const [feePaySuccess, setFeePaySuccess] = useState<string | null>(null);
+  const paymentIntentRef = useRef<{ signature: string; key: string } | null>(null);
 
   const handleFeePayment = async () => {
     if (!feePayModal || !feePayAmount || !currentStudent) return;
     const amt = Number(feePayAmount);
     const outstanding = feePayModal.amount - feePayModal.paid_amount;
-    if (!(amt > 0) || amt > outstanding) {
+    if (!Number.isFinite(amt) || amt < 1 || amt > outstanding) {
       toast(`Enter an amount between ₹1 and ₹${outstanding}.`, "error");
       return;
+    }
+    const signature = `${feePayModal.id}:${amt}:${feePayMethod}`;
+    if (paymentIntentRef.current?.signature !== signature) {
+      paymentIntentRef.current = {
+        signature,
+        key: globalThis.crypto?.randomUUID?.() || `fee_${Date.now()}_${Math.random().toString(36).slice(2)}`,
+      };
     }
     setFeePaySubmitting(true);
     try {
@@ -48,10 +56,12 @@ export default function StudentFeesTab({ currentStudent }: StudentFeesTabProps) 
           studentId: currentStudent.id,
           amount: Number(feePayAmount),
           paymentMethod: feePayMethod,
+          idempotencyKey: paymentIntentRef.current.key,
         }),
       });
       const json = await res.json();
       if (json.success) {
+        paymentIntentRef.current = null;
         setFeePaySuccess(json.receiptNo || "Recorded");
         await feeQuery.refetch();
       } else {

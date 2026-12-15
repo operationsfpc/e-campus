@@ -92,6 +92,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: "You can only edit your own availability" }, { status: 403 });
     }
 
+    if (!Array.isArray(windows)) {
+      return NextResponse.json({ success: false, error: "windows must be an array; use [] only when deliberately clearing availability" }, { status: 400 });
+    }
+
     if (Array.isArray(windows)) {
       for (let index = 0; index < windows.length; index += 1) {
         const w = windows[index];

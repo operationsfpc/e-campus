@@ -1756,8 +1756,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
     const data = await res.json();
     if (data.success) {
+      const sessionId = data.sessionId || data.session?.id;
+      if (!sessionId) {
+        return { success: false, message: "The server did not return the allocated session ID. Please refresh before editing it." };
+      }
       const newSession = {
-        id: data.sessionId || data.session?.id || `demo_${Date.now()}`,
+        id: sessionId,
         mentorId,
         mentorName,
         mentor_id: mentorId,

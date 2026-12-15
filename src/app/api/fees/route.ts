@@ -395,7 +395,7 @@ export async function POST(request: Request) {
     const {
       feeId, studentId, amount, paymentMethod, referenceNo, idempotencyKey,
       isDirectUpdate, isCreateFee, isDeleteFee,
-      paidAmount, status, termName, dueDate, payLink, paymentProof
+      paidAmount, termName, dueDate, payLink, paymentProof
     } = body;
 
     const now = new Date().toISOString();
@@ -436,7 +436,7 @@ export async function POST(request: Request) {
       if (!Number.isFinite(targetPaid) || targetPaid < 0 || targetPaid > targetAmount) {
         return NextResponse.json({ success: false, message: "Paid amount must be between zero and the target amount" }, { status: 400 });
       }
-      const targetStatus = status || (targetPaid >= targetAmount ? "paid" : targetPaid > 0 ? "partial" : "unpaid");
+      const targetStatus = targetPaid >= targetAmount ? "paid" : targetPaid > 0 ? "partial" : "unpaid";
 
       const feeInsertRes = await db.run(
         `INSERT INTO student_fees (id, student_id, college_id, term_name, amount, paid_amount, due_date, status, pay_link, payment_proof, created_at, updated_at)
@@ -526,7 +526,11 @@ export async function POST(request: Request) {
       const targetDue = dueDate !== undefined ? dueDate : fee.due_date;
       const targetPayLink = payLink !== undefined ? payLink : (fee.pay_link || "");
       const targetProof = paymentProof !== undefined ? paymentProof : (fee.payment_proof || "");
-      const targetStatus = status || (targetPaid >= targetAmount && targetAmount > 0 ? 'paid' : targetPaid > 0 ? 'partial' : 'unpaid');
+      const targetStatus = targetPaid >= targetAmount && targetAmount > 0 ? 'paid' : targetPaid > 0 ? 'partial' : 'unpaid';
+      const paidDelta = targetPaid - Number(fee.paid_amount);
+      if (paidDelta !== 0 && !idempotencyKey && !referenceNo) {
+        return NextResponse.json({ success: false, message: "A unique adjustment reference is required when changing the paid amount." }, { status: 400 });
+      }
 
       await db.transaction(async (tx) => {
         await tx.run(
@@ -536,13 +540,14 @@ export async function POST(request: Request) {
           [targetAmount, targetPaid, targetTerm, targetDue, targetStatus, targetPayLink, targetProof, now, feeId]
         );
 
-        const diff = targetPaid - fee.paid_amount;
+        const diff = targetPaid - Number(fee.paid_amount);
         if (diff !== 0) {
-          // Deterministic adjustment id (incl. the target paid amount, so a later
-          // deliberate adjustment to a new target still books): simultaneous
-          // identical edits collide here instead of double-booking the diff.
+          // One key per user edit intent: retries fold onto this row, while a later
+          // deliberate 0 → 100 → 0 → 100 sequence uses fresh client keys.
           const refNo = referenceNo || "MANUAL_ADJ";
-          const payId = detId("pay", feeId, diff, refNo, targetPaid, getInstitutionDateStr());
+          const payId = idempotencyKey
+            ? detId("pay", feeId, "adjustment", idempotencyKey)
+            : detId("pay", feeId, "adjustment", referenceNo);
           const receiptNo = makeReceiptNo();
           const method = "Manual Adjustment";
 
@@ -563,8 +568,11 @@ export async function POST(request: Request) {
       });
     } else {
       // Standard transaction pathway
-      if (typeof payAmount !== "number" || !Number.isFinite(payAmount) || payAmount <= 0) {
-        return NextResponse.json({ success: false, message: "Payment amount must be greater than zero" }, { status: 400 });
+      if (typeof payAmount !== "number" || !Number.isFinite(payAmount) || payAmount < 1) {
+        return NextResponse.json({ success: false, message: "Payment amount must be at least 1" }, { status: 400 });
+      }
+      if (!referenceNo && !idempotencyKey) {
+        return NextResponse.json({ success: false, message: "A unique payment reference or idempotency key is required." }, { status: 400 });
       }
 
       // Backend Idempotency Check: a normalized reference-number match (any age),
@@ -590,16 +598,14 @@ export async function POST(request: Request) {
         return NextResponse.json({ success: false, message: `Payment amount exceeds the outstanding balance of ${Math.max(0, outstanding)}` }, { status: 400 });
       }
 
-      const newPaid = Math.min(alreadyPaid + payAmount, feeAmount);
-      const newStatus = newPaid >= feeAmount ? 'paid' : newPaid > 0 ? 'partial' : 'unpaid';
+      let newPaid = Math.min(alreadyPaid + payAmount, feeAmount);
+      let newStatus = newPaid >= feeAmount ? 'paid' : newPaid > 0 ? 'partial' : 'unpaid';
 
-      // Tiered deterministic payment id: normalized reference_no when present,
-      // else the client's idempotencyKey, else fee+amount+paid-day. Identical
-      // simultaneous payments collide on this PK instead of double-booking.
-      let payId: string;
-      if (referenceNo) payId = detId("pay", feeId, referenceNo);
-      else if (idempotencyKey) payId = detId("pay", feeId, idempotencyKey);
-      else payId = detId("pay", feeId, payAmount, "", getInstitutionDateStr());
+      // A supplied reference/key identifies one payment intent. Legacy amount+day
+      // fallback ids were removed because they suppressed legitimate equal installments.
+      const payId = referenceNo
+        ? detId("pay", feeId, referenceNo)
+        : detId("pay", feeId, idempotencyKey);
 
       const receiptNo = makeReceiptNo();
       const refNo = referenceNo || (`REF${getInstitutionDateStr().replace(/-/g, "").slice(2)}${randomBytes(3).toString("hex").toUpperCase()}`);
@@ -617,10 +623,25 @@ export async function POST(request: Request) {
         insertedPayment = (payRes as any)?.changes !== 0;
 
         if (insertedPayment) {
-          await tx.run(
-            "UPDATE student_fees SET paid_amount = ?, status = ?, updated_at = ? WHERE id = ?",
-            [newPaid, newStatus, now, feeId]
+          // The balance predicate is evaluated against the row's current value at
+          // write time. A concurrent payment that consumes the balance first makes
+          // this update match zero rows and rolls back this payment insert too.
+          const balanceUpdate = await tx.run(
+            `UPDATE student_fees
+             SET paid_amount = paid_amount + ?,
+                 status = CASE WHEN paid_amount + ? >= amount THEN 'paid' ELSE 'partial' END,
+                 updated_at = ?
+             WHERE id = ? AND amount >= 0 AND paid_amount >= 0 AND paid_amount + ? <= amount`,
+            [payAmount, payAmount, now, feeId, payAmount]
           );
+          if ((balanceUpdate as any)?.changes === 0) {
+            const conflict = new Error("The outstanding balance changed before this payment completed. Please refresh and retry.");
+            (conflict as any).code = "FEE_BALANCE_CHANGED";
+            throw conflict;
+          }
+          const updatedFee = await tx.get("SELECT paid_amount, status FROM student_fees WHERE id = ?", [feeId]);
+          newPaid = Number(updatedFee?.paid_amount);
+          newStatus = updatedFee?.status || newStatus;
         }
       });
 
@@ -644,6 +665,9 @@ export async function POST(request: Request) {
       });
     }
   } catch (error: any) {
+    if (error?.code === "FEE_BALANCE_CHANGED") {
+      return NextResponse.json({ success: false, message: error.message }, { status: 409 });
+    }
     console.error("POST /api/fees error:", error);
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }

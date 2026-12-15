@@ -7,6 +7,10 @@ import { requireAuth } from "@/lib/authGuard";
 import { hashPassword } from "@/lib/auth";
 import { DEFAULT_PASSWORD } from "@/lib/authConfig";
 import { generateId } from "@/lib/id";
+import { canActOnCollege } from "@/lib/requestScope";
+
+const MENTOR_ID_RE = /^[A-Za-z0-9_-]{1,32}$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function POST(request: Request) {
   try {
@@ -52,7 +56,9 @@ export async function POST(request: Request) {
         .filter(Boolean)
     ));
     const payloadIds = Array.from(new Set(
-      mentors.map((item: any) => item.id).filter((v: any) => typeof v === "string" && v)
+      mentors
+        .map((item: any) => (item.id === undefined || item.id === null ? "" : String(item.id).trim()))
+        .filter(Boolean)
     ));
 
     const mentorByEmail = new Map<string, any>();
@@ -75,8 +81,8 @@ export async function POST(request: Request) {
       if (payloadIds.length > 0) { userWhere.push(`id IN (${idPh})`, `reference_id IN (${idPh})`); userParams.push(...payloadIds, ...payloadIds); }
 
       const [mentorRows, userRows] = await db.multiQuery([
-        { sql: `SELECT id, email FROM mentors WHERE ${mentorWhere.join(" OR ")}`, params: mentorParams },
-        { sql: `SELECT id, email, reference_id, password_hash FROM users WHERE ${userWhere.join(" OR ")}`, params: userParams },
+        { sql: `SELECT id, email, college_id FROM mentors WHERE ${mentorWhere.join(" OR ")}`, params: mentorParams },
+        { sql: `SELECT id, email, role, reference_id, password_hash FROM users WHERE ${userWhere.join(" OR ")}`, params: userParams },
       ], preloadFailures);
       if (preloadFailures.length > 0) {
         return NextResponse.json({ success: false, message: "Could not read existing faculty records. Please try again." }, { status: 500 });
@@ -111,7 +117,21 @@ export async function POST(request: Request) {
           continue;
         }
 
+        // Same ID rule as single-mentor create (spreadsheet cells may arrive as
+        // numbers, so normalize before testing instead of rejecting the type).
+        const suppliedId = item.id === undefined || item.id === null || item.id === ""
+          ? null
+          : String(item.id).trim();
+        if (suppliedId !== null && !MENTOR_ID_RE.test(suppliedId)) {
+          errors.push(`Row ${i + 1}: Mentor ID must be 1-32 characters using only letters, numbers, hyphens or underscores.`);
+          continue;
+        }
+
         const cleanEmail = rawEmail.trim().toLowerCase();
+        if (!EMAIL_RE.test(cleanEmail)) {
+          errors.push(`Row ${i + 1}: Email address is not valid.`);
+          continue;
+        }
         const cleanName = rawName.trim();
         const cleanShift = String(rawShift).toLowerCase().includes("2") ? "shift_2" : String(rawShift).toLowerCase().includes("gen") ? "general" : "shift_1";
         const avatar = item.avatar || "";
@@ -127,12 +147,38 @@ export async function POST(request: Request) {
         }
 
         // Check if mentor already exists by email or id
-        const existing = mentorByEmail.get(cleanEmail) || (item.id ? mentorById.get(String(item.id)) : undefined);
+        const existing = mentorByEmail.get(cleanEmail) || (suppliedId ? mentorById.get(suppliedId) : undefined);
+
+        // Campus scope, mirroring single-mentor create: a CM may only import
+        // into their own campus, and may not move another campus's mentor.
+        if (user && !(await canActOnCollege(tx, user, safeCollegeId))) {
+          errors.push(`Row ${i + 1}: You can only import mentors for your assigned campus.`);
+          continue;
+        }
+        if (existing?.college_id && user && !(await canActOnCollege(tx, user, existing.college_id))) {
+          errors.push(`Row ${i + 1}: This mentor belongs to another campus.`);
+          continue;
+        }
 
         // Deterministic fallback from email: simultaneous imports of the same sheet
         // collide on this PK (ON CONFLICT below) instead of duplicating by email.
         let targetId =
-          existing?.id || item.id || `m_${createHash("sha256").update(cleanEmail).digest("hex").slice(0, 16)}`;
+          existing?.id || suppliedId || `m_${createHash("sha256").update(cleanEmail).digest("hex").slice(0, 16)}`;
+
+        // Credential ownership, mirroring single-mentor update: an existing
+        // login is writable only when it is verifiably this mentor's own
+        // (role + reference). A sheet row naming someone else's email must not
+        // be able to relabel that account as a mentor login.
+        const credentialCandidate =
+          userByEmail.get(cleanEmail) || userById.get(String(targetId)) || userByReference.get(String(targetId));
+        if (
+          credentialCandidate &&
+          !(credentialCandidate.role === "mentor" && String(credentialCandidate.reference_id || "") === String(targetId))
+        ) {
+          errors.push(`Row ${i + 1}: This email or mentor ID is already used by another account.`);
+          continue;
+        }
+
         mentorByEmail.set(cleanEmail, { id: targetId });
         mentorById.set(String(targetId), { id: targetId });
 
@@ -162,7 +208,7 @@ export async function POST(request: Request) {
         // Keep the existing login row (and its id, so live sessions stay valid).
         // Delete-and-recreate used to reset status and could delete a different
         // account that happened to share the email.
-        const existingUser = userByEmail.get(cleanEmail) || userById.get(String(targetId)) || userByReference.get(String(targetId));
+        const existingUser = credentialCandidate;
         let writtenUser: any;
         if (existingUser?.id) {
           await tx.run(
@@ -172,6 +218,7 @@ export async function POST(request: Request) {
           writtenUser = {
             id: existingUser.id,
             email: cleanEmail,
+            role: "mentor",
             reference_id: targetId,
             password_hash: existingUser.password_hash || null
           };
@@ -184,7 +231,7 @@ export async function POST(request: Request) {
                reference_id = EXCLUDED.reference_id, status = EXCLUDED.status, updated_at = EXCLUDED.updated_at`,
             targetId, cleanEmail, defaultPasswordHash, targetId, now, now
           );
-          writtenUser = { id: targetId, email: cleanEmail, reference_id: targetId, password_hash: defaultPasswordHash };
+          writtenUser = { id: targetId, email: cleanEmail, role: "mentor", reference_id: targetId, password_hash: defaultPasswordHash };
         }
         userByEmail.set(cleanEmail, writtenUser);
         userById.set(String(writtenUser.id), writtenUser);

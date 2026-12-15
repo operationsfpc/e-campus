@@ -3,8 +3,10 @@ import { createHash } from "crypto";
 import { getDb } from "@/lib/db";
 import { requireAuth } from "@/lib/authGuard";
 import { getInstitutionDateStr } from "@/lib/localDate";
+import { isValidCalendarDate, parseStrictClockTime } from "@/lib/inputValidation";
 import { dispatchSystemNotification } from "@/lib/notifications";
 import { notifyRealtimeEvent } from "@/lib/realtimeServer";
+import { ensureMigration } from "@/lib/migrations";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -86,22 +88,21 @@ export async function GET(request: Request) {
 }
 
 function formatToCanonicalTime12(timeStr?: string): string {
-  if (!timeStr) return "10:00 AM";
-  const cleanStr = timeStr.trim().replace(/\./g, ":");
-  const match = cleanStr.match(/^(\d+)(?::(\d+))?\s*(AM|PM)?$/i);
-  if (!match) return timeStr;
-  let hours = parseInt(match[1], 10);
-  const minutes = match[2] ? parseInt(match[2], 10) : 0;
-  const ampm = match[3];
-  if (ampm) {
-    const isPM = ampm.toUpperCase() === "PM";
-    if (isPM && hours < 12) hours += 12;
-    if (!isPM && hours === 12) hours = 0;
-  }
-  const period = hours >= 12 ? "PM" : "AM";
-  let displayHours = hours % 12;
-  if (displayHours === 0) displayHours = 12;
-  return `${String(displayHours).padStart(2, "0")}:${String(minutes).padStart(2, "0")} ${period}`;
+  return parseStrictClockTime(timeStr)?.canonical || "";
+}
+
+const EXAM_SUBJECT_TYPES = new Set(["ACADEMIC", "SKILL", "LAB", "GENERAL", "ELECTIVE"]);
+
+/**
+ * The popup picker offers ACADEMIC/SKILL/LAB/GENERAL, but rows seeded from the
+ * subject catalog can carry catalog types (theory/practical). Normalize those
+ * to their display equivalents instead of dropping the value or failing.
+ */
+function normalizeExamSubjectType(value: unknown): string {
+  const raw = String(value || "").trim().toUpperCase();
+  if (raw === "THEORY") return "ACADEMIC";
+  if (raw === "PRACTICAL") return "LAB";
+  return EXAM_SUBJECT_TYPES.has(raw) ? raw : "ACADEMIC";
 }
 
 export async function POST(request: Request) {
@@ -120,6 +121,34 @@ export async function POST(request: Request) {
 
     if (!schedules || schedules.length === 0) {
       return NextResponse.json({ success: false, message: "No exam data provided" }, { status: 400 });
+    }
+
+    // Validate the entire payload before its first write. This mirrors the popup's
+    // required title/date/chronology checks for direct API and spreadsheet callers.
+    for (let index = 0; index < schedules.length; index += 1) {
+      const item = schedules[index];
+      const examType = String(item.exam_type || item.exam_name || "CIA 1").trim();
+      const subjectName = String(item.subject_name || "Subject").trim();
+      const examDate = String(item.exam_date || getInstitutionDateStr());
+      if (!examType) return NextResponse.json({ success: false, message: `Row ${index + 1}: exam title is required.` }, { status: 400 });
+      if (!subjectName) return NextResponse.json({ success: false, message: `Row ${index + 1}: subject is required.` }, { status: 400 });
+      if (!isValidCalendarDate(examDate)) return NextResponse.json({ success: false, message: `Row ${index + 1}: exam date must be a valid YYYY-MM-DD date.` }, { status: 400 });
+
+      const sessionParts = String(item.session_time || "").split(/\s*(?:to|–|—|-)\s*/i);
+      const rawStart = item.start_time || sessionParts[0]?.trim() || "10:00 AM";
+      const rawEnd = item.end_time || sessionParts[1]?.trim() || "01:00 PM";
+      const start = parseStrictClockTime(rawStart);
+      const end = parseStrictClockTime(rawEnd);
+      if (!start || !end) return NextResponse.json({ success: false, message: `Row ${index + 1}: invalid exam start/end time.` }, { status: 400 });
+      if (end.minutes <= start.minutes) return NextResponse.json({ success: false, message: `Row ${index + 1}: exam end time must be after its start time.` }, { status: 400 });
+      Object.assign(item, {
+        exam_type: examType,
+        subject_name: subjectName,
+        subject_type: normalizeExamSubjectType(item.subject_type),
+        exam_date: examDate,
+        start_time: start.canonical,
+        end_time: end.canonical,
+      });
     }
 
     // Build every row first, then write in a handful of statements. Per-item
@@ -151,6 +180,7 @@ export async function POST(request: Request) {
       const passing_marks = parseFloat(item.passing_marks) || (max_marks * 0.4);
       const created_by = item.created_by || "Campus Manager";
       const status = item.status || "Scheduled";
+      const subject_type = normalizeExamSubjectType(item.subject_type);
       // Deterministic id from the exam natural key when the caller supplies none:
       // re-importing the same sheet (or a double-clicked submit) folds onto the same
       // row via ON CONFLICT below instead of minting a fresh duplicate per attempt.
@@ -165,7 +195,7 @@ export async function POST(request: Request) {
         values: [
           id, college_id, department, semester, exam_type, subject_name,
           subject_code, exam_date, session_time, start_time, end_time, day_order,
-          hall_room, max_marks, passing_marks, created_by, status
+          hall_room, max_marks, passing_marks, created_by, status, subject_type
         ],
         config: {
           id: `${college_id}_${exam_date}`,
@@ -174,7 +204,7 @@ export async function POST(request: Request) {
           day_order: "",
           notes: `${exam_type} Examination`
         },
-        inserted: { id, exam_type, subject_name, exam_date, session_time, start_time, end_time, day_order, department, semester }
+        inserted: { id, exam_type, subject_name, subject_type, exam_date, session_time, start_time, end_time, day_order, department, semester }
       };
     });
 
@@ -218,7 +248,7 @@ export async function POST(request: Request) {
       console.warn("Exam natural-key adoption probe failed, continuing with deterministic ids:", adoptErr);
     }
 
-    // 17 bind parameters per row, so 500 rows keeps each statement well inside
+    // 18 bind parameters per row, so 500 rows keeps each statement well inside
     // Postgres' 65,535-parameter ceiling.
     const ROW_CHUNK = 500;
 
@@ -233,11 +263,15 @@ export async function POST(request: Request) {
     const examRows = dedupeById(rows, (r) => r.values[0]);
     const configRows = dedupeById(rows, (r) => r.config.id);
 
+    // The INSERT below names subject_type, so the additive column must exist
+    // before the first write on deployments that predate it.
+    await ensureMigration("exam_schedules_subject_type");
+
     await db.transaction(async (tx) => {
       for (let i = 0; i < examRows.length; i += ROW_CHUNK) {
         const chunk = examRows.slice(i, i + ROW_CHUNK);
         const placeholders = chunk
-          .map(() => "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)")
+          .map(() => "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)")
           .join(", ");
         const params = chunk.reduce<any[]>((acc, r) => acc.concat(r.values), []);
 
@@ -245,7 +279,7 @@ export async function POST(request: Request) {
           `INSERT INTO exam_schedules (
             id, college_id, department, semester, exam_type, subject_name,
             subject_code, exam_date, session_time, start_time, end_time, day_order,
-            hall_room, max_marks, passing_marks, created_by, status, updated_at
+            hall_room, max_marks, passing_marks, created_by, status, subject_type, updated_at
           ) VALUES ${placeholders}
           ON CONFLICT(id) DO UPDATE SET
             department = excluded.department,
@@ -262,6 +296,7 @@ export async function POST(request: Request) {
             max_marks = excluded.max_marks,
             passing_marks = excluded.passing_marks,
             status = excluded.status,
+            subject_type = excluded.subject_type,
             updated_at = CURRENT_TIMESTAMP`,
           params
         );
