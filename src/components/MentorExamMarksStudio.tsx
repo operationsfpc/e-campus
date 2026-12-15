@@ -1356,7 +1356,7 @@ export const MentorExamMarksStudio: React.FC = () => {
               }}
               ariaLabel="Request Marks Modification"
               overlayClassName="p-4 bg-slate-950/60 backdrop-blur-sm animate-fadeIn"
-              panelClassName="max-w-md max-h-[90vh] p-6 space-y-4 rounded-2xl"
+              panelClassName="max-w-md max-h-[90vh] p-6 space-y-4 rounded-2xl overflow-y-auto overscroll-contain"
             >
                 <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                   <div className="flex items-center gap-2">

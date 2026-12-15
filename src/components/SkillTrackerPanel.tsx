@@ -1201,7 +1201,7 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
           onOpenChange={(next) => { if (!next) setVerdictTarget(null); }}
           ariaLabel="Mark Skill Verdict"
           overlayClassName="z-[200] p-4 bg-black/40"
-          panelClassName="max-w-md max-h-[90vh] p-5 space-y-4 rounded-2xl"
+          panelClassName="max-w-md max-h-[90vh] p-5 space-y-4 rounded-2xl overflow-y-auto overscroll-contain"
         >
             <div className="flex items-start justify-between">
               <div>
@@ -1290,7 +1290,7 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
           onOpenChange={(next) => { if (!next) setSubmissionTarget(null); }}
           ariaLabel="Attach Submission Document or Link"
           overlayClassName="z-[200] p-4 bg-black/40"
-          panelClassName="max-w-lg max-h-[90vh] p-6 space-y-4 rounded-2xl"
+          panelClassName="max-w-lg max-h-[90vh] p-6 space-y-4 rounded-2xl overflow-y-auto overscroll-contain"
         >
           <div className="flex items-start justify-between">
             <div>

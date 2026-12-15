@@ -171,7 +171,7 @@ export const CourseInfoModal: React.FC<CourseInfoModalProps> = ({
       }}
       ariaLabel={`Course details — ${resolvedCourse.name}`}
       overlayClassName="z-[100] p-4 bg-slate-950/60 backdrop-blur-sm"
-      panelClassName="max-w-xl max-h-[90vh] p-6 space-y-5 flex flex-col overflow-hidden rounded-2xl"
+      panelClassName="max-w-xl max-h-[90vh] p-6 space-y-5 flex flex-col overflow-y-auto overscroll-contain rounded-2xl"
     >
         {/* Close button */}
         <button
