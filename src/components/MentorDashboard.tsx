@@ -101,6 +101,14 @@ import { ActionMenu } from "@/components/ui/ActionMenu";
 import { Dialog } from "@/components/ui/dialog";
 import { SidebarNavItem } from "@/components/dashboard/SidebarNavItem";
 import { StudentLogStudio } from "./mentor/StudentLogStudio";
+import {
+  MENTOR_NAV_SECTIONS,
+  MENTOR_PRIMARY_BOTTOM_TAB_IDS,
+  mentorJumpTabs,
+  mentorMobileBottomTabs,
+  mentorMoreSections,
+  mentorTabLabel,
+} from "@/lib/mentorNav";
 
 const formatPunchTime = (timeStr?: string | null) => {
   if (!timeStr) return "—";
@@ -1003,7 +1011,7 @@ const MentorStudyMaterialsStudio: React.FC<MentorStudyMaterialsStudioProps> = ({
                                     : "Lecture Notes"}
                           </span>
                           {mat.class_group && (
-                            <span className="px-2 py-0.5 rounded-lg bg-teal-50 text-teal-700 border border-teal-200 text-[9px] font-bold">
+                            <span className="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[9px] font-bold">
                               {mat.class_group}
                             </span>
                           )}
@@ -1977,22 +1985,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
     "leave": "handovers"
   };
   const MENTOR_TAB_IDS = ["home", "timetable", "handovers", "attendance", "exams", "profile", "tracker", "academic_tracker", "materials", "demo_evaluations", "more_menu", "leave_requests", "interviews", "weekly_plan", "my_skill_tracker", "student_log"];
-  const JUMP_TABS: Array<{ id: typeof localActiveTab; label: string; desc: string }> = [
-    { id: "home", label: "Home", desc: "Today's agenda, punch & workload" },
-    { id: "timetable", label: "My Schedule", desc: "Weekly timetable \u2014 request a handover from here" },
-    { id: "attendance", label: "Student Attendance", desc: "Past attendance records" },
-    { id: "weekly_plan", label: "Weekly Teaching Plan", desc: "Submit & track plans for subject-matter expert (SME) verification" },
-    { id: "academic_tracker", label: "Log Lessons Taught", desc: "Log date-wise period topics, units & marks" },
-    { id: "materials", label: "Study Materials Hub", desc: "Publish notes, PPTs & question banks" },
-    { id: "tracker", label: "Grade Skill Tasks", desc: "Weekly skill tasks & submissions per subject" },
-    { id: "exams", label: "Exam Marks Entry", desc: "Enter CIA (Continuous Internal Assessment) & exam marks" },
-    { id: "student_log", label: "Student Log", desc: "Record achievements, marks & conduct per student" },
-    { id: "interviews", label: "Interview Module", desc: "Evaluate student interviews" },
-    { id: "my_skill_tracker", label: "My Skill Goals", desc: "Your skill tasks, subject-matter expert feedback & demo prep" },
-    { id: "demo_evaluations", label: "Demo Evaluations", desc: "Scheduled demos & evaluations needing reschedule" },
-    { id: "handovers", label: "Handovers", desc: "Leave, swap & coverage requests \u2014 sent and received" },
-    { id: "profile", label: "Profile", desc: "Your profile, subjects & assigned classes" },
-  ];
+  const JUMP_TABS = useMemo(() => mentorJumpTabs(), []);
   const [pendingTabLabel, setPendingTabLabel] = useState("");
   const [isJumpOpen, setIsJumpOpen] = useState(false);
   const [jumpQuery, setJumpQuery] = useState("");
@@ -2010,7 +2003,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
   const [isTabPending, startTabTransition] = useTransition();
 
   const handleTabChange = useCallback((tab: typeof localActiveTab) => {
-    setPendingTabLabel(JUMP_TABS.find((t) => t.id === tab)?.label || String(tab).replace(/_/g, " "));
+    setPendingTabLabel(mentorTabLabel(tab));
     startTabTransition(() => {
       if (onTabChange) onTabChange(tab);
       else setLocalActiveTab(tab);
@@ -2977,7 +2970,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
         <div className="h-12 w-12 rounded-2xl bg-zinc-100 border border-zinc-200 flex items-center justify-center text-amber-500 mb-4 animate-pulse">
           <Loader2 className="h-6 w-6 animate-spin" />
         </div>
-        <h3 className="text-base font-bold text-slate-900 mb-1">Loading Faculty Workspace…</h3>
+        <h3 className="text-base font-bold text-slate-900 mb-1">Loading Mentor Workspace…</h3>
         <p className="text-xs text-slate-500 max-w-sm">
           Preparing your timetable, classes, and teaching agenda.
         </p>
@@ -4372,42 +4365,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
           return 0;
         };
 
-        const MENTOR_SIDEBAR_SECTIONS = [
-          {
-            title: "Daily Classroom",
-            items: [
-              { id: "home", label: "Home", icon: Home },
-              { id: "timetable", label: "My Schedule", icon: Calendar },
-              { id: "attendance", label: "Student Attendance", icon: ClipboardList },
-            ]
-          },
-          {
-            title: "Academic & Curriculum",
-            items: [
-              { id: "weekly_plan", label: "Weekly Teaching Plan", icon: CalendarRange },
-              { id: "academic_tracker", label: "Log Lessons Taught", icon: BookOpenCheck, description: "Log date-wise period topics, units & marks" },
-              { id: "materials", label: "Study Materials Hub", icon: FolderDown },
-            ]
-          },
-          {
-            title: "Students & Evaluations",
-            items: [
-              { id: "tracker", label: "Grade Skill Tasks", icon: Target, description: "Weekly skill tasks & submissions per subject" },
-              { id: "exams", label: "Exam Marks Entry", icon: FileText },
-              { id: "student_log", label: "Student Log", icon: ClipboardEdit },
-              { id: "interviews", label: "Interview Module", icon: Video },
-            ]
-          },
-          {
-          title: "My Development & Requests",
-            items: [
-              { id: "my_skill_tracker", label: "My Skill Goals", icon: TrendingUp, description: "Your skill tasks, subject-matter expert feedback & demo prep" },
-              { id: "demo_evaluations", label: "Demo Evaluations", icon: Sparkles },
-              { id: "handovers", label: "Leaves & Handovers", icon: Clock, description: "Leave, swap & coverage requests \u2014 all managed here" },
-              { id: "profile", label: "Profile", icon: User },
-            ]
-          }
-        ];
+        const MENTOR_SIDEBAR_SECTIONS = MENTOR_NAV_SECTIONS;
 
         return (
           <aside className={`hidden md:flex shrink-0 flex-col justify-between sticky top-6 z-30 floating-sidebar transition-all duration-300 ${isCollapsed ? "w-20 p-3" : "w-64 p-5"}`}>
@@ -4477,14 +4435,8 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
 
       {/* Mobile Bottom Navigation — visible only on small screens */}
       {(() => {
-        const tabs = [
-          { id: "home", label: "Home", icon: Home },
-          { id: "timetable", label: "My Schedule", icon: Calendar },
-          { id: "attendance", label: "Attendance", icon: ClipboardList },
-          { id: "tracker", label: "Student Matrix", icon: Target },
-          { id: "more_menu", label: "More", icon: Menu },
-        ];
-        const isBottomTab = ["home", "timetable", "attendance", "tracker"].includes(activeTab);
+        const tabs = mentorMobileBottomTabs();
+        const isBottomTab = MENTOR_PRIMARY_BOTTOM_TAB_IDS.includes(activeTab as any);
         return (
           <nav className="sidebar-role-mentor flex md:hidden fixed bottom-0 inset-x-0 z-50 mobile-bottom-nav safe-area-bottom" aria-label="Mentor sections">
             <div className="flex w-full justify-around items-center py-2 px-1">
@@ -4549,33 +4501,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
         )}
         {/* Tab More Menu: Grid of remaining tabs */}
         {activeTab === "more_menu" && (() => {
-          const MENTOR_MORE_SECTIONS = [
-            {
-              title: "Academic & Curriculum",
-              items: [
-                { id: "weekly_plan", label: "Weekly Teaching Plan", desc: "Author & track syllabus delivery roadmaps", icon: CalendarRange, color: "text-amber-600 bg-amber-50" },
-                { id: "academic_tracker", label: "Log Lessons Taught", desc: "Log date-wise period topics, units & conduct", icon: BookOpenCheck, color: "text-emerald-600 bg-emerald-50" },
-                { id: "materials", label: "Study Materials Hub", desc: "Publish notes, PPTs & question banks", icon: FolderDown, color: "text-blue-600 bg-blue-50" },
-              ]
-            },
-            {
-              title: "Students & Evaluations",
-              items: [
-                { id: "exams", label: "Exam Marks Entry", desc: "Enter CIA (Continuous Internal Assessment) & exam marks", icon: FileText, color: "text-amber-700 bg-amber-50" },
-                { id: "student_log", label: "Student Log", desc: "Record student achievements, test marks & conduct logs", icon: ClipboardEdit, color: "text-amber-600 bg-amber-50" },
-                { id: "interviews", label: "Interview Module", desc: "Evaluate student interviews & Google Meet", icon: Video, color: "text-amber-700 bg-amber-50" },
-              ]
-            },
-            {
-              title: "My Development & Requests",
-              items: [
-                { id: "my_skill_tracker", label: "My Skill Goals", desc: "Track your skill tasks, subject-matter expert feedback & demo results", icon: TrendingUp, color: "text-teal-600 bg-teal-50" },
-                { id: "demo_evaluations", label: "Demo Evaluations", desc: "View scheduled demos and completed SME evaluations", icon: Sparkles, color: "text-pink-600 bg-pink-50" },
-                { id: "handovers", label: "Leaves & Handovers", desc: "Leave, swap & coverage requests \u2014 all managed here", icon: Clock, color: "text-amber-600 bg-zinc-100" },
-                { id: "profile", label: "Profile", desc: "View profile stats, subjects & assigned classes", icon: User, color: "text-slate-600 bg-slate-100" },
-              ]
-            }
-          ];
+          const MENTOR_MORE_SECTIONS = mentorMoreSections();
 
           return (
             <div className="space-y-6 animate-fadeIn pb-12 font-sans">
@@ -4721,8 +4647,8 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                                   Cohort: <strong>{inv.class_group || "All Cohorts"}</strong> • {inv.student_count || 10} Students
                                 </p>
                                 {inv.type === "internal" ? (
-                                  <div className="text-[10px] text-teal-700 font-bold mt-0.5 flex items-center gap-1">
-                                    <User className="h-3 w-3 text-teal-600" /> In-Person Evaluation (Faculty Cabin)
+                                  <div className="text-[10px] text-emerald-700 font-bold mt-0.5 flex items-center gap-1">
+                                    <User className="h-3 w-3 text-emerald-600" /> In-Person Evaluation (Faculty Cabin)
                                   </div>
                                 ) : inv.gmeet_link ? (
                                   <div className="text-[10px] text-emerald-700 font-bold mt-0.5 flex items-center gap-1">
@@ -4747,7 +4673,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                             return (
                               <div
                                 key={idx}
-                                className="p-3.5 rounded-xl border border-pink-200 bg-pink-50/70 transition-all flex items-center justify-between shadow-2xs group mb-2"
+                                className="p-3.5 rounded-xl border border-rose-200 bg-rose-50/70 transition-all flex items-center justify-between shadow-2xs group mb-2"
                               >
                                 <div className="flex items-center gap-3">
                                   <div className="h-9 w-9 rounded-xl bg-zinc-900 text-white flex items-center justify-center font-bold text-sm shrink-0">
@@ -4755,10 +4681,10 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                                   </div>
                                   <div>
                                     <div className="flex items-center gap-2">
-                                      <h4 className="font-extrabold text-xs text-pink-900">L&D (Learning & Development) Presentation: {demoSession.subject}</h4>
+                                      <h4 className="font-extrabold text-xs text-rose-900">L&D (Learning & Development) Presentation: {demoSession.subject}</h4>
                                       <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-full ${demoSession.status === "completed" ? "bg-emerald-100 text-emerald-800" :
                                         demoSession.status === "reallocation_required" ? "bg-amber-100 text-amber-800" :
-                                          "bg-pink-100 text-pink-700"
+                                          "bg-rose-100 text-rose-700"
                                         }`}>
                                         {demoSession.status === "completed"
                                           ? "Evaluation complete"
@@ -4767,17 +4693,17 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                                             : "Awaiting SME evaluation"}
                                       </span>
                                     </div>
-                                    <p className="text-[10px] text-pink-700 font-medium mt-0.5">
+                                    <p className="text-[10px] text-rose-700 font-medium mt-0.5">
                                       SME (Subject Matter Expert) Evaluator: <strong>{demoSession.smeName}</strong> • Time: <strong>{demoSession.timeSlot}</strong>
                                     </p>
                                     {/* F9: a demo is review work, not a taught period — it reports its own
                                         evaluation status instead of the plan/attendance readiness gate. */}
-                                    <p className="text-[10px] text-pink-600 font-semibold mt-0.5">
+                                    <p className="text-[10px] text-rose-600 font-semibold mt-0.5">
                                       No attendance to mark — your SME records the evaluation.
                                     </p>
                                   </div>
                                 </div>
-                                <span className="text-[10px] font-bold text-pink-600 bg-white px-2 py-1 rounded border border-pink-200">
+                                <span className="text-[10px] font-bold text-rose-600 bg-white px-2 py-1 rounded border border-rose-200">
                                   Cohort: {demoSession.stream || "Group"}
                                 </span>
                               </div>
@@ -4807,7 +4733,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                                   <div className="flex items-center gap-2 flex-wrap">
                                     <h4 className="text-xs font-bold text-slate-800 line-clamp-1">{getCanonicalSubjectName(item.slot.course)}</h4>
                                     <span className={`px-1.5 py-0.5 rounded text-[8px] font-black uppercase shrink-0 ${isCovering
-                                      ? "bg-blue-50 border border-blue-200 text-blue-700"
+                                      ? "bg-amber-50 border border-amber-200 text-amber-700"
                                       : isHandedOver
                                         ? "bg-slate-100 border border-slate-200 text-slate-500"
                                         : "bg-zinc-100 border border-zinc-200 text-zinc-900"
@@ -4848,7 +4774,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                                         return ownerPlan ? (
                                           <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded"><CheckCircle className="h-3 w-3 shrink-0" /> You&apos;re covering — plan verified by {ownerName}</span>
                                         ) : (
-                                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-700 bg-blue-50 border border-blue-200 px-1.5 py-0.5 rounded"><Clock className="h-3 w-3 shrink-0" /> Covering — no verified plan</span>
+                                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded"><Clock className="h-3 w-3 shrink-0" /> Covering — no verified plan</span>
                                         );
                                       }
                                       return verifiedPlan ? (
@@ -4863,7 +4789,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
 
                               <div className="shrink-0 flex items-center w-full sm:w-auto mt-1 sm:mt-0">
                                 {isDemo ? (
-                                  <span className="text-[9.5px] font-black text-pink-700 bg-pink-50 px-2.5 py-1 rounded-lg border border-pink-200 flex items-center justify-center gap-1 w-full sm:w-auto text-center">
+                                  <span className="text-[9.5px] font-black text-rose-700 bg-rose-50 px-2.5 py-1 rounded-lg border border-rose-200 flex items-center justify-center gap-1 w-full sm:w-auto text-center">
                                     <Sparkles className="h-3 w-3 shrink-0" /> Demo review — no attendance
                                   </span>
                                 ) : isHandedOver ? (
@@ -4967,7 +4893,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                     </div>
                     <div className="flex items-center gap-2 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
                       <span className="px-2 py-0.5 rounded bg-rose-50 border border-rose-200 text-rose-600">Given (-)</span>
-                      <span className="px-2 py-0.5 rounded bg-teal-50 border border-teal-200 text-teal-600">Covered (+)</span>
+                      <span className="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-600">Covered (+)</span>
                     </div>
                   </div>
 
@@ -5073,7 +4999,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                                   </td>
                                   <td className="p-3 text-center">
                                     {row.received > 0
-                                      ? <span className="px-2 py-0.5 rounded bg-teal-50 border border-teal-200 text-teal-700 font-black whitespace-nowrap">+{row.received} hr{row.received > 1 ? "s" : ""}</span>
+                                      ? <span className="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-700 font-black whitespace-nowrap">+{row.received} hr{row.received > 1 ? "s" : ""}</span>
                                       : <span className="text-slate-300 font-semibold">—</span>}
                                   </td>
                                   <td className={`p-3 text-right font-black text-sm whitespace-nowrap ${row.balance > 0 ? "text-emerald-600" : row.balance < 0 ? "text-rose-600" : "text-slate-500"}`}>
@@ -5154,13 +5080,13 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                   const upcomingDemos = demoSessions.filter(ds => ds.mentorId === currentMentor.id && (ds.status === "scheduled" || ds.status === "confirmed"));
                   if (upcomingDemos.length === 0) return null;
                   return (
-                    <div className="bg-gradient-to-br from-pink-50/50 via-white to-white border border-pink-100 rounded-xl p-5 shadow-xs space-y-4">
-                      <div className="flex items-center justify-between border-b border-pink-100/50 pb-2">
+                    <div className="bg-gradient-to-br from-rose-50/50 via-white to-white border border-rose-100 rounded-xl p-5 shadow-xs space-y-4">
+                      <div className="flex items-center justify-between border-b border-rose-100/50 pb-2">
                         <div className="flex items-center gap-2">
-                          <Sparkles className="h-4.5 w-4.5 text-pink-500" />
+                          <Sparkles className="h-4.5 w-4.5 text-rose-500" />
                           <h3 className="text-xs font-black text-slate-800 uppercase tracking-widest">Upcoming L&D (Learning & Development) Reviews</h3>
                         </div>
-                        <span className="px-2 py-0.5 bg-pink-50 border border-pink-100 text-pink-600 text-[8px] font-black uppercase rounded-lg">
+                        <span className="px-2 py-0.5 bg-rose-50 border border-rose-100 text-rose-600 text-[8px] font-black uppercase rounded-lg">
                           {upcomingDemos.length} Scheduled
                         </span>
                       </div>
@@ -5186,7 +5112,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                                 href={effectiveMeetLink}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="mt-1 py-1 px-2.5 bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold rounded-lg flex items-center justify-center gap-1 shadow-2xs transition-colors"
+                                className="mt-1 py-1 px-2.5 bg-amber-600 hover:bg-amber-700 text-white text-[10px] font-bold rounded-lg flex items-center justify-center gap-1 shadow-2xs transition-colors"
                               >
                                 <Video className="h-3 w-3" /> Join Course Google Meet
                               </a>
@@ -5197,7 +5123,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
 
                       <button
                         onClick={() => setActiveTab("demo_evaluations")}
-                        className="w-full py-2 bg-pink-50 hover:bg-pink-100/80 text-pink-700 font-bold border border-pink-100 rounded-xl text-[10.5px] transition-colors cursor-pointer text-center"
+                        className="w-full py-2 bg-rose-50 hover:bg-rose-100/80 text-rose-700 font-bold border border-rose-100 rounded-xl text-[10.5px] transition-colors cursor-pointer text-center"
                       >
                         Open Evaluations Hub
                       </button>
@@ -5272,7 +5198,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                                 </span>
                               )}
                               {coveredMins > 0 && (
-                                <span className="px-2 py-0.5 rounded bg-teal-50 border border-teal-200 text-teal-700 text-[8.5px] font-black uppercase">
+                                <span className="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-700 text-[8.5px] font-black uppercase">
                                   +{toHrs(coveredMins)} hr{toHrs(coveredMins) !== '1' ? 's' : ''} substitution
                                 </span>
                               )}
@@ -5302,7 +5228,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                           return (
                             <div key={idx} className="p-3 rounded-xl bg-slate-50/50 border border-slate-100 space-y-1.5 text-[11px]">
                               <div className="flex justify-between items-center gap-2">
-                                <span className={`text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded ${isSent ? "bg-amber-50 text-amber-800 border border-amber-200" : "bg-blue-50 text-blue-700 border border-blue-100"
+                                <span className={`text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded ${isSent ? "bg-amber-50 text-amber-800 border border-amber-200" : "bg-amber-50 text-amber-700 border border-amber-100"
                                   }`}>
                                   {isSent ? "Sent Request" : "Incoming Cover"}
                                 </span>
@@ -5343,12 +5269,12 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
 
               {/* Card 2: Coverages Received */}
               <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-card flex items-center gap-3.5 hover:shadow-card-lg transition-all">
-                <div className="h-10 w-10 rounded-xl bg-teal-50 flex items-center justify-center text-teal-600 shrink-0">
+                <div className="h-10 w-10 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-600 shrink-0">
                   <PlusCircle className="h-5 w-5" />
                 </div>
                 <div>
                   <span className="text-[10px] text-slate-400 font-extrabold uppercase tracking-wider block">Handover Requests Received (+)</span>
-                  <span className="text-lg font-black text-teal-600">
+                  <span className="text-lg font-black text-emerald-600">
                     {coveredMinutes > 0 ? `+${toHrs(coveredMinutes)} hrs` : "0 hrs"}
                   </span>
                 </div>
@@ -5496,11 +5422,11 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                     type="button"
                     onClick={() => setSelectedStatusFilter(selectedStatusFilter === "handover" ? null : "handover")}
                     className={`px-3 py-1.5 rounded-xl text-[10px] font-bold shadow-sm transition-all cursor-pointer flex items-center gap-2 border ${selectedStatusFilter === "handover"
-                      ? "bg-blue-600 border-blue-600 text-white hover:bg-blue-700"
-                      : "bg-blue-50/50 border-blue-200 text-blue-900 hover:bg-blue-100/40"
+                      ? "bg-amber-600 border-amber-600 text-white hover:bg-amber-700"
+                      : "bg-amber-50/50 border-amber-200 text-amber-900 hover:bg-amber-100/40"
                       }`}
                   >
-                    <span className={`h-2 w-2 rounded-full ${selectedStatusFilter === "handover" ? "bg-white" : "bg-blue-500"}`}></span>
+                    <span className={`h-2 w-2 rounded-full ${selectedStatusFilter === "handover" ? "bg-white" : "bg-amber-500"}`}></span>
                     Handed Over / Covering
                   </button>
                 </div>
@@ -5545,8 +5471,8 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                           type="button"
                           onClick={() => handleClassFilterClick(displayLabel)}
                           className={`px-3 py-1.5 rounded-xl text-[10px] font-bold shadow-sm transition-all cursor-pointer border ${isSelected
-                            ? "bg-teal-600 border-teal-600 text-white hover:bg-teal-700 shadow-inner"
-                            : "bg-teal-50 border-teal-100 text-teal-700 hover:bg-teal-100/60"
+                            ? "bg-emerald-600 border-emerald-600 text-white hover:bg-emerald-700 shadow-inner"
+                            : "bg-emerald-50 border-emerald-100 text-emerald-700 hover:bg-emerald-100/60"
                             }`}
                         >
                           {displayLabel}
@@ -5674,8 +5600,8 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
 
                           if (isDemo && demoSession) {
                             return (
-                              <td key={time} className="p-1.5 h-24 border-r border-gray-100 last:border-r-0 transition-all bg-pink-50/20">
-                                <div className="h-full flex flex-col justify-between p-2 rounded-xl border border-pink-200 bg-pink-50/70 text-xs shadow-2xs">
+                              <td key={time} className="p-1.5 h-24 border-r border-gray-100 last:border-r-0 transition-all bg-rose-50/20">
+                                <div className="h-full flex flex-col justify-between p-2 rounded-xl border border-rose-200 bg-rose-50/70 text-xs shadow-2xs">
                                   <div>
                                     <div className="flex items-center justify-between gap-1 mb-1">
                                       <span className="px-1.5 py-0.5 rounded btn-gradient text-[11px] font-black text-white uppercase tracking-wide">
@@ -5683,19 +5609,19 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                                       </span>
                                       <span className={`text-[11px] font-black uppercase px-1 py-0.5 rounded ${demoSession.status === "completed" ? "bg-emerald-100 text-emerald-800" :
                                         demoSession.status === "reallocation_required" ? "bg-amber-100 text-amber-800" :
-                                          "bg-pink-100 text-pink-700"
+                                          "bg-rose-100 text-rose-700"
                                         }`}>
                                         {demoSession.status}
                                       </span>
                                     </div>
-                                    <div className="font-extrabold text-[10.5px] text-pink-950 line-clamp-1 leading-tight mb-0.5">
+                                    <div className="font-extrabold text-[10.5px] text-rose-950 line-clamp-1 leading-tight mb-0.5">
                                       {demoSession.subject}
                                     </div>
-                                    <div className="text-[9px] text-pink-700 font-bold truncate">
+                                    <div className="text-[9px] text-rose-700 font-bold truncate">
                                       SME (Subject Matter Expert): {demoSession.smeName}
                                     </div>
                                   </div>
-                                  <div className="text-[8.5px] text-pink-600 font-semibold truncate pt-1 border-t border-pink-100">
+                                  <div className="text-[8.5px] text-rose-600 font-semibold truncate pt-1 border-t border-rose-100">
                                     Cohort: {demoSession.stream || "Group"}
                                   </div>
                                 </div>
@@ -5775,7 +5701,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                           } else if (!isFuture) {
                             cardClass = "bg-amber-50/20 border-amber-300 text-amber-950 hover:border-amber-400";
                           } else if (isCovering || approvedReq) {
-                            cardClass = "bg-blue-50/40 border-blue-200 text-blue-900 hover:border-blue-300";
+                            cardClass = "bg-amber-50/40 border-amber-200 text-amber-900 hover:border-amber-300";
                           } else if (pendingReq) {
                             cardClass = "bg-amber-50/50 border-amber-300 text-amber-900 hover:border-amber-400";
                           } else {
@@ -5814,7 +5740,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                                           )}
                                           {/* Semester Badge */}
                                           {calculatedSem && (
-                                            <span className="px-1 py-0.5 rounded bg-teal-50 border border-teal-200 text-[7.5px] font-black text-teal-700 uppercase shrink-0">
+                                            <span className="px-1 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-[7.5px] font-black text-emerald-700 uppercase shrink-0">
                                               {calculatedSem}
                                             </span>
                                           )}
@@ -5830,7 +5756,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                                       <span className="truncate font-semibold">{slot.location}</span>
                                     </div>
                                     {cellData?.demoSession && (
-                                      <div className="mt-1 flex items-center gap-1 px-1.5 py-0.5 rounded bg-pink-100 dark:bg-pink-950/70 border border-pink-200 dark:border-pink-800 text-[11px] font-black text-pink-700 dark:text-pink-300">
+                                      <div className="mt-1 flex items-center gap-1 px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-950/70 border border-rose-200 dark:border-rose-800 text-[11px] font-black text-rose-700 dark:text-rose-300">
                                         <span>L&D (Learning & Development) Demo: {cellData.demoSession.subject} ({cellData.demoSession.smeName || "SME"})</span>
                                       </div>
                                     )}
@@ -5878,14 +5804,14 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                                       }
                                       if (isCovering) {
                                         return (
-                                          <span className="text-blue-600 flex items-center gap-0.5 truncate">
+                                          <span className="text-amber-600 flex items-center gap-0.5 truncate">
                                             Cover: {mentors.find(m => m.id === cellData?.originalMentorId)?.name?.split(" ")[0] || "Staff"}
                                           </span>
                                         );
                                       }
                                       if (approvedReq) {
                                         return (
-                                          <span className="text-blue-600 flex items-center gap-0.5 truncate">
+                                          <span className="text-amber-600 flex items-center gap-0.5 truncate">
                                             Covered: {approvedReq.coverStaffName?.split(" ")[0] || "Staff"}
                                           </span>
                                         );
@@ -5901,7 +5827,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                                     })()}
 
                                     <span className={`px-1.5 py-0.5 rounded-sm text-[11px] font-extrabold uppercase ${isCovering || approvedReq
-                                      ? 'bg-blue-100 text-blue-700 border border-blue-200/50'
+                                      ? 'bg-amber-100 text-amber-700 border border-amber-200/50'
                                       : pendingReq
                                         ? 'bg-amber-100 text-amber-700 border border-amber-200/50'
                                         : 'bg-amber-50 text-amber-800 border border-amber-200'
@@ -6007,14 +5933,14 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                                   return (
                                     <div className={`h-full flex flex-col justify-between p-2 rounded-xl border text-xs shadow-sm ${isCompleted
                                       ? "bg-emerald-50/70 border-emerald-200 text-emerald-900"
-                                      : "bg-pink-50/50 border-pink-200 text-pink-900"
+                                      : "bg-rose-50/50 border-rose-200 text-rose-900"
                                       }`}>
                                       <div>
                                         <div className="flex flex-wrap items-center gap-1 mb-1 max-w-full">
-                                          <span className="px-1.5 py-0.5 rounded bg-pink-100 dark:bg-pink-950 border border-pink-200 text-[7px] font-black text-pink-700 dark:text-pink-400 uppercase tracking-wide">
+                                          <span className="px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-950 border border-rose-200 text-[7px] font-black text-rose-700 dark:text-rose-400 uppercase tracking-wide">
                                             Demo Review
                                           </span>
-                                          <span className="text-[7.5px] font-black text-pink-400">Week {demoSession.week}</span>
+                                          <span className="text-[7.5px] font-black text-rose-400">Week {demoSession.week}</span>
                                         </div>
                                         <div className="font-extrabold text-[10px] leading-tight mb-1 text-gray-800 dark:text-white line-clamp-1">
                                           {demoSession.subject}
@@ -6027,7 +5953,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                                         {isCompleted ? (
                                           <span className="text-emerald-600">Score: {demoSession.marks}</span>
                                         ) : (
-                                          <span className="text-pink-600">Scheduled</span>
+                                          <span className="text-rose-600">Scheduled</span>
                                         )}
                                       </div>
                                     </div>
@@ -6124,9 +6050,9 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                                     <span className={`inline-block mt-1.5 px-1.5 py-0.5 rounded text-[9px] font-black uppercase border ${status.tone === "emerald"
                                       ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                                       : status.tone === "blue"
-                                        ? "bg-blue-50 text-blue-700 border-blue-200"
+                                        ? "bg-amber-50 text-amber-700 border-amber-200"
                                         : status.tone === "pink"
-                                          ? "bg-pink-50 text-pink-700 border-pink-200"
+                                          ? "bg-rose-50 text-rose-700 border-rose-200"
                                           : status.tone === "rose"
                                             ? "bg-rose-50 text-rose-700 border-rose-200"
                                             : status.tone === "amber"
@@ -6163,7 +6089,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
           <div className="bg-white border border-slate-100 rounded-2xl p-6 backdrop-blur-md shadow-card space-y-8">
             <div className="flex items-center gap-2 mb-2">
               <ListTodo className="h-5 w-5 text-amber-700" />
-              <h2 className="text-lg font-bold text-gray-900">Handovers</h2>
+              <h2 className="text-lg font-bold text-gray-900">Leaves &amp; Handovers</h2>
               <button type="button" onClick={() => setShowHandoverHelp((v) => !v)} aria-expanded={showHandoverHelp} aria-label="Help: how handovers work" title="How handovers work" className="flex h-6 w-6 items-center justify-center rounded-full border border-slate-300 text-slate-500 hover:text-slate-900 hover:border-slate-400 cursor-pointer"><HelpCircle className="h-3.5 w-3.5" /></button>
             </div>
             <div role="note" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 font-medium">Looking for <strong>leave requests</strong> or approvals? They live here \u2014 requests you sent are below, and coverage tasks assigned to you are further down. There is no separate leave page.</div>
@@ -6222,7 +6148,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                                     </span>
                                   )}
                                   {sem && (
-                                    <span className="px-1.5 py-0.5 rounded bg-teal-50 border border-teal-200 text-[8px] font-black text-teal-700 uppercase shrink-0">
+                                    <span className="px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-[8px] font-black text-emerald-700 uppercase shrink-0">
                                       {sem}
                                     </span>
                                   )}
@@ -6244,7 +6170,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                           <td className="p-3">
                             <div className="space-y-1">
                               <span className={`inline-flex items-center px-2.5 py-0.5 rounded text-[9px] font-extrabold uppercase ${req.status === "approved"
-                                ? "bg-teal-100 text-teal-800 border border-teal-200/50"
+                                ? "bg-emerald-100 text-emerald-800 border border-emerald-200/50"
                                 : req.status === "rejected"
                                   ? "bg-red-100 text-red-800 border border-red-200/50"
                                   : isAwaitingCm(req.status)
@@ -6332,7 +6258,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                                     </span>
                                   )}
                                   {sem && (
-                                    <span className="px-1.5 py-0.5 rounded bg-teal-50 border border-teal-200 text-[8px] font-black text-teal-700 uppercase shrink-0">
+                                    <span className="px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-[8px] font-black text-emerald-700 uppercase shrink-0">
                                       {sem}
                                     </span>
                                   )}
@@ -6367,7 +6293,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                           <td className="p-3">
                             <div className="space-y-1">
                               <span className={`inline-flex items-center px-2.5 py-0.5 rounded text-[9px] font-extrabold uppercase ${req.status === "approved"
-                                ? "bg-teal-100 text-teal-800 border border-teal-200/50"
+                                ? "bg-emerald-100 text-emerald-800 border border-emerald-200/50"
                                 : req.status === "rejected"
                                   ? "bg-red-100 text-red-800 border border-red-200/50"
                                   : "bg-amber-100 text-amber-800 border border-amber-200/50"
@@ -6894,7 +6820,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                                     {deptName}
                                   </span>
                                   {sem && (
-                                    <span className="px-1.5 py-0.5 rounded-md bg-teal-50 text-teal-700 text-[9px] font-black border border-teal-100">
+                                    <span className="px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[9px] font-black border border-emerald-100">
                                       {sem}
                                     </span>
                                   )}
@@ -8034,8 +7960,8 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                               disabled={attendanceIsReadOnly}
                               onClick={() => setStudentStatus(st.id, "od")}
                               className={`px-3.5 py-2 sm:px-2.5 sm:py-1 min-h-[44px] sm:min-h-[32px] rounded-md text-xs transition-all cursor-pointer ${status === "od"
-                                ? "bg-blue-600 text-white font-bold shadow-xs"
-                                : "text-slate-500 hover:text-blue-700 font-medium"
+                                ? "bg-amber-600 text-white font-bold shadow-xs"
+                                : "text-slate-500 hover:text-amber-700 font-medium"
                                 }`}
                             >
                               OD
@@ -10845,14 +10771,14 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                                             className={`inline-flex items-center gap-1 text-[10px] font-black uppercase px-2.5 py-1 rounded-lg border shadow-2xs ${currentAttStatus === "Absent"
                                                 ? "bg-rose-50 text-rose-700 border-rose-200"
                                                 : currentAttStatus === "OD"
-                                                  ? "bg-blue-50 text-blue-700 border-blue-200"
+                                                  ? "bg-amber-50 text-amber-700 border-amber-200"
                                                   : currentAttStatus === "Present"
                                                     ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                                                     : "bg-slate-100 text-slate-500 border-slate-200"
                                               }`}
                                             title={`Marked attendance from class session: ${currentAttStatus}`}
                                           >
-                                            <span className={`h-1.5 w-1.5 rounded-full ${currentAttStatus === "Absent" ? "bg-rose-600" : currentAttStatus === "OD" ? "bg-blue-600" : currentAttStatus === "Present" ? "bg-emerald-600" : "bg-slate-400"
+                                            <span className={`h-1.5 w-1.5 rounded-full ${currentAttStatus === "Absent" ? "bg-rose-600" : currentAttStatus === "OD" ? "bg-amber-600" : currentAttStatus === "Present" ? "bg-emerald-600" : "bg-slate-400"
                                               }`} />
                                             <span>{currentAttStatus}</span>
                                           </span>
@@ -11624,7 +11550,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                 </div>
 
                 <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card flex items-center gap-4">
-                  <div className="p-3 bg-pink-50 border border-pink-100 text-pink-600 rounded-xl">
+                  <div className="p-3 bg-rose-50 border border-rose-100 text-rose-600 rounded-xl">
                     <Sparkles className="h-5 w-5" />
                   </div>
                   <div>
@@ -11720,7 +11646,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                                   href={effectiveMeetLink}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="w-full mt-2 py-1.5 px-3 bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold rounded-lg flex items-center justify-center gap-1.5 shadow-xs transition-colors"
+                                  className="w-full mt-2 py-1.5 px-3 bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold rounded-lg flex items-center justify-center gap-1.5 shadow-xs transition-colors"
                                 >
                                   <Video className="h-3.5 w-3.5" />
                                   Join Course Google Meet
@@ -11933,7 +11859,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
 
         {/* Tab: Exam Marks Entry & Grading Studio */}
         {activeTab === "exams" && (
-          <TabErrorBoundary key="exams" title="Exam Marks Entry">
+          <TabErrorBoundary key="exams" title="Exam Marks">
             <div className="space-y-6 font-sans">
               <MentorExamMarksStudio />
             </div>

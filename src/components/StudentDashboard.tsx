@@ -1652,7 +1652,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                   <span className="text-slate-300">•</span>
                   <span className="px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-[10px] font-black text-amber-800">{details.year}</span>
                   <span className="text-slate-300">•</span>
-                  <span className="px-2 py-0.5 rounded bg-teal-50 border border-teal-100 text-[10px] font-black text-teal-700">{details.sem}</span>
+                  <span className="px-2 py-0.5 rounded bg-rose-50 border border-rose-200 text-[10px] font-black text-rose-800">{details.sem}</span>
                   <span className="text-slate-300">•</span>
                   <span className="text-slate-400">{details.shift}</span>
                   {studentBatchIncharge?.name && (
@@ -1754,7 +1754,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                 }}
                 className="p-5 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl text-left hover:border-amber-400 hover:ring-2 hover:ring-amber-500/20 transition-all flex items-center gap-4 shadow-card cursor-pointer group"
               >
-                <div className="h-10 w-10 rounded-xl bg-teal-50 dark:bg-teal-900/25 flex items-center justify-center text-teal-500 shrink-0 group-hover:scale-105 transition-transform">
+                <div className="h-10 w-10 rounded-xl bg-rose-50 dark:bg-rose-900/25 flex items-center justify-center text-rose-500 shrink-0 group-hover:scale-105 transition-transform">
                   <Book className="h-5 w-5" />
                 </div>
                 <div>
