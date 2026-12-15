@@ -567,7 +567,7 @@ export const StudentDirectoryModal: React.FC<StudentDirectoryModalProps> = ({
                           No weekly academic submissions recorded.
                         </div>
                       ) : (
-                        <div className="overflow-x-auto">
+                        <div className="max-h-[min(50dvh,480px)] overflow-auto overscroll-contain scroll-touch">
                           <table className="w-full text-left text-xs">
                             <thead className="bg-slate-50/50 border-b border-slate-100 text-slate-500 font-bold uppercase text-[10px]">
                               <tr>
@@ -627,7 +627,7 @@ export const StudentDirectoryModal: React.FC<StudentDirectoryModalProps> = ({
                           No skill tracker evaluations recorded yet.
                         </div>
                       ) : (
-                        <div className="overflow-x-auto">
+                        <div className="max-h-[min(50dvh,480px)] overflow-auto overscroll-contain scroll-touch">
                           <table className="w-full text-left text-xs">
                             <thead className="bg-slate-50/50 border-b border-slate-100 text-slate-500 font-bold uppercase text-[10px]">
                               <tr>
@@ -684,7 +684,7 @@ export const StudentDirectoryModal: React.FC<StudentDirectoryModalProps> = ({
                         <p className="text-xs font-bold text-slate-600">No exam marks entered for this student.</p>
                       </div>
                     ) : (
-                      <div className="overflow-x-auto">
+                      <div className="max-h-[min(50dvh,480px)] overflow-auto overscroll-contain scroll-touch">
                         <table className="w-full text-left text-xs">
                           <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase text-[10px]">
                             <tr>
@@ -849,7 +849,7 @@ export const StudentDirectoryModal: React.FC<StudentDirectoryModalProps> = ({
 
                               {/* Collapsible Session Table Matching Screenshot */}
                               {isOpen && (
-                                <div className="overflow-x-auto border-t border-slate-100 animate-in fade-in duration-150">
+                                <div className="max-h-[min(50dvh,480px)] overflow-auto overscroll-contain scroll-touch border-t border-slate-100 animate-in fade-in duration-150">
                                   <table className="w-full text-left text-xs">
                                     <thead className="bg-slate-50/50 border-b border-slate-100 text-slate-500 font-bold uppercase text-[10px]">
                                       <tr>
