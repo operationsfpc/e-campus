@@ -469,7 +469,7 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
     try {
       const headers = [
         "Registration Number",
-        "College Name",
+        "Campus Name",
         "Student Name",
         "Year",
         "Email",
@@ -515,7 +515,7 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
             }
             return {
               "Registration Number": regNo,
-              "College Name": selectedTemplateCollege,
+              "Campus Name": selectedTemplateCollege,
               "Student Name": s.name || "",
               "Year": s.year || selectedTemplateYear,
               "Email": s.email || "",
@@ -534,7 +534,7 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
       if (rows.length === 0) {
         rows.push({
           "Registration Number": "",
-          "College Name": selectedTemplateCollege,
+          "Campus Name": selectedTemplateCollege,
           "Student Name": "",
           "Year": selectedTemplateYear,
           "Email": "",
@@ -584,7 +584,7 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
               "Student ID": s.id,
               "Registration Number": s.register_number || s.roll_number || "",
               "Student Name": s.name,
-              "College": getCollegeName(s.college_id),
+              "Campus": getCollegeName(s.college_id),
               "Department": s.department || "General",
               "Academic Year": s.year || "Year I",
               "Semester": s.semester || "Semester 1",
@@ -1157,7 +1157,7 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
             <h1 className="text-sm font-black text-slate-900 dark:text-slate-100 uppercase tracking-wider flex items-center gap-2">
               <span>
                 {activeTab === "overview" && `Fee Collection Reports for ${selectedReportYear}`}
-                {activeTab === "colleges" && `College-wise Breakdown`}
+                {activeTab === "colleges" && `Campus-wise Breakdown`}
                 {activeTab === "students" && `Student Fee Directory`}
                 {activeTab === "transactions" && `Payment Receipts & Audit Trail`}
               </span>
@@ -1339,7 +1339,7 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
                       {fmt(reportsData.totalTargetOverall)}
                     </h3>
                     <p className="text-[10px] font-extrabold text-amber-700 mt-2">
-                      FPC + College tuition target
+                      FPC + Campus tuition target
                     </p>
                   </div>
                   <div className="h-11 w-11 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-700 border border-amber-400/20 shadow-inner">
@@ -1438,7 +1438,7 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
                     
                     <div className="text-center space-y-1">
                       <div className="inline-block bg-slate-900 dark:bg-slate-800 text-white text-[9px] font-black px-4 py-1 rounded-sm uppercase tracking-wider">
-                        Total College Fees
+                        Total Campus Fees
                       </div>
                       <p className="text-lg font-black text-slate-800 dark:text-slate-100">
                         {fmt(reportsData.totalCollegeFeesTarget)}
@@ -1462,7 +1462,7 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
                     
                     <div className="text-center space-y-1">
                       <div className="inline-block bg-slate-900 dark:bg-slate-800 text-white text-[9px] font-black px-4 py-1 rounded-sm uppercase tracking-wider">
-                        Total College Fees
+                        Total Campus Fees
                       </div>
                       <p className="text-lg font-black text-slate-800 dark:text-slate-100">
                         {fmt(reportsData.totalCollegeFeesAchieved)}
@@ -1487,7 +1487,7 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
                     <div className="flex items-center justify-center gap-4 mt-2 text-[10px] font-bold uppercase tracking-wider">
                       <div className="flex items-center gap-1.5">
                         <span className="inline-block w-3 h-3 bg-slate-900 dark:bg-slate-700" />
-                        <span className="text-slate-500">College fees</span>
+                        <span className="text-slate-500">Campus fees</span>
                       </div>
                       <div className="flex items-center gap-1.5">
                         <span className="inline-block w-3 h-3 bg-amber-500" />
@@ -1651,7 +1651,7 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
                   </div>
 
                   <select
-                    aria-label="Filter College"
+                    aria-label="Filter Campus"
                     value={filterCollege}
                     onChange={(e) => {
                       setFilterCollege(e.target.value);
@@ -2241,7 +2241,7 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
                   <div>
                     <label className="text-[9px] text-slate-400 font-bold uppercase block mb-1">College</label>
                     <select
-                      aria-label="College"
+                      aria-label="Campus"
                       value={selectedTemplateCollege}
                       onChange={(e) => setSelectedTemplateCollege(e.target.value)}
                       className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--surface-well)] font-bold outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 cursor-pointer"
@@ -2309,7 +2309,7 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
                 <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-[10px]">
                   {[
                     { key: "register_number", label: "Registration Number" },
-                    { key: "college", label: "College Name" },
+                    { key: "college", label: "Campus Name" },
                     { key: "student", label: "Student Name" },
                     { key: "year", label: "Year" },
                     { key: "email", label: "Email" },

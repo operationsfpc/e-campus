@@ -891,7 +891,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
       toast("No demos to export.", "error");
       return;
     }
-    const headers = ["Mentor Name", "College", "Department", "Subject", "Date", "Time Slot", "Status", "Score", "Comments"];
+    const headers = ["Mentor Name", "Campus", "Department", "Subject", "Date", "Time Slot", "Status", "Score", "Comments"];
     const rows = filteredDemos.map(d => [
       `"${d.mentorName || ''}"`,
       `"${getMentorCollege(d.mentorId) || ''}"`,
@@ -920,7 +920,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
       toast("No evaluation history records to export.", "error");
       return;
     }
-    const headers = ["Mentor Name", "College", "Department", "Subject", "Date", "Time Slot", "Marks Awarded (out of 100)", "Result", "Evaluation Feedback"];
+    const headers = ["Mentor Name", "Campus", "Department", "Subject", "Date", "Time Slot", "Marks Awarded (out of 100)", "Result", "Evaluation Feedback"];
     const rows = filteredHistory.map(d => [
       `"${d.mentorName || ''}"`,
       `"${getMentorCollege(d.mentorId) || ''}"`,
@@ -1695,7 +1695,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                 {/* Filter Toolbar */}
                 <div className="bg-slate-50/70 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 p-3.5 rounded-2xl">
                   <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-                    <select aria-label="College filter" value={filterCollege} onChange={e => { setFilterCollege(e.target.value); setPage(1); }}
+                    <select aria-label="Campus filter" value={filterCollege} onChange={e => { setFilterCollege(e.target.value); setPage(1); }}
                       className="px-3 py-2 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer">
                       <option value="All">All Colleges</option>
                       {uniqueColleges.map(c => <option key={c} value={c}>{c}</option>)}
@@ -1728,7 +1728,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                   </div>
                 </div>
 
-                {/* Sub-cards List (Mentor, Group, College, Subject, Demo Time, Head SME, Status) */}
+                {/* Sub-cards List (Mentor, Group, Campus, Subject, Demo Time, Head SME, Status) */}
                 <div className="grid grid-cols-1 gap-4">
                   {paginatedDemos.length > 0 ? (
                     paginatedDemos.map(demo => (
@@ -1743,7 +1743,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                             </span>
                           </div>
                           <div className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-lg border border-slate-100 dark:border-slate-800">
-                            <span className="text-[8.5px] font-black uppercase tracking-wider text-slate-400 block mb-0.5">Group & College</span>
+                            <span className="text-[8.5px] font-black uppercase tracking-wider text-slate-400 block mb-0.5">Group & Campus</span>
                             <span className="text-xs font-black text-amber-500 dark:text-amber-400 truncate block">
                               {getMentorDept(demo.mentorId) || demo.stream || "General"}
                             </span>
@@ -2737,7 +2737,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                     <div className="p-3 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-100 dark:border-slate-800 text-[11px] text-slate-600 dark:text-slate-300 space-y-1">
                       <p><strong>Faculty Candidate:</strong> {swapModalSession.mentorName} ({swapModalSession.subject})</p>
                       <p><strong>Scheduled:</strong> {swapModalSession.dateStr} • {swapModalSession.timeSlot}</p>
-                      <p><strong>College:</strong> {getMentorCollege(swapModalSession.mentorId)}</p>
+                      <p><strong>Campus:</strong> {getMentorCollege(swapModalSession.mentorId)}</p>
                     </div>
                     <div>
                       <label className="text-[9px] font-black uppercase text-slate-400 block mb-1.5">Reason for Reallocation</label>
