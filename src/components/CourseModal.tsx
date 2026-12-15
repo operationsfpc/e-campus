@@ -116,10 +116,13 @@ export const CourseModal: React.FC<CourseModalProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [semesterSchedules, setSemesterSchedules] = useState<SemesterScheduleRow[]>([]);
 
-  // Filter mentors strictly by this college/campus
+  // Filter mentors strictly by this college/campus. With no campus chosen
+  // there are no eligible mentors — offering every mentor made it possible
+  // to assign another campus's faculty as batch incharge.
   const campusMentors = useMemo(() => {
     const colId = form.college_id || targetCollegeId;
-    return (mentors || []).filter(m => !colId || m.college_id === colId);
+    if (!colId) return [];
+    return (mentors || []).filter(m => m.college_id === colId);
   }, [mentors, form.college_id, targetCollegeId]);
 
   // Initialize or reset form on open / editingCourse change
@@ -134,7 +137,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
         college_id: editingCourse.college_id || targetCollegeId,
         code: editingCourse.code || "",
         description: editingCourse.description || "",
-        status: editingCourse.status === "Inactive" ? "Inactive" : "Active",
+        status: String(editingCourse.status || "").toLowerCase() === "inactive" ? "Inactive" : "Active",
         years: yrs,
         start_date: editingCourse.start_date || `${currentYear}-06-01`,
         end_date: editingCourse.end_date || `${currentYear + yrs}-05-31`,
@@ -605,7 +608,15 @@ export const CourseModal: React.FC<CourseModalProps> = ({
                   required
                   aria-label="Assigned Campus"
                   value={form.college_id}
-                  onChange={(e) => setForm(prev => ({ ...prev, college_id: e.target.value }))}
+                  onChange={(e) => setForm(prev => ({
+                    ...prev,
+                    college_id: e.target.value,
+                    // Incharge and rooms belong to the previous campus; carrying
+                    // them over silently assigned another campus's mentor/rooms.
+                    incharge_mentor_id: prev.college_id === e.target.value ? prev.incharge_mentor_id : "",
+                    incharge_mentor_name: prev.college_id === e.target.value ? prev.incharge_mentor_name : "",
+                    default_room: prev.college_id === e.target.value ? prev.default_room : "",
+                  }))}
                   className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3.5 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-slate-800 cursor-pointer"
                 >
                   <option value="">— Select Campus —</option>

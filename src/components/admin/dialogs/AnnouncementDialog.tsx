@@ -87,7 +87,7 @@ export const AnnouncementDialog: React.FC<AnnouncementDialogProps> = ({
             <Select
               aria-label="Target Role"
               required
-              value={form.target_role}
+              value={String(form.target_role || "").toLowerCase() === "all" ? "All" : form.target_role}
               onChange={(e) => onFormChange({ ...form, target_role: e.target.value })}
               className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
             >

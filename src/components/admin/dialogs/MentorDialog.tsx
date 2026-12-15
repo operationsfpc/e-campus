@@ -61,6 +61,10 @@ export const MentorDialog: React.FC<MentorDialogProps> = ({
   const idInvalid = !editing && trimmedId.length > 0 && !/^[A-Za-z0-9_-]+$/.test(trimmedId);
 
   const filteredSubjects = (subjectsList || []).filter(s => {
+    // Subjects belong to a campus catalog: never offer another campus's
+    // subjects for mapping (subjects store the name only, so a wrong-campus
+    // pick is indistinguishable downstream).
+    if (form.college_id && (s as any).college_id && (s as any).college_id !== form.college_id) return false;
     const matchesSearch =
       s.name.toLowerCase().includes(subjectSearch.toLowerCase()) ||
       (s.subject_group || s.department || "").toLowerCase().includes(subjectSearch.toLowerCase());
@@ -177,7 +181,7 @@ export const MentorDialog: React.FC<MentorDialogProps> = ({
               aria-label="Assigned Campus"
               required
               value={form.college_id}
-              onChange={e => onFormChange({ ...form, college_id: e.target.value })}
+              onChange={e => { setSubjectSearch(""); onFormChange({ ...form, college_id: e.target.value, subjects: "" }); }}
               className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
             >
               <option value="">Select Campus</option>
@@ -195,7 +199,7 @@ export const MentorDialog: React.FC<MentorDialogProps> = ({
               aria-label="Mentor Group"
               required
               value={form.mentor_group}
-              onChange={e => onFormChange({ ...form, mentor_group: e.target.value })}
+              onChange={e => { setSubjectSearch(""); onFormChange({ ...form, mentor_group: e.target.value, subjects: "" }); }}
               className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer text-gray-800"
             >
               <option value="">— Select Mentor Group —</option>

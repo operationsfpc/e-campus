@@ -687,7 +687,7 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
             name: selectedCamObj.name,
             email: selectedCamObj.email,
             college_id: updatedForm.id,
-            kam_id: selectedCamObj.kam_id
+            kam_id: updatedForm.kam_id || selectedCamObj.kam_id
           });
           if (!camRes.success) issues.push(camRes.message || "Campus Manager assignment failed.");
         })();
@@ -703,7 +703,7 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
             description: course.description || "",
             years: Number(course.years) || 3,
             start_date: course.start_date || getLocalDateStr(),
-            end_date: course.end_date || new Date(Date.now() + 3 * 365 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+            end_date: course.end_date || new Date(Date.now() + (Number(course.years) || 3) * 365 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
             start_year: course.start_year || new Date().getFullYear().toString(),
             end_year: course.end_year || (new Date().getFullYear() + (Number(course.years) || 3)).toString(),
             default_room: course.default_room || course.room || null,
@@ -725,7 +725,7 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
               description: course.description || "",
               years: Number(course.years) || 3,
               start_date: course.start_date || getLocalDateStr(),
-              end_date: course.end_date || new Date(Date.now() + 3 * 365 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+              end_date: course.end_date || new Date(Date.now() + (Number(course.years) || 3) * 365 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
               start_year: course.start_year || new Date().getFullYear().toString(),
               end_year: course.end_year || (new Date().getFullYear() + (Number(course.years) || 3)).toString(),
               default_room: course.default_room || course.room || null,
@@ -1043,7 +1043,7 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
                       onChange={e => setCampusForm({ ...campusForm, academic_year: e.target.value })}
                       className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
                     >
-                      {getAcademicYearOptions().map(yr => (
+                      {Array.from(new Set([campusForm.academic_year, ...getAcademicYearOptions()].filter(Boolean))).sort().map(yr => (
                         <option key={yr} value={yr}>
                           {yr}
                         </option>
@@ -1093,7 +1093,9 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
                       className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
                     >
                       <option value="">Select CM (Optional)</option>
-                      {camList.map((cam: any) => (
+                      {camList
+                        .filter((cam: any) => !cam.college_id || cam.college_id === campusForm.id || cam.id === campusForm.manager)
+                        .map((cam: any) => (
                         <option key={cam.id} value={cam.id}>
                           {cam.name}
                         </option>
@@ -1111,6 +1113,10 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
                       onClick={() => {
                         setCampusForm({ ...campusForm, has_shifts: 0 });
                         setActiveConfigShift("general");
+                        // Shift-scoped course values would render no option
+                        // yet still submit — normalize them to general.
+                        setWizardCourses(prev => prev.map(c => ({ ...c, default_shift: "general" })));
+                        setWizardCourseForm(prev => ({ ...prev, default_shift: "general" }));
                       }}
                       className={`flex-1 flex items-center gap-2 p-3 rounded-xl border-2 transition-all cursor-pointer ${
                         campusForm.has_shifts === 0

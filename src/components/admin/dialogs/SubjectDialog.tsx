@@ -24,6 +24,8 @@ import { Button } from "@/components/ui/button";
 import { LoadingButton } from "@/components/ui/LoadingButton";
 import { College, Subject, Mentor, useApp } from "@/context/AppContext";
 import { parseSubjectInput } from "@/lib/subjectParser";
+import { getSemestersForCourse, getCurrentTermSemesterForYear } from "@/lib/semesters";
+import { toSemesterNumber } from "@/lib/utils";
 
 export interface DynamicSubjectRow {
   id: string;
@@ -91,9 +93,10 @@ export const SubjectDialog: React.FC<SubjectDialogProps> = ({
   const availableGroups = React.useMemo(() => subjectGroups.map(sg => sg.name), [subjectGroups]);
 
   const availableSubjectNames = React.useMemo(() => {
-    const scoped = form.department
+    const scoped = (form.department
       ? subjectsList.filter(s => (s.department || "").toLowerCase() === form.department.toLowerCase())
-      : subjectsList;
+      : subjectsList)
+      .filter(s => !form.college_id || !(s as any).college_id || (s as any).college_id === form.college_id);
     const names = new Set<string>();
     scoped.forEach(s => {
       if (s.name && s.name.trim()) names.add(s.name.trim());
@@ -107,12 +110,49 @@ export const SubjectDialog: React.FC<SubjectDialogProps> = ({
   // an edit never silently blanks the department.
   const courseOptions = (() => {
     const scoped = form.college_id
-      ? coursesList.filter(c => !c.college_id || c.college_id === form.college_id)
+      ? coursesList.filter(c => c.college_id === form.college_id)
       : coursesList;
     const names = [...new Set(scoped.map(c => c.name as string))];
     if (form.department && !names.includes(form.department)) names.push(form.department);
     return names;
   })();
+
+  // Semester options follow the selected course's actual duration; the
+  // current value is unioned in so an edit never blanks on legacy values.
+  const selectedCourse = coursesList.find(c => c.name === form.department && (!form.college_id || c.college_id === form.college_id))
+    || coursesList.find(c => c.name === form.department);
+  const semesterOptions = (() => {
+    const list = [...getSemestersForCourse(selectedCourse?.years)];
+    const current = toSemesterNumber(form.semester);
+    if (current >= 1 && !list.includes(`Semester ${current}`)) list.push(`Semester ${current}`);
+    return list.sort((a, b) => parseInt(a.replace(/\D/g, ""), 10) - parseInt(b.replace(/\D/g, ""), 10));
+  })();
+  const courseYears = Math.min(4, Math.max(1, parseInt(String(selectedCourse?.years || 3), 10) || 3));
+
+  // Year change: keep the chosen semester when it belongs to the new year,
+  // otherwise default to the semester running NOW for that year — never the
+  // year's first (odd) semester, which misfiles even-term cohorts.
+  const semesterForYear = (yearLabel: string, currentSemester: string) => {
+    const y = Math.max(1, parseInt(yearLabel.replace(/\D/g, ""), 10) || 1);
+    const pair = [2 * y - 1, 2 * y];
+    const cur = toSemesterNumber(currentSemester);
+    if (pair.includes(cur)) return `Semester ${cur}`;
+    const term = getCurrentTermSemesterForYear(y);
+    return `Semester ${pair.includes(term) ? term : pair[0]}`;
+  };
+
+  // Campus change resets the dependent selects: the previous campus's
+  // department/semester must not ride along into the new campus.
+  const handleCampusChange = (collegeId: string) => {
+    const firstDept = coursesList.find(c => c.college_id === collegeId)?.name || "";
+    onFormChange({
+      ...form,
+      college_id: collegeId,
+      department: firstDept,
+      year: "Year 1",
+      semester: `Semester ${getCurrentTermSemesterForYear(1)}`,
+    });
+  };
 
   const handleDownloadTemplate = async () => {
     try {
@@ -472,7 +512,7 @@ export const SubjectDialog: React.FC<SubjectDialogProps> = ({
                     aria-label="Target Campus"
                     required
                     value={form.college_id}
-                    onChange={e => onFormChange({ ...form, college_id: e.target.value })}
+                    onChange={e => handleCampusChange(e.target.value)}
                     className="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer text-gray-800"
                   >
                     <option value="">— Select Campus —</option>
@@ -493,18 +533,13 @@ export const SubjectDialog: React.FC<SubjectDialogProps> = ({
                     value={form.year}
                     onChange={e => {
                       const newYear = e.target.value;
-                      let newSem = "Semester 1";
-                      if (newYear === "Year 2") newSem = "Semester 3";
-                      else if (newYear === "Year 3") newSem = "Semester 5";
-                      else if (newYear === "Year 4") newSem = "Semester 7";
-                      onFormChange({ ...form, year: newYear, semester: newSem });
+                      onFormChange({ ...form, year: newYear, semester: semesterForYear(newYear, form.semester) });
                     }}
                     className="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer text-gray-800 disabled:opacity-60"
                   >
-                    <option value="Year 1">Year 1</option>
-                    <option value="Year 2">Year 2</option>
-                    <option value="Year 3">Year 3</option>
-                    <option value="Year 4">Year 4</option>
+                    {Array.from({ length: courseYears }, (_, i) => (
+                      <option key={i + 1} value={`Year ${i + 1}`}>Year {i + 1}</option>
+                    ))}
                   </Select>
                 </div>
 
@@ -517,30 +552,9 @@ export const SubjectDialog: React.FC<SubjectDialogProps> = ({
                     onChange={e => onFormChange({ ...form, semester: e.target.value })}
                     className="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer text-gray-800"
                   >
-                    {form.year === "Year 1" && (
-                      <>
-                        <option value="Semester 1">Semester 1</option>
-                        <option value="Semester 2">Semester 2</option>
-                      </>
-                    )}
-                    {form.year === "Year 2" && (
-                      <>
-                        <option value="Semester 3">Semester 3</option>
-                        <option value="Semester 4">Semester 4</option>
-                      </>
-                    )}
-                    {form.year === "Year 3" && (
-                      <>
-                        <option value="Semester 5">Semester 5</option>
-                        <option value="Semester 6">Semester 6</option>
-                      </>
-                    )}
-                    {form.year === "Year 4" && (
-                      <>
-                        <option value="Semester 7">Semester 7</option>
-                        <option value="Semester 8">Semester 8</option>
-                      </>
-                    )}
+                    {semesterOptions.map(sem => (
+                      <option key={sem} value={sem}>{sem}</option>
+                    ))}
                   </Select>
                 </div>
               </div>
@@ -821,7 +835,7 @@ export const SubjectDialog: React.FC<SubjectDialogProps> = ({
                   aria-label="Target Campus"
                   required
                   value={form.college_id}
-                  onChange={e => onFormChange({ ...form, college_id: e.target.value })}
+                  onChange={e => handleCampusChange(e.target.value)}
                   className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
                 >
                   <option value="">— Select Campus —</option>
@@ -844,18 +858,13 @@ export const SubjectDialog: React.FC<SubjectDialogProps> = ({
                   value={form.year}
                   onChange={e => {
                     const newYear = e.target.value;
-                    let newSem = "Semester 1";
-                    if (newYear === "Year 2") newSem = "Semester 3";
-                    else if (newYear === "Year 3") newSem = "Semester 5";
-                    else if (newYear === "Year 4") newSem = "Semester 7";
-                    onFormChange({ ...form, year: newYear, semester: newSem });
+                    onFormChange({ ...form, year: newYear, semester: semesterForYear(newYear, form.semester) });
                   }}
                   className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer disabled:opacity-60"
                 >
-                  <option value="Year 1">Year 1</option>
-                  <option value="Year 2">Year 2</option>
-                  <option value="Year 3">Year 3</option>
-                  <option value="Year 4">Year 4</option>
+                  {Array.from({ length: courseYears }, (_, i) => (
+                    <option key={i + 1} value={`Year ${i + 1}`}>Year {i + 1}</option>
+                  ))}
                 </Select>
               </div>
 
@@ -868,30 +877,9 @@ export const SubjectDialog: React.FC<SubjectDialogProps> = ({
                   onChange={e => onFormChange({ ...form, semester: e.target.value })}
                   className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
                 >
-                  {form.year === "Year 1" && (
-                    <>
-                      <option value="Semester 1">Semester 1</option>
-                      <option value="Semester 2">Semester 2</option>
-                    </>
-                  )}
-                  {form.year === "Year 2" && (
-                    <>
-                      <option value="Semester 3">Semester 3</option>
-                      <option value="Semester 4">Semester 4</option>
-                    </>
-                  )}
-                  {form.year === "Year 3" && (
-                    <>
-                      <option value="Semester 5">Semester 5</option>
-                      <option value="Semester 6">Semester 6</option>
-                    </>
-                  )}
-                  {form.year === "Year 4" && (
-                    <>
-                      <option value="Semester 7">Semester 7</option>
-                      <option value="Semester 8">Semester 8</option>
-                    </>
-                  )}
+                  {semesterOptions.map(sem => (
+                    <option key={sem} value={sem}>{sem}</option>
+                  ))}
                 </Select>
               </div>
 

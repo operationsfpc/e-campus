@@ -806,6 +806,12 @@ export const UsersTab: React.FC = () => {
                                 setApprovingRole(["student", "mentor", "cm", "sme"].includes(requestedRole) ? requestedRole : "");
                                 setMappingCollegeId(req.college_id || "");
                                 setMappingType("create_new");
+                                // Clear the previous person's mapping so a cancelled
+                                // approval can't leak their profile/dept/class into
+                                // this signup.
+                                setSelectedReferenceId("");
+                                setMappingDept("");
+                                setMappingClassGroup("");
                                 setShowApprovalModal(true);
                               }}
                             >
@@ -860,7 +866,14 @@ export const UsersTab: React.FC = () => {
         onOpenChange={setShowApprovalModal}
         signup={approvingSignup}
         approvingRole={approvingRole}
-        onApprovingRoleChange={setApprovingRole}
+        onApprovingRoleChange={(role) => {
+          setApprovingRole(role);
+          // Profile/dept/class mappings are role-specific; keep them from
+          // submitting against the newly chosen role.
+          setSelectedReferenceId("");
+          setMappingDept("");
+          setMappingClassGroup("");
+        }}
         mappingType={mappingType}
         onMappingTypeChange={setMappingType}
         selectedReferenceId={selectedReferenceId}
