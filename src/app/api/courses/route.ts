@@ -7,6 +7,7 @@ import { generateId } from "@/lib/id";
 import { canActOnCollege } from "@/lib/requestScope";
 import { cacheDel } from "@/lib/simpleCache";
 import { ensureMigration } from "@/lib/migrations";
+import { batchYearsError } from "@/lib/utils";
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const ACADEMIC_YEAR_RE = /^\d{4}-\d{4}$/;
@@ -190,6 +191,10 @@ export async function POST(request: Request) {
     }
 
     cleanName = name.trim();
+    const batchYearValidationError = batchYearsError(start_year, end_year);
+    if (batchYearValidationError) {
+      return NextResponse.json({ success: false, message: batchYearValidationError }, { status: 400 });
+    }
     const numericYears = years !== undefined ? Math.min(Math.max(Number(years) || 3, 1), 5) : 4;
     const totalSemesters = numericYears * 2;
     const scheduleValidation = validateSemesterSchedules(
@@ -560,6 +565,14 @@ export async function PUT(request: Request) {
     }
     if (!currentCourse) {
       return NextResponse.json({ success: false, message: "Course not found." }, { status: 404 });
+    }
+
+    const putBatchYearError = batchYearsError(
+      start_year !== undefined ? start_year : currentCourse.start_year,
+      end_year !== undefined ? end_year : currentCourse.end_year
+    );
+    if (putBatchYearError) {
+      return NextResponse.json({ success: false, message: putBatchYearError }, { status: 400 });
     }
 
     let resolvedInchargeId = incharge_mentor_id !== undefined ? (incharge_mentor_id || null) : (currentCourse.incharge_mentor_id || null);

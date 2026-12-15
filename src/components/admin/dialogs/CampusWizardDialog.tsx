@@ -729,6 +729,7 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
               start_year: course.start_year || new Date().getFullYear().toString(),
               end_year: course.end_year || (new Date().getFullYear() + (Number(course.years) || 3)).toString(),
               default_room: course.default_room || course.room || null,
+              sections: serializeSections(Array.isArray(course.sections) ? course.sections : parseSections(course.sections)),
               default_shift: course.default_shift || (campusForm.has_shifts === 1 ? "shift_1" : "general")
             });
           } catch (_) {}

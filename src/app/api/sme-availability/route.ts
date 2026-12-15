@@ -11,6 +11,25 @@ const detId = (prefix: string, parts: unknown[]) =>
   `${prefix}_${createHash("sha256").update(parts.map(normKey).join("\x1f")).digest("hex").slice(0, 16)}`;
 import { mapDayOrderToDayName } from "@/lib/utils";
 
+// Accept the UI's 12-hour values and legacy 24-hour values, but never let a
+// malformed or inverted window through merely because a client skipped validation.
+const clockMinutes = (value: unknown): number | null => {
+  const match = String(value ?? "").trim().match(/^(\d{1,2})(?:(?::|\.)(\d{1,2}))?(?::\d{1,2})?\s*(AM|PM)?$/i);
+  if (!match) return null;
+  let hour = Number(match[1]);
+  const minute = match[2] ? Number(match[2]) : 0;
+  const suffix = match[3]?.toUpperCase();
+  if (!Number.isInteger(minute) || minute > 59) return null;
+  if (suffix) {
+    if (hour < 1 || hour > 12) return null;
+    if (suffix === "PM" && hour < 12) hour += 12;
+    if (suffix === "AM" && hour === 12) hour = 0;
+  } else if (hour > 23) {
+    return null;
+  }
+  return hour * 60 + minute;
+};
+
 async function ensureTable(db: any) {
   // Schema + seed handled by the centralized migration runner (once per process)
   await ensureMigration("sme_availability_table");
@@ -59,7 +78,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const { errorResponse } = await requireAuth(req, { allowedRoles: ["sme", "cm", "admin"] });
+    const { auth, errorResponse } = await requireAuth(req, { allowedRoles: ["sme", "cm", "admin"] });
     if (errorResponse) return errorResponse;
     const db = await getDb();
     await ensureTable(db);
@@ -68,6 +87,27 @@ export async function POST(req: NextRequest) {
 
     if (!smeId) {
       return NextResponse.json({ success: false, error: "Missing smeId" }, { status: 400 });
+    }
+    if (auth!.user.role === "sme" && auth!.user.reference_id !== smeId) {
+      return NextResponse.json({ success: false, error: "You can only edit your own availability" }, { status: 403 });
+    }
+
+    if (Array.isArray(windows)) {
+      for (let index = 0; index < windows.length; index += 1) {
+        const w = windows[index];
+        const winDay = day ?? w?.day;
+        if (!w || !winDay || !w.startTime || !w.endTime) {
+          return NextResponse.json({ success: false, error: `Window ${index + 1} needs a day, start time and end time` }, { status: 400 });
+        }
+        const start = clockMinutes(w.startTime);
+        const end = clockMinutes(w.endTime);
+        if (start === null || end === null) {
+          return NextResponse.json({ success: false, error: `Window ${index + 1} has an invalid time` }, { status: 400 });
+        }
+        if (end <= start) {
+          return NextResponse.json({ success: false, error: `Window ${index + 1} must end after it starts` }, { status: 400 });
+        }
+      }
     }
 
     // Replace-set semantics made atomic and idempotent:
@@ -145,7 +185,7 @@ export async function POST(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   try {
-    const { errorResponse } = await requireAuth(req, { allowedRoles: ["sme", "cm", "admin"] });
+    const { auth, errorResponse } = await requireAuth(req, { allowedRoles: ["sme", "cm", "admin"] });
     if (errorResponse) return errorResponse;
     const db = await getDb();
     const { searchParams } = new URL(req.url);
@@ -154,8 +194,15 @@ export async function DELETE(req: NextRequest) {
     const day = searchParams.get("day");
 
     if (id) {
-      await db.run("DELETE FROM sme_availability WHERE id = ?", id);
+      if (auth!.user.role === "sme") {
+        await db.run("DELETE FROM sme_availability WHERE id = ? AND sme_id = ?", [id, auth!.user.reference_id]);
+      } else {
+        await db.run("DELETE FROM sme_availability WHERE id = ?", id);
+      }
     } else if (smeId && day) {
+      if (auth!.user.role === "sme" && auth!.user.reference_id !== smeId) {
+        return NextResponse.json({ success: false, error: "You can only delete your own availability" }, { status: 403 });
+      }
       await db.run("DELETE FROM sme_availability WHERE sme_id = ? AND LOWER(day_of_week) = LOWER(?)", smeId, day);
     } else {
       return NextResponse.json({ success: false, error: "Missing id or smeId + day" }, { status: 400 });

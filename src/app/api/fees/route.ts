@@ -428,9 +428,15 @@ export async function POST(request: Request) {
       }
 
       const newFeeId = detId("fee", studentId, student.college_id, termName);
-      const targetAmount = Number(amount) || 0;
-      const targetPaid = Number(paidAmount) || 0;
-      const targetStatus = status || (targetPaid >= targetAmount && targetAmount > 0 ? "paid" : targetPaid > 0 ? "partial" : "unpaid");
+      const targetAmount = Number(amount);
+      const targetPaid = paidAmount !== undefined ? Number(paidAmount) : 0;
+      if (!Number.isFinite(targetAmount) || targetAmount <= 0) {
+        return NextResponse.json({ success: false, message: "Target fee amount must be greater than zero" }, { status: 400 });
+      }
+      if (!Number.isFinite(targetPaid) || targetPaid < 0 || targetPaid > targetAmount) {
+        return NextResponse.json({ success: false, message: "Paid amount must be between zero and the target amount" }, { status: 400 });
+      }
+      const targetStatus = status || (targetPaid >= targetAmount ? "paid" : targetPaid > 0 ? "partial" : "unpaid");
 
       const feeInsertRes = await db.run(
         `INSERT INTO student_fees (id, student_id, college_id, term_name, amount, paid_amount, due_date, status, pay_link, payment_proof, created_at, updated_at)
@@ -508,8 +514,14 @@ export async function POST(request: Request) {
       if (!isFeeAdmin) {
         return NextResponse.json({ success: false, message: "Only fee managers can edit fee records." }, { status: 403 });
       }
-      const targetPaid = paidAmount !== undefined ? Number(paidAmount) : fee.paid_amount;
-      const targetAmount = amount !== undefined ? Number(amount) : fee.amount;
+      const targetPaid = paidAmount !== undefined ? Number(paidAmount) : Number(fee.paid_amount);
+      const targetAmount = amount !== undefined ? Number(amount) : Number(fee.amount);
+      if (!Number.isFinite(targetAmount) || targetAmount < 0) {
+        return NextResponse.json({ success: false, message: "Target fee amount must be a valid non-negative number" }, { status: 400 });
+      }
+      if (!Number.isFinite(targetPaid) || targetPaid < 0 || targetPaid > targetAmount) {
+        return NextResponse.json({ success: false, message: "Paid amount must be between zero and the target amount" }, { status: 400 });
+      }
       const targetTerm = termName || fee.term_name;
       const targetDue = dueDate !== undefined ? dueDate : fee.due_date;
       const targetPayLink = payLink !== undefined ? payLink : (fee.pay_link || "");
@@ -568,8 +580,18 @@ export async function POST(request: Request) {
         });
       }
 
-      const newPaid = Math.min(fee.paid_amount + payAmount, fee.amount);
-      const newStatus = newPaid >= fee.amount ? 'paid' : newPaid > 0 ? 'partial' : 'unpaid';
+      const feeAmount = Number(fee.amount);
+      const alreadyPaid = Number(fee.paid_amount);
+      if (!Number.isFinite(feeAmount) || !Number.isFinite(alreadyPaid) || feeAmount < 0 || alreadyPaid < 0) {
+        return NextResponse.json({ success: false, message: "Fee record has invalid totals and cannot accept payments" }, { status: 400 });
+      }
+      const outstanding = feeAmount - alreadyPaid;
+      if (payAmount > outstanding) {
+        return NextResponse.json({ success: false, message: `Payment amount exceeds the outstanding balance of ${Math.max(0, outstanding)}` }, { status: 400 });
+      }
+
+      const newPaid = Math.min(alreadyPaid + payAmount, feeAmount);
+      const newStatus = newPaid >= feeAmount ? 'paid' : newPaid > 0 ? 'partial' : 'unpaid';
 
       // Tiered deterministic payment id: normalized reference_no when present,
       // else the client's idempotencyKey, else fee+amount+paid-day. Identical
