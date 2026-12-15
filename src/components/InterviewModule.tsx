@@ -4240,7 +4240,8 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                                     <input
                                       type="number" min={1} max={500} value={camStudentCount}
                                       aria-label="Total Candidate Capacity"
-                                      onChange={e => setCamStudentCount(Number(e.target.value))}
+                                      aria-invalid={camStudentCount < 1}
+                                      onChange={e => setCamStudentCount(Math.max(0, Math.min(500, Number(e.target.value) || 0)))}
                                       className="w-full p-2.5 border border-slate-200 rounded-xl bg-white text-xs font-bold focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 outline-none"
                                       required
                                     />
@@ -4598,7 +4599,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                                                                   min={1}
                                                                   max={50}
                                                                   value={slotCandidateCount}
-                                                                  onChange={e => updateMentorPeriodCount(m.id, slotKey, parseInt(e.target.value) || 1)}
+                                                                  onChange={e => updateMentorPeriodCount(m.id, slotKey, Math.max(1, Math.min(50, parseInt(e.target.value) || 1)))}
                                                                   className="w-10 text-center font-black text-xs text-slate-900 outline-none"
                                                                 />
                                                                 <button

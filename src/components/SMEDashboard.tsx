@@ -3388,6 +3388,10 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                             </div>
                           </div>
 
+                          {to24Hour(win.endTime) <= to24Hour(win.startTime) && (
+                            <p role="alert" className="text-[11px] font-bold text-rose-600">End Time must be after Start Time.</p>
+                          )}
+
                           {dayWindows.length > 1 && (
                             <button
                               type="button"
@@ -3426,6 +3430,10 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                       disabled={isSavingAvail}
                       onClick={async () => {
                         if (!currentSME) return;
+                        if (dayWindows.some(w => to24Hour(w.endTime) <= to24Hour(w.startTime))) {
+                          toast("Each time window's End Time must be after its Start Time.", "error");
+                          return;
+                        }
                         setIsSavingAvail(true);
                         const allDays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
                         const bulkWindows: any[] = [];
@@ -3463,6 +3471,10 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                       disabled={isSavingAvail}
                       onClick={async () => {
                         if (!currentSME) return;
+                        if (dayWindows.some(w => to24Hour(w.endTime) <= to24Hour(w.startTime))) {
+                          toast("Each time window's End Time must be after its Start Time.", "error");
+                          return;
+                        }
                         setIsSavingAvail(true);
 
                         if (selectedAvailDay === "ALL") {
