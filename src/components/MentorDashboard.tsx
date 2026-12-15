@@ -4380,12 +4380,12 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                   <div key={section.title} className="space-y-0.5">
                     {!isCollapsed ? (
                       section.title === "My Development & Requests" ? (
-                        <button type="button" onClick={() => setIsDevOpen((v) => !v)} aria-expanded={isDevOpen} className="w-full flex items-center justify-between px-3 pb-1 pt-2 border-t border-slate-100/70 dark:border-slate-800/60 text-[9px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500 cursor-pointer">
+                        <button type="button" onClick={() => setIsDevOpen((v) => !v)} aria-expanded={isDevOpen} className="w-full flex items-center justify-between px-3 pb-1 pt-2 border-t border-slate-100/70 dark:border-slate-800/60 text-[9px] font-black uppercase tracking-wider text-amber-400 dark:text-amber-400 cursor-pointer">
                           <span>{section.title}</span>
                           <ChevronDown className={`h-3.5 w-3.5 transition-transform ${isDevOpen ? "rotate-180" : ""}`} />
                         </button>
                       ) : (
-                        <div className={`px-3 pb-1 text-[9px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500 ${sIdx > 0 ? "pt-2 border-t border-slate-100/70 dark:border-slate-800/60" : "pt-0.5"}`}>
+                        <div className={`px-3 pb-1 text-[9px] font-black uppercase tracking-wider text-amber-400 dark:text-amber-400 ${sIdx > 0 ? "pt-2 border-t border-slate-100/70 dark:border-slate-800/60" : "pt-0.5"}`}>
                           {section.title}
                         </div>
                       )
@@ -4513,7 +4513,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
               <div className="space-y-6">
                 {MENTOR_MORE_SECTIONS.map((section) => (
                   <div key={section.title} className="space-y-2.5">
-                    <h3 className="text-[10px] font-black uppercase tracking-wider text-slate-400 px-1">{section.title}</h3>
+                    <h3 className="text-[10px] font-black uppercase tracking-wider text-amber-400 dark:text-amber-400 px-1">{section.title}</h3>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       {section.items.map((item) => {
                         const Icon = item.icon;
