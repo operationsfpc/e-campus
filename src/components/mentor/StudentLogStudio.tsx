@@ -851,10 +851,10 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
             No logs recorded yet. Use the form above to log achievements, viva marks, or complaints.
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="max-h-[min(55dvh,520px)] overflow-auto overscroll-contain scroll-touch">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="bg-slate-50 border-b border-slate-100 text-[10px] font-black uppercase text-slate-500">
+                <tr className="bg-slate-50 border-b border-slate-100 text-[11px] font-black uppercase text-slate-500">
                   <th className="p-3">Category</th>
                   <th className="p-3">Student</th>
                   <th className="p-3">Title & Summary</th>

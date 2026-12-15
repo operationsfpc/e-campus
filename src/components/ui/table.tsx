@@ -9,7 +9,7 @@ const Table = React.forwardRef<
   HTMLTableElement,
   TableProps
 >(({ className, containerClassName, ...props }, ref) => (
-  <div className={cn("relative w-full overflow-auto", containerClassName)}>
+  <div className={cn("relative w-full overflow-y-auto overflow-x-auto max-h-[60dvh]", containerClassName)}>
     <table
       ref={ref}
       className={cn("w-full caption-bottom text-xs text-left border-collapse", className)}
@@ -76,7 +76,7 @@ const TableHead = React.forwardRef<
   <th
     ref={ref}
     className={cn(
-      "h-9 px-3 text-left align-middle font-black text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400 [&:has([role=checkbox])]:pr-0",
+      "h-9 px-3 text-left align-middle font-black text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 [&:has([role=checkbox])]:pr-0",
       className
     )}
     {...props}

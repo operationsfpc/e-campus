@@ -113,7 +113,7 @@ export function DataTable<T extends Record<string, any>>({
       )}
 
       {/* Table Surface */}
-      <div className="rounded-2xl border border-slate-100 dark:border-slate-800/80 bg-white dark:bg-[var(--surface-1)] shadow-card overflow-hidden">
+      <div className="rounded-2xl border border-slate-100 dark:border-slate-800/80 bg-white dark:bg-[var(--surface-1)] shadow-card max-h-[60dvh] overflow-y-auto overscroll-contain">
         <Table>
           <TableHeader>
             <TableRow>
@@ -122,7 +122,7 @@ export function DataTable<T extends Record<string, any>>({
                   key={col.key}
                   onClick={() => col.sortable && handleSort(col.key)}
                   className={cn(
-                    "text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500 py-3",
+                    "text-[11px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500 py-3",
                     col.sortable && "cursor-pointer select-none hover:text-slate-700 dark:hover:text-slate-300",
                     col.className
                   )}

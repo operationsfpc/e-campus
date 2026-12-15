@@ -1035,7 +1035,7 @@ export const MentorExamMarksStudio: React.FC = () => {
           </div>
 
           {/* Student Marks Evaluation Table & Mobile Cards */}
-          <div className="bg-white border border-slate-100 rounded-2xl shadow-card overflow-hidden">
+          <div className="bg-white border border-slate-100 rounded-2xl shadow-card max-h-[60dvh] overflow-y-auto overscroll-contain">
             {/* Mobile Cards (< md) */}
             <div className="block md:hidden divide-y divide-slate-100 p-3 space-y-3">
               {loadingRoster ? (
