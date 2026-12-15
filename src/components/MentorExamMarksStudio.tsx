@@ -586,7 +586,8 @@ export const MentorExamMarksStudio: React.FC = () => {
   return (
     <div className="space-y-6 font-sans">
       {/* Header Banner */}
-      <div className="bg-zinc-900 p-5 md:p-6 rounded-2xl text-white shadow-card flex flex-col md:flex-row md:items-center justify-between gap-4 border border-zinc-800">
+      <div className="bg-zinc-900 p-5 md:p-6 rounded-2xl text-white shadow-card flex flex-col md:flex-row md:items-center justify-between gap-4 border border-amber-500/30 relative overflow-hidden">
+        <div className="absolute left-0 top-0 bottom-0 w-1 bg-amber-500" />
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <div className="h-8 w-8 rounded-lg bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-400">
@@ -601,7 +602,7 @@ export const MentorExamMarksStudio: React.FC = () => {
             type="button"
             onClick={() => examsQuery.refetch()}
             disabled={loadingExams}
-            className="px-3.5 py-2 bg-white/10 hover:bg-white/20 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+            className="px-3.5 py-2 bg-amber-500/10 hover:bg-amber-500/20 text-amber-100 border border-amber-500/20 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loadingExams ? "animate-spin" : ""}`} />
             <span>Refresh Schedules</span>
