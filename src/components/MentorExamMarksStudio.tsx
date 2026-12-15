@@ -639,7 +639,7 @@ export const MentorExamMarksStudio: React.FC = () => {
 
             <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
               {/* Tab filters */}
-              <div className="flex items-center p-1 bg-slate-100 rounded-xl">
+              <div className="flex items-center p-1 bg-amber-50 rounded-xl border border-amber-100">
                 {(["ready", "upcoming", "all"] as const).map((t) => (
                   <button
                     key={t}
@@ -647,8 +647,8 @@ export const MentorExamMarksStudio: React.FC = () => {
                     onClick={() => setExamTabFilter(t)}
                     className={`px-3 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                       examTabFilter === t
-                        ? "bg-white text-amber-700 shadow-xs"
-                        : "text-slate-500 hover:text-slate-800"
+                        ? "bg-amber-100 text-amber-800 border border-amber-200 shadow-xs"
+                        : "bg-transparent text-slate-400 hover:text-amber-600 hover:bg-amber-50/50"
                     }`}
                   >
                     {t === "ready" ? "Ready" : t === "upcoming" ? "Upcoming" : "All"}
@@ -699,13 +699,13 @@ export const MentorExamMarksStudio: React.FC = () => {
                     key={examType}
                     type="button"
                     onClick={() => setSelectedExamType(examType)}
-                    className="p-5 rounded-2xl shadow-card border border-slate-100 hover:border-amber-400 hover:shadow-card-lg transition-all bg-white flex flex-col items-start gap-3 text-left group cursor-pointer"
+                    className="p-5 rounded-2xl shadow-card border border-amber-50 hover:border-amber-200 hover:shadow-card-lg transition-all bg-white flex flex-col items-start gap-3 text-left group cursor-pointer"
                   >
                     <div className="flex items-center justify-between w-full">
                       <span className="px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-slate-900 border border-slate-800 text-amber-400 shadow-xs">
                         {examType}
                       </span>
-                      <span className="text-[10px] font-bold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full">
+                      <span className="text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-100">
                         {typeExams.length} subject{typeExams.length !== 1 ? "s" : ""}
                       </span>
                     </div>
@@ -716,9 +716,9 @@ export const MentorExamMarksStudio: React.FC = () => {
                         <span className="font-extrabold text-emerald-700">{conductedCount} / {typeExams.length}</span>
                       </div>
                       {/* Progress bar */}
-                      <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                      <div className="w-full h-1.5 bg-amber-50 rounded-full overflow-hidden">
                         <div
-                          className="h-full bg-emerald-500 rounded-full transition-all"
+                          className="h-full bg-amber-500 rounded-full transition-all"
                           style={{ width: `${typeExams.length > 0 ? (conductedCount / typeExams.length) * 100 : 0}%` }}
                         />
                       </div>
@@ -751,7 +751,7 @@ export const MentorExamMarksStudio: React.FC = () => {
                   return (
                     <div
                       key={ex.id}
-                      className="p-5 rounded-2xl shadow-card border border-slate-100 hover:border-amber-400 hover:shadow-card-lg transition-all bg-white flex flex-col justify-between space-y-4 group"
+                      className="p-5 rounded-2xl shadow-card border border-amber-50 hover:border-amber-200 hover:shadow-card-lg transition-all bg-white flex flex-col justify-between space-y-4 group"
                     >
                       <div className="space-y-2.5">
                         <div className="flex items-center justify-between gap-2">
@@ -765,7 +765,7 @@ export const MentorExamMarksStudio: React.FC = () => {
                                 ? "bg-amber-50 text-amber-700 border border-amber-200"
                                 : timelineStatus === "cancelled"
                                   ? "bg-rose-50 text-rose-700 border border-rose-200"
-                                  : "bg-slate-100 text-slate-600"
+                                  : "bg-amber-50/50 text-amber-600 border border-amber-100"
                           }`}>
                             {timelineStatus === "completed" ? "Ready" : timelineStatus === "in_progress" ? "In Progress" : timelineStatus === "cancelled" ? "Cancelled" : "Upcoming"}
                           </span>
@@ -813,8 +813,8 @@ export const MentorExamMarksStudio: React.FC = () => {
         /* STEP 2: MARKS EVALUATION & ROSTER TABLE */
         <div className="space-y-5">
           {/* Active Exam Header & Config Card */}
-          <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card space-y-4">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+          <div className="bg-white border border-amber-50 rounded-2xl p-5 shadow-card space-y-4">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-amber-100 pb-4">
               <div className="flex items-start gap-3">
                 <button
                   type="button"
@@ -824,7 +824,7 @@ export const MentorExamMarksStudio: React.FC = () => {
                     setSelectedExamId(null);
                     setMarksState({});
                   }}
-                  className="mt-0.5 p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-all cursor-pointer"
+                  className="mt-0.5 p-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-100 transition-all cursor-pointer"
                   title="Back to Exam Selection"
                 >
                   ← Back
@@ -849,7 +849,7 @@ export const MentorExamMarksStudio: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleExportCSV}
-                  className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+                  className="px-3.5 py-2 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-100 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
                 >
                   <Download className="h-3.5 w-3.5" />
                   <span>Export Marksheet CSV</span>
