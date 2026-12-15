@@ -3,8 +3,11 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { X, Layers, AlertCircle, Loader2, ShieldAlert, CalendarDays } from "lucide-react";
 import { useApp, Department } from "@/context/AppContext";
-import { parseCourseJsonMap, parseSections, serializeSections } from "@/lib/utils";
+import { parseCourseJsonMap, parseSections, serializeSections, batchYearsError } from "@/lib/utils";
 import { Dialog } from "@/components/ui/dialog";
+import { SectionListEditor } from "@/components/ui/SectionListEditor";
+import { RoomInput } from "@/components/ui/RoomInput";
+import { BatchYearInputs } from "@/components/ui/BatchYearInputs";
 
 type SemesterScheduleRow = {
   semester: number;
@@ -460,6 +463,12 @@ export const CourseModal: React.FC<CourseModalProps> = ({
       return;
     }
 
+    const yearErr = batchYearsError(form.start_year, form.end_year);
+    if (yearErr) {
+      setModalError(yearErr);
+      return;
+    }
+
     // Validate semester schedules (all required on new creation; no partial/invalid rows on edit)
     const isNewCourse = !(editingCourse && form.id);
     for (const row of semesterSchedules) {
@@ -538,7 +547,8 @@ export const CourseModal: React.FC<CourseModalProps> = ({
 
   if (!isOpen) return null;
 
-  const isFormInvalid = !form.name.trim() || !!duplicateNameMatch || !!duplicateCodeMatch || isSubmitting;
+  const batchYearErr = batchYearsError(form.start_year, form.end_year);
+  const isFormInvalid = !form.name.trim() || !!duplicateNameMatch || !!duplicateCodeMatch || !!batchYearErr || isSubmitting;
 
   return (
     <Dialog
@@ -574,7 +584,8 @@ export const CourseModal: React.FC<CourseModalProps> = ({
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-6 space-y-4 text-xs font-semibold">
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col text-xs font-semibold">
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-6">
           {modalError && (
             <div role="alert" className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 font-bold flex items-center gap-2 animate-fadeIn">
               <ShieldAlert className="h-4 w-4 shrink-0 text-rose-600" />
@@ -587,7 +598,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
             {/* Campus Selector (if allowed) */}
             {allowCollegeSelect && (
               <div className="space-y-1 sm:col-span-2">
-                <label className="text-[10px] text-slate-500 uppercase tracking-wider block font-bold">
+                <label className="text-[11px] text-slate-500 uppercase tracking-wider block font-bold">
                   Assigned Campus
                 </label>
                 <select
@@ -607,7 +618,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
 
             {/* Course Name Input (Typed) */}
             <div className="space-y-1 sm:col-span-2">
-              <label className="text-[10px] text-slate-500 uppercase tracking-wider block font-bold">
+              <label className="text-[11px] text-slate-500 uppercase tracking-wider block font-bold">
                 Course Name <span className="text-rose-500">*</span>
               </label>
               <input
@@ -638,7 +649,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
 
             {/* Course Code Input */}
             <div className="space-y-1">
-              <label className="text-[10px] text-slate-500 uppercase tracking-wider block font-bold">
+              <label className="text-[11px] text-slate-500 uppercase tracking-wider block font-bold">
                 Course Code <span className="text-slate-400 font-normal">(Letters &amp; Numbers e.g. BSCM, CS101, BCOM1)</span>
               </label>
               <input
@@ -666,7 +677,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
 
             {/* Course Duration */}
             <div className="space-y-1">
-              <label className="text-[10px] text-slate-500 uppercase tracking-wider block font-bold">
+              <label className="text-[11px] text-slate-500 uppercase tracking-wider block font-bold">
                 Course Duration
               </label>
               <select
@@ -685,7 +696,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
 
             {/* Status */}
             <div className="space-y-1">
-              <label className="text-[10px] text-slate-500 uppercase tracking-wider block font-bold">
+              <label className="text-[11px] text-slate-500 uppercase tracking-wider block font-bold">
                 Status
               </label>
               <select
@@ -701,7 +712,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
 
             {/* Shift Offering */}
             <div className="space-y-1">
-              <label className="text-[10px] text-slate-500 uppercase tracking-wider block font-bold">
+              <label className="text-[11px] text-slate-500 uppercase tracking-wider block font-bold">
                 Shift Offering
               </label>
               <select
@@ -720,45 +731,24 @@ export const CourseModal: React.FC<CourseModalProps> = ({
 
             {/* Sections (Optional) */}
             <div className="space-y-1 sm:col-span-2">
-              <label className="text-[10px] text-slate-500 uppercase tracking-wider block font-bold">
-                Sections <span className="text-slate-400 font-normal">(Optional — comma-separated, e.g. A, B)</span>
+              <label className="text-[11px] text-slate-500 uppercase tracking-wider block font-bold">
+                Sections <span className="text-slate-400 font-normal">(Optional — add each section code)</span>
               </label>
-              <input
-                type="text"
-                aria-label="Sections (Optional)"
-                placeholder="Leave blank if no sections, or enter e.g. A, B"
-                value={form.sections}
-                onChange={(e) => setForm(prev => ({ ...prev, sections: e.target.value.toUpperCase() }))}
-                className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3.5 py-2 font-bold uppercase focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-slate-800"
+              <SectionListEditor
+                value={sectionList}
+                onChange={(next) => setForm(prev => ({ ...prev, sections: serializeSections(next) }))}
+                ariaLabel="Sections"
               />
             </div>
 
             {/* Batch Years */}
-            <div className="space-y-1">
-              <label className="text-[10px] text-slate-500 uppercase tracking-wider block font-bold">
-                Batch Start Year
-              </label>
-              <input
-                type="text"
-                aria-label="Batch Start Year"
-                placeholder="e.g. 2026"
-                value={form.start_year}
-                onChange={(e) => setForm(prev => ({ ...prev, start_year: e.target.value }))}
-                className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3.5 py-1.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-slate-800 text-xs"
-              />
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-[10px] text-slate-500 uppercase tracking-wider block font-bold">
-                Batch End Year
-              </label>
-              <input
-                type="text"
-                aria-label="Batch End Year"
-                placeholder="e.g. 2029"
-                value={form.end_year}
-                onChange={(e) => setForm(prev => ({ ...prev, end_year: e.target.value }))}
-                className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3.5 py-1.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-slate-800 text-xs"
+            <div className="sm:col-span-2">
+              <BatchYearInputs
+                startYear={form.start_year}
+                endYear={form.end_year}
+                onStartYearChange={(v) => setForm(prev => ({ ...prev, start_year: v }))}
+                onEndYearChange={(v) => setForm(prev => ({ ...prev, end_year: v }))}
+                years={Number(form.years) || null}
               />
             </div>
 
@@ -768,7 +758,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
                 <div className="flex items-center gap-2">
                   <CalendarDays className="h-4 w-4 text-amber-600" />
                   <div>
-                    <h4 className="text-[10px] font-black text-amber-700 dark:text-amber-400 uppercase tracking-wider">
+                    <h4 className="text-[11px] font-black text-amber-700 dark:text-amber-400 uppercase tracking-wider">
                       Semester Schedule Dates ({semesterSchedules.length} Semesters){!editingCourse ? " *" : ""}
                     </h4>
                     <p className="text-[10px] text-slate-400 font-medium">
@@ -798,7 +788,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
                         <div className="text-[9.5px] font-bold text-slate-400">Year {studyYear}</div>
                       </div>
                       <div className="sm:col-span-3">
-                        <label className="text-[9px] font-bold uppercase text-slate-400 block mb-0.5">Academic Year</label>
+                        <label className="text-[11px] font-bold uppercase text-slate-400 block mb-0.5">Academic Year</label>
                         <select
                           aria-label={`Semester ${row.semester} Academic Year`}
                           value={row.academic_year}
@@ -811,7 +801,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
                         </select>
                       </div>
                       <div className="sm:col-span-3">
-                        <label className="text-[9px] font-bold uppercase text-slate-400 block mb-0.5">
+                        <label className="text-[11px] font-bold uppercase text-slate-400 block mb-0.5">
                           Start Date{!editingCourse ? " *" : ""}
                         </label>
                         <input
@@ -823,7 +813,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
                         />
                       </div>
                       <div className="sm:col-span-3">
-                        <label className="text-[9px] font-bold uppercase text-slate-400 block mb-0.5">
+                        <label className="text-[11px] font-bold uppercase text-slate-400 block mb-0.5">
                           End Date{!editingCourse ? " *" : ""}
                         </label>
                         <input
@@ -844,7 +834,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
             <div className={`space-y-2 ${showYearWiseRooms || sectionList.length > 0 ? "sm:col-span-2" : ""} border-t border-slate-100 pt-3 mt-1`}>
               <div className="flex items-center justify-between">
                 <div>
-                  <h4 className="text-[10px] font-black text-amber-600 dark:text-amber-400 uppercase tracking-wider">
+                  <h4 className="text-[11px] font-black text-amber-600 dark:text-amber-400 uppercase tracking-wider">
                     Classroom Allocation
                   </h4>
                   <p className="text-[10px] text-slate-400 font-medium">
@@ -864,46 +854,29 @@ export const CourseModal: React.FC<CourseModalProps> = ({
 
               {!showYearWiseRooms && sectionList.length === 0 ? (
                 <div>
-                  <input
-                    type="text"
-                    list={`rooms-suggest-modal-${form.college_id || "none"}`}
-                    placeholder="e.g. Room 101, Lab 3, Hall A"
+                  <RoomInput
                     value={primaryRoom}
-                    onChange={(e) => handleSingleRoomChange(e.target.value)}
-                    className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3.5 py-1.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-slate-800 text-xs"
+                    onChange={handleSingleRoomChange}
+                    suggestions={campusRoomSuggestions}
+                    ariaLabel="Classroom"
                   />
-                  {campusRoomSuggestions.length > 0 && (
-                    <datalist id={`rooms-suggest-modal-${form.college_id || "none"}`}>
-                      {campusRoomSuggestions.map(r => (
-                        <option key={r} value={r} />
-                      ))}
-                    </datalist>
-                  )}
                 </div>
               ) : !showYearWiseRooms && sectionList.length > 0 ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                   {sectionList.map(sec => (
                     <div key={sec} className="space-y-1">
-                      <label className="text-[9.5px] text-slate-500 font-bold block uppercase tracking-wider">
+                      <label className="text-[11px] text-slate-500 font-bold block uppercase tracking-wider">
                         Section {sec} Room
                       </label>
-                      <input
-                        type="text"
-                        list={`rooms-suggest-modal-${form.college_id || "none"}`}
-                        placeholder={`e.g. Room for Section ${sec}`}
+                      <RoomInput
                         value={getRoomForKey(sec, `1-${sec}`)}
-                        onChange={(e) => handleRoomKeyChange(sec, e.target.value)}
-                        className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3.5 py-1.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-slate-800 text-xs"
+                        onChange={(v) => handleRoomKeyChange(sec, v)}
+                        suggestions={campusRoomSuggestions}
+                        placeholder={`e.g. Room for Section ${sec}`}
+                        ariaLabel={`Section ${sec} Room`}
                       />
                     </div>
                   ))}
-                  {campusRoomSuggestions.length > 0 && (
-                    <datalist id={`rooms-suggest-modal-${form.college_id || "none"}`}>
-                      {campusRoomSuggestions.map(r => (
-                        <option key={r} value={r} />
-                      ))}
-                    </datalist>
-                  )}
                 </div>
               ) : sectionList.length > 0 ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
@@ -913,28 +886,20 @@ export const CourseModal: React.FC<CourseModalProps> = ({
                       const key = `${yearNum}-${sec}`;
                       return (
                         <div key={key} className="space-y-1">
-                          <label className="text-[9.5px] text-slate-500 font-bold block uppercase tracking-wider">
+                          <label className="text-[11px] text-slate-500 font-bold block uppercase tracking-wider">
                             Year {yearNum} — Section {sec} Room
                           </label>
-                          <input
-                            type="text"
-                            list={`rooms-suggest-modal-${form.college_id || "none"}`}
-                            placeholder={`Room for Y${yearNum} Sec ${sec}`}
+                          <RoomInput
                             value={getRoomForKey(key, sec) || getRoomForKey(String(yearNum))}
-                            onChange={(e) => handleRoomKeyChange(key, e.target.value)}
-                            className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3.5 py-1.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-slate-800 text-xs"
+                            onChange={(v) => handleRoomKeyChange(key, v)}
+                            suggestions={campusRoomSuggestions}
+                            placeholder={`Room for Y${yearNum} Sec ${sec}`}
+                            ariaLabel={`Year ${yearNum} Section ${sec} Room`}
                           />
                         </div>
                       );
                     });
                   })}
-                  {campusRoomSuggestions.length > 0 && (
-                    <datalist id={`rooms-suggest-modal-${form.college_id || "none"}`}>
-                      {campusRoomSuggestions.map(r => (
-                        <option key={r} value={r} />
-                      ))}
-                    </datalist>
-                  )}
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
@@ -944,28 +909,19 @@ export const CourseModal: React.FC<CourseModalProps> = ({
 
                     return (
                       <div key={yearNum} className="space-y-1">
-                        <label className="text-[9.5px] text-slate-400 font-bold block uppercase tracking-wider">
+                        <label className="text-[11px] text-slate-400 font-bold block uppercase tracking-wider">
                           Year {yearNum} Room
                         </label>
-                        <input
-                          type="text"
-                          list={`rooms-suggest-modal-${form.college_id || "none"}`}
-                          placeholder={`e.g. Room for Year ${yearNum}`}
+                        <RoomInput
                           value={currentRoom}
-                          onChange={(e) => handleYearRoomChange(yearNum, e.target.value)}
-                          className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3.5 py-1.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-slate-800 text-xs"
+                          onChange={(v) => handleYearRoomChange(yearNum, v)}
+                          suggestions={campusRoomSuggestions}
+                          placeholder={`e.g. Room for Year ${yearNum}`}
+                          ariaLabel={`Year ${yearNum} Room`}
                         />
                       </div>
                     );
                   })}
-
-                  {campusRoomSuggestions.length > 0 && (
-                    <datalist id={`rooms-suggest-modal-${form.college_id || "none"}`}>
-                      {campusRoomSuggestions.map(r => (
-                        <option key={r} value={r} />
-                      ))}
-                    </datalist>
-                  )}
                 </div>
               )}
             </div>
@@ -974,7 +930,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
             <div className={`space-y-2 ${showYearWiseRooms || sectionList.length > 0 ? "sm:col-span-2" : ""} border-t border-slate-100 pt-3 mt-1`}>
               <div className="flex items-center justify-between">
                 <div>
-                  <h4 className="text-[10px] font-black text-amber-700 dark:text-amber-400 uppercase tracking-wider">
+                  <h4 className="text-[11px] font-black text-amber-700 dark:text-amber-400 uppercase tracking-wider">
                     Batch Incharge {sectionList.length > 0 ? "(Section-wise)" : ""}
                   </h4>
                   <p className="text-[10px] text-slate-400 font-medium">
@@ -992,7 +948,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
                     const secName = parsedInchargeNameMap[sec] || "";
                     return (
                       <div key={sec} className="space-y-1">
-                        <label className="text-[9.5px] text-slate-500 font-bold block uppercase tracking-wider">
+                        <label className="text-[11px] text-slate-500 font-bold block uppercase tracking-wider">
                           Section {sec} Incharge
                         </label>
                         <select
@@ -1049,7 +1005,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
 
             {/* Description */}
             <div className="space-y-1 sm:col-span-2">
-              <label className="text-[10px] text-slate-500 uppercase tracking-wider block font-bold">
+              <label className="text-[11px] text-slate-500 uppercase tracking-wider block font-bold">
                 Description <span className="text-slate-400 font-normal">(Optional notes)</span>
               </label>
               <textarea
@@ -1064,8 +1020,10 @@ export const CourseModal: React.FC<CourseModalProps> = ({
 
           </div>
 
-          {/* Sticky Footer */}
-          <div className="flex justify-end gap-2.5 pt-4 mt-4 border-t border-slate-100 shrink-0">
+          </div>
+
+          {/* Footer — pinned below the scroll region */}
+          <div className="flex shrink-0 justify-end gap-2.5 border-t border-slate-100 bg-white px-6 py-4 dark:bg-[var(--surface-1)]">
             <button
               type="button"
               onClick={onClose}
