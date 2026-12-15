@@ -802,7 +802,8 @@ export const UsersTab: React.FC = () => {
                               size="sm"
                               onClick={() => {
                                 setApprovingSignup(req);
-                                setApprovingRole(normalizeRoleValue(req.requested_role || "student"));
+                                const requestedRole = normalizeRoleValue(req.requested_role || "");
+                                setApprovingRole(["student", "mentor", "cm", "sme"].includes(requestedRole) ? requestedRole : "");
                                 setMappingCollegeId(req.college_id || "");
                                 setMappingType("create_new");
                                 setShowApprovalModal(true);

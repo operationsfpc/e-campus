@@ -112,6 +112,7 @@ export const SignupApprovalDialog: React.FC<SignupApprovalDialogProps> = ({
             onChange={(e) => onApprovingRoleChange(e.target.value)}
             className="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
           >
+            <option value="" disabled>— Select Role —</option>
             <option value="student">Student</option>
             <option value="mentor">Mentor</option>
             <option value="cm">Campus Manager (CM)</option>

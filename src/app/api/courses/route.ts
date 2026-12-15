@@ -585,6 +585,13 @@ export async function PUT(request: Request) {
       resolvedInchargeName = null;
     }
 
+    if (auth?.user && !(await canActOnCollege(db, auth.user, currentCourse.college_id))) {
+      return NextResponse.json({
+        success: false,
+        message: "Unauthorized: You can only update courses from your assigned campus."
+      }, { status: 403 });
+    }
+
     let targetCollegeId = college_id || currentCourse.college_id;
     if (!targetCollegeId) {
       const firstCol = await db.get("SELECT id FROM colleges ORDER BY id ASC LIMIT 1");

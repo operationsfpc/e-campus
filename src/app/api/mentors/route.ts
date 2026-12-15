@@ -6,6 +6,10 @@ import { requireAuth } from "@/lib/authGuard";
 import { hashPassword } from "@/lib/auth";
 import { DEFAULT_PASSWORD } from "@/lib/authConfig";
 import { cacheGet, cacheSet, cacheDel } from "@/lib/simpleCache";
+import { canActOnCollege } from "@/lib/requestScope";
+import { generateId } from "@/lib/id";
+
+const MENTOR_ID_RE = /^[A-Za-z0-9_-]{1,32}$/;
 
 export async function GET(request: Request) {
   try {
@@ -47,7 +51,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const { errorResponse } = await requireAuth(request, { allowedRoles: ["admin", "cm"] });
+    const { auth, errorResponse } = await requireAuth(request, { allowedRoles: ["admin", "cm"] });
     if (errorResponse) return errorResponse;
     const db = await getDb();
     const body = await request.json();
@@ -57,9 +61,15 @@ export async function POST(request: Request) {
     if (!id || !name || !email || !avatar) {
       return NextResponse.json({ success: false, message: "Missing required fields" }, { status: 400 });
     }
+    if (typeof id !== "string" || !MENTOR_ID_RE.test(id)) {
+      return NextResponse.json({ success: false, message: "Mentor ID must be 1–32 characters using only letters, numbers, hyphens or underscores." }, { status: 400 });
+    }
 
     const cleanEmail = email.toLowerCase().trim();
     const cleanCollegeId = college_id || null;
+    if (auth?.user && !(await canActOnCollege(db, auth.user, cleanCollegeId))) {
+      return NextResponse.json({ success: false, message: "Unauthorized: You can only create mentors for your assigned campus." }, { status: 403 });
+    }
 
     // Idempotent creation: read before writing, by supplied id AND by natural
     // key (email). A retry of the same request returns the existing mentor
@@ -87,6 +97,14 @@ export async function POST(request: Request) {
     if (isMentorConflict(preProbe.byId, preProbe.byEmail)) {
       return NextResponse.json({ success: false, message: "A mentor with this ID or email already exists." }, { status: 409 });
     }
+    const credentialRows = await db.all("SELECT id, role, reference_id FROM users WHERE id = ? OR LOWER(email) = ?", [id, cleanEmail]);
+    const hasCredentialConflict = credentialRows.some((row: any) =>
+      row.id !== id || row.role !== "mentor" || String(row.reference_id || "") !== id
+    );
+    if (hasCredentialConflict) {
+      return NextResponse.json({ success: false, message: "This mentor ID or email is already used by another account." }, { status: 409 });
+    }
+
     const preExistingMentor = preProbe.byId || preProbe.byEmail;
     if (preExistingMentor) {
       await syncMentorSubjectGroups(db);
@@ -94,12 +112,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: true, message: "Mentor created successfully.", created: false, mentor: preExistingMentor, id: preExistingMentor.id });
     }
 
-    // Profile row, stale-credential sweep and the login must commit together.
-    // Autocommitted, a failure between them leaves a mentor listed in the UI with
-    // no users row, i.e. an account that can never sign in.
-    // ON CONFLICT (id) DO NOTHING makes a concurrent duplicate insert a no-op
-    // (changes === 0) instead of a PRIMARY KEY failure; the credential sweep is
-    // then skipped so a lost race cannot reset the winner's login.
+    // Profile row and its login commit together. Credentials are never deleted by
+    // email: an existing account is writable only when it is verifiably this
+    // mentor's own credential, preventing unrelated account takeover.
+    // ON CONFLICT (id) DO NOTHING makes a concurrent duplicate profile insert a
+    // no-op instead of a PRIMARY KEY failure.
     let created = true;
     try {
       await db.transaction(async (tx) => {
@@ -111,17 +128,20 @@ export async function POST(request: Request) {
         created = insertRes?.changes !== 0;
         if (!created) return;
 
-        // Clean old credentials associated with this email
-        await tx.run("DELETE FROM users WHERE LOWER(email) = ?", cleanEmail);
-
-        // Create corresponding entry in centralized users table with hashed default password
         const now = new Date().toISOString();
-        const defaultHashed = hashPassword(DEFAULT_PASSWORD);
-        await tx.run(
-          `INSERT INTO users (id, email, password_hash, role, reference_id, status, must_change_password, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [id, cleanEmail, defaultHashed, "mentor", id, "Active", 1, now, now]
-        );
+        if (credentialRows.length > 0) {
+          await tx.run(
+            "UPDATE users SET email = ?, updated_at = ? WHERE id = ? AND role = 'mentor' AND reference_id = ?",
+            [cleanEmail, now, id, id]
+          );
+        } else {
+          const defaultHashed = hashPassword(DEFAULT_PASSWORD);
+          await tx.run(
+            `INSERT INTO users (id, email, password_hash, role, reference_id, status, must_change_password, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [id, cleanEmail, defaultHashed, "mentor", id, "Active", 1, now, now]
+          );
+        }
       });
     } catch (txError: any) {
       const isUniqueViolation =
@@ -156,7 +176,7 @@ export async function POST(request: Request) {
 
 export async function PUT(request: Request) {
   try {
-    const { errorResponse } = await requireAuth(request, { allowedRoles: ["admin", "cm"] });
+    const { auth, errorResponse } = await requireAuth(request, { allowedRoles: ["admin", "cm"] });
     if (errorResponse) return errorResponse;
     const db = await getDb();
     const body = await request.json();
@@ -166,8 +186,28 @@ export async function PUT(request: Request) {
     if (!id || !name || !email || !avatar) {
       return NextResponse.json({ success: false, message: "Missing required fields" }, { status: 400 });
     }
+    if (typeof id !== "string" || !MENTOR_ID_RE.test(id)) {
+      return NextResponse.json({ success: false, message: "Mentor ID must be 1–32 characters using only letters, numbers, hyphens or underscores." }, { status: 400 });
+    }
 
     const cleanEmail = email.toLowerCase().trim();
+    const cleanCollegeId = college_id || null;
+    const existingMentor = await db.get("SELECT * FROM mentors WHERE id = ?", [id]);
+    if (!existingMentor) {
+      return NextResponse.json({ success: false, message: "Mentor not found." }, { status: 404 });
+    }
+    if (auth?.user && !(await canActOnCollege(db, auth.user, existingMentor.college_id))) {
+      return NextResponse.json({ success: false, message: "Unauthorized: You can only update mentors from your assigned campus." }, { status: 403 });
+    }
+    if (auth?.user && !(await canActOnCollege(db, auth.user, cleanCollegeId))) {
+      return NextResponse.json({ success: false, message: "Unauthorized: You can only move mentors to your assigned campus." }, { status: 403 });
+    }
+
+    const existingUser = await db.get("SELECT id, password_hash FROM users WHERE role = 'mentor' AND reference_id = ?", [id]);
+    const emailUsers = await db.all("SELECT id, role, reference_id FROM users WHERE LOWER(email) = ?", [cleanEmail]);
+    if (emailUsers.some((row: any) => row.id !== existingUser?.id)) {
+      return NextResponse.json({ success: false, message: "This email is already used by another account." }, { status: 409 });
+    }
 
     await db.transaction(async (tx) => {
       await tx.run(
@@ -175,29 +215,23 @@ export async function PUT(request: Request) {
         name, cleanEmail, unifiedGroup, avatar, subjects || "", classes || "", college_id || null, unifiedGroup, unifiedGroup, id
       );
 
-      // Clean old credentials associated with this email (excluding current Mentor ID)
-      await tx.run("DELETE FROM users WHERE LOWER(email) = ? AND reference_id != ?", [cleanEmail, id]);
-
-      // Check existing user to preserve password_hash
-      const existingUser = await tx.get("SELECT password_hash FROM users WHERE role = 'mentor' AND reference_id = ?", id);
-      const passHashToKeep = existingUser?.password_hash || hashPassword(DEFAULT_PASSWORD);
-      const mustChange = existingUser?.password_hash ? 0 : 1;
-
-      // Create or update centralized users table entry
+      // Update the actual credential row (signup-approved mentors use a generated
+      // u_* id, not the mentor profile id). Never delete or upsert over another
+      // account by email/id, and preserve the existing password hash.
       const now = new Date().toISOString();
-      await tx.run(
-        `INSERT INTO users (id, email, password_hash, role, reference_id, status, must_change_password, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-         ON CONFLICT (id) DO UPDATE SET
-           email = EXCLUDED.email,
-           password_hash = EXCLUDED.password_hash,
-           role = EXCLUDED.role,
-           reference_id = EXCLUDED.reference_id,
-           status = EXCLUDED.status,
-           must_change_password = EXCLUDED.must_change_password,
-           updated_at = EXCLUDED.updated_at`,
-        [id, cleanEmail, passHashToKeep, "mentor", id, "Active", mustChange, now, now]
-      );
+      if (existingUser?.id) {
+        await tx.run(
+          `UPDATE users SET email = ?, status = 'Active', must_change_password = 0, updated_at = ?
+           WHERE id = ? AND role = 'mentor' AND reference_id = ?`,
+          [cleanEmail, now, existingUser.id, id]
+        );
+      } else {
+        await tx.run(
+          `INSERT INTO users (id, email, password_hash, role, reference_id, status, must_change_password, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [generateId("u"), cleanEmail, hashPassword(DEFAULT_PASSWORD), "mentor", id, "Active", 1, now, now]
+        );
+      }
     });
 
     await syncMentorSubjectGroups(db);
@@ -212,7 +246,7 @@ export async function PUT(request: Request) {
 
 export async function DELETE(request: Request) {
   try {
-    const { errorResponse } = await requireAuth(request, { allowedRoles: ["admin", "cm"] });
+    const { auth, errorResponse } = await requireAuth(request, { allowedRoles: ["admin", "cm"] });
     if (errorResponse) return errorResponse;
     const db = await getDb();
     const { searchParams } = new URL(request.url);
@@ -220,6 +254,14 @@ export async function DELETE(request: Request) {
 
     if (!id) {
       return NextResponse.json({ success: false, message: "Missing id" }, { status: 400 });
+    }
+
+    const existingMentor = await db.get("SELECT id, college_id FROM mentors WHERE id = ?", [id]);
+    if (!existingMentor) {
+      return NextResponse.json({ success: false, message: "Mentor not found." }, { status: 404 });
+    }
+    if (auth?.user && !(await canActOnCollege(db, auth.user, existingMentor.college_id))) {
+      return NextResponse.json({ success: false, message: "Unauthorized: You can only delete mentors from your assigned campus." }, { status: 403 });
     }
 
     // Delete from both users and mentors — as one unit, so a half-delete cannot

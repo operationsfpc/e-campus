@@ -717,7 +717,7 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
 
         const courseUpdates = existingEditedCourses.map(async (course) => {
           try {
-            await updateCourse({
+            const courseRes = await updateCourse({
               id: course.id,
               name: course.name,
               college_id: updatedForm.id,
@@ -732,7 +732,12 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
               sections: serializeSections(Array.isArray(course.sections) ? course.sections : parseSections(course.sections)),
               default_shift: course.default_shift || (campusForm.has_shifts === 1 ? "shift_1" : "general")
             });
-          } catch (_) {}
+            if (!courseRes.success) {
+              issues.push(`${course.name}: ${courseRes.message || "failed to update course"}`);
+            }
+          } catch (err: any) {
+            issues.push(`${course.name}: ${err?.message || "failed to update course"}`);
+          }
         });
 
         await Promise.all([camAssignment, ...courseSaves, ...courseUpdates]);

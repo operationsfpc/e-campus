@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import { getDb, type QueryFailure } from "@/lib/db";
 import { requireRole, apiAuthErrorResponse } from "@/lib/api-auth";
 import { requireAuth, normalizeRole } from "@/lib/authGuard";
-import { formatRoleLabel } from "@/lib/utils";
+import { formatRoleLabel, parseCohort } from "@/lib/utils";
 import { generateId } from "@/lib/id";
 import { getInstitutionDateStr } from "@/lib/localDate";
 import { dispatchSystemNotification } from "@/lib/notifications";
@@ -60,6 +60,9 @@ export async function PATCH(request: Request) {
         return NextResponse.json({ success: false, message: "Please choose a role for this account before approving." }, { status: 400 });
       }
       const targetRole = normalizeRole(role || req.requested_role || "student");
+      if (!["student", "mentor", "cm", "sme"].includes(targetRole)) {
+        return NextResponse.json({ success: false, message: "Please choose a valid student, mentor, CM or SME role before approving." }, { status: 400 });
+      }
 
       // Checked before anything is created. This used to run after the profile row was
       // inserted, so a duplicate email bailed out leaving an orphan mentor/student that
@@ -70,11 +73,20 @@ export async function PATCH(request: Request) {
       // clash check would mint a duplicate account.
       const creatingProfile = mappingType !== "link_existing";
       const wantsCmProfile = creatingProfile && targetRole === "cm";
+      const linkProfileTable = !creatingProfile
+        ? ({ mentor: "mentors", student: "students", cm: "campus_managers", sme: "sme_users" } as Record<string, string>)[targetRole]
+        : null;
       const approveFailures: QueryFailure[] = [];
-      const [userRows, kamRows] = await db.multiQuery(
+      const [userRows, kamRows, linkProfileRows, linkedUserRows] = await db.multiQuery(
         [
           { sql: "SELECT id FROM users WHERE LOWER(email) = ?", params: [req.email.toLowerCase()] },
           wantsCmProfile ? { sql: "SELECT id FROM kam_users LIMIT 1" } : { sql: "SELECT 1 WHERE 1=0" },
+          linkProfileTable
+            ? { sql: `SELECT id FROM ${linkProfileTable} WHERE id = ?`, params: [selectedReferenceId || ""] }
+            : { sql: "SELECT 1 WHERE 1=0" },
+          !creatingProfile
+            ? { sql: "SELECT id, role FROM users WHERE reference_id = ?", params: [selectedReferenceId || ""] }
+            : { sql: "SELECT 1 WHERE 1=0" },
         ],
         approveFailures
       );
@@ -87,6 +99,12 @@ export async function PATCH(request: Request) {
 
       if (!creatingProfile && !selectedReferenceId) {
         return NextResponse.json({ success: false, message: "Missing reference ID for existing profile mapping." }, { status: 400 });
+      }
+      if (!creatingProfile && linkProfileRows.length !== 1) {
+        return NextResponse.json({ success: false, message: `The selected ${targetRole} profile does not exist.` }, { status: 400 });
+      }
+      if (!creatingProfile && linkedUserRows.length > 0) {
+        return NextResponse.json({ success: false, message: "The selected profile is already linked to a user account." }, { status: 409 });
       }
       const newProfileId = creatingProfile
         ? generateId(targetRole === "L and D" ? "lnd" : targetRole)
@@ -111,26 +129,29 @@ export async function PATCH(request: Request) {
       await db.transaction(async (tx) => {
         if (creatingProfile) {
           if (targetRole === "mentor") {
+            const unifiedGroup = String(group || "").trim() || null;
             await tx.run(
-              `INSERT INTO mentors (id, name, email, department, avatar, college_id, joining_date, status, password_hash, subject_group)
-               VALUES (?, ?, ?, ?, ?, ?, ?, 'Active', ?, ?)`,
+              `INSERT INTO mentors (id, name, email, department, avatar, college_id, joining_date, status, password_hash, subject_group, mentor_group)
+               VALUES (?, ?, ?, ?, ?, ?, ?, 'Active', ?, ?, ?)`,
               [
                 newProfileId,
                 req.name,
                 req.email,
-                "General",
+                unifiedGroup,
                 "",
                 collegeId || null,
                 getInstitutionDateStr(),
                 req.password_hash,
-                group || null
+                unifiedGroup,
+                unifiedGroup
               ]
             );
           } else if (targetRole === "student") {
             const year = new Date().getFullYear();
+            const semesterNumber = parseCohort(classGroup || "").semester || 1;
             await tx.run(
               `INSERT INTO students (id, name, email, classGroup, department, college_id, batch_start_year, batch_end_year, semester, avatar, status, password_hash)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Semester 1', ?, 'Active', ?)`,
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Active', ?)`,
               [
                 newProfileId,
                 req.name,
@@ -140,6 +161,7 @@ export async function PATCH(request: Request) {
                 collegeId || null,
                 year,
                 year + 1,
+                `Semester ${semesterNumber}`,
                 "",
                 req.password_hash
               ]

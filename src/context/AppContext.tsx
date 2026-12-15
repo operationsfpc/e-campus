@@ -3148,9 +3148,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (data.success) {
         if (data.course) {
           setDepartmentsList(prev => {
-            const exists = prev.some(d => d.id === data.course.id || d.name.toLowerCase() === data.course.name.toLowerCase());
+            const responseCollegeId = data.course.college_id || null;
+            const isSameCourse = (d: Department) =>
+              d.id === data.course.id ||
+              ((d.college_id || null) === responseCollegeId && d.name.toLowerCase() === data.course.name.toLowerCase());
+            const exists = prev.some(isSameCourse);
             if (exists) {
-              return prev.map(d => (d.id === data.course.id || d.name.toLowerCase() === data.course.name.toLowerCase()) ? { ...d, ...data.course } : d);
+              return prev.map(d => isSameCourse(d) ? { ...d, ...data.course } : d);
             }
             return [...prev, data.course];
           });
@@ -3182,7 +3186,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const data = await res.json();
       if (data.success) {
         const updatedCourse = data.course || course;
-        setDepartmentsList(prev => prev.map(d => (d.id === course.id || d.name.toLowerCase() === course.name.toLowerCase()) ? { ...d, ...updatedCourse } : d));
+        const responseCollegeId = updatedCourse.college_id ?? course.college_id ?? null;
+        setDepartmentsList(prev => prev.map(d =>
+          d.id === course.id ||
+          ((d.college_id || null) === responseCollegeId && d.name.toLowerCase() === course.name.toLowerCase())
+            ? { ...d, ...updatedCourse }
+            : d
+        ));
         if (Array.isArray(data.semesterDates) && data.semesterDates.length > 0) {
           setSemesterDates(prev => {
             const byId = new Map(prev.map(sd => [sd.id, sd]));
