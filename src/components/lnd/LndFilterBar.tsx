@@ -100,20 +100,34 @@ export default function LndFilterBar({
     })
   ], [mentorGroupCounts, selectedGroupId]);
 
-  const evaluatorFilterOptions = useMemo(() => [
-    {
-      value: "all",
-      label: "All Evaluators",
-      subtext: `${smes.length} SMEs`,
-      icon: <Users className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
-    },
-    ...smes.map(s => ({
-      value: s.id,
-      label: s.name || "Unnamed evaluator",
-      subtext: s.subject || "General",
-      icon: <User className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
-    }))
-  ], [smes]);
+  // Scoped to the evaluators the current campus/department grid actually
+  // shows. Offering every SME here let L&D pick an evaluator who cannot
+  // serve this campus, leaving an empty grid with no explanation.
+  const evaluatorFilterOptions = useMemo(() => {
+    const carried = selectedSmeId && selectedSmeId !== "all" && !gridScopeSmes.some(s => s.id === selectedSmeId)
+      ? smes.find(s => s.id === selectedSmeId)
+      : undefined;
+    return [
+      {
+        value: "all",
+        label: "All Evaluators",
+        subtext: `${gridScopeSmes.length} SMEs`,
+        icon: <Users className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+      },
+      ...(carried ? [{
+        value: carried.id,
+        label: carried.name || "Unnamed evaluator",
+        subtext: "not in current scope",
+        icon: <User className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+      }] : []),
+      ...gridScopeSmes.map(s => ({
+        value: s.id,
+        label: s.name || "Unnamed evaluator",
+        subtext: s.subject || "General",
+        icon: <User className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+      }))
+    ];
+  }, [gridScopeSmes, selectedSmeId, smes]);
 
   return (
     <div className="relative z-30 bg-white/90 dark:bg-[var(--surface-1)]/90 border border-slate-100 dark:border-slate-800/80 p-4 rounded-2xl shadow-card backdrop-blur-md flex flex-col gap-3.5 w-full">
@@ -222,7 +236,7 @@ export default function LndFilterBar({
 
       <p role="status" className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
         {lndActiveFilters.length === 0
-          ? `Showing all ${smes.length} evaluators · ${colleges.length} campuses · ${mentors.length} mentors.`
+          ? `Showing all ${gridScopeSmes.length} evaluators in scope · ${colleges.length} campuses · ${mentors.length} mentors.`
           : `Filtered by ${lndActiveFilters.join(" → ")} · ${
               selectedSmeId === "all"
                 ? `${gridScopeSmes.length} evaluator${gridScopeSmes.length === 1 ? "" : "s"} in the unified matrix`

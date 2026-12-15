@@ -1137,8 +1137,14 @@ export function LndAllocationDashboard() {
               onSelectCollege={(val) => {
                 setSelectedCollegeId(val);
                 setSelectedGroupId("All");
+                // Evaluator scope is campus-derived; a carried-over pick may
+                // not serve the new campus and would empty the grid.
+                setSelectedSmeId("all");
               }}
-              onSelectGroup={setSelectedGroupId}
+              onSelectGroup={(val) => {
+                setSelectedGroupId(val);
+                setSelectedSmeId("all");
+              }}
               onSelectSme={setSelectedSmeId}
               selectedWeek={selectedWeek}
               weekRangeLabel={weekRangeLabel}
@@ -1498,6 +1504,7 @@ export function LndAllocationDashboard() {
             setEditSession={setEditSession}
             showConfirm={showConfirm}
             smes={smes}
+            getSmesForSubjectGroup={getSmesForSubjectGroup}
             mentorGroups={mentorGroups}
             toast={toast}
             onReallocateSme={(session) => {
@@ -1518,6 +1525,7 @@ export function LndAllocationDashboard() {
               await fetchDemoReallocations();
             }}
             colleges={colleges}
+            collegeTimeSlots={collegeTimeSlots}
           />
         )}
 

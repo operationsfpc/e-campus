@@ -134,16 +134,22 @@ export function useLndGridModel({
     return colleges.find(c => c.id === selectedCollegeId);
   }, [colleges, selectedCollegeId]);
 
-  // Derived: All unique class groups/cohorts in slots for modal choices
+  // Derived: unique class groups/cohorts in slots for modal choices,
+  // scoped to the selected campus (every campus's cohorts in one list made
+  // most options unbookable for the mentor being edited).
   const classGroups = useMemo(() => {
     const groups = new Set<string>();
     slots.forEach(s => {
+      if (selectedCollegeId && selectedCollegeId !== "all") {
+        const slotCollege = (s as any).college_id || (s as any).collegeId || "";
+        if (slotCollege && slotCollege !== selectedCollegeId) return;
+      }
       if (s.classGroup) {
         groups.add(s.classGroup.trim());
       }
     });
-    return Array.from(groups);
-  }, [slots]);
+    return Array.from(groups).sort();
+  }, [slots, selectedCollegeId]);
 
   const mentorGroups = useMemo(
     () => computeMentorGroups(mentors, smes, subjectGroups, demoRules),

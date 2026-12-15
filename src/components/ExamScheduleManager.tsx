@@ -6,8 +6,8 @@ import { apiFetch } from "@/lib/apiFetch";
 import { announceDataChanged } from "@/lib/dataSync";
 import { getLocalDateStr } from "@/lib/localDate";
 import { qk } from "@/lib/queryKeys";
-import { getSemestersForCourse } from "@/lib/semesters";
-import { getAvailableSectionsForCourse, parseCohort } from "@/lib/utils";
+import { getSemestersForCourse, getCurrentSemesterForCourse, getCurrentTermSemesterForYear } from "@/lib/semesters";
+import { getAvailableSectionsForCourse, parseCohort, isSameSemester } from "@/lib/utils";
 import { generateId } from "@/lib/id";
 import {
   Award,
@@ -147,7 +147,7 @@ export const ExamScheduleManager: React.FC<{
   const [formStep, setFormStep] = useState<1 | 2 | 3>(1);
   const [batchExamName, setBatchExamName] = useState("CIA 1");
   const [batchDept, setBatchDept] = useState("");
-  const [batchSem, setBatchSem] = useState("Semester 1");
+  const [batchSem, setBatchSem] = useState(`Semester ${getCurrentTermSemesterForYear(1)}`);
   const [batchStartDate, setBatchStartDate] = useState(getLocalDateStr());
   const [batchDefaultHall, setBatchDefaultHall] = useState("");
   const [batchCustomStartTime, setBatchCustomStartTime] = useState("10:00 AM");
@@ -161,14 +161,21 @@ export const ExamScheduleManager: React.FC<{
   const resetCreateExamForm = useCallback(() => {
     setFormStep(1);
     setBatchExamName("CIA 1");
-    setBatchDept(departmentsList[0]?.name || "");
-    setBatchSem("Semester 1");
+    // Default department must belong to THIS campus — the old code took
+    // departmentsList[0] from any campus, leaving a value with no option.
+    const scopedDeptName = (coursesList || []).find((c: any) => c.college_id === collegeId)?.name
+      || (departmentsList || []).find((d: any) => d.college_id === collegeId)?.name
+      || "";
+    setBatchDept(scopedDeptName);
+    const scopedCourse = (coursesList || []).find((c: any) => c.name === scopedDeptName && c.college_id === collegeId)
+      || (coursesList || []).find((c: any) => c.name === scopedDeptName);
+    setBatchSem(`Semester ${getCurrentSemesterForCourse(scopedCourse) ?? getCurrentTermSemesterForYear(1)}`);
     setBatchStartDate(getNextCampusWorkingDate(getLocalDateStr(), campusWorkingDays));
     setBatchDefaultHall("");
     setBatchCustomStartTime("10:00 AM");
     setBatchCustomEndTime("01:00 PM");
     setSubjectRows([]);
-  }, [campusWorkingDays, departmentsList]);
+  }, [campusWorkingDays, departmentsList, coursesList, collegeId]);
 
   const handleCloseCreateModal = useCallback(() => {
     setIsPopupOpen(false);
@@ -410,9 +417,14 @@ export const ExamScheduleManager: React.FC<{
       const matched = (coursesList || []).find(c => c.name.toLowerCase().trim() === selectedDeptFilter.toLowerCase().trim());
       return getSemestersForCourse(matched?.years || 3);
     }
-    const maxYears = Math.max(...(coursesList || []).map(c => c.years || 3), 3);
+    // "All departments" spans this campus only — another campus's 4-year
+    // course must not add Semester 7–8 options here.
+    const scopedCourses = (coursesList || []).filter((c: any) => c.college_id === collegeId);
+    const maxYears = scopedCourses.length > 0
+      ? Math.max(...scopedCourses.map(c => c.years || 3))
+      : 3;
     return getSemestersForCourse(maxYears);
-  }, [coursesList, selectedDeptFilter]);
+  }, [coursesList, selectedDeptFilter, collegeId]);
 
   const examsQuery = useQuery({
     queryKey: qk.exams(collegeId),
@@ -707,7 +719,7 @@ export const ExamScheduleManager: React.FC<{
           start_time: row.start_time,
           end_time: row.end_time,
           session_time: sessionTimeStr,
-          hall_room: row.hall_room || "",
+          hall_room: row.hall_room || batchDefaultHall.trim() || "",
           created_by: currentCAM?.name || actorName || "Campus Manager"
         };
       });
@@ -843,7 +855,7 @@ export const ExamScheduleManager: React.FC<{
       if (selectedDeptFilter !== "all" && !ex.department.toLowerCase().includes(selectedDeptFilter.toLowerCase())) {
         return;
       }
-      if (selectedSemFilter !== "all" && ex.semester !== selectedSemFilter) {
+      if (selectedSemFilter !== "all" && !isSameSemester(ex.semester, selectedSemFilter)) {
         return;
       }
       if (searchQuery.trim()) {
@@ -852,6 +864,7 @@ export const ExamScheduleManager: React.FC<{
           ex.exam_type.toLowerCase().includes(q) ||
           ex.subject_name.toLowerCase().includes(q) ||
           ex.department.toLowerCase().includes(q) ||
+          ex.hall_room?.toLowerCase().includes(q) ||
           ex.subject_type?.toLowerCase().includes(q);
         if (!matches) return;
       }
@@ -895,7 +908,7 @@ export const ExamScheduleManager: React.FC<{
   // Filtered Campus Marks for Performance Registry
   const filteredCampusMarks = useMemo(() => {
     return campusMarksList.filter(m => {
-      if (marksExamTypeFilter !== "all" && m.exam_type !== marksExamTypeFilter) return false;
+      if (marksExamTypeFilter !== "all" && String(m.exam_type || "").trim().toLowerCase() !== marksExamTypeFilter.trim().toLowerCase()) return false;
       if (marksDeptFilter !== "all") {
         const d = (m.exam_department || m.student_department || "").toLowerCase();
         if (!d.includes(marksDeptFilter.toLowerCase())) return false;
@@ -1678,10 +1691,10 @@ export const ExamScheduleManager: React.FC<{
                   All Assessments
                 </button>
                 {Array.from(
-                  new Set([
-                    ...PRESET_EXAM_SUGGESTIONS,
-                    ...campusMarksList.map((m: any) => m.exam_type).filter(Boolean),
-                  ])
+                  new Map(
+                    [...PRESET_EXAM_SUGGESTIONS, ...campusMarksList.map((m: any) => m.exam_type).filter(Boolean)]
+                      .map((ex: any) => [String(ex).trim().toLowerCase(), String(ex).trim()] as const)
+                  ).values()
                 ).map((ex) => (
                   <button
                     key={ex}
@@ -2068,10 +2081,11 @@ export const ExamScheduleManager: React.FC<{
                           onChange={(e) => {
                             const newDept = e.target.value;
                             setBatchDept(newDept);
-                            const matched = (coursesList || []).find(c => c.name.toLowerCase().trim() === newDept.toLowerCase().trim());
+                            const matched = (coursesList || []).find(c => c.name.toLowerCase().trim() === newDept.toLowerCase().trim() && (c as any).college_id === collegeId)
+                              || (coursesList || []).find(c => c.name.toLowerCase().trim() === newDept.toLowerCase().trim());
                             const sems = getSemestersForCourse(matched?.years || 3);
                             if (sems.length > 0 && !sems.includes(batchSem)) {
-                              setBatchSem(sems[0]);
+                              setBatchSem(`Semester ${getCurrentSemesterForCourse(matched) ?? getCurrentTermSemesterForYear(1)}`);
                             }
                           }}
                           className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white text-xs font-bold text-slate-800 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
@@ -2116,6 +2130,26 @@ export const ExamScheduleManager: React.FC<{
                         />
                         <p className="text-[10px] text-slate-500">
                           Date sequencing follows this campus&apos;s {campusWorkingDays}-day schedule ({campusWorkingDays === 6 ? "Mon–Sat" : "Mon–Fri"}); Sundays are excluded.
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Default hall / room (applied to every subject row without its own hall) */}
+                    <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/80">
+                      <div className="space-y-1">
+                        <label className="block text-[10px] font-bold text-slate-600 uppercase tracking-wider">
+                          Default Exam Hall / Room
+                        </label>
+                        <input
+                          type="text"
+                          aria-label="Default Exam Hall / Room"
+                          placeholder="e.g. Main Hall A, Room 204"
+                          value={batchDefaultHall}
+                          onChange={(e) => setBatchDefaultHall(e.target.value)}
+                          className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white text-xs font-bold text-slate-800 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
+                        />
+                        <p className="text-[10px] text-slate-500">
+                          Applied to all published slots in this batch unless a row specifies its own hall.
                         </p>
                       </div>
                     </div>
@@ -2307,6 +2341,7 @@ export const ExamScheduleManager: React.FC<{
                                     <option value="SKILL">SKILL</option>
                                     <option value="LAB">LAB</option>
                                     <option value="GENERAL">GENERAL</option>
+                                    <option value="ELECTIVE">ELECTIVE</option>
                                   </select>
 
                                   {subjectRows.length > 1 && (

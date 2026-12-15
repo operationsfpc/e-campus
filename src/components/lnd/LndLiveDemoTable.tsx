@@ -27,6 +27,7 @@ import {
   RefreshCw
 } from "lucide-react";
 import LndReallocateSmeModal from "./modals/LndReallocateSmeModal";
+import { getCollegePeriodTimeSlots } from "@/lib/utils";
 
 export interface LndLiveDemoTableProps {
   demoSessions: any[];
@@ -37,6 +38,7 @@ export interface LndLiveDemoTableProps {
   demoReallocations?: any[];
   deleteDemoSession?: (id: string) => Promise<{ success: boolean; message?: string }>;
   refreshData?: () => Promise<any>;
+  slots?: any[];
 }
 
 export type DemoComputedStatus = "completed" | "incomplete" | "upcoming";
@@ -56,7 +58,8 @@ export default function LndLiveDemoTable({
   colleges = [],
   subjectsList = [],
   demoReallocations = [],
-  refreshData
+  refreshData,
+  slots = []
 }: LndLiveDemoTableProps) {
   // Filter States
   const [selectedCampus, setSelectedCampus] = useState<string>("all");
@@ -182,18 +185,33 @@ export default function LndLiveDemoTable({
     return "upcoming";
   }, [todayStr]);
 
-  // Distinct courses for dropdown filter
+  // Distinct courses for dropdown filter — scoped to the selected campus.
+  // The old list unioned every campus's subjects, so most options could
+  // never match a session once a campus was chosen.
   const availableCourses = useMemo(() => {
     const set = new Set<string>();
     for (const s of demoSessions) {
+      if (selectedCampus !== "all") {
+        const mentor = mentorsById.get(getSessionMentorId(s));
+        const mcId = mentor?.college_id || mentor?.collegeId || "";
+        if (mcId !== selectedCampus) continue;
+      }
       if (s.subject && s.subject.trim()) set.add(s.subject.trim());
       if (s.stream && s.stream.trim()) set.add(s.stream.trim());
     }
-    for (const sub of subjectsList) {
-      if (sub.name && sub.name.trim()) set.add(sub.name.trim());
+    if (selectedCampus === "all") {
+      for (const sub of subjectsList) {
+        if (sub.name && sub.name.trim()) set.add(sub.name.trim());
+      }
+    } else {
+      for (const sub of subjectsList) {
+        const subCollege = (sub as any).college_id || (sub as any).collegeId || "";
+        if (subCollege && subCollege !== selectedCampus) continue;
+        if (sub.name && sub.name.trim()) set.add(sub.name.trim());
+      }
     }
     return Array.from(set).sort();
-  }, [demoSessions, subjectsList]);
+  }, [demoSessions, subjectsList, selectedCampus, mentorsById]);
 
   // Filtered Sessions List
   const filteredSessions = useMemo(() => {
@@ -209,12 +227,13 @@ export default function LndLiveDemoTable({
         }
       }
 
-      // Course filter
+      // Course filter — exact match only. Substring matching made short
+      // course names ("AI", "CSE") swallow unrelated sessions.
       if (selectedCourse !== "all") {
-        const sub = (session.subject || "").toLowerCase();
-        const stream = (session.stream || "").toLowerCase();
-        const target = selectedCourse.toLowerCase();
-        if (sub !== target && stream !== target && !sub.includes(target) && !stream.includes(target)) {
+        const sub = (session.subject || "").trim().toLowerCase();
+        const stream = (session.stream || "").trim().toLowerCase();
+        const target = selectedCourse.trim().toLowerCase();
+        if (sub !== target && stream !== target) {
           return false;
         }
       }
@@ -384,7 +403,7 @@ export default function LndLiveDemoTable({
             <select
               aria-label="Filter by Campus"
               value={selectedCampus}
-              onChange={(e) => setSelectedCampus(e.target.value)}
+              onChange={(e) => { setSelectedCampus(e.target.value); setSelectedCourse("all"); }}
               className="w-full h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 text-slate-800 dark:text-slate-200 text-xs font-bold focus:outline-none focus:ring-1 focus:ring-amber-500 cursor-pointer"
             >
               <option value="all">All Campuses ({colleges.length})</option>
@@ -740,6 +759,11 @@ export default function LndLiveDemoTable({
             if (refreshData) await refreshData();
           }}
           colleges={colleges}
+          collegeTimeSlots={(() => {
+            const mentor = mentorsById.get(getSessionMentorId(reallocatingSession));
+            const mcId = mentor?.college_id || mentor?.collegeId || "";
+            return mcId ? getCollegePeriodTimeSlots(mcId, colleges, slots) : [];
+          })()}
         />
       )}
     </div>

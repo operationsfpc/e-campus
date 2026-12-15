@@ -2072,7 +2072,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
 
                   {/* Configured Days Badges Preview */}
                   <div className="flex flex-wrap items-center gap-2 pt-2">
-                    {["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"].map(d => {
+                    {["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"].map(d => {
                       const wins = (smeAvailability || []).filter(
                         (a: any) => a.sme_id === currentSME?.id && a.day_of_week?.toLowerCase().trim() === d.toLowerCase().trim() && a.is_active !== 0
                       );
@@ -3232,12 +3232,12 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                             : "text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
                         }`}
                       >
-                        All Weekdays (Mon - Fri)
+                        All Weekdays (Mon - Sat)
                       </button>
 
                       <div className="h-4 w-px bg-slate-300 dark:bg-slate-700 mx-1 hidden sm:block" />
 
-                      {["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"].map(d => (
+                      {["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"].map(d => (
                         <button
                           key={d}
                           type="button"
@@ -3258,7 +3258,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                   <div className="p-3 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-100 dark:border-slate-800 text-xs flex items-center justify-between gap-2">
                     <span className="text-slate-600 dark:text-slate-300 font-bold">
                       {selectedAvailDay === "ALL" ? (
-                        <span>Standard Schedule Mode: Setting once applies to <strong>all 5 weekdays (Monday – Friday)</strong>.</span>
+                        <span>Standard Schedule Mode: Setting once applies to <strong>all 6 weekdays (Monday – Saturday)</strong>.</span>
                       ) : (
                         <span>Single-Day Override: Editing <strong>{selectedAvailDay} only</strong> (Will not affect the other 4 days).</span>
                       )}
@@ -3435,7 +3435,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                           return;
                         }
                         setIsSavingAvail(true);
-                        const allDays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+                        const allDays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
                         const bulkWindows: any[] = [];
                         allDays.forEach(d => {
                           dayWindows.forEach(w => {
@@ -3445,7 +3445,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                         const res = await saveSmeAvailability(currentSME.id, bulkWindows);
                         setIsSavingAvail(false);
                         if (res.success) {
-                          toast(`Applied ${selectedAvailDay}'s schedule to All Weekdays (Mon – Fri)!`, "success");
+                          toast(`Applied ${selectedAvailDay}'s schedule to All Weekdays (Mon – Sat)!`, "success");
                           setShowAvailModal(false);
                         } else {
                           toast(res.error || "Failed to save", "error");
@@ -3478,7 +3478,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                         setIsSavingAvail(true);
 
                         if (selectedAvailDay === "ALL") {
-                          const allDays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+                          const allDays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
                           const bulkWindows: any[] = [];
                           allDays.forEach(d => {
                             dayWindows.forEach(w => {
@@ -3488,7 +3488,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                           const res = await saveSmeAvailability(currentSME.id, bulkWindows);
                           setIsSavingAvail(false);
                           if (res.success) {
-                            toast("Saved standard schedule for All Weekdays (Mon – Fri) successfully!", "success");
+                            toast("Saved standard schedule for All Weekdays (Mon – Sat) successfully!", "success");
                             setShowAvailModal(false);
                           } else {
                             toast(res.error || "Failed to save", "error");
@@ -3511,7 +3511,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                       {isSavingAvail
                         ? "Saving..."
                         : selectedAvailDay === "ALL"
-                          ? "Save for All Weekdays (Mon - Fri)"
+                          ? "Save for All Weekdays (Mon - Sat)"
                           : `Save ${selectedAvailDay} Only`}
                     </button>
                   </div>

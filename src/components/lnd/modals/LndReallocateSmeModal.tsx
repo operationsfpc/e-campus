@@ -31,6 +31,7 @@ export interface LndReallocateSmeModalProps {
   session: any | null;
   onSuccess?: () => void;
   colleges?: any[];
+  collegeTimeSlots?: string[];
 }
 
 type ReallocationMode = "reassign" | "swap" | "reschedule";
@@ -60,7 +61,8 @@ export default function LndReallocateSmeModal({
   onClose,
   session,
   onSuccess,
-  colleges = []
+  colleges = [],
+  collegeTimeSlots = []
 }: LndReallocateSmeModalProps) {
   const { toast } = useToast();
 
@@ -110,6 +112,20 @@ export default function LndReallocateSmeModal({
   const rawStatus = (session?.status || "").toLowerCase().trim();
   const isReallocationRequired = rawStatus === "reallocation_required";
 
+  // Real college periods when the caller knows them; the hardcoded legacy
+  // labels are only a fallback for callers without timetable data. The
+  // session's own slot is always kept representable.
+  const collegeSlotsKey = (collegeTimeSlots || []).map(s => String(s).trim()).filter(Boolean).join("|");
+  const effectivePeriodSlots = useMemo(() => {
+    const provided = collegeSlotsKey ? collegeSlotsKey.split("|") : [];
+    const base = provided.length > 0 ? provided : PERIOD_SLOTS;
+    if (sessionTime && !base.includes(sessionTime)) {
+      return [sessionTime, ...base];
+    }
+    return base;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [collegeSlotsKey, sessionTime]);
+
   // Pre-populate defaults when session opens
   useEffect(() => {
     if (session) {
@@ -122,10 +138,10 @@ export default function LndReallocateSmeModal({
       setErrorMessage("");
       setAllowOverride(false);
       setTargetDateStr(sessionDate || "");
-      setTargetTimeSlot(sessionTime || PERIOD_SLOTS[0]);
+      setTargetTimeSlot(sessionTime && effectivePeriodSlots.includes(sessionTime) ? sessionTime : effectivePeriodSlots[0] || sessionTime || "");
       setMode("reassign");
     }
-  }, [session, isReallocationRequired, sessionDate, sessionTime]);
+  }, [session, isReallocationRequired, sessionDate, sessionTime, effectivePeriodSlots]);
 
   // Fetch candidate SMEs for Mode 1 or Mode 3
   const fetchCandidateSmes = useCallback(async (date?: string, time?: string) => {
@@ -822,7 +838,7 @@ export default function LndReallocateSmeModal({
                       }}
                       className="w-full px-3 py-2 text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs focus:ring-2 focus:ring-amber-500 cursor-pointer"
                     >
-                      {PERIOD_SLOTS.map((slot) => (
+                      {effectivePeriodSlots.map((slot) => (
                         <option key={slot} value={slot}>
                           {slot}
                         </option>

@@ -922,28 +922,34 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
 
   const uniqueDepartments = useMemo(() => {
     if (!summaryData?.facets) return [];
-    const depts = new Set<string>();
+    // Case-insensitive dedupe: "CSE"/"cse" facets are one department option.
+    const seen = new Set<string>();
+    const depts: string[] = [];
     summaryData.facets.forEach((f) => {
       if (filterCollege !== "all" && f.college_id !== filterCollege) return;
       if (f.department) {
-        const clean = f.department.trim();
-        if (clean) depts.add(clean);
+        const clean = String(f.department).trim();
+        const key = clean.toLowerCase();
+        if (clean && !seen.has(key)) {
+          seen.add(key);
+          depts.push(clean);
+        }
       }
     });
-    return Array.from(depts).sort();
+    return depts.sort();
   }, [summaryData?.facets, filterCollege]);
 
-  /* Dynamically derive Unique Academic Years directly from Database */
+  /* Dynamically derive Unique Academic Years directly from Database.
+     One canonical value only: batch_start_year. The old fallback mined
+     "Year III" out of classGroup, mixing two formats for one cohort in a
+     single dropdown (and returning different student sets per option). */
   const uniqueYears = useMemo(() => {
     if (!summaryData?.facets) return [];
     const years = new Set<string>();
     summaryData.facets.forEach((f) => {
       if (filterCollege !== "all" && f.college_id !== filterCollege) return;
-      if (f.year) {
-        years.add(f.year.trim());
-      } else if (f.classGroup) {
-        const match = f.classGroup.match(/Year\s+(I|II|III|IV|1|2|3|4)/i);
-        if (match) years.add(match[0].trim());
+      if (f.year !== null && f.year !== undefined && String(f.year).trim()) {
+        years.add(String(f.year).trim());
       }
     });
     return Array.from(years).sort();
@@ -1945,7 +1951,13 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
                                                     setEditTermName(fee.term_name);
                                                     setEditTotalAmount(String(fee.amount));
                                                     setEditPaidAmount(String(fee.paid_amount));
-                                                    setEditStatus(fee.status);
+                                                    // Stored statuses vary in case ("Paid", "PENDING") —
+                                                    // normalize onto the select's options or the display
+                                                    // lies about what will be saved.
+                                                    setEditStatus((() => {
+                                                      const normalized = String(fee.status || "unpaid").toLowerCase();
+                                                      return normalized === "paid" || normalized === "partial" ? normalized : "unpaid";
+                                                    })());
                                                     setEditProofLink(fee.payment_proof || fee.pay_link || "");
                                                   }}
                                                   variant="outline"

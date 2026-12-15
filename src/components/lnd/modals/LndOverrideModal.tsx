@@ -16,6 +16,7 @@ export interface LndOverrideModalProps {
   setEditSession: (v: any) => void;
   showConfirm: (options: { title?: string; message: string; confirmLabel?: string; danger?: boolean }) => Promise<boolean>;
   smes: any[];
+  getSmesForSubjectGroup?: (groupName: string) => any[];
   mentorGroups?: string[];
   toast: (m: string, k?: any) => void;
   onReallocateSme?: (session: any) => void;
@@ -31,10 +32,54 @@ export default function LndOverrideModal({
   setEditSession,
   showConfirm,
   smes,
+  getSmesForSubjectGroup,
   mentorGroups = [],
   toast,
   onReallocateSme
 }: LndOverrideModalProps) {
+  // Class-group options: deduped (trim/case) and de-duplicated against the
+  // synthetic "General Stream" entry so the same value never appears twice.
+  const classGroupOptions = (() => {
+    const seen = new Set<string>();
+    const opts: { value: string; label: string }[] = [];
+    const push = (v: string) => {
+      const clean = String(v || "").trim();
+      const key = clean.toLowerCase();
+      if (!clean || seen.has(key)) return;
+      seen.add(key);
+      opts.push({ value: clean, label: clean });
+    };
+    if (editSession.stream) push(editSession.stream);
+    (classGroups || []).forEach(push);
+    push("General Stream");
+    return opts;
+  })();
+
+  // SME options scoped to the mentor-group area being booked; the currently
+  // assigned SME stays listed (flagged) even when outside that scope.
+  const smeOptions = (() => {
+    const scoped = editSession.subject && getSmesForSubjectGroup
+      ? getSmesForSubjectGroup(editSession.subject)
+      : [];
+    const pool = scoped && scoped.length > 0 ? scoped : smes;
+    const opts = pool.map(sme => ({
+      value: sme.id,
+      label: `${sme.name} (${sme.subject || "General"})`
+    }));
+    if (editSession.smeId && !opts.some(o => o.value === editSession.smeId)) {
+      const current = smes.find(s => s.id === editSession.smeId);
+      if (current) {
+        opts.unshift({
+          value: current.id,
+          label: `${current.name} (${current.subject || "General"}) — current`
+        });
+      }
+    }
+    return opts;
+  })();
+
+  const hasTimeSlots = (collegeTimeSlots || []).length > 0;
+
   return (
       <Dialog
         open={editSession !== null}
@@ -106,10 +151,7 @@ export default function LndOverrideModal({
               label="Class Group / Cohort"
               value={editSession.stream}
               onChange={(e) => setEditSession({ ...editSession, stream: e.target.value })}
-              options={[
-                ...classGroups.map(cg => ({ value: cg, label: cg })),
-                { value: "General Stream", label: "General Stream" }
-              ]}
+              options={classGroupOptions}
             />
   
             {/* Mentor Group Area */}
@@ -130,7 +172,7 @@ export default function LndOverrideModal({
               label="Subject Matter Expert (SME)"
               value={editSession.smeId}
               onChange={(e) => setEditSession({ ...editSession, smeId: e.target.value })}
-              options={smes.map(sme => ({ value: sme.id, label: `${sme.name} (${sme.subject || "General"})` }))}
+              options={smeOptions}
             />
   
             <div className="grid grid-cols-2 gap-4">
@@ -151,7 +193,10 @@ export default function LndOverrideModal({
                 label="Time Period"
                 value={editSession.timeSlot}
                 onChange={(e) => setEditSession({ ...editSession, timeSlot: e.target.value })}
-                options={collegeTimeSlots.map(t => ({ value: t, label: t }))}
+                disabled={!hasTimeSlots}
+                options={hasTimeSlots
+                  ? collegeTimeSlots.map(t => ({ value: t, label: t }))
+                  : [{ value: "", label: "No periods configured" }]}
               />
             </div>
   

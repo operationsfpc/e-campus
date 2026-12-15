@@ -4,6 +4,7 @@ import React, { useState, useMemo } from "react";
 import { useApp } from "@/context/AppContext";
 import LndLiveDemoTable from "./LndLiveDemoTable";
 import LndReallocateSmeModal from "./modals/LndReallocateSmeModal";
+import { getCollegePeriodTimeSlots } from "@/lib/utils";
 import { Dialog } from "../ui/dialog";
 import {
   RefreshCw,
@@ -67,7 +68,8 @@ export default function LndQueueTab({
     colleges,
     subjectsList,
     deleteDemoSession,
-    refreshData
+    refreshData,
+    slots
   } = useApp();
 
   const sessions = propDemoSessions || contextDemoSessions || [];
@@ -628,6 +630,7 @@ export default function LndQueueTab({
           subjectsList={subjectsList}
           deleteDemoSession={deleteDemoSession}
           refreshData={handleRefresh}
+          slots={slots}
         />
       )}
 
@@ -720,6 +723,12 @@ export default function LndQueueTab({
           session={modalSession}
           onSuccess={handleRefresh}
           colleges={colleges}
+          collegeTimeSlots={(() => {
+            const mentorId = modalSession?.mentorId || modalSession?.mentor_id || modalSession?.mentorid || "";
+            const mentor: any = mentors.find((m: any) => m.id === mentorId);
+            const mcId = mentor?.college_id || mentor?.collegeId || "";
+            return mcId ? getCollegePeriodTimeSlots(mcId, colleges, slots || []) : [];
+          })()}
         />
       )}
 
