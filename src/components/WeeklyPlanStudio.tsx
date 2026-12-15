@@ -2277,8 +2277,13 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
     ? "Re-submit Week Plan"
     : `Submit Week ${selectedWeek} to SME`;
 
+  // Reserve room for the fixed mobile submit bar (below) so the last row / archive
+  // table is never hidden behind it. The bar only exists below `md`.
   return (
-    <div ref={studioTopRef} className="space-y-5 font-sans">
+    <div
+      ref={studioTopRef}
+      className={`space-y-5 font-sans ${isEditable ? "pb-[calc(9rem_+_env(safe-area-inset-bottom))] md:pb-0" : ""}`}
+    >
       {/* ─── Top Header Card with Non-Wrapping Single-Row Toolbar ─── */}
       <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -3302,31 +3307,39 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
         </div>
       </div>
 
-      {/* Mobile sticky submit bar (M-F14): primary actions stay within thumb reach
-          while editing on a phone. Desktop keeps the toolbar actions above. */}
+      {/* Mobile submit bar (M-F14): primary actions stay within thumb reach while
+          editing on a phone. Deliberately `fixed`, not `sticky`: the dashboard shell
+          scrolls inside an `overflow-hidden`/`overflow-y-auto` chain, which strands a
+          sticky bar mid-page (or clips it) once the plan list is shorter than the
+          viewport. It is pinned just above the mentor bottom nav (`fixed bottom-0
+          z-50`, 4.5rem tall) instead of colliding with it; the nav already carries
+          `env(safe-area-inset-bottom)`, so the bar keeps a flat 0.75rem padding.
+          z-40 keeps it under dialogs (z-50) and toasts (z-9999, top-right). Desktop
+          keeps the toolbar actions above. */}
       {isEditable && (
         <div
-          className="sticky bottom-0 z-40 md:hidden rounded-2xl border border-slate-200 bg-white/95 backdrop-blur shadow-lg p-3 flex items-center gap-2"
-          style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
+          className="fixed bottom-[calc(4.5rem_+_env(safe-area-inset-bottom))] left-0 right-0 z-40 md:hidden border-t border-slate-200 bg-white px-3 pt-3 pb-3 shadow-[0_-6px_24px_-8px_rgba(15,23,42,0.28)]"
         >
-          <button
-            type="button"
-            disabled={saving}
-            onClick={() => handleSavePlan("Draft")}
-            className="flex-1 min-h-[44px] px-3 py-2.5 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
-          >
-            <Save className="h-4 w-4" />
-            <span>Save Draft</span>
-          </button>
-          <button
-            type="button"
-            disabled={saving}
-            onClick={() => handleSavePlan("Submitted")}
-            className="flex-1 min-h-[44px] px-3 py-2.5 rounded-xl text-xs font-black text-white btn-gradient border border-amber-500/30 shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
-          >
-            <Send className="h-4 w-4" />
-            <span>{submitLabel}</span>
-          </button>
+          <div className="mx-auto flex w-full max-w-3xl items-center gap-2">
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => handleSavePlan("Draft")}
+              className="flex-1 min-h-[44px] px-3 py-2.5 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+            >
+              <Save className="h-4 w-4" />
+              <span>Save Draft</span>
+            </button>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => handleSavePlan("Submitted")}
+              className="flex-1 min-h-[44px] px-3 py-2.5 rounded-xl text-xs font-black text-white btn-gradient border border-amber-500/30 shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+            >
+              <Send className="h-4 w-4" />
+              <span>{submitLabel}</span>
+            </button>
+          </div>
         </div>
       )}
     </div>

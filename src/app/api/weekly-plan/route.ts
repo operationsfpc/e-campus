@@ -767,6 +767,27 @@ export async function PATCH(request: Request) {
 
     const updated = await db.get("SELECT * FROM mentor_weekly_plans WHERE id = ?", id);
 
+    // Repeating "Request changes" on a plan that is already Needs Revision used to
+    // reuse one dedupe key, so the second — genuinely different — request never
+    // reached the mentor. The key now carries a monotonically increasing
+    // discriminator (how many revision decisions this plan has collected) plus a
+    // hash of the remarks. A true retry keeps the same deterministic reviewId, so
+    // it inserts no new history row, keeps the same ordinal, and stays deduped.
+    const revisionOrdinal = status === "Needs Revision"
+      ? await db
+          .get(
+            "SELECT COUNT(*) AS revision_count FROM weekly_plan_reviews WHERE plan_id = ? AND status = ?",
+            id,
+            "Needs Revision"
+          )
+          .then((row: any) => Number(row?.revision_count) || 0)
+          .catch(() => 0)
+      : 0;
+    const revisionFingerprint = createHash("sha256")
+      .update(`${id}|${status}|${effectiveRemarks}`)
+      .digest("hex")
+      .slice(0, 12);
+
     if (status === "Verified" && updated && updated.mentor_id) {
       await dispatchSystemNotification(db, {
         userIds: [updated.mentor_id],
@@ -788,8 +809,8 @@ export async function PATCH(request: Request) {
         type: "alert",
         domain: "weekly_plan",
         action: "needs_revision",
-        dedupeKey: `weekly-plan:${updated.id}:revision`,
-        payload: { planId: updated.id, status: "Needs Revision" },
+        dedupeKey: `weekly-plan:${updated.id}:revision:${revisionOrdinal}:${revisionFingerprint}`,
+        payload: { planId: updated.id, status: "Needs Revision", revisionOrdinal },
       }).catch((e) => console.error("Failed to insert notification:", e));
     }
 

@@ -130,6 +130,9 @@ const MentorPunchWidget: React.FC<{ mentor: Mentor }> = ({ mentor }) => {
   const [targetStatus, setTargetStatus] = useState<"Present" | "OD">("Present");
   const [reason, setReason] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  // F17: a mis-tap used to become a Campus Manager correction request. The server
+  // allows a short self-undo window, so the punch toast carries a real Undo action.
+  const [undoingPunch, setUndoingPunch] = useState(false);
 
   // Late Punch CM Request state
   const [latePunchExplanation, setLatePunchExplanation] = useState("");
@@ -246,19 +249,82 @@ const MentorPunchWidget: React.FC<{ mentor: Mentor }> = ({ mentor }) => {
       });
       const json = await res.json();
       if (json.success) {
-        toast(`Daily attendance marked as ${status}!`, "success");
+        const punchedAt = new Date().toLocaleTimeString("en-US", { hour12: true, hour: "2-digit", minute: "2-digit" });
         setPunchStatus(status);
-        setPunchTime(new Date().toLocaleTimeString("en-US", { hour12: true, hour: "2-digit", minute: "2-digit" }));
+        setPunchTime(punchedAt);
         setPunchReason(reasonText || null);
         setShowReasonInput(false);
         queryClient.invalidateQueries({ queryKey: qk.mentorAttendance(mentor.id) });
+        announceDataChanged("attendance");
+        // The Undo action is the only revert path a mentor has; the server closes it
+        // after two minutes and then only a Campus Manager can correct the record.
+        toast(`Punched as ${status} at ${punchedAt}`, "success", {
+          action: { label: "Undo", onClick: () => { void handleUndoPunch(); } },
+          durationMs: 8000
+        });
       } else {
-        toast(json.message || "Failed to punch attendance", "error");
+        toast(json.message || "Failed to punch attendance", "error", {
+          action: { label: "Retry", onClick: () => { void handlePunch(status, reasonText); } },
+          durationMs: 10000
+        });
       }
     } catch (e: any) {
-      toast("Error: " + e.message, "error");
+      toast("Error: " + e.message, "error", {
+        action: { label: "Retry", onClick: () => { void handlePunch(status, reasonText); } },
+        durationMs: 10000
+      });
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleUndoPunch = async () => {
+    // Guards a double-tap on the toast action: one DELETE per punch.
+    if (undoingPunch) return;
+    setUndoingPunch(true);
+    try {
+      const res = await fetch("/api/mentor-attendance", { method: "DELETE" });
+      const json = await res.json().catch(() => ({} as any));
+      if (res.ok && json?.success) {
+        // Server already deleted today's row: put the widget back to the pre-punch
+        // state so the Present / OD buttons return, then re-read the day.
+        setPunchStatus("Not Punched");
+        setPunchTime(null);
+        setPunchReason(null);
+        setShowReasonInput(false);
+        await queryClient.invalidateQueries({ queryKey: qk.mentorAttendance(mentor.id) });
+        announceDataChanged("attendance");
+        toast(json.message || "Punch undone. You can punch again today.", "success");
+        return;
+      }
+
+      const code = String(json?.code || "");
+      if (code === "UNDO_WINDOW_CLOSED") {
+        // Server message already names the 2-minute window and the Campus Manager.
+        toast(json.message || "The 2-minute undo window has closed. Ask your Campus Manager to correct this attendance.", "error", {
+          durationMs: 10000
+        });
+      } else if (code === "NOTHING_TO_UNDO") {
+        // Someone else already cleared it — resync so the UI stops showing a punch.
+        setPunchStatus("Not Punched");
+        setPunchTime(null);
+        setPunchReason(null);
+        await queryClient.invalidateQueries({ queryKey: qk.mentorAttendance(mentor.id) });
+        toast(json.message || "There is no attendance record for today to undo.", "info");
+      } else if (code === "NOT_SELF_MARKED") {
+        toast(json.message || "This attendance was recorded by a Campus Manager and can only be changed by them.", "error", {
+          durationMs: 10000
+        });
+      } else {
+        toast(json?.message || "Could not undo this punch. Try again or contact your Campus Manager.", "error");
+      }
+    } catch (e: any) {
+      toast("Error undoing punch: " + (e?.message || "network error"), "error", {
+        action: { label: "Retry", onClick: () => { void handleUndoPunch(); } },
+        durationMs: 10000
+      });
+    } finally {
+      setUndoingPunch(false);
     }
   };
 
@@ -274,7 +340,7 @@ const MentorPunchWidget: React.FC<{ mentor: Mentor }> = ({ mentor }) => {
     if (status === "Present") {
       const ok = await showConfirm({
         title: "Mark today's attendance as Present?",
-        message: "This punches you in as Present for today and locks immediately \u2014 it cannot be undone or changed here. If you punched by mistake, contact the Campus Manager (CM).",
+        message: "This punches you in as Present for today. You can undo it from the toast for 2 minutes; after that only the Campus Manager (CM) can correct it.",
         confirmLabel: "Punch Present",
       });
       if (ok) handlePunch("Present");
@@ -454,7 +520,7 @@ const MentorPunchWidget: React.FC<{ mentor: Mentor }> = ({ mentor }) => {
             <button
               type="button"
               disabled={submitting}
-              onClick={async () => { const ok = await showConfirm({ title: `Mark today as ${targetStatus} (On Duty)?`, message: "This records your On Duty status for today and locks immediately \u2014 it cannot be undone here. Contact the Campus Manager (CM) if this is a mistake.", confirmLabel: "Submit Punch" }); if (ok) handlePunch(targetStatus, reason); }}
+              onClick={async () => { const ok = await showConfirm({ title: `Mark today as ${targetStatus} (On Duty)?`, message: "This records your On Duty status for today. You can undo it from the toast for 2 minutes; after that only the Campus Manager (CM) can correct it.", confirmLabel: "Submit Punch" }); if (ok) handlePunch(targetStatus, reason); }}
               className="flex-1 sm:flex-none px-3.5 py-1.5 rounded-lg text-xs font-bold text-white btn-gradient border border-amber-500/30 hover:border-amber-500/60 shadow-xs cursor-pointer"
             >
               Submit Punch →
@@ -1916,13 +1982,13 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
     { id: "timetable", label: "My Schedule", desc: "Weekly timetable \u2014 request a handover from here" },
     { id: "attendance", label: "Student Attendance", desc: "Past attendance records" },
     { id: "weekly_plan", label: "Weekly Teaching Plan", desc: "Submit & track plans for subject-matter expert (SME) verification" },
-    { id: "academic_tracker", label: "Academic Tracker", desc: "Log date-wise period topics, units & marks" },
+    { id: "academic_tracker", label: "Log Lessons Taught", desc: "Log date-wise period topics, units & marks" },
     { id: "materials", label: "Study Materials Hub", desc: "Publish notes, PPTs & question banks" },
-    { id: "tracker", label: "Student Skill Matrix", desc: "Weekly skill tasks & submissions per subject" },
+    { id: "tracker", label: "Grade Skill Tasks", desc: "Weekly skill tasks & submissions per subject" },
     { id: "exams", label: "Exam Marks Entry", desc: "Enter CIA (Continuous Internal Assessment) & exam marks" },
     { id: "student_log", label: "Student Log", desc: "Record achievements, marks & conduct per student" },
     { id: "interviews", label: "Interview Module", desc: "Evaluate student interviews" },
-    { id: "my_skill_tracker", label: "Mentor Skill Development", desc: "Your skill tasks, subject-matter expert feedback & demo prep" },
+    { id: "my_skill_tracker", label: "My Skill Goals", desc: "Your skill tasks, subject-matter expert feedback & demo prep" },
     { id: "demo_evaluations", label: "Demo Evaluations", desc: "Scheduled demos & evaluations needing reschedule" },
     { id: "handovers", label: "Handovers", desc: "Leave, swap & coverage requests \u2014 sent and received" },
     { id: "profile", label: "Profile", desc: "Your profile, subjects & assigned classes" },
@@ -3205,6 +3271,9 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
         isHandedOver: false,
         pendingHandover: null,
         hasAttendance,
+        // F9: the agenda readiness badge names the class owner, so carry the
+        // handover's owner id through instead of re-deriving it later.
+        originalMentorId: h.originalMentorId,
         roleLabel: isExam ? `Exam Invigilation for ${h.coverStaffName || 'Faculty'}` : `Substitution for ${h.coverStaffName || 'Faculty'}`
       };
     })
@@ -3597,6 +3666,101 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
   // Pre-computed today string (avoid re-creating every render)
   const todayStr = useMemo(() => getLocalDateStr(), []);
 
+  /**
+   * F8: one status phrase per timetable cell, shared by the phone card list.
+   * Mirrors the badge ladder the grid renders (marked → CM gates → covering →
+   * pending) so the phone view never invents a status the table doesn't show.
+   */
+  const describeTimetableCell = (
+    dateStr: string,
+    time: string,
+    cell: {
+      slot: any;
+      type: "own" | "covering" | "demo" | "exam" | null;
+      hasAttendance: boolean;
+      pendingReq: any | null;
+      approvedReq: any | null;
+      demoSession: any | null;
+    }
+  ) => {
+    if (cell.type === "demo") {
+      const status = String(cell.demoSession?.status || "");
+      return {
+        label: status === "completed" ? "Demo completed" : status ? `Demo · ${status.replace(/_/g, " ")}` : "Demo presentation",
+        tone: "pink" as const
+      };
+    }
+    if (cell.type === "exam") {
+      return cell.hasAttendance
+        ? { label: "Exam · Marked", tone: "emerald" as const }
+        : { label: "Exam · Mark attendance", tone: "amber" as const };
+    }
+    if (cell.hasAttendance) return { label: "Marked", tone: "emerald" as const };
+
+    const camKey = `${cell.slot?.id}|${dateStr}`;
+    if (lateAttendanceCamPendingSet.has(camKey)) return { label: "CM pending", tone: "amber" as const };
+    if (lateAttendanceCamApprovedSet.has(camKey)) return { label: "Unlocked", tone: "emerald" as const };
+
+    const windowCheck = checkAttendanceWindow(dateStr, time);
+    if (!windowCheck.open && windowCheck.reason === "expired") {
+      return { label: "Request CM", tone: "rose" as const };
+    }
+    if (cell.type === "covering") return { label: "You're covering", tone: "blue" as const };
+    if (cell.approvedReq) return { label: "Handed over", tone: "blue" as const };
+    if (cell.pendingReq) return { label: "Cover pending", tone: "amber" as const };
+
+    const isFuture = dateStr > todayStr || (dateStr === todayStr && (() => {
+      const periodStart = parseSlotStartTime(time);
+      return periodStart ? new Date() < periodStart : false;
+    })());
+    return isFuture
+      ? { label: "My class", tone: "slate" as const }
+      : { label: "Pending", tone: "amber" as const };
+  };
+
+  // F8: phone timetable rows. Built from the same memoised cell map and period
+  // list as the grid, so a filter applied on desktop filters the cards too.
+  const mobileTimetableDays = useMemo(() => {
+    return effectiveWeekDates.map((date) => ({
+      ...date,
+      periods: timeSlots
+        .map((time, index) => {
+          const cell = timetableCellMap.get(`${date.dateStr}|${time}`);
+          return cell?.slot ? { time, periodNumber: index + 1, cell } : null;
+        })
+        .filter(Boolean) as Array<{ time: string; periodNumber: number; cell: NonNullable<ReturnType<typeof timetableCellMap.get>> }>
+    }));
+  }, [effectiveWeekDates, timeSlots, timetableCellMap]);
+
+  const mobilePeriodsHaveSlots = useMemo(
+    () => mobileTimetableDays.some((day) => day.periods.length > 0),
+    [mobileTimetableDays]
+  );
+
+  /**
+   * F9: one plan lookup shared by the agenda rows. Uses the same already-fetched
+   * mentor plan list as the attendance studio — no extra network calls — and
+   * mirrors its match rules (subject, cohort, date range, period slot).
+   */
+  const findVerifiedPlanFor = (course: string, classGroup: string, time: string, dateStr: string) => {
+    const norm = (value: string) => (value || "").toLowerCase().replace(/\s+/g, "");
+    return weeklyPlansForVerification.find((plan: any) => {
+      if (plan.status !== "Verified") return false;
+      if (plan.subject && course && plan.subject.toLowerCase().trim() !== course.toLowerCase().trim() && !isSubjectNameMatch(course, plan.subject)) return false;
+      if (plan.class_group && classGroup && !isCohortMatching(plan.class_group, classGroup) && !isCohortMatching(classGroup, plan.class_group)) return false;
+      let tasks: any[] = [];
+      try { tasks = typeof plan.session_plan === "string" ? JSON.parse(plan.session_plan) : (plan.session_plan || []); } catch { tasks = []; }
+      return tasks.some((task: any) => {
+        if (!task.topic || !String(task.topic).trim()) return false;
+        const taskDate = task.date ? String(task.date).slice(0, 10) : "";
+        const inRange = taskDate ? taskDate === dateStr : plan.start_date && plan.end_date ? dateStr >= plan.start_date && dateStr <= plan.end_date : false;
+        if (!inRange) return false;
+        const taskPeriod = String(task.periodSlot || "");
+        return Boolean(taskPeriod && (norm(taskPeriod) === norm(time) || taskPeriod === time));
+      });
+    }) || null;
+  };
+
   const isFilterActive = selectedClassFilter !== null || selectedStatusFilter !== null || selectedLocationFilter !== null;
   const filteredSlotsList = useMemo(() => isFilterActive ? getFilteredSlotsList() : [], [
     isFilterActive, effectiveWeekDates, timeSlots, mySlots, requests, approvedHandovers, demoSessions,
@@ -3786,6 +3950,37 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
     // Go straight to Roster Grid (Step 2) as configured by CM daily
     setAttendanceStep(2);
     setIsModalOpen(true);
+  };
+
+  /**
+   * F18: the "Mark Attendance" quick action used to dump the mentor on the records
+   * tab, which is history — not where marking happens. Jump to the next class that
+   * still needs attendance today, straight into the studio when the period has begun.
+   */
+  const openNextUnmarkedClassToday = () => {
+    const todayEntry = effectiveWeekDates.find(d => d.dateStr === todayStr);
+    const todayAgenda = todayEntry ? getAgendaClassesForDay(todayEntry.day) : [];
+    const unmarked = todayAgenda
+      .filter(item => item.slot && !item.hasAttendance && !item.isHandedOver && item.type !== "demo")
+      .sort((a, b) => String(a.slot?.time || "").localeCompare(String(b.slot?.time || "")));
+
+    const now = new Date();
+    const startedTarget = unmarked.find(item => {
+      const start = parseSlotStartTime(item.slot!.time);
+      return start ? start <= now : true;
+    });
+    const target = startedTarget || unmarked[0];
+
+    if (!todayEntry || !target || !target.slot) {
+      setActiveTab("attendance");
+      toast("All classes are marked for today.", "info");
+      return;
+    }
+
+    handleCellClick(todayEntry.day, todayEntry.dateStr, todayEntry.formatted, target.slot.time);
+    // A started period is markable now, so skip the chooser and open the roster.
+    // A future period keeps the chooser, which explains why marking is locked.
+    if (startedTarget) setIsAttendanceStudioOpen(true);
   };
 
   const submitAction = async (e: React.FormEvent) => {
@@ -4168,14 +4363,14 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
             title: "Academic & Curriculum",
             items: [
               { id: "weekly_plan", label: "Weekly Teaching Plan", icon: CalendarRange },
-              { id: "academic_tracker", label: "Academic Tracker", icon: BookOpenCheck, description: "Log date-wise period topics, units & marks" },
+              { id: "academic_tracker", label: "Log Lessons Taught", icon: BookOpenCheck, description: "Log date-wise period topics, units & marks" },
               { id: "materials", label: "Study Materials Hub", icon: FolderDown },
             ]
           },
           {
             title: "Students & Evaluations",
             items: [
-              { id: "tracker", label: "Student Skill Matrix", icon: Target, description: "Weekly skill tasks & submissions per subject" },
+              { id: "tracker", label: "Grade Skill Tasks", icon: Target, description: "Weekly skill tasks & submissions per subject" },
               { id: "exams", label: "Exam Marks Entry", icon: FileText },
               { id: "student_log", label: "Student Log", icon: ClipboardEdit },
               { id: "interviews", label: "Interview Module", icon: Video },
@@ -4184,10 +4379,9 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
           {
           title: "My Development & Requests",
             items: [
-              { id: "my_skill_tracker", label: "Mentor Skill Development", icon: TrendingUp, description: "Your skill tasks, subject-matter expert feedback & demo prep" },
+              { id: "my_skill_tracker", label: "My Skill Goals", icon: TrendingUp, description: "Your skill tasks, subject-matter expert feedback & demo prep" },
               { id: "demo_evaluations", label: "Demo Evaluations", icon: Sparkles },
-              { id: "handovers", label: "Handovers", icon: Clock },
-              { id: "handovers", label: "My Leave Requests", icon: Calendar, description: "Leave & coverage requests \u2014 managed in Handovers" },
+              { id: "handovers", label: "Leaves & Handovers", icon: Clock, description: "Leave, swap & coverage requests \u2014 all managed here" },
               { id: "profile", label: "Profile", icon: User },
             ]
           }
@@ -4338,7 +4532,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
               title: "Academic & Curriculum",
               items: [
                 { id: "weekly_plan", label: "Weekly Teaching Plan", desc: "Author & track syllabus delivery roadmaps", icon: CalendarRange, color: "text-amber-600 bg-amber-50" },
-                { id: "academic_tracker", label: "Academic Tracker", desc: "Log date-wise period topics, units & conduct", icon: BookOpenCheck, color: "text-emerald-600 bg-emerald-50" },
+                { id: "academic_tracker", label: "Log Lessons Taught", desc: "Log date-wise period topics, units & conduct", icon: BookOpenCheck, color: "text-emerald-600 bg-emerald-50" },
                 { id: "materials", label: "Study Materials Hub", desc: "Publish notes, PPTs & question banks", icon: FolderDown, color: "text-blue-600 bg-blue-50" },
               ]
             },
@@ -4353,10 +4547,9 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
             {
               title: "My Development & Requests",
               items: [
-                { id: "my_skill_tracker", label: "Mentor Skill Development", desc: "Track your skill tasks, subject-matter expert feedback & demo results", icon: TrendingUp, color: "text-teal-600 bg-teal-50" },
+                { id: "my_skill_tracker", label: "My Skill Goals", desc: "Track your skill tasks, subject-matter expert feedback & demo results", icon: TrendingUp, color: "text-teal-600 bg-teal-50" },
                 { id: "demo_evaluations", label: "Demo Evaluations", desc: "View scheduled demos and completed SME evaluations", icon: Sparkles, color: "text-pink-600 bg-pink-50" },
-                { id: "handovers", label: "Handovers", desc: "Manage class swaps and coverage handovers", icon: Clock, color: "text-amber-600 bg-zinc-100" },
-                { id: "handovers", label: "My Leave Requests", desc: "Leave, swap & coverage requests \u2014 all managed under Handovers", icon: Calendar, color: "text-amber-600 bg-zinc-100" },
+                { id: "handovers", label: "Leaves & Handovers", desc: "Leave, swap & coverage requests \u2014 all managed here", icon: Clock, color: "text-amber-600 bg-zinc-100" },
                 { id: "profile", label: "Profile", desc: "View profile stats, subjects & assigned classes", icon: User, color: "text-slate-600 bg-slate-100" },
               ]
             }
@@ -4545,11 +4738,20 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                                         demoSession.status === "reallocation_required" ? "bg-amber-100 text-amber-800" :
                                           "bg-pink-100 text-pink-700"
                                         }`}>
-                                        {demoSession.status}
+                                        {demoSession.status === "completed"
+                                          ? "Evaluation complete"
+                                          : demoSession.status === "reallocation_required"
+                                            ? "Reallocation required"
+                                            : "Awaiting SME evaluation"}
                                       </span>
                                     </div>
                                     <p className="text-[10px] text-pink-700 font-medium mt-0.5">
                                       SME (Subject Matter Expert) Evaluator: <strong>{demoSession.smeName}</strong> • Time: <strong>{demoSession.timeSlot}</strong>
+                                    </p>
+                                    {/* F9: a demo is review work, not a taught period — it reports its own
+                                        evaluation status instead of the plan/attendance readiness gate. */}
+                                    <p className="text-[10px] text-pink-600 font-semibold mt-0.5">
+                                      No attendance to mark — your SME records the evaluation.
                                     </p>
                                   </div>
                                 </div>
@@ -4603,24 +4805,31 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                                         {getShortClassGroup(item.slot.classGroup).sem}
                                       </span>
                                     )}
-                                    {item.type === "own" && !item.hasAttendance && weeklyPlansLoaded && (() => {
-                                      const planOk = weeklyPlansForVerification.some((plan: any) => {
-                                        if (plan.status !== "Verified") return false;
-                                        if (plan.subject && item.slot.course && plan.subject.toLowerCase().trim() !== item.slot.course.toLowerCase().trim() && !isSubjectNameMatch(item.slot.course, plan.subject)) return false;
-                                        if (plan.class_group && item.slot.classGroup && !isCohortMatching(plan.class_group, item.slot.classGroup) && !isCohortMatching(item.slot.classGroup, plan.class_group)) return false;
-                                        let tasks: any[] = [];
-                                        try { tasks = typeof plan.session_plan === "string" ? JSON.parse(plan.session_plan) : (plan.session_plan || []); } catch { tasks = []; }
-                                        const norm = (t: string) => (t || "").toLowerCase().replace(/\s+/g, "");
-                                        return tasks.some((t: any) => {
-                                          if (!t.topic || !String(t.topic).trim()) return false;
-                                          const taskDate = t.date ? String(t.date).slice(0, 10) : "";
-                                          const inRange = taskDate ? taskDate === dateStr : plan.start_date && plan.end_date ? dateStr >= plan.start_date && dateStr <= plan.end_date : false;
-                                          if (!inRange) return false;
-                                          const taskPeriod = String(t.periodSlot || "");
-                                          return Boolean(taskPeriod && (norm(taskPeriod) === norm(item.slot.time) || taskPeriod === item.slot.time));
-                                        });
-                                      });
-                                      return planOk ? (
+                                    {!item.hasAttendance && !isDemo && weeklyPlansLoaded && (() => {
+                                      // F9: covering and demo periods were exempt from the
+                                      // readiness badge, so a mentor could not tell whether the
+                                      // class they are covering has a verified plan.
+                                      const verifiedPlan = findVerifiedPlanFor(
+                                        item.slot.course || "",
+                                        item.slot.classGroup || "",
+                                        item.slot.time || "",
+                                        dateStr
+                                      );
+                                      if (isCovering) {
+                                        const ownerId = (item as any).originalMentorId as string | undefined;
+                                        // Only claim the owner's plan when the fetched row really
+                                        // belongs to them; the plan list is mentor-scoped.
+                                        const ownerPlan = verifiedPlan && ownerId && (
+                                          String((verifiedPlan as any).mentor_id || (verifiedPlan as any).mentorId || "") === String(ownerId)
+                                        ) ? verifiedPlan : null;
+                                        const ownerName = mentors.find(m => m.id === ownerId)?.name || "the class owner";
+                                        return ownerPlan ? (
+                                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded"><CheckCircle className="h-3 w-3 shrink-0" /> You&apos;re covering — plan verified by {ownerName}</span>
+                                        ) : (
+                                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-700 bg-blue-50 border border-blue-200 px-1.5 py-0.5 rounded"><Clock className="h-3 w-3 shrink-0" /> Covering — no verified plan</span>
+                                        );
+                                      }
+                                      return verifiedPlan ? (
                                         <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded"><CheckCircle className="h-3 w-3 shrink-0" /> SME-verified plan ready</span>
                                       ) : (
                                         <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded"><Clock className="h-3 w-3 shrink-0" /> Plan not verified yet \u2014 attendance locked</span>
@@ -4631,7 +4840,11 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                               </div>
 
                               <div className="shrink-0 flex items-center w-full sm:w-auto mt-1 sm:mt-0">
-                                {isHandedOver ? (
+                                {isDemo ? (
+                                  <span className="text-[9.5px] font-black text-pink-700 bg-pink-50 px-2.5 py-1 rounded-lg border border-pink-200 flex items-center justify-center gap-1 w-full sm:w-auto text-center">
+                                    <Sparkles className="h-3 w-3 shrink-0" /> Demo review — no attendance
+                                  </span>
+                                ) : isHandedOver ? (
                                   <span className="text-[9.5px] font-black text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200/80 w-full sm:w-auto text-center">
                                     Covered by Colleague
                                   </span>
@@ -4975,7 +5188,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                   <div className="grid grid-cols-3 gap-3">
                     <button
                       type="button"
-                      onClick={() => setActiveTab("attendance")}
+                      onClick={openNextUnmarkedClassToday}
                       className="flex flex-col items-center justify-center p-3.5 rounded-2xl border border-slate-100 hover:border-amber-300 hover:bg-amber-50/10 text-center gap-2 transition-all cursor-pointer bg-white shadow-card"
                     >
                       <div className="h-9 w-9 rounded-xl bg-zinc-100 flex items-center justify-center text-amber-500 shrink-0">
@@ -5162,10 +5375,10 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                   <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 font-medium space-y-1">
                     <p>Tap any period to mark attendance or request a handover for that class.</p>
                     <p>Amber = attendance pending, green = marked, blue = covering or handed over.</p>
-                    <p>On phones the grid scrolls sideways \u2014 the day column stays pinned on the left.</p>
+                    <p>On phones each day is a card list — tap any period card to open it.</p>
                   </div>
                 )}
-                <p className="text-[11px] text-slate-400 font-semibold md:hidden">Swipe sideways to see all periods \u2014 tap a period to open it.</p>
+                <p className="text-[11px] text-slate-400 font-semibold md:hidden">Each day below lists your periods — tap a period card to open it.</p>
                 {/* Week Navigation */}
                 <div className="flex items-center gap-1 bg-gray-100/80 p-1 rounded-xl border border-gray-200/60 shadow-inner">
                   <button
@@ -5323,7 +5536,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
               )}
             </div>
 
-            <div className="overflow-auto max-h-[70vh] rounded-xl border border-gray-200 shadow-sm relative no-scrollbar">
+            <div className="hidden md:block overflow-auto max-h-[70vh] rounded-xl border border-gray-200 shadow-sm relative no-scrollbar">
               {/* Weekly Grid Table View */}
               <table className="w-full table-fixed border-collapse text-left min-w-[950px]">
                 <thead>
@@ -5812,6 +6025,113 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                   })}
                 </tbody>
               </table>
+            </div>
+
+            {/* F8: phone timetable — same period data as the 950px grid, one card
+                per period instead of a sideways-scrolling table. */}
+            <div className="md:hidden space-y-5">
+              {(() => {
+                if (!mobilePeriodsHaveSlots) {
+                  return (
+                    <div className="rounded-xl border border-dashed border-gray-200 p-6 text-center">
+                      <p className="text-xs font-bold text-slate-500">No classes match these filters this week.</p>
+                      <p className="text-[11px] text-slate-400 font-medium mt-1">Clear the status, location or class filter to see your periods.</p>
+                    </div>
+                  );
+                }
+                return mobileTimetableDays.map((date) => {
+                  const cfg = dailyConfigsMap.get(date.dateStr);
+                  const dayBadge = !cfg || !cfg.day_type
+                    ? { label: "No Order", tone: "amber" as const }
+                    : cfg.day_type === "holiday"
+                      ? { label: "Holiday", tone: "rose" as const }
+                      : cfg.day_type === "event"
+                        ? { label: "Event", tone: "amber" as const }
+                        : cfg.day_type === "exam_day"
+                          ? { label: "Exam", tone: "amber" as const }
+                          : cfg.day_order && cfg.day_order !== "None"
+                            ? { label: cfg.day_order, tone: "slate" as const }
+                            : { label: "No Order", tone: "amber" as const };
+
+                  return (
+                    <section key={date.dateStr} aria-label={`${date.day}, ${date.formatted}`} className="rounded-2xl border border-gray-200 bg-white shadow-card overflow-hidden">
+                      <header className="flex items-center justify-between gap-2 border-b border-gray-100 bg-gray-50/70 px-3.5 py-2.5">
+                        <div className="flex items-baseline gap-2 min-w-0">
+                          <h3 className="text-xs font-black text-gray-900">{date.day}</h3>
+                          <span className="text-[10px] font-bold text-gray-400 uppercase truncate">{date.formatted}</span>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {mentorInterviews.some((inv: any) => inv.target_date === date.dateStr) && (
+                            <span className="px-1.5 py-0.5 rounded-full text-[8px] font-black uppercase bg-amber-50 text-amber-800 border border-amber-200">Interview</span>
+                          )}
+                          <span className={`px-1.5 py-0.5 rounded-full text-[8px] font-black uppercase border ${dayBadge.tone === "rose"
+                            ? "bg-rose-50 text-rose-700 border-rose-200"
+                            : dayBadge.tone === "amber"
+                              ? "bg-amber-50 text-amber-800 border-amber-200"
+                              : "bg-slate-100 text-slate-600 border-slate-200"
+                            }`}>
+                            {dayBadge.label}
+                          </span>
+                        </div>
+                      </header>
+
+                      {date.periods.length === 0 ? (
+                        <p className="px-3.5 py-3 text-[11px] font-semibold text-slate-400">No periods scheduled.</p>
+                      ) : (
+                        <ul className="divide-y divide-gray-100">
+                          {date.periods.map(({ time, periodNumber, cell }) => {
+                            const status = describeTimetableCell(date.dateStr, time, cell);
+                            const slot = cell.slot;
+                            const { name: deptName, sem } = getShortClassGroup(slot?.classGroup || "");
+                            const label = `Open ${getCanonicalSubjectName(cell.approvedReq?.course || slot?.course || "period")} on ${date.day} at ${formatTimeLabel(time)}`;
+                            return (
+                              <li key={time}>
+                                <div className="flex items-start gap-3 px-3.5 py-3">
+                                  <div className="w-14 shrink-0">
+                                    <span className="block text-[10px] font-black uppercase tracking-wider text-amber-700">P{periodNumber}</span>
+                                    <span className="block text-[10px] font-bold text-gray-500 font-mono">{formatTimeLabel(time)}</span>
+                                  </div>
+                                  <div className="flex-1 min-w-0">
+                                    <p className="text-xs font-bold text-slate-900 truncate" title={cell.approvedReq?.course || slot?.course}>
+                                      {getCanonicalSubjectName(cell.approvedReq?.course || slot?.course || "")}
+                                    </p>
+                                    <p className="text-[10.5px] font-semibold text-slate-500 truncate mt-0.5">
+                                      {[deptName, sem].filter(Boolean).join(" · ")}
+                                      {slot?.location ? ` · ${slot.location}` : ""}
+                                    </p>
+                                    <span className={`inline-block mt-1.5 px-1.5 py-0.5 rounded text-[9px] font-black uppercase border ${status.tone === "emerald"
+                                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                      : status.tone === "blue"
+                                        ? "bg-blue-50 text-blue-700 border-blue-200"
+                                        : status.tone === "pink"
+                                          ? "bg-pink-50 text-pink-700 border-pink-200"
+                                          : status.tone === "rose"
+                                            ? "bg-rose-50 text-rose-700 border-rose-200"
+                                            : status.tone === "amber"
+                                              ? "bg-amber-50 text-amber-800 border-amber-200"
+                                              : "bg-slate-100 text-slate-600 border-slate-200"
+                                      }`}>
+                                      {status.label}
+                                    </span>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleCellClick(date.day, date.dateStr, date.formatted, time)}
+                                    aria-label={label}
+                                    className="shrink-0 self-center px-2.5 py-2 min-h-[44px] min-w-[44px] rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:border-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-1 text-[10px] font-black uppercase tracking-wide cursor-pointer"
+                                  >
+                                    Open
+                                  </button>
+                                </div>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
+                    </section>
+                  );
+                });
+              })()}
             </div>
           </div>
         )}
@@ -7243,10 +7563,14 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                   toast("Weekly plan verification is only recorded for your own Regular periods marked today.", "info");
                 }
               } else {
-                setFormError(res.message || "Failed to mark attendance.");
+                const msg = res.message || "Failed to mark attendance.";
+                setFormError(msg);
+                toast(msg, "error", { action: { label: "Retry", onClick: () => { void handleSaveAttendance(); } }, durationMs: 10000 });
               }
             } catch (err: any) {
-              setFormError(err.message || "Something went wrong.");
+              const msg = err.message || "Something went wrong.";
+              setFormError(msg);
+              toast(msg, "error", { action: { label: "Retry", onClick: () => { void handleSaveAttendance(); } }, durationMs: 10000 });
             } finally {
               setIsSubmittingAttendance(false);
             }
@@ -7632,8 +7956,22 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                       return (
                         <div
                           key={st.id}
+                          role={attendanceIsReadOnly ? undefined : "button"}
+                          tabIndex={attendanceIsReadOnly ? undefined : 0}
+                          aria-disabled={attendanceIsReadOnly || undefined}
+                          aria-label={attendanceIsReadOnly
+                            ? `${st.name} (${st.id}) — marked ${status}, attendance is locked`
+                            : `${st.name} (${st.id}) — marked ${status}. Press Enter or Space to change status.`}
+                          onKeyDown={(e) => {
+                            // Inner Present/Absent/OD buttons keep their own Space/Enter handling.
+                            if (e.target !== e.currentTarget) return;
+                            if (e.key === "Enter" || e.key === " " || e.key === "Spacebar") {
+                              e.preventDefault();
+                              handleToggleStudent(st.id);
+                            }
+                          }}
                           onClick={() => handleToggleStudent(st.id)}
-                          className={`px-3.5 py-2.5 rounded-xl border border-slate-200 hover:border-slate-300 bg-white transition-all flex items-center justify-between gap-3 select-none shadow-2xs ${attendanceIsReadOnly ? "cursor-not-allowed opacity-80" : "cursor-pointer"}`}
+                          className={`px-3.5 py-2.5 rounded-xl border border-slate-200 hover:border-slate-300 bg-white transition-all flex items-center justify-between gap-3 select-none shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-1 ${attendanceIsReadOnly ? "cursor-not-allowed opacity-80" : "cursor-pointer"}`}
                         >
                           <div className="flex items-center gap-3 min-w-0">
                             <span className="w-6 h-6 rounded-md bg-slate-100 text-slate-600 font-mono text-[10px] font-bold flex items-center justify-center shrink-0">

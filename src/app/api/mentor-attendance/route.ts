@@ -461,3 +461,102 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }
 }
+
+/** How long a mentor may reverse their own punch before it becomes CM-correctable only. */
+const SELF_UNDO_WINDOW_MINUTES = 2;
+
+/**
+ * Undo a self-punch inside a short grace window.
+ *
+ * Punching used to be one-way: a mis-tap at 8:55am became a Campus Manager correction
+ * request. This reverses only the caller's own record, only when it was self-marked,
+ * only for today, and only within the grace window — anything else still needs a CM.
+ */
+export async function DELETE(request: Request) {
+  try {
+    const { auth, errorResponse } = await requireAuth(request);
+    if (errorResponse || !auth) {
+      return errorResponse || NextResponse.json({ success: false, message: "Unauthorized" }, { status: 401 });
+    }
+
+    if (auth.user.role !== "mentor") {
+      return NextResponse.json(
+        { success: false, message: "Only mentors can undo their own punch. Use the attendance correction flow instead." },
+        { status: 403 }
+      );
+    }
+
+    const mentorId = String(auth.user.reference_id || "");
+    if (!mentorId) {
+      return NextResponse.json({ success: false, message: "No mentor profile is linked to this account." }, { status: 403 });
+    }
+
+    const db = await getDb();
+    const isPg = (db as any).isPostgres;
+    const today = getInstitutionDateStr();
+    const windowSql = isPg
+      ? `updated_at >= (CURRENT_TIMESTAMP - INTERVAL '${SELF_UNDO_WINDOW_MINUTES} minutes')`
+      : `updated_at >= datetime('now', '-${SELF_UNDO_WINDOW_MINUTES} minutes')`;
+
+    const record = await db.get(
+      `SELECT id, status, marked_by, punch_in_time, college_id, ${windowSql} AS within_window
+       FROM mentor_attendance
+       WHERE mentor_id = ? AND date_str = ?`,
+      [mentorId, today]
+    );
+
+    if (!record) {
+      return NextResponse.json(
+        { success: false, code: "NOTHING_TO_UNDO", message: "There is no attendance record for today to undo." },
+        { status: 404 }
+      );
+    }
+
+    if (String(record.marked_by || "").toLowerCase() !== "self") {
+      return NextResponse.json(
+        {
+          success: false,
+          code: "NOT_SELF_MARKED",
+          message: "This attendance was recorded by a Campus Manager, so it can only be changed by them."
+        },
+        { status: 403 }
+      );
+    }
+
+    const withinWindow = record.within_window === true || record.within_window === 1 || record.within_window === "1";
+    if (!withinWindow) {
+      return NextResponse.json(
+        {
+          success: false,
+          code: "UNDO_WINDOW_CLOSED",
+          message: `The ${SELF_UNDO_WINDOW_MINUTES}-minute undo window has closed. Ask your Campus Manager to correct this attendance.`
+        },
+        { status: 409 }
+      );
+    }
+
+    // Scope the delete to the caller's own record so a stale id can never cross accounts.
+    await db.run("DELETE FROM mentor_attendance WHERE id = ? AND mentor_id = ?", [record.id, mentorId]);
+
+    notifyRealtimeEvent({
+      domain: "attendance",
+      action: "mentor_punch_undone",
+      collegeId: record.college_id,
+      targetRoles: ["cm", "kam", "admin"],
+      payload: { mentorId, status: record.status, effectiveDate: today }
+    });
+
+    return NextResponse.json({
+      success: true,
+      message: `Punch for ${today} was undone. You can punch again today.`,
+      record: {
+        mentorId,
+        dateStr: today,
+        previousStatus: record.status,
+        previousPunchInTime: record.punch_in_time || null
+      }
+    });
+  } catch (error: any) {
+    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  }
+}

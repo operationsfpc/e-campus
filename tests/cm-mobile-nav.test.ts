@@ -68,7 +68,9 @@ describe("CM phone shell", () => {
   it("keeps bottom-bar targets at least 44px tall with readable labels", () => {
     const nav = panelSource.slice(panelSource.indexOf("{/* Mobile Bottom Navigation"), panelSource.indexOf("</nav>", panelSource.indexOf("{/* Mobile Bottom Navigation")));
     expect(nav).toContain("min-h-[3.5rem]");
-    expect(nav).toContain("text-[10px]");
+    // CM type-scale floor is 11px (labels included); nothing below it.
+    expect(nav).toContain("text-[11px]");
+    expect(nav).not.toMatch(/text-\[(7|8|9|10)(\.\d+)?px\]/);
     expect(nav).toContain('aria-current={isActive ? "page" : undefined}');
     expect(nav).not.toMatch(/text-\[8px\]/);
   });

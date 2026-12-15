@@ -32,13 +32,22 @@ function chunkBy<T>(items: T[], size: number): T[][] {
 /**
  * One statement per chunk instead of one per row. A campus of 1,500 students and
  * mentors over a 7-day range used to be 10,500 sequential INSERT round trips.
+ *
+ * Rows carry 7 values by default. A caller that also has a structured department
+ * passes an 8th value (department name, or null for campus-wide) and the column is
+ * then written for the whole chunk; callers that have no department opinion leave
+ * it at 7 so an existing department survives an auto-fill / cascade rewrite.
  */
 async function bulkUpsertDailyConfigs(db: any, rows: any[][]) {
   for (const chunk of chunkBy(rows, CONFIG_CHUNK)) {
-    const values = chunk.map(() => "(?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)").join(", ");
+    const withDepartment = chunk[0]?.length >= 8;
+    const values = chunk
+      .map(() => (withDepartment ? "(?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)" : "(?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)"))
+      .join(", ");
+    const departmentUpdate = withDepartment ? "department = EXCLUDED.department," : "";
     const params = chunk.flat();
     await db.run(
-      `INSERT INTO campus_daily_configs (id, college_id, dateStr, day_type, day_order, session_mode, notes, updated_at)
+      `INSERT INTO campus_daily_configs (id, college_id, dateStr, day_type, day_order, session_mode, notes${withDepartment ? ", department" : ""}, updated_at)
        VALUES ${values}
        ON CONFLICT (id) DO UPDATE SET
          college_id = EXCLUDED.college_id,
@@ -47,6 +56,7 @@ async function bulkUpsertDailyConfigs(db: any, rows: any[][]) {
          day_order = EXCLUDED.day_order,
          session_mode = EXCLUDED.session_mode,
          notes = EXCLUDED.notes,
+         ${departmentUpdate}
          updated_at = CURRENT_TIMESTAMP`,
       params
     );
@@ -477,6 +487,17 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, message: "Missing required fields" }, { status: 400 });
     }
 
+    // Read-only save preview (CM-workspace C-F3). Same computation, same validation,
+    // but the response carries the rows that *would* be written and nothing is
+    // persisted — no upsert, no notification, no realtime event.
+    const isPreview = body.preview === true || body.preview === "true";
+
+    // Structured department for the rows this request owns. "All Departments"
+    // (or an empty value) means campus-wide, which the column stores as NULL.
+    const departmentVal = typeof body.department === "string" && body.department.trim() && body.department.trim() !== "All Departments"
+      ? body.department.trim()
+      : null;
+
     // Look up campus working days (5-day vs 6-day campus)
     const collegeRow = await db.get("SELECT working_days FROM colleges WHERE id = ?", [college_id]);
     const workingDaysCount = (collegeRow && Number(collegeRow.working_days) === 6) ? 6 : 5;
@@ -560,7 +581,7 @@ export async function POST(request: Request) {
         dayOrderCounter++;
       }
 
-      configRows.push([id, college_id, dStr, currentDayType, currentDayOrder, sessionModeVal, notesVal]);
+      configRows.push([id, college_id, dStr, currentDayType, currentDayOrder, sessionModeVal, notesVal, departmentVal]);
       dayPlans.push({ dStr, dayType: currentDayType, dayOrder: currentDayOrder });
     }
 
@@ -616,12 +637,70 @@ export async function POST(request: Request) {
             item.dayType,
             item.dayOrder,
             existingSub?.session_mode || "Offline",
-            existingSub?.notes || (item.dayType === "holiday" ? "Weekend" : "")
+            existingSub?.notes || (item.dayType === "holiday" ? "Weekend" : ""),
+            existingSub?.department ?? departmentVal
           ]);
           dayPlans.push({ dStr: item.dateStr, dayType: item.dayType, dayOrder: item.dayOrder });
           if (item.modified) cascadedCount++;
         }
       }
+    }
+
+    // Preview returns here: the exact rows the save would write, with their old
+    // values, and nothing persisted.
+    if (isPreview) {
+      const previewDates = dayPlans.map(p => p.dStr);
+      const placeholders = previewDates.map(() => "?").join(",");
+      const existingRows = previewDates.length === 0 ? [] : await db
+        .all(
+          `SELECT dateStr, day_type, day_order, department FROM campus_daily_configs WHERE college_id = ? AND dateStr IN (${placeholders})`,
+          [college_id, ...previewDates]
+        )
+        .catch(() => []);
+      const existingByDate = new Map<string, any>();
+      existingRows.forEach((row: any) => existingByDate.set(String(row.dateStr), row));
+      const holidayRows = previewDates.length === 0 ? [] : await db
+        .all(
+          `SELECT date, title FROM holidays WHERE (college_id = ? OR college_id IS NULL OR college_id = '') AND date IN (${placeholders})`,
+          [college_id, ...previewDates]
+        )
+        .catch(() => []);
+      const holidayByDate = new Map<string, string>();
+      holidayRows.forEach((h: any) => holidayByDate.set(String(h.date), h.title || "Holiday"));
+
+      const inRangeDates = new Set(datesToProcess);
+      const cappedPlans = dayPlans.slice(0, MAX_CONFIG_DATES);
+      const rows = cappedPlans.map(plan => {
+        const existing = existingByDate.get(plan.dStr);
+        const dow = parseLocalDate(plan.dStr).getDay();
+        const holidayTitle = holidayByDate.get(plan.dStr) || null;
+        const oldDayType = existing?.day_type ?? null;
+        const oldDayOrder = existing?.day_order ?? null;
+        return {
+          dateStr: plan.dStr,
+          inRange: inRangeDates.has(plan.dStr),
+          dayType: plan.dayType,
+          dayOrder: plan.dayOrder,
+          oldDayType,
+          oldDayOrder,
+          isNew: !existing,
+          changed: !existing || oldDayType !== plan.dayType || String(oldDayOrder || "") !== plan.dayOrder,
+          weekendSkipped: plan.dayType === "holiday" && (dow === 0 || dow === 6),
+          holidayTitle,
+          pinnedHoliday: Boolean(holidayTitle),
+          department: (inRangeDates.has(plan.dStr) ? departmentVal : (existing?.department ?? departmentVal)) || null
+        };
+      });
+
+      return NextResponse.json({
+        success: true,
+        preview: true,
+        wrote: false,
+        rows,
+        total: dayPlans.length,
+        truncated: Math.max(0, dayPlans.length - rows.length),
+        cascadedCount
+      }, { headers: noCacheHeaders });
     }
 
     await bulkUpsertDailyConfigs(db, configRows);

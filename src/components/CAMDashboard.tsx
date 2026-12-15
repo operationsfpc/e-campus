@@ -2,6 +2,7 @@
 
 import { chart } from "@/lib/chartPalette";
 import { BulkOperationDialog, useBulkOperation } from "@/components/ui/bulk-operation";
+import { StudentODPanel } from "@/components/student/StudentODPanel";
 
 import React, { useState, useEffect, useMemo, useRef, useDeferredValue, useCallback } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -260,9 +261,9 @@ const CheckmarkSelect: React.FC<CheckmarkSelectProps> = ({
 const fmt = (n: number) => "₹" + n.toLocaleString("en-IN", { maximumFractionDigits: 0 });
 
 const FeeBadge = ({ status }: { status: string }) => {
-  if (status === "paid") return <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-600/10 text-indigo-600 text-[10px] font-bold">Paid</span>;
-  if (status === "partial") return <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-violet-600/10 text-violet-600 text-[10px] font-bold">Partial</span>;
-  return <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold">Unpaid</span>;
+  if (status === "paid") return <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-600/10 text-indigo-600 text-[11px] font-bold">Paid</span>;
+  if (status === "partial") return <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-violet-600/10 text-violet-600 text-[11px] font-bold">Partial</span>;
+  return <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[11px] font-bold">Unpaid</span>;
 };
 
 const CAMFeePanel: React.FC<{ camId: string }> = ({ camId }) => {
@@ -338,15 +339,15 @@ const CAMFeePanel: React.FC<{ camId: string }> = ({ camId }) => {
       {/* Summary Stats Row */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="p-5 rounded-2xl bg-white border border-slate-100 shadow-card">
-          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Fee Target</p>
+          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total Fee Target</p>
           <p className="text-2xl font-black text-slate-900 mt-1">{fmt(data.stats?.totalFees || 0)}</p>
         </div>
         <div className="p-5 rounded-2xl bg-white border border-slate-100 shadow-card">
-          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Collected</p>
+          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total Collected</p>
           <p className="text-2xl font-black text-emerald-600 mt-1">{fmt(data.stats?.totalPaid || 0)}</p>
         </div>
         <div className="p-5 rounded-2xl bg-white border border-slate-100 shadow-card">
-          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Outstanding Balance</p>
+          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Outstanding Balance</p>
           <p className="text-2xl font-black text-rose-600 mt-1">{fmt(data.stats?.totalOutstanding || 0)}</p>
         </div>
       </div>
@@ -380,7 +381,7 @@ const CAMFeePanel: React.FC<{ camId: string }> = ({ camId }) => {
           <div className="bg-white border border-slate-100 rounded-2xl p-6 shadow-card flex flex-col sm:flex-row items-center gap-6">
             {/* Donut */}
             <div className="shrink-0">
-              <p className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider text-center mb-2">Fee Status Split</p>
+              <p className="text-[11px] font-extrabold uppercase text-slate-400 tracking-wider text-center mb-2">Fee Status Split</p>
               <PieChart width={160} height={160}>
                 <Pie data={donutData} cx="50%" cy="50%" innerRadius={44} outerRadius={66} paddingAngle={3} dataKey="value" isAnimationActive={false}>
                   {donutData.map((entry, i) => (
@@ -393,7 +394,7 @@ const CAMFeePanel: React.FC<{ camId: string }> = ({ camId }) => {
                 {donutData.map(d => (
                   <div key={d.name} className="flex items-center gap-1">
                     <span className="h-2.5 w-2.5 rounded-full inline-block" style={{ background: d.color }} />
-                    <span className="text-[9px] font-bold text-slate-500">{d.name} ({d.value})</span>
+                    <span className="text-[11px] font-bold text-slate-500">{d.name} ({d.value})</span>
                   </div>
                 ))}
               </div>
@@ -411,15 +412,15 @@ const CAMFeePanel: React.FC<{ camId: string }> = ({ camId }) => {
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
                 <div className="p-2 rounded-xl bg-indigo-600/5 border border-indigo-600/20 text-center">
-                  <p className="text-[10px] font-bold text-indigo-600 uppercase">Fully Paid</p>
+                  <p className="text-[11px] font-bold text-indigo-600 uppercase">Fully Paid</p>
                   <p className="text-base font-black text-indigo-600 mt-0.5">{paidCount}</p>
                 </div>
                 <div className="p-2 rounded-xl bg-amber-50 border border-amber-200 text-center">
-                  <p className="text-[10px] font-bold text-amber-600 uppercase">Partial</p>
+                  <p className="text-[11px] font-bold text-amber-600 uppercase">Partial</p>
                   <p className="text-base font-black text-amber-600 mt-0.5">{partialCount}</p>
                 </div>
                 <div className="p-2 rounded-xl bg-slate-50 border border-slate-200 text-center">
-                  <p className="text-[10px] font-bold text-slate-500 uppercase">Unpaid</p>
+                  <p className="text-[11px] font-bold text-slate-500 uppercase">Unpaid</p>
                   <p className="text-base font-black text-slate-600 mt-0.5">{unpaidCount}</p>
                 </div>
               </div>
@@ -463,16 +464,16 @@ const CAMFeePanel: React.FC<{ camId: string }> = ({ camId }) => {
                 onClick={() => setExpandedId(isExp ? null : student.id)}
                 className="w-full flex items-center gap-4 px-5 py-3.5 hover:bg-slate-50 transition-colors text-left cursor-pointer"
               >
-                <div className="h-8 w-8 rounded-full btn-gradient flex items-center justify-center text-white font-bold text-[10px] shrink-0">
+                <div className="h-8 w-8 rounded-full btn-gradient flex items-center justify-center text-white font-bold text-[11px] shrink-0">
                   {student.name.split(" ").map((n: string) => n[0]).join("").slice(0, 2).toUpperCase()}
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-bold text-slate-800">{student.name}</p>
-                  <p className="text-[10px] text-slate-400 truncate">{student.department}</p>
+                  <p className="text-[11px] text-slate-400 truncate">{student.department}</p>
                 </div>
                 <div className="text-right mr-3 shrink-0">
                   <p className="text-sm font-extrabold text-slate-800">{fmt(totalPaid)}</p>
-                  <p className="text-[9px] text-slate-400">of {fmt(totalFees2)}</p>
+                  <p className="text-[11px] text-slate-400">of {fmt(totalFees2)}</p>
                 </div>
                 <FeeBadge status={overallStatus} />
                 <ChevronDown className={`h-4 w-4 text-slate-400 transition-transform duration-200 ml-2 ${isExp ? "rotate-180" : ""}`} />
@@ -483,11 +484,11 @@ const CAMFeePanel: React.FC<{ camId: string }> = ({ camId }) => {
                     <div key={fee.id} className="flex items-center justify-between py-2 px-3 rounded-xl bg-slate-50 border border-slate-100">
                       <div className="flex-1">
                         <p className="text-xs font-bold text-slate-700">{fee.term_name}</p>
-                        <p className="text-[10px] text-slate-400">Due: {fee.due_date || "—"}</p>
+                        <p className="text-[11px] text-slate-400">Due: {fee.due_date || "—"}</p>
                       </div>
                       <div className="text-right">
                         <p className="text-xs font-bold text-slate-800">{fmt(fee.paid_amount)}</p>
-                        <p className="text-[9px] text-slate-400">of {fmt(fee.amount)}</p>
+                        <p className="text-[11px] text-slate-400">of {fmt(fee.amount)}</p>
                       </div>
                       <FeeBadge status={fee.status} />
                     </div>
@@ -527,31 +528,31 @@ const AttMonitoringCharts = React.memo<AttMonitoringChartProps>(({
       {/* KPI Cards */}
       <div className="grid grid-cols-2 gap-3">
         <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3">
-          <p className="text-[10px] font-extrabold text-emerald-600 uppercase tracking-wider">Campus Avg</p>
+          <p className="text-[11px] font-extrabold text-emerald-600 uppercase tracking-wider">Campus Avg</p>
           <p className="text-xl font-black text-emerald-700 mt-0.5">{overallAvgPct}%</p>
-          <p className="text-[9px] text-emerald-500 font-semibold mt-0.5">across {filteredCount} students</p>
+          <p className="text-[11px] text-emerald-500 font-semibold mt-0.5">across {filteredCount} students</p>
         </div>
         <div className="bg-rose-50 border border-rose-200 rounded-xl p-3">
-          <p className="text-[10px] font-extrabold text-rose-600 uppercase tracking-wider">Shortage Alert</p>
+          <p className="text-[11px] font-extrabold text-rose-600 uppercase tracking-wider">Shortage Alert</p>
           <p className="text-xl font-black text-rose-700 mt-0.5">{shortageCount}</p>
-          <p className="text-[9px] text-rose-400 font-semibold mt-0.5">students below 75%</p>
+          <p className="text-[11px] text-rose-400 font-semibold mt-0.5">students below 75%</p>
         </div>
         <div className="bg-white border border-slate-100 rounded-2xl p-3 shadow-card">
-          <p className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">On Track</p>
+          <p className="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider">On Track</p>
           <p className="text-xl font-black text-slate-800 mt-0.5">{onTrack}</p>
-          <p className="text-[9px] text-slate-400 font-semibold mt-0.5">students ≥ 75%</p>
+          <p className="text-[11px] text-slate-400 font-semibold mt-0.5">students ≥ 75%</p>
         </div>
         <div className="bg-amber-50 border border-amber-200 rounded-xl p-3">
-          <p className="text-[10px] font-extrabold text-amber-500 uppercase tracking-wider">Tracked Days</p>
+          <p className="text-[11px] font-extrabold text-amber-500 uppercase tracking-wider">Tracked Days</p>
           <p className="text-xl font-black text-amber-700 mt-0.5">{workingDatesCount}</p>
-          <p className="text-[9px] text-amber-400 font-semibold mt-0.5">working days in range</p>
+          <p className="text-[11px] text-amber-400 font-semibold mt-0.5">working days in range</p>
         </div>
       </div>
 
       {/* Donut: student-level compliance — fixed 240×160, no animation */}
       <div className="bg-white border border-slate-100 rounded-2xl p-4 flex flex-col shadow-card">
-        <p className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider mb-1">Student Compliance Split</p>
-        <p className="text-[9px] text-slate-400 font-medium mb-2">Each segment = number of students</p>
+        <p className="text-[11px] font-extrabold uppercase text-slate-400 tracking-wider mb-1">Student Compliance Split</p>
+        <p className="text-[11px] text-slate-400 font-medium mb-2">Each segment = number of students</p>
         {donutData.length > 0 ? (
           <PieChart width={240} height={120} style={{ margin: "0 auto" }}>
             <Pie
@@ -569,7 +570,7 @@ const AttMonitoringCharts = React.memo<AttMonitoringChartProps>(({
         )}
         <div className="flex flex-col gap-1 mt-2">
           {donutData.map(d => (
-            <div key={d.name} className="flex items-center justify-between text-[9px] font-bold text-slate-600">
+            <div key={d.name} className="flex items-center justify-between text-[11px] font-bold text-slate-600">
               <span className="flex items-center gap-1.5">
                 <span className="h-2 w-2 rounded-full shrink-0" style={{ background: d.color }} />
                 {d.name}
@@ -582,8 +583,8 @@ const AttMonitoringCharts = React.memo<AttMonitoringChartProps>(({
 
       {/* Bar: class-group avg % — fixed 340×130, no animation */}
       <div className="bg-white border border-slate-100 rounded-2xl p-4 shadow-card">
-        <p className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider mb-1">Avg Attendance % by Class</p>
-        <p className="text-[9px] text-slate-400 font-medium mb-2">≥75% Good &nbsp; 65–74% Average &nbsp; &lt;65% Low</p>
+        <p className="text-[11px] font-extrabold uppercase text-slate-400 tracking-wider mb-1">Avg Attendance % by Class</p>
+        <p className="text-[11px] text-slate-400 font-medium mb-2">≥75% Good &nbsp; 65–74% Average &nbsp; &lt;65% Low</p>
         {cgChartData.length > 0 ? (
           <BarChart
             width={320} height={Math.max(100, cgChartData.length * 22)}
@@ -4321,7 +4322,7 @@ export const CAMCampusInsightPanel: React.FC<{
                   >
                     <Icon className="w-3.5 h-3.5" />
                     <span>{tab.label}</span>
-                    <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${selectedSubTab === tab.id
+                    <span className={`px-1.5 py-0.2 rounded-full text-[11px] font-black ${selectedSubTab === tab.id
                       ? "bg-white/20 text-white"
                       : tab.alert ? "bg-rose-100 text-rose-700" : "bg-slate-200 text-slate-700"
                       }`}>
@@ -4380,24 +4381,24 @@ export const CAMCampusInsightPanel: React.FC<{
             {/* KPI Summary Cards */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-100">
-                <span className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider">Total Shortage</span>
+                <span className="text-[11px] font-extrabold uppercase text-slate-400 tracking-wider">Total Shortage</span>
                 <p className="text-xl font-black text-rose-600 mt-1">{attendanceShortageData.length}</p>
-                <span className="text-[10px] text-rose-600 font-bold">{attendanceStats.shortageRate}% of {attendanceStats.counted} evaluated</span>
+                <span className="text-[11px] text-rose-600 font-bold">{attendanceStats.shortageRate}% of {attendanceStats.counted} evaluated</span>
               </div>
               <div className="p-4 rounded-xl bg-rose-50/60 border border-rose-200">
-                <span className="text-[10px] font-extrabold uppercase text-rose-700 tracking-wider">Critical Shortage (&lt;65%)</span>
+                <span className="text-[11px] font-extrabold uppercase text-rose-700 tracking-wider">Critical Shortage (&lt;65%)</span>
                 <p className="text-xl font-black text-rose-700 mt-1">{attendanceShortageData.filter(s => s.percentage < 65).length}</p>
-                <span className="text-[10px] text-rose-600 font-bold">Dean notice triggered</span>
+                <span className="text-[11px] text-rose-600 font-bold">Dean notice triggered</span>
               </div>
               <div className="p-4 rounded-xl bg-amber-50/60 border border-amber-200">
-                <span className="text-[10px] font-extrabold uppercase text-amber-700 tracking-wider">Warning Shortage (65-74%)</span>
+                <span className="text-[11px] font-extrabold uppercase text-amber-700 tracking-wider">Warning Shortage (65-74%)</span>
                 <p className="text-xl font-black text-amber-800 mt-1">{attendanceShortageData.filter(s => s.percentage >= 65).length}</p>
-                <span className="text-[10px] text-amber-700 font-medium">Borderline short</span>
+                <span className="text-[11px] text-amber-700 font-medium">Borderline short</span>
               </div>
               <div className="p-4 rounded-xl bg-emerald-50/50 border border-emerald-200">
-                <span className="text-[10px] font-extrabold uppercase text-emerald-700 tracking-wider">Campus Avg Attendance</span>
+                <span className="text-[11px] font-extrabold uppercase text-emerald-700 tracking-wider">Campus Avg Attendance</span>
                 <p className="text-xl font-black text-emerald-700 mt-1">{attendanceStats.avgAttendance}%</p>
-                <span className="text-[10px] text-slate-500 font-medium truncate block">
+                <span className="text-[11px] text-slate-500 font-medium truncate block">
                   {selectedCohort === "all" ? "Across all cohorts" : selectedCohort}
                 </span>
               </div>
@@ -4411,7 +4412,7 @@ export const CAMCampusInsightPanel: React.FC<{
                   <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider flex items-center gap-2">
                     <span>Attendance Risk Tiers</span>
                   </h4>
-                  <span className="text-[10px] text-slate-400 font-bold">Total Students: {attendanceBrackets.reduce((s, b) => s + b.value, 0)}</span>
+                  <span className="text-[11px] text-slate-400 font-bold">Total Students: {attendanceBrackets.reduce((s, b) => s + b.value, 0)}</span>
                 </div>
                 <div className="h-56 w-full">
                   <ResponsiveContainer width="100%" height="100%">
@@ -4448,7 +4449,7 @@ export const CAMCampusInsightPanel: React.FC<{
                   <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider">
                     <span>Shortage by Cohort / Class</span>
                   </h4>
-                  <span className="text-[10px] text-rose-600 font-bold">Students &lt; 75%</span>
+                  <span className="text-[11px] text-rose-600 font-bold">Students &lt; 75%</span>
                 </div>
                 <div className="h-56 w-full">
                   {cohortShortageChartData.length > 0 ? (
@@ -4483,7 +4484,7 @@ export const CAMCampusInsightPanel: React.FC<{
             {/* Full Interactive Table */}
             <div className="overflow-x-auto border border-slate-200 rounded-xl">
               <Table className="w-full text-left text-xs border-collapse">
-                <TableHeader className="bg-slate-50 border-b border-slate-200 text-[10px] font-black text-slate-500 uppercase tracking-wider">
+                <TableHeader className="bg-slate-50 border-b border-slate-200 text-[11px] font-black text-slate-500 uppercase tracking-wider">
                   <TableRow>
                     <TableHead className="p-3">S.No</TableHead>
                     <TableHead className="p-3">Student Name</TableHead>
@@ -4524,11 +4525,11 @@ export const CAMCampusInsightPanel: React.FC<{
                         </TableCell>
                         <TableCell className="p-3 text-right">
                           <div className="flex flex-col items-end gap-1">
-                            <span className={`px-2.5 py-1 rounded-md text-[10px] font-black uppercase ${s.percentage < 65 ? "bg-rose-100 text-rose-800 border border-rose-200" : "bg-amber-100 text-amber-800 border border-amber-200"
+                            <span className={`px-2.5 py-1 rounded-md text-[11px] font-black uppercase ${s.percentage < 65 ? "bg-rose-100 text-rose-800 border border-rose-200" : "bg-amber-100 text-amber-800 border border-amber-200"
                               }`}>
                               {s.percentage < 65 ? "Critical Shortage" : "Warning Shortage"}
                             </span>
-                            <span className="text-[9px] text-slate-500 font-medium whitespace-nowrap">
+                            <span className="text-[11px] text-slate-500 font-medium whitespace-nowrap">
                               Need <strong className="text-rose-700 font-bold">{recoverySessions}</strong> sess. to 75%
                             </span>
                           </div>
@@ -4547,7 +4548,7 @@ export const CAMCampusInsightPanel: React.FC<{
                               type="button"
                               onClick={() => setSelectedStudentForModal(s)}
                               title="View Detailed Student Profile & Parent Notice Draft"
-                              className="px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 text-[10px] font-bold transition-colors cursor-pointer"
+                              className="px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 text-[11px] font-bold transition-colors cursor-pointer"
                             >
                               View
                             </button>
@@ -4609,10 +4610,10 @@ export const CAMCampusInsightPanel: React.FC<{
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
                       <h3 className="text-base font-black text-slate-900 leading-tight">Mentor NPS &amp; Student Satisfaction</h3>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-100 text-amber-800 border border-amber-200">
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-black bg-amber-100 text-amber-800 border border-amber-200">
                         Live Feedback Sheets
                       </span>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">
                         {activeCollegeName}
                       </span>
                     </div>
@@ -4676,42 +4677,42 @@ export const CAMCampusInsightPanel: React.FC<{
                     title="Click to view full Census & Month-by-Month History"
                   >
                     <div className="flex items-center justify-between mb-1">
-                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 block">Overall NPS Index</span>
-                      <span className="text-[9px] font-bold text-amber-500 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded-full flex items-center gap-1 group-hover:bg-zinc-900 group-hover:text-white transition-colors">
+                      <span className="text-[11px] font-black uppercase tracking-wider text-slate-500 block">Overall NPS Index</span>
+                      <span className="text-[11px] font-bold text-amber-500 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded-full flex items-center gap-1 group-hover:bg-zinc-900 group-hover:text-white transition-colors">
                         <Eye className="w-2.5 h-2.5" /> History
                       </span>
                     </div>
                     <div className={`text-4xl font-black mt-1 ${npsColor(mentorNps.summary?.npsIndex ?? null)}`}>
                       {mentorNps.summary?.npsIndex != null ? (mentorNps.summary.npsIndex > 0 ? `+${mentorNps.summary.npsIndex}` : mentorNps.summary.npsIndex) : "—"}
                     </div>
-                    <span className="text-[10px] font-bold text-slate-500 block mt-1">{npsLabel(mentorNps.summary?.npsIndex ?? null)}</span>
+                    <span className="text-[11px] font-bold text-slate-500 block mt-1">{npsLabel(mentorNps.summary?.npsIndex ?? null)}</span>
                   </div>
                   <div
                     onClick={() => setShowNpsHistoryModal(true)}
                     className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl text-center cursor-pointer hover:bg-emerald-100/70 hover:shadow-xs transition-all group"
                     title="Click to view full Census & Month-by-Month History"
                   >
-                    <span className="text-[9px] font-black uppercase tracking-wider text-emerald-700 block group-hover:text-emerald-900 transition-colors">Promoters (9–10)</span>
+                    <span className="text-[11px] font-black uppercase tracking-wider text-emerald-700 block group-hover:text-emerald-900 transition-colors">Promoters (9–10)</span>
                     <div className="text-2xl font-black text-emerald-800 mt-1">{mentorNps.summary?.promoters ?? 0}</div>
-                    <span className="text-[10px] text-emerald-700">of {mentorNps.summary?.total ?? 0} responses</span>
+                    <span className="text-[11px] text-emerald-700">of {mentorNps.summary?.total ?? 0} responses</span>
                   </div>
                   <div
                     onClick={() => setShowNpsHistoryModal(true)}
                     className="p-4 bg-amber-50 border border-amber-200 rounded-2xl text-center cursor-pointer hover:bg-amber-100/70 hover:shadow-xs transition-all group"
                     title="Click to view full Census & Month-by-Month History"
                   >
-                    <span className="text-[9px] font-black uppercase tracking-wider text-amber-700 block group-hover:text-amber-900 transition-colors">Passives (7–8)</span>
+                    <span className="text-[11px] font-black uppercase tracking-wider text-amber-700 block group-hover:text-amber-900 transition-colors">Passives (7–8)</span>
                     <div className="text-2xl font-black text-amber-800 mt-1">{mentorNps.summary?.passives ?? 0}</div>
-                    <span className="text-[10px] text-amber-700">of {mentorNps.summary?.total ?? 0} responses</span>
+                    <span className="text-[11px] text-amber-700">of {mentorNps.summary?.total ?? 0} responses</span>
                   </div>
                   <div
                     onClick={() => setShowNpsHistoryModal(true)}
                     className="p-4 bg-rose-50 border border-rose-200 rounded-2xl text-center cursor-pointer hover:bg-rose-100/70 hover:shadow-xs transition-all group"
                     title="Click to view full Census & Month-by-Month History"
                   >
-                    <span className="text-[9px] font-black uppercase tracking-wider text-rose-700 block group-hover:text-rose-900 transition-colors">Detractors (1–6)</span>
+                    <span className="text-[11px] font-black uppercase tracking-wider text-rose-700 block group-hover:text-rose-900 transition-colors">Detractors (1–6)</span>
                     <div className="text-2xl font-black text-rose-800 mt-1">{mentorNps.summary?.detractors ?? 0}</div>
-                    <span className="text-[10px] text-rose-700">of {mentorNps.summary?.total ?? 0} responses</span>
+                    <span className="text-[11px] text-rose-700">of {mentorNps.summary?.total ?? 0} responses</span>
                   </div>
                 </div>
 
@@ -4719,7 +4720,7 @@ export const CAMCampusInsightPanel: React.FC<{
                 <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-black text-slate-800 uppercase tracking-wider block">Mentor Ratings Leaderboard</span>
-                    <span className="text-[10px] text-slate-400 font-bold">Click any mentor to inspect 360° student review</span>
+                    <span className="text-[11px] text-slate-400 font-bold">Click any mentor to inspect 360° student review</span>
                   </div>
                   {(mentorNps.mentors || []).length === 0 ? (
                     <p className="text-xs text-slate-400 font-medium py-4">No mentor-specific rows for this period.</p>
@@ -4734,19 +4735,19 @@ export const CAMCampusInsightPanel: React.FC<{
                         >
                           <div className="min-w-0 pr-2">
                             <div className="flex items-center gap-2">
-                              <span className={`h-5 w-5 rounded-full flex items-center justify-center text-[10px] font-bold ${idx === 0 ? "bg-amber-100 text-amber-800 font-black" : idx === 1 ? "bg-slate-200 text-slate-700 font-bold" : idx === 2 ? "bg-amber-50 text-amber-700" : "bg-slate-100 text-slate-700"
+                              <span className={`h-5 w-5 rounded-full flex items-center justify-center text-[11px] font-bold ${idx === 0 ? "bg-amber-100 text-amber-800 font-black" : idx === 1 ? "bg-slate-200 text-slate-700 font-bold" : idx === 2 ? "bg-amber-50 text-amber-700" : "bg-slate-100 text-slate-700"
                                 }`}>
                                 {idx + 1}
                               </span>
                               <span className="font-extrabold text-xs text-slate-900 group-hover:text-amber-700 transition-colors truncate">{m.mentor}</span>
                               {m.rating != null && (
-                                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-[10px] font-black text-amber-800 shrink-0">
+                                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-[11px] font-black text-amber-800 shrink-0">
                                   <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-500" />
                                   {Number(m.rating).toFixed(1)}
                                 </span>
                               )}
                             </div>
-                            <div className="flex items-center gap-2 text-[10px] text-slate-400 font-medium ml-7 mt-0.5">
+                            <div className="flex items-center gap-2 text-[11px] text-slate-400 font-medium ml-7 mt-0.5">
                               <span>{m.responses} student responses</span>
                               {m.depts && m.depts.length > 0 && (
                                 <>
@@ -4769,7 +4770,7 @@ export const CAMCampusInsightPanel: React.FC<{
                                 e.stopPropagation();
                                 setSelectedMentorNpsRow(m);
                               }}
-                              className="px-2 py-1 bg-white border border-slate-200 group-hover:border-amber-400 group-hover:bg-amber-50 rounded-lg text-[10px] font-bold text-slate-600 group-hover:text-amber-700 flex items-center gap-1 transition-all shadow-2xs cursor-pointer ml-1"
+                              className="px-2 py-1 bg-white border border-slate-200 group-hover:border-amber-400 group-hover:bg-amber-50 rounded-lg text-[11px] font-bold text-slate-600 group-hover:text-amber-700 flex items-center gap-1 transition-all shadow-2xs cursor-pointer ml-1"
                             >
                               <Eye className="w-3 h-3 text-amber-500" />
                               <span className="hidden sm:inline">Details</span>
@@ -4797,10 +4798,10 @@ export const CAMCampusInsightPanel: React.FC<{
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
                       <h3 className="text-base font-black text-slate-900 leading-tight">Client Leadership NPS &amp; Partner Satisfaction</h3>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-teal-100 text-teal-800 border border-teal-200">
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-black bg-teal-100 text-teal-800 border border-teal-200">
                         Partner Institutions
                       </span>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">
                         {activeCollegeName}
                       </span>
                     </div>
@@ -4835,37 +4836,37 @@ export const CAMCampusInsightPanel: React.FC<{
                 <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
                   <div className={`p-5 bg-white border-2 rounded-2xl shadow-card text-center ${clientNps.npsIndex == null ? "border-slate-200" : clientNps.npsIndex >= 50 ? "border-emerald-200 bg-emerald-50/40" : clientNps.npsIndex >= 0 ? "border-amber-200 bg-amber-50/40" : "border-rose-200 bg-rose-50/40"
                     }`}>
-                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 block">Client NPS Index</span>
+                    <span className="text-[11px] font-black uppercase tracking-wider text-slate-500 block">Client NPS Index</span>
                     <div className={`text-4xl font-black mt-1 ${npsColor(clientNps.npsIndex)}`}>
                       {clientNps.npsIndex != null ? (clientNps.npsIndex > 0 ? `+${clientNps.npsIndex}` : clientNps.npsIndex) : "—"}
                     </div>
-                    <span className="text-[10px] font-bold text-slate-500 block mt-1">{npsLabel(clientNps.npsIndex)}</span>
+                    <span className="text-[11px] font-bold text-slate-500 block mt-1">{npsLabel(clientNps.npsIndex)}</span>
                   </div>
                   <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl text-center">
-                    <span className="text-[9px] font-black uppercase tracking-wider text-emerald-700 block">Promoters (9–10)</span>
+                    <span className="text-[11px] font-black uppercase tracking-wider text-emerald-700 block">Promoters (9–10)</span>
                     <div className="text-2xl font-black text-emerald-800 mt-1">{clientNps.promoters}</div>
-                    <span className="text-[10px] text-emerald-700">of {clientNps.total} responses</span>
+                    <span className="text-[11px] text-emerald-700">of {clientNps.total} responses</span>
                   </div>
                   <div className="p-4 bg-amber-50 border border-amber-200 rounded-2xl text-center">
-                    <span className="text-[9px] font-black uppercase tracking-wider text-amber-700 block">Passives (7–8)</span>
+                    <span className="text-[11px] font-black uppercase tracking-wider text-amber-700 block">Passives (7–8)</span>
                     <div className="text-2xl font-black text-amber-800 mt-1">{clientNps.passives}</div>
-                    <span className="text-[10px] text-amber-700">of {clientNps.total} responses</span>
+                    <span className="text-[11px] text-amber-700">of {clientNps.total} responses</span>
                   </div>
                   <div className="p-4 bg-rose-50 border border-rose-200 rounded-2xl text-center">
-                    <span className="text-[9px] font-black uppercase tracking-wider text-rose-700 block">Detractors (0–6)</span>
+                    <span className="text-[11px] font-black uppercase tracking-wider text-rose-700 block">Detractors (0–6)</span>
                     <div className="text-2xl font-black text-rose-800 mt-1">{clientNps.detractors}</div>
-                    <span className="text-[10px] text-rose-700">of {clientNps.total} responses</span>
+                    <span className="text-[11px] text-rose-700">of {clientNps.total} responses</span>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                   <div className="p-5 bg-white border border-slate-100 rounded-2xl shadow-card">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 block mb-3">Partner Satisfaction Breakdown</span>
+                    <span className="text-[11px] font-black uppercase tracking-wider text-slate-500 block mb-3">Partner Satisfaction Breakdown</span>
                     {(clientNps.satisfaction || []).map((s: any) => (
                       <div key={s.label} className="mb-3 last:mb-0">
                         <div className="flex items-center justify-between mb-1">
                           <span className="text-[11px] font-bold text-slate-700">{s.label}</span>
-                          <span className={`text-[10px] font-black ${s.pct == null ? "text-slate-400" : s.pct >= 70 ? "text-emerald-600" : s.pct >= 50 ? "text-amber-500" : "text-rose-500"}`}>
+                          <span className={`text-[11px] font-black ${s.pct == null ? "text-slate-400" : s.pct >= 70 ? "text-emerald-600" : s.pct >= 50 ? "text-amber-500" : "text-rose-500"}`}>
                             {s.pct == null ? "No data" : `${s.pct}% yes`}
                           </span>
                         </div>
@@ -4878,7 +4879,7 @@ export const CAMCampusInsightPanel: React.FC<{
                   </div>
 
                   <div className="p-5 bg-white border border-slate-100 rounded-2xl shadow-card">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 block mb-3">Recent Partner Verbatims</span>
+                    <span className="text-[11px] font-black uppercase tracking-wider text-slate-500 block mb-3">Recent Partner Verbatims</span>
                     {(clientNps.verbatims || []).length === 0 ? (
                       <p className="text-xs text-slate-400 font-medium">No written feedback yet.</p>
                     ) : (
@@ -4891,18 +4892,18 @@ export const CAMCampusInsightPanel: React.FC<{
                             title="Click to view full Partner Evaluation Details"
                           >
                             <div className="flex items-center justify-between">
-                              <span className="text-[10.5px] font-black text-slate-700 group-hover:text-teal-900 transition-colors flex items-center gap-1.5">
+                              <span className="text-[11px] font-black text-slate-700 group-hover:text-teal-900 transition-colors flex items-center gap-1.5">
                                 {v.name}
                                 <Eye className="w-3 h-3 text-teal-600 opacity-0 group-hover:opacity-100 transition-opacity" />
                               </span>
                               {v.score != null && (
-                                <span className={`px-2 py-0.5 rounded text-[9px] font-black ${v.score >= 9 ? "bg-emerald-100 text-emerald-700" : v.score >= 7 ? "bg-amber-100 text-amber-700" : "bg-rose-100 text-rose-700"}`}>
+                                <span className={`px-2 py-0.5 rounded text-[11px] font-black ${v.score >= 9 ? "bg-emerald-100 text-emerald-700" : v.score >= 7 ? "bg-amber-100 text-amber-700" : "bg-rose-100 text-rose-700"}`}>
                                   {v.score}/10
                                 </span>
                               )}
                             </div>
-                            {v.best && <p className="text-[10.5px] text-slate-600 font-medium line-clamp-2 italic">&ldquo;{v.best}&rdquo;</p>}
-                            {v.improve && <p className="text-[10.5px] text-amber-700 font-medium line-clamp-1">Improve: {v.improve}</p>}
+                            {v.best && <p className="text-[11px] text-slate-600 font-medium line-clamp-2 italic">&ldquo;{v.best}&rdquo;</p>}
+                            {v.improve && <p className="text-[11px] text-amber-700 font-medium line-clamp-1">Improve: {v.improve}</p>}
                           </div>
                         ))}
                       </div>
@@ -4926,7 +4927,7 @@ export const CAMCampusInsightPanel: React.FC<{
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
                       <h3 className="text-base font-black text-slate-900 leading-tight">Campus Help Desk &amp; Student Tickets</h3>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800 border border-emerald-200">
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-black bg-emerald-100 text-emerald-800 border border-emerald-200">
                         Support Desk Active
                       </span>
                     </div>
@@ -5017,13 +5018,13 @@ export const CAMCampusInsightPanel: React.FC<{
                 title="Click to reset status filter and view all tickets"
               >
                 <div className="flex items-center justify-between">
-                  <span className={`text-[10px] font-extrabold uppercase tracking-wider block ${ticketStatusFilter === "all" && ticketAttachmentFilter === "all" ? "text-slate-300" : "text-slate-400"}`}>
+                  <span className={`text-[11px] font-extrabold uppercase tracking-wider block ${ticketStatusFilter === "all" && ticketAttachmentFilter === "all" ? "text-slate-300" : "text-slate-400"}`}>
                     Total Tickets
                   </span>
                   <Ticket className={`w-3.5 h-3.5 ${ticketStatusFilter === "all" && ticketAttachmentFilter === "all" ? "text-slate-300" : "text-slate-400"}`} />
                 </div>
                 <p className="text-xl font-black mt-1">{campusTickets.length}</p>
-                <span className={`text-[10px] font-medium block mt-0.5 ${ticketStatusFilter === "all" && ticketAttachmentFilter === "all" ? "text-amber-300 font-bold" : "text-slate-500"}`}>
+                <span className={`text-[11px] font-medium block mt-0.5 ${ticketStatusFilter === "all" && ticketAttachmentFilter === "all" ? "text-amber-300 font-bold" : "text-slate-500"}`}>
                   {ticketStatusFilter === "all" && ticketAttachmentFilter === "all" ? "● Active Filter (All)" : "Click to view all"}
                 </span>
               </div>
@@ -5040,7 +5041,7 @@ export const CAMCampusInsightPanel: React.FC<{
                 title="Click to filter unresolved/open tickets"
               >
                 <div className="flex items-center justify-between">
-                  <span className={`text-[10px] font-extrabold uppercase tracking-wider block ${ticketStatusFilter === "open" ? "text-amber-100" : "text-amber-700"}`}>
+                  <span className={`text-[11px] font-extrabold uppercase tracking-wider block ${ticketStatusFilter === "open" ? "text-amber-100" : "text-amber-700"}`}>
                     Unresolved / Open
                   </span>
                   <AlertTriangle className={`w-3.5 h-3.5 ${ticketStatusFilter === "open" ? "text-white" : "text-amber-600"}`} />
@@ -5048,7 +5049,7 @@ export const CAMCampusInsightPanel: React.FC<{
                 <p className="text-xl font-black mt-1">
                   {campusTickets.filter(t => !isResolvedTicket(t.status) && !isInProgressTicket(t.status)).length}
                 </p>
-                <span className={`text-[10px] font-medium block mt-0.5 ${ticketStatusFilter === "open" ? "text-amber-100 font-bold" : "text-amber-600"}`}>
+                <span className={`text-[11px] font-medium block mt-0.5 ${ticketStatusFilter === "open" ? "text-amber-100 font-bold" : "text-amber-600"}`}>
                   {ticketStatusFilter === "open" ? "● Active Filter (Click to clear)" : "Click to filter open"}
                 </span>
               </div>
@@ -5065,7 +5066,7 @@ export const CAMCampusInsightPanel: React.FC<{
                 title="Click to filter in-progress tickets"
               >
                 <div className="flex items-center justify-between">
-                  <span className={`text-[10px] font-extrabold uppercase tracking-wider block ${ticketStatusFilter === "progress" ? "text-blue-100" : "text-blue-700"}`}>
+                  <span className={`text-[11px] font-extrabold uppercase tracking-wider block ${ticketStatusFilter === "progress" ? "text-blue-100" : "text-blue-700"}`}>
                     In Progress
                   </span>
                   <Clock className={`w-3.5 h-3.5 ${ticketStatusFilter === "progress" ? "text-white" : "text-blue-600"}`} />
@@ -5073,7 +5074,7 @@ export const CAMCampusInsightPanel: React.FC<{
                 <p className="text-xl font-black mt-1">
                   {campusTickets.filter(t => isInProgressTicket(t.status)).length}
                 </p>
-                <span className={`text-[10px] font-medium block mt-0.5 ${ticketStatusFilter === "progress" ? "text-blue-100 font-bold" : "text-blue-600"}`}>
+                <span className={`text-[11px] font-medium block mt-0.5 ${ticketStatusFilter === "progress" ? "text-blue-100 font-bold" : "text-blue-600"}`}>
                   {ticketStatusFilter === "progress" ? "● Active Filter (Click to clear)" : "Click to filter review"}
                 </span>
               </div>
@@ -5090,7 +5091,7 @@ export const CAMCampusInsightPanel: React.FC<{
                 title="Click to filter resolved tickets"
               >
                 <div className="flex items-center justify-between">
-                  <span className={`text-[10px] font-extrabold uppercase tracking-wider block ${ticketStatusFilter === "resolved" ? "text-emerald-100" : "text-emerald-700"}`}>
+                  <span className={`text-[11px] font-extrabold uppercase tracking-wider block ${ticketStatusFilter === "resolved" ? "text-emerald-100" : "text-emerald-700"}`}>
                     Resolved
                   </span>
                   <CheckCircle2 className={`w-3.5 h-3.5 ${ticketStatusFilter === "resolved" ? "text-white" : "text-emerald-600"}`} />
@@ -5098,7 +5099,7 @@ export const CAMCampusInsightPanel: React.FC<{
                 <p className="text-xl font-black mt-1">
                   {campusTickets.filter(t => isResolvedTicket(t.status)).length}
                 </p>
-                <span className={`text-[10px] font-medium block mt-0.5 ${ticketStatusFilter === "resolved" ? "text-emerald-100 font-bold" : "text-emerald-600"}`}>
+                <span className={`text-[11px] font-medium block mt-0.5 ${ticketStatusFilter === "resolved" ? "text-emerald-100 font-bold" : "text-emerald-600"}`}>
                   {ticketStatusFilter === "resolved" ? "● Active Filter (Click to clear)" : `${campusTickets.length > 0 ? Math.round((campusTickets.filter(t => isResolvedTicket(t.status)).length / campusTickets.length) * 100) : 0}% resolution`}
                 </span>
               </div>
@@ -5115,7 +5116,7 @@ export const CAMCampusInsightPanel: React.FC<{
                 title="Click to filter tickets with uploaded screenshots / images"
               >
                 <div className="flex items-center justify-between">
-                  <span className={`text-[10px] font-extrabold uppercase tracking-wider block ${ticketAttachmentFilter === "with_image" ? "text-amber-200" : "text-amber-700"}`}>
+                  <span className={`text-[11px] font-extrabold uppercase tracking-wider block ${ticketAttachmentFilter === "with_image" ? "text-amber-200" : "text-amber-700"}`}>
                     With Photo / Proof
                   </span>
                   <Camera className={`w-3.5 h-3.5 ${ticketAttachmentFilter === "with_image" ? "text-white" : "text-amber-500"}`} />
@@ -5123,7 +5124,7 @@ export const CAMCampusInsightPanel: React.FC<{
                 <p className="text-xl font-black mt-1">
                   {campusTickets.filter(t => Boolean(t.image_url)).length}
                 </p>
-                <span className={`text-[10px] font-medium block mt-0.5 ${ticketAttachmentFilter === "with_image" ? "text-amber-200 font-bold" : "text-amber-500"}`}>
+                <span className={`text-[11px] font-medium block mt-0.5 ${ticketAttachmentFilter === "with_image" ? "text-amber-200 font-bold" : "text-amber-500"}`}>
                   {ticketAttachmentFilter === "with_image" ? "● Active Filter (Click to clear)" : "Click to view images"}
                 </span>
               </div>
@@ -5142,12 +5143,12 @@ export const CAMCampusInsightPanel: React.FC<{
                       <button
                         type="button"
                         onClick={() => setSelectedTicketCategory("all")}
-                        className="text-[10px] font-bold text-amber-500 hover:underline cursor-pointer"
+                        className="text-[11px] font-bold text-amber-500 hover:underline cursor-pointer"
                       >
                         Clear Category ({selectedTicketCategory})
                       </button>
                     )}
-                    <span className="text-[10px] text-slate-400 font-bold">{ticketCategories.length} Categories</span>
+                    <span className="text-[11px] text-slate-400 font-bold">{ticketCategories.length} Categories</span>
                   </div>
                 </div>
                 <div className="h-56 w-full">
@@ -5212,12 +5213,12 @@ export const CAMCampusInsightPanel: React.FC<{
                       <button
                         type="button"
                         onClick={() => setTicketStatusFilter("all")}
-                        className="text-[10px] font-bold text-amber-500 hover:underline cursor-pointer"
+                        className="text-[11px] font-bold text-amber-500 hover:underline cursor-pointer"
                       >
                         Clear Status ({ticketStatusFilter})
                       </button>
                     )}
-                    <span className="text-[10px] text-amber-500 font-bold">Click bar to filter</span>
+                    <span className="text-[11px] text-amber-500 font-bold">Click bar to filter</span>
                   </div>
                 </div>
                 <div className="h-56 w-full">
@@ -5269,13 +5270,13 @@ export const CAMCampusInsightPanel: React.FC<{
                   {(selectedTicketCategory !== "all" || ticketDeptFilter !== "all") && (
                     <div className="flex items-center gap-1.5 flex-wrap">
                       {ticketDeptFilter !== "all" && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-bold">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[11px] font-bold">
                           Dept: {ticketDeptFilter}
                           <button type="button" onClick={() => setTicketDeptFilter("all")} className="hover:text-zinc-900 font-black cursor-pointer">×</button>
                         </span>
                       )}
                       {selectedTicketCategory !== "all" && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-bold">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[11px] font-bold">
                           Category: {selectedTicketCategory}
                           <button type="button" onClick={() => setSelectedTicketCategory("all")} className="hover:text-amber-950 font-black cursor-pointer">×</button>
                         </span>
@@ -5297,7 +5298,7 @@ export const CAMCampusInsightPanel: React.FC<{
                 <div className="overflow-x-auto">
                   <Table className="w-full text-xs border-collapse">
                     <TableHeader>
-                      <TableRow className="border-b border-slate-200 text-[10px] font-black uppercase text-slate-500">
+                      <TableRow className="border-b border-slate-200 text-[11px] font-black uppercase text-slate-500">
                         <TableHead className="p-2 text-left bg-slate-100/70 rounded-tl-lg">Department (Click to filter)</TableHead>
                         {ticketHeatmapData.categories.map(cat => (
                           <TableHead
@@ -5480,7 +5481,7 @@ export const CAMCampusInsightPanel: React.FC<{
             <div className="border border-slate-200 rounded-xl overflow-hidden">
               <div className="overflow-x-auto">
                 <Table className="w-full text-left text-xs border-collapse">
-                  <TableHeader className="bg-slate-50 border-b border-slate-200 text-[10px] font-black text-slate-500 uppercase tracking-wider">
+                  <TableHeader className="bg-slate-50 border-b border-slate-200 text-[11px] font-black text-slate-500 uppercase tracking-wider">
                     <TableRow>
                       <TableHead className="p-3 cursor-pointer hover:text-slate-800" onClick={() => setTicketSortBy(ticketSortBy === "date_desc" ? "date_asc" : "date_desc")}>
                         <div className="flex items-center gap-1">
@@ -5509,7 +5510,7 @@ export const CAMCampusInsightPanel: React.FC<{
                       <TableHead className="p-3 cursor-pointer hover:text-slate-800" onClick={() => setTicketSortBy(ticketSortBy === "date_desc" ? "date_asc" : "date_desc")}>
                         <div className="flex items-center gap-1">
                           <span>Created</span>
-                          <span className="text-slate-400 text-[9px]">{ticketSortBy === "date_asc" ? "▲" : "▼"}</span>
+                          <span className="text-slate-400 text-[11px]">{ticketSortBy === "date_asc" ? "▲" : "▼"}</span>
                         </div>
                       </TableHead>
                       <TableHead className="p-3 text-right">Actions</TableHead>
@@ -5550,7 +5551,7 @@ export const CAMCampusInsightPanel: React.FC<{
                                   e.stopPropagation();
                                   if (t.category) setSelectedTicketCategory(selectedTicketCategory === t.category ? "all" : t.category);
                                 }}
-                                className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 hover:bg-amber-50 hover:text-amber-700 text-slate-700 border border-slate-200 transition-colors cursor-pointer"
+                                className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 hover:bg-amber-50 hover:text-amber-700 text-slate-700 border border-slate-200 transition-colors cursor-pointer"
                                 title="Click to filter by this category"
                               >
                                 {t.category || "General"}
@@ -5568,7 +5569,7 @@ export const CAMCampusInsightPanel: React.FC<{
                                     setPreviewImageUrl(t.image_url);
                                     setPreviewImageTitle(`${t.id} - ${t.student_name || "Ticket Screenshot"}`);
                                   }}
-                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-[10px] font-bold transition-all cursor-pointer shadow-2xs"
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-[11px] font-bold transition-all cursor-pointer shadow-2xs"
                                   title="Click to view full student screenshot"
                                 >
                                   <Camera className="w-3 h-3 text-amber-500" />
@@ -5585,7 +5586,7 @@ export const CAMCampusInsightPanel: React.FC<{
                                   e.stopPropagation();
                                   setTicketStatusFilter(isResolved ? "resolved" : isInProgress ? "progress" : "open");
                                 }}
-                                className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase transition-all cursor-pointer ${isResolved
+                                className={`px-2 py-0.5 rounded-md text-[11px] font-black uppercase transition-all cursor-pointer ${isResolved
                                   ? "bg-emerald-100 text-emerald-800 border border-emerald-200 hover:bg-emerald-200"
                                   : isInProgress
                                     ? "bg-blue-100 text-blue-800 border border-blue-200 hover:bg-blue-200"
@@ -5597,7 +5598,7 @@ export const CAMCampusInsightPanel: React.FC<{
                               </button>
                             </TableCell>
                             <TableCell className="p-3 font-medium text-slate-600 capitalize">
-                              <span className={`px-1.5 py-0.2 rounded text-[10px] ${(t.priority || "").toLowerCase() === "urgent"
+                              <span className={`px-1.5 py-0.2 rounded text-[11px] ${(t.priority || "").toLowerCase() === "urgent"
                                 ? "bg-rose-100 text-rose-800 font-black"
                                 : (t.priority || "").toLowerCase() === "high"
                                   ? "bg-amber-100 text-amber-800 font-bold"
@@ -5620,7 +5621,7 @@ export const CAMCampusInsightPanel: React.FC<{
                                       setUpdatingTicketStatus(isResolved ? "resolved" : isInProgress ? "progress" : "resolved");
                                       setResolutionNotes(t.admin_note || "");
                                     }}
-                                    className="px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 text-[10px] font-bold transition-colors cursor-pointer"
+                                    className="px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 text-[11px] font-bold transition-colors cursor-pointer"
                                     title="Update resolution status or add notes"
                                   >
                                     Resolve
@@ -5641,14 +5642,14 @@ export const CAMCampusInsightPanel: React.FC<{
                                   {/* Left Column: Problem & Admin Note */}
                                   <div className="space-y-3">
                                     <div>
-                                      <span className="text-[10px] font-extrabold uppercase text-slate-500 tracking-wider">Problem Description:</span>
+                                      <span className="text-[11px] font-extrabold uppercase text-slate-500 tracking-wider">Problem Description:</span>
                                       <p className="text-xs text-slate-800 font-medium mt-1 leading-relaxed bg-white p-3 rounded-2xl border border-slate-100 whitespace-pre-wrap shadow-card">
                                         {t.description || "No description provided."}
                                       </p>
                                     </div>
                                     {t.admin_note ? (
                                       <div>
-                                        <span className="text-[10px] font-extrabold uppercase text-amber-700 tracking-wider">Official Admin Resolution Note:</span>
+                                        <span className="text-[11px] font-extrabold uppercase text-amber-700 tracking-wider">Official Admin Resolution Note:</span>
                                         <p className="text-xs text-zinc-900 font-medium mt-1 leading-relaxed bg-amber-50 p-3 rounded-lg border border-amber-200 whitespace-pre-wrap">
                                           {t.admin_note}
                                         </p>
@@ -5660,13 +5661,13 @@ export const CAMCampusInsightPanel: React.FC<{
 
                                   {/* Right Column: Uploaded Image Attachment from Supabase */}
                                   <div className="space-y-2">
-                                    <span className="text-[10px] font-extrabold uppercase text-slate-500 tracking-wider flex items-center justify-between">
+                                    <span className="text-[11px] font-extrabold uppercase text-slate-500 tracking-wider flex items-center justify-between">
                                       <span className="flex items-center gap-1.5">
                                         <Camera className="w-3.5 h-3.5 text-amber-500" />
                                         <span>Uploaded Screenshot / Image Proof:</span>
                                       </span>
                                       {hasImage && (
-                                        <span className="text-emerald-700 font-bold text-[10px] bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                                        <span className="text-emerald-700 font-bold text-[11px] bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
                                           Attachment Available
                                         </span>
                                       )}
@@ -5845,24 +5846,24 @@ export const CAMCampusInsightPanel: React.FC<{
             {/* KPI Summary Cards */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-100">
-                <span className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider">Total Demos</span>
+                <span className="text-[11px] font-extrabold uppercase text-slate-400 tracking-wider">Total Demos</span>
                 <p className="text-xl font-black text-slate-800 mt-1">{demoMetrics.totalDemos}</p>
-                <span className="text-[10px] text-amber-500 font-medium">{demoMetrics.scheduledCount} upcoming scheduled</span>
+                <span className="text-[11px] text-amber-500 font-medium">{demoMetrics.scheduledCount} upcoming scheduled</span>
               </div>
               <div className="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200">
-                <span className="text-[10px] font-extrabold uppercase text-emerald-700 tracking-wider">Completed</span>
+                <span className="text-[11px] font-extrabold uppercase text-emerald-700 tracking-wider">Completed</span>
                 <p className="text-xl font-black text-emerald-700 mt-1">{demoMetrics.completedCount}</p>
-                <span className="text-[10px] text-emerald-600 font-medium">Evaluations finalized</span>
+                <span className="text-[11px] text-emerald-600 font-medium">Evaluations finalized</span>
               </div>
               <div className="p-4 rounded-xl bg-amber-50/60 border border-amber-200">
-                <span className="text-[10px] font-extrabold uppercase text-amber-700 tracking-wider">Reallocation Req</span>
+                <span className="text-[11px] font-extrabold uppercase text-amber-700 tracking-wider">Reallocation Req</span>
                 <p className="text-xl font-black text-amber-600 mt-1">{demoMetrics.reallocationCount}</p>
-                <span className="text-[10px] text-amber-600 font-medium">Remediation required</span>
+                <span className="text-[11px] text-amber-600 font-medium">Remediation required</span>
               </div>
               <div className="p-4 rounded-xl bg-amber-50/60 border border-amber-200">
-                <span className="text-[10px] font-extrabold uppercase text-amber-800 tracking-wider">Avg Score</span>
+                <span className="text-[11px] font-extrabold uppercase text-amber-800 tracking-wider">Avg Score</span>
                 <p className="text-xl font-black text-amber-800 mt-1">{demoMetrics.avgScore !== "N/A" ? `${demoMetrics.avgScore} / 100` : "N/A"}</p>
-                <span className="text-[10px] text-amber-800 font-medium">{demoMetrics.distinctionRate}% distinction (≥80)</span>
+                <span className="text-[11px] text-amber-800 font-medium">{demoMetrics.distinctionRate}% distinction (≥80)</span>
               </div>
             </div>
 
@@ -5874,7 +5875,7 @@ export const CAMCampusInsightPanel: React.FC<{
                   <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider">
                     <span>Mentor Demo Performance (Marks / 100)</span>
                   </h4>
-                  <span className="text-[10px] text-pink-600 font-bold">Top Rated Mentors</span>
+                  <span className="text-[11px] text-pink-600 font-bold">Top Rated Mentors</span>
                 </div>
                 <div className="h-56 w-full">
                   {topMentorsChartData.length > 0 ? (
@@ -5918,7 +5919,7 @@ export const CAMCampusInsightPanel: React.FC<{
                   <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider">
                     <span>Demo Evaluation Status</span>
                   </h4>
-                  <span className="text-[10px] text-slate-400 font-bold">{demoEvaluationData.length} Total Demos</span>
+                  <span className="text-[11px] text-slate-400 font-bold">{demoEvaluationData.length} Total Demos</span>
                 </div>
                 <div className="h-56 w-full">
                   {demoStatusChartData.length > 0 ? (
@@ -5957,7 +5958,7 @@ export const CAMCampusInsightPanel: React.FC<{
             {/* Full Table */}
             <div className="overflow-x-auto border border-slate-200 rounded-xl">
               <Table className="w-full text-left text-xs border-collapse">
-                <TableHeader className="bg-slate-50 border-b border-slate-200 text-[10px] font-black text-slate-500 uppercase tracking-wider">
+                <TableHeader className="bg-slate-50 border-b border-slate-200 text-[11px] font-black text-slate-500 uppercase tracking-wider">
                   <TableRow>
                     <TableHead className="p-3">S.No</TableHead>
                     <TableHead className="p-3">Mentor Name</TableHead>
@@ -5985,7 +5986,7 @@ export const CAMCampusInsightPanel: React.FC<{
                       <TableCell className="p-3 text-slate-500">{d.stream}</TableCell>
                       <TableCell className="p-3 text-slate-500">{d.dateStr}</TableCell>
                       <TableCell className="p-3">
-                        <span className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${d.status === "Completed" ? "bg-emerald-100 text-emerald-800" : d.status.includes("Reallocation") ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-700"
+                        <span className={`px-2 py-0.5 rounded-md text-[11px] font-black uppercase ${d.status === "Completed" ? "bg-emerald-100 text-emerald-800" : d.status.includes("Reallocation") ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-700"
                           }`}>
                           {d.status}
                         </span>
@@ -5999,7 +6000,7 @@ export const CAMCampusInsightPanel: React.FC<{
                             e.stopPropagation();
                             setSelectedDemoRecord(d);
                           }}
-                          className="px-2.5 py-1 rounded-lg bg-amber-50 group-hover:bg-zinc-900 text-amber-800 group-hover:text-white font-bold text-[10px] inline-flex items-center gap-1 transition-all cursor-pointer shadow-2xs"
+                          className="px-2.5 py-1 rounded-lg bg-amber-50 group-hover:bg-zinc-900 text-amber-800 group-hover:text-white font-bold text-[11px] inline-flex items-center gap-1 transition-all cursor-pointer shadow-2xs"
                         >
                           <Eye className="w-3 h-3" />
                           <span>View</span>
@@ -6069,24 +6070,24 @@ export const CAMCampusInsightPanel: React.FC<{
             {/* KPI Summary Cards */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-100">
-                <span className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider">Total Faculty</span>
+                <span className="text-[11px] font-extrabold uppercase text-slate-400 tracking-wider">Total Faculty</span>
                 <p className="text-xl font-black text-slate-900 mt-1">{workloadMetrics.totalFaculty}</p>
-                <span className="text-[10px] text-slate-500 font-medium">Avg {workloadMetrics.avgHours} hrs/wk</span>
+                <span className="text-[11px] text-slate-500 font-medium">Avg {workloadMetrics.avgHours} hrs/wk</span>
               </div>
               <div className="p-4 rounded-xl bg-amber-50/60 border border-amber-200">
-                <span className="text-[10px] font-extrabold uppercase text-amber-700 tracking-wider">Overload (&gt;16h)</span>
+                <span className="text-[11px] font-extrabold uppercase text-amber-700 tracking-wider">Overload (&gt;16h)</span>
                 <p className="text-xl font-black text-amber-700 mt-1">{workloadMetrics.overloadCount}</p>
-                <span className="text-[10px] text-amber-600 font-medium">Exceeds UGC guidelines</span>
+                <span className="text-[11px] text-amber-600 font-medium">Exceeds UGC guidelines</span>
               </div>
               <div className="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200">
-                <span className="text-[10px] font-extrabold uppercase text-emerald-700 tracking-wider">Optimal (14-16h)</span>
+                <span className="text-[11px] font-extrabold uppercase text-emerald-700 tracking-wider">Optimal (14-16h)</span>
                 <p className="text-xl font-black text-emerald-700 mt-1">{workloadMetrics.optimalCount}</p>
-                <span className="text-[10px] text-emerald-600 font-bold">{workloadMetrics.complianceRate}% compliance rate</span>
+                <span className="text-[11px] text-emerald-600 font-bold">{workloadMetrics.complianceRate}% compliance rate</span>
               </div>
               <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-100">
-                <span className="text-[10px] font-extrabold uppercase text-slate-500 tracking-wider">Underload (&lt;14h)</span>
+                <span className="text-[11px] font-extrabold uppercase text-slate-500 tracking-wider">Underload (&lt;14h)</span>
                 <p className="text-xl font-black text-slate-700 mt-1">{workloadMetrics.underloadCount}</p>
-                <span className="text-[10px] text-slate-500 font-medium">{workloadMetrics.utilizationRate}% campus utilization</span>
+                <span className="text-[11px] text-slate-500 font-medium">{workloadMetrics.utilizationRate}% campus utilization</span>
               </div>
             </div>
 
@@ -6098,7 +6099,7 @@ export const CAMCampusInsightPanel: React.FC<{
                   <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider">
                     <span>Weekly Teaching Hours (16h Guideline)</span>
                   </h4>
-                  <span className="text-[10px] text-amber-600 font-bold">Dashed Line = 16h Limit</span>
+                  <span className="text-[11px] text-amber-600 font-bold">Dashed Line = 16h Limit</span>
                 </div>
                 <div className="h-56 w-full">
                   {facultyHoursChartData.length > 0 ? (
@@ -6140,7 +6141,7 @@ export const CAMCampusInsightPanel: React.FC<{
                   <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider">
                     <span>Workload Balance Distribution</span>
                   </h4>
-                  <span className="text-[10px] text-slate-400 font-bold">{facultyWorkloadData.length} Faculty Members</span>
+                  <span className="text-[11px] text-slate-400 font-bold">{facultyWorkloadData.length} Faculty Members</span>
                 </div>
                 <div className="h-56 w-full">
                   {workloadBalanceChartData.length > 0 ? (
@@ -6179,7 +6180,7 @@ export const CAMCampusInsightPanel: React.FC<{
             {/* Full Table */}
             <div className="overflow-x-auto border border-slate-200 rounded-xl">
               <Table className="w-full text-left text-xs border-collapse">
-                <TableHeader className="bg-slate-50 border-b border-slate-200 text-[10px] font-black text-slate-500 uppercase tracking-wider">
+                <TableHeader className="bg-slate-50 border-b border-slate-200 text-[11px] font-black text-slate-500 uppercase tracking-wider">
                   <TableRow>
                     <TableHead className="p-3">S.No</TableHead>
                     <TableHead className="p-3">Faculty Name</TableHead>
@@ -6203,7 +6204,7 @@ export const CAMCampusInsightPanel: React.FC<{
                       <TableCell className="p-3 text-center font-mono text-slate-500">{f.targetLimit} hrs</TableCell>
                       <TableCell className="p-3 text-center font-mono font-bold text-amber-700">{f.variance}</TableCell>
                       <TableCell className="p-3 text-right">
-                        <span className={`px-2.5 py-1 rounded-md text-[10px] font-black uppercase ${f.status === "Overload" ? "bg-amber-100 text-amber-800" : f.status === "Optimal" ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-700"
+                        <span className={`px-2.5 py-1 rounded-md text-[11px] font-black uppercase ${f.status === "Overload" ? "bg-amber-100 text-amber-800" : f.status === "Optimal" ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-700"
                           }`}>
                           {f.status}
                         </span>
@@ -6275,24 +6276,24 @@ export const CAMCampusInsightPanel: React.FC<{
             {/* KPI Summary Cards */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-100">
-                <span className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider">Total Subjects</span>
+                <span className="text-[11px] font-extrabold uppercase text-slate-400 tracking-wider">Total Subjects</span>
                 <p className="text-xl font-black text-slate-900 mt-1">{syllabusMetrics.totalSubjects}</p>
-                <span className="text-[10px] text-slate-500 font-medium">{syllabusMetrics.sumActual} / {syllabusMetrics.sumTarget} hrs delivered</span>
+                <span className="text-[11px] text-slate-500 font-medium">{syllabusMetrics.sumActual} / {syllabusMetrics.sumTarget} hrs delivered</span>
               </div>
               <div className="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200">
-                <span className="text-[10px] font-extrabold uppercase text-emerald-700 tracking-wider">On Track (≥80%)</span>
+                <span className="text-[11px] font-extrabold uppercase text-emerald-700 tracking-wider">On Track (≥80%)</span>
                 <p className="text-xl font-black text-emerald-700 mt-1">{syllabusMetrics.onTrackCount}</p>
-                <span className="text-[10px] text-emerald-600 font-bold">Ahead or on schedule</span>
+                <span className="text-[11px] text-emerald-600 font-bold">Ahead or on schedule</span>
               </div>
               <div className="p-4 rounded-xl bg-blue-50/60 border border-blue-200">
-                <span className="text-[10px] font-extrabold uppercase text-blue-700 tracking-wider">In Progress (50-79%)</span>
+                <span className="text-[11px] font-extrabold uppercase text-blue-700 tracking-wider">In Progress (50-79%)</span>
                 <p className="text-xl font-black text-blue-700 mt-1">{syllabusMetrics.inProgressCount}</p>
-                <span className="text-[10px] text-blue-600 font-medium">Standard mid-term pace</span>
+                <span className="text-[11px] text-blue-600 font-medium">Standard mid-term pace</span>
               </div>
               <div className="p-4 rounded-xl bg-rose-50/60 border border-rose-200">
-                <span className="text-[10px] font-extrabold uppercase text-rose-700 tracking-wider">Lagging (&lt;50%)</span>
+                <span className="text-[11px] font-extrabold uppercase text-rose-700 tracking-wider">Lagging (&lt;50%)</span>
                 <p className="text-xl font-black text-rose-700 mt-1">{syllabusMetrics.laggingCount}</p>
-                <span className="text-[10px] text-rose-600 font-medium">Avg pace: {syllabusMetrics.avgCompletionPct}%</span>
+                <span className="text-[11px] text-rose-600 font-medium">Avg pace: {syllabusMetrics.avgCompletionPct}%</span>
               </div>
             </div>
 
@@ -6304,7 +6305,7 @@ export const CAMCampusInsightPanel: React.FC<{
                   <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider">
                     <span>Conducted vs Target Semester Hours</span>
                   </h4>
-                  <span className="text-[10px] text-amber-500 font-bold">Top Subjects</span>
+                  <span className="text-[11px] text-amber-500 font-bold">Top Subjects</span>
                 </div>
                 <div className="h-56 w-full">
                   {subjectHoursComparisonData.length > 0 ? (
@@ -6343,7 +6344,7 @@ export const CAMCampusInsightPanel: React.FC<{
                   <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider">
                     <span>Syllabus Pace Distribution</span>
                   </h4>
-                  <span className="text-[10px] text-slate-400 font-bold">{syllabusPaceData.length} Subjects</span>
+                  <span className="text-[11px] text-slate-400 font-bold">{syllabusPaceData.length} Subjects</span>
                 </div>
                 <div className="h-56 w-full">
                   {syllabusPaceDistributionData.length > 0 ? (
@@ -6382,7 +6383,7 @@ export const CAMCampusInsightPanel: React.FC<{
             {/* Full Table */}
             <div className="overflow-x-auto border border-slate-200 rounded-xl">
               <Table className="w-full text-left text-xs border-collapse">
-                <TableHeader className="bg-slate-50 border-b border-slate-200 text-[10px] font-black text-slate-500 uppercase tracking-wider">
+                <TableHeader className="bg-slate-50 border-b border-slate-200 text-[11px] font-black text-slate-500 uppercase tracking-wider">
                   <TableRow>
                     <TableHead className="p-3">S.No</TableHead>
                     <TableHead className="p-3">Subject Name</TableHead>
@@ -6408,18 +6409,18 @@ export const CAMCampusInsightPanel: React.FC<{
                       <TableCell className="p-3 text-center font-mono text-slate-500">{sub.targetHours} hrs</TableCell>
                       <TableCell className="p-3 text-center font-mono font-black text-slate-800 text-sm">{sub.completionPct}%</TableCell>
                       <TableCell className="p-3 text-right">
-                        <span className={`px-2.5 py-1 rounded-md text-[10px] font-black uppercase ${sub.status === "On Track" ? "bg-emerald-100 text-emerald-800" : sub.status === "In Progress" ? "bg-blue-100 text-blue-800" : "bg-rose-100 text-rose-800"
+                        <span className={`px-2.5 py-1 rounded-md text-[11px] font-black uppercase ${sub.status === "On Track" ? "bg-emerald-100 text-emerald-800" : sub.status === "In Progress" ? "bg-blue-100 text-blue-800" : "bg-rose-100 text-rose-800"
                           }`}>
                           {sub.status}
                         </span>
                       </TableCell>
                       <TableCell className="p-3 text-center">
                         {sub.completionPct < 80 ? (
-                          <span className="px-2.5 py-1 rounded-md text-[10px] font-black bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap">
+                          <span className="px-2.5 py-1 rounded-md text-[11px] font-black bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap">
                             +{sub.extraHoursPerWeek} extra hrs/wk
                           </span>
                         ) : (
-                          <span className="text-[10px] font-bold text-emerald-600">On Target</span>
+                          <span className="text-[11px] font-bold text-emerald-600">On Target</span>
                         )}
                       </TableCell>
                     </TableRow>
@@ -6488,31 +6489,31 @@ export const CAMCampusInsightPanel: React.FC<{
             {/* KPI Summary Cards */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-100">
-                <span className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider">Total Achievements</span>
+                <span className="text-[11px] font-extrabold uppercase text-slate-400 tracking-wider">Total Achievements</span>
                 <p className="text-xl font-black text-slate-900 mt-1">{achievementMetrics.total}</p>
-                <span className="text-[10px] font-bold text-slate-500">Verified Campus Records</span>
+                <span className="text-[11px] font-bold text-slate-500">Verified Campus Records</span>
               </div>
               <div className="p-4 rounded-xl bg-emerald-50/50 border border-emerald-100">
-                <span className="text-[10px] font-extrabold uppercase text-emerald-600 tracking-wider">Winners &amp; 1st Place</span>
+                <span className="text-[11px] font-extrabold uppercase text-emerald-600 tracking-wider">Winners &amp; 1st Place</span>
                 <p className="text-xl font-black text-emerald-700 mt-1">{achievementMetrics.winnersCount}</p>
-                <span className="text-[10px] font-bold text-emerald-600">Podium Finishes</span>
+                <span className="text-[11px] font-bold text-emerald-600">Podium Finishes</span>
               </div>
               <div className="p-4 rounded-xl bg-amber-50/50 border border-amber-200">
-                <span className="text-[10px] font-extrabold uppercase text-amber-700 tracking-wider">National / Global</span>
+                <span className="text-[11px] font-extrabold uppercase text-amber-700 tracking-wider">National / Global</span>
                 <p className="text-xl font-black text-amber-800 mt-1">{achievementMetrics.nationalCount}</p>
-                <span className="text-[10px] font-bold text-amber-700">High Impact Tier</span>
+                <span className="text-[11px] font-bold text-amber-700">High Impact Tier</span>
               </div>
               <div className="p-4 rounded-xl bg-amber-50/50 border border-amber-200">
-                <span className="text-[10px] font-extrabold uppercase text-amber-500 tracking-wider">Hackathons &amp; Contests</span>
+                <span className="text-[11px] font-extrabold uppercase text-amber-500 tracking-wider">Hackathons &amp; Contests</span>
                 <p className="text-xl font-black text-amber-700 mt-1">{achievementMetrics.hackathonsCount}</p>
-                <span className="text-[10px] font-bold text-amber-500">Competitive Coding / Expos</span>
+                <span className="text-[11px] font-bold text-amber-500">Competitive Coding / Expos</span>
               </div>
             </div>
 
             {/* Data Table */}
             <div className="overflow-x-auto border border-slate-200/90 rounded-xl shadow-xs">
               <Table className="w-full text-left text-xs border-collapse">
-                <TableHeader className="bg-slate-50/90 border-b border-slate-200 text-[10px] font-black text-slate-500 uppercase tracking-wider">
+                <TableHeader className="bg-slate-50/90 border-b border-slate-200 text-[11px] font-black text-slate-500 uppercase tracking-wider">
                   <TableRow>
                     <TableHead className="p-3 w-12 text-center">#</TableHead>
                     <TableHead className="p-3">Achievement Title &amp; Event</TableHead>
@@ -6603,17 +6604,17 @@ export const CAMCampusInsightPanel: React.FC<{
                             </div>
                           </TableCell>
                           <TableCell className="p-3">
-                            <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                            <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
                               {ach.category || "General Honor"}
                             </span>
                           </TableCell>
                           <TableCell className="p-3">
-                            <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black border ${badgeBadgeClass}`}>
+                            <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-black border ${badgeBadgeClass}`}>
                               {ach.badge || "Participation"}
                             </span>
                           </TableCell>
                           <TableCell className="p-3">
-                            <span className={`px-2.5 py-0.5 rounded-md text-[10px] font-bold ${levelClass}`}>
+                            <span className={`px-2.5 py-0.5 rounded-md text-[11px] font-bold ${levelClass}`}>
                               {ach.achievement_level || "Campus"}
                             </span>
                           </TableCell>
@@ -6624,7 +6625,7 @@ export const CAMCampusInsightPanel: React.FC<{
                             {ach.participation_type === "team" && ach.team_name ? (
                               <div>
                                 <span className="font-bold text-amber-700 text-[11px] block">{ach.team_name}</span>
-                                <span className="text-[10px] text-slate-500 line-clamp-1">
+                                <span className="text-[11px] text-slate-500 line-clamp-1">
                                   {studentNamesList.join(", ") || "Team Members"}
                                 </span>
                               </div>
@@ -6661,7 +6662,7 @@ export const CAMCampusInsightPanel: React.FC<{
                                   type="button"
                                   onClick={() => setSelectedPhotoPreview(photosList[0])}
                                   title={`View ${photosList.length} photo(s)`}
-                                  className="p-1 rounded-md bg-amber-50 text-amber-700 hover:bg-amber-100 transition-colors flex items-center gap-0.5 text-[10px] font-bold cursor-pointer"
+                                  className="p-1 rounded-md bg-amber-50 text-amber-700 hover:bg-amber-100 transition-colors flex items-center gap-0.5 text-[11px] font-bold cursor-pointer"
                                 >
                                   <ImageIcon className="w-3.5 h-3.5" />
                                   <span>{photosList.length}</span>
@@ -6886,19 +6887,19 @@ export const CAMCampusInsightPanel: React.FC<{
             {/* Quick Metrics */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-100">
               <div className="text-center">
-                <span className="text-[10px] font-black uppercase text-slate-400">Attendance</span>
+                <span className="text-[11px] font-black uppercase text-slate-400">Attendance</span>
                 <p className={`text-xl font-black mt-0.5 ${selectedStudentForModal.percentage >= 75 ? "text-emerald-700" : selectedStudentForModal.percentage >= 65 ? "text-amber-700" : "text-rose-700"}`}>
                   {selectedStudentForModal.percentage}%
                 </p>
               </div>
               <div className="text-center border-x border-slate-200">
-                <span className="text-[10px] font-black uppercase text-slate-400">Present / Total</span>
+                <span className="text-[11px] font-black uppercase text-slate-400">Present / Total</span>
                 <p className="text-xl font-black text-slate-800 mt-0.5">
                   {selectedStudentForModal.present} / {selectedStudentForModal.conducted}
                 </p>
               </div>
               <div className="text-center">
-                <span className="text-[10px] font-black uppercase text-slate-400">Absent</span>
+                <span className="text-[11px] font-black uppercase text-slate-400">Absent</span>
                 <p className="text-xl font-black text-rose-600 mt-0.5">{selectedStudentForModal.absent}</p>
               </div>
             </div>
@@ -6975,18 +6976,18 @@ export const CAMCampusInsightPanel: React.FC<{
             {/* Workload Metric Header */}
             <div className="flex items-center justify-between bg-slate-50 p-3.5 rounded-xl border border-slate-100">
               <div>
-                <span className="text-[10px] font-black uppercase text-slate-400">Total Weekly Load</span>
+                <span className="text-[11px] font-black uppercase text-slate-400">Total Weekly Load</span>
                 <p className="text-lg font-black text-slate-900 mt-0.5">{selectedFacultyForModal.assignedHours} hours / week</p>
               </div>
               <div>
-                <span className="text-[10px] font-black uppercase text-slate-400">UGC Norm Variance</span>
+                <span className="text-[11px] font-black uppercase text-slate-400">UGC Norm Variance</span>
                 <p className={`text-lg font-black mt-0.5 ${selectedFacultyForModal.assignedHours > 16 ? "text-amber-600" : "text-emerald-600"}`}>
                   {selectedFacultyForModal.variance}
                 </p>
               </div>
               <div>
-                <span className="text-[10px] font-black uppercase text-slate-400">Status</span>
-                <span className={`inline-block mt-0.5 px-2.5 py-0.5 rounded-md text-[10px] font-black uppercase ${selectedFacultyForModal.status === "Overload" ? "bg-amber-100 text-amber-800" : selectedFacultyForModal.status === "Optimal" ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-700"
+                <span className="text-[11px] font-black uppercase text-slate-400">Status</span>
+                <span className={`inline-block mt-0.5 px-2.5 py-0.5 rounded-md text-[11px] font-black uppercase ${selectedFacultyForModal.status === "Overload" ? "bg-amber-100 text-amber-800" : selectedFacultyForModal.status === "Optimal" ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-700"
                   }`}>
                   {selectedFacultyForModal.status}
                 </span>
@@ -6996,7 +6997,7 @@ export const CAMCampusInsightPanel: React.FC<{
             {/* Allocated Timetable Slots Table */}
             <div className="overflow-y-auto flex-1 border border-slate-200 rounded-xl">
               <Table containerClassName="overflow-visible" className="w-full text-left text-xs border-collapse">
-                <TableHeader className="bg-slate-50 border-b border-slate-200 text-[10px] font-black text-slate-500 uppercase sticky top-0">
+                <TableHeader className="bg-slate-50 border-b border-slate-200 text-[11px] font-black text-slate-500 uppercase sticky top-0">
                   <TableRow>
                     <TableHead className="p-2.5">Day</TableHead>
                     <TableHead className="p-2.5">Time Slot</TableHead>
@@ -7069,7 +7070,7 @@ export const CAMCampusInsightPanel: React.FC<{
 
             {/* Problem Subject & Description */}
             <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-100 space-y-1.5">
-              <span className="text-[10px] font-black uppercase text-slate-400">Subject / Issue:</span>
+              <span className="text-[11px] font-black uppercase text-slate-400">Subject / Issue:</span>
               <p className="text-xs font-bold text-slate-800">{ticketUpdating.subject || "No Subject"}</p>
               <p className="text-xs text-slate-600 mt-1 leading-relaxed">{ticketUpdating.description || "No description."}</p>
             </div>
@@ -7078,7 +7079,7 @@ export const CAMCampusInsightPanel: React.FC<{
             {ticketUpdating.image_url && (
               <div className="p-3 bg-amber-50/50 rounded-xl border border-amber-200 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-black uppercase text-amber-700 flex items-center gap-1.5">
+                  <span className="text-[11px] font-black uppercase text-amber-700 flex items-center gap-1.5">
                     <Camera className="w-3.5 h-3.5" /> Student Uploaded Screenshot Proof
                   </span>
                   <div className="flex items-center gap-2">
@@ -7260,7 +7261,7 @@ export const CAMCampusInsightPanel: React.FC<{
                   <div className="flex items-center gap-2 flex-wrap">
                     <h3 className="text-base font-black text-slate-900 leading-tight">{selectedMentorNpsRow.mentor}</h3>
                     {selectedMentorNpsRow.percentile != null && (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-100 text-amber-800 border border-amber-200">
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-black bg-amber-100 text-amber-800 border border-amber-200">
                         Top {100 - selectedMentorNpsRow.percentile <= 0 ? 1 : 100 - selectedMentorNpsRow.percentile}% (Percentile {selectedMentorNpsRow.percentile}%)
                       </span>
                     )}
@@ -7285,7 +7286,7 @@ export const CAMCampusInsightPanel: React.FC<{
               {/* Rating & NPS Highlights */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="p-4 bg-amber-50/60 border border-amber-200 rounded-xl text-center">
-                  <span className="text-[10px] font-black text-amber-800 uppercase tracking-wider block">Average Rating</span>
+                  <span className="text-[11px] font-black text-amber-800 uppercase tracking-wider block">Average Rating</span>
                   <div className="flex items-center justify-center gap-1.5 mt-1">
                     <span className="text-3xl font-black text-amber-900">
                       {selectedMentorNpsRow.rating != null ? Number(selectedMentorNpsRow.rating).toFixed(2) : "—"}
@@ -7306,21 +7307,21 @@ export const CAMCampusInsightPanel: React.FC<{
                 </div>
 
                 <div className="p-4 bg-amber-50/60 border border-amber-200 rounded-xl text-center">
-                  <span className="text-[10px] font-black text-amber-800 uppercase tracking-wider block">Mentor NPS Index</span>
+                  <span className="text-[11px] font-black text-amber-800 uppercase tracking-wider block">Mentor NPS Index</span>
                   <div className={`text-3xl font-black mt-1 ${npsColor(selectedMentorNpsRow.nps)}`}>
                     {selectedMentorNpsRow.nps != null ? (selectedMentorNpsRow.nps > 0 ? `+${selectedMentorNpsRow.nps}` : selectedMentorNpsRow.nps) : (selectedMentorNpsRow.rating ? `${(selectedMentorNpsRow.rating * 20).toFixed(0)}%` : "—")}
                   </div>
-                  <span className="text-[10px] font-bold text-slate-500 block mt-0.5">
+                  <span className="text-[11px] font-bold text-slate-500 block mt-0.5">
                     {npsLabel(selectedMentorNpsRow.nps)}
                   </span>
                 </div>
 
                 <div className="p-4 bg-slate-50 border border-slate-100 rounded-xl text-center">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Assigned Departments</span>
+                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Assigned Departments</span>
                   <div className="mt-1.5 flex flex-wrap gap-1 justify-center max-h-16 overflow-y-auto">
                     {selectedMentorNpsRow.depts && selectedMentorNpsRow.depts.length > 0 ? (
                       selectedMentorNpsRow.depts.map((d: string) => (
-                        <span key={d} className="px-2 py-0.5 bg-white border border-slate-200 text-slate-700 rounded text-[10px] font-bold">
+                        <span key={d} className="px-2 py-0.5 bg-white border border-slate-200 text-slate-700 rounded text-[11px] font-bold">
                           {d}
                         </span>
                       ))
@@ -7338,7 +7339,7 @@ export const CAMCampusInsightPanel: React.FC<{
                     <CheckCircle2 className="w-4 h-4 text-amber-500" />
                     <span>Pedagogical &amp; Delivery Survey Indicators</span>
                   </h4>
-                  <span className="text-[10px] text-slate-400 font-bold">Student Affirmative %</span>
+                  <span className="text-[11px] text-slate-400 font-bold">Student Affirmative %</span>
                 </div>
 
                 {(() => {
@@ -7361,7 +7362,7 @@ export const CAMCampusInsightPanel: React.FC<{
                             <div className="flex items-center justify-between mb-1.5">
                               <span className="text-xs font-bold text-slate-800">{qText}</span>
                               <div className="flex items-center gap-2">
-                                <span className="text-[10px] text-slate-500 font-medium">
+                                <span className="text-[11px] text-slate-500 font-medium">
                                   {item.y} Yes / {item.n} No
                                 </span>
                                 <span className={`text-xs font-black font-mono ${pct == null ? "text-slate-400" : pct >= 80 ? "text-emerald-700" : pct >= 60 ? "text-amber-600" : "text-rose-600"
@@ -7415,7 +7416,7 @@ export const CAMCampusInsightPanel: React.FC<{
                   <div className="flex items-center gap-2 flex-wrap">
                     <h3 className="text-base font-black text-slate-900 leading-tight">Partner Leadership Evaluation</h3>
                     {selectedClientVerbatim.score != null && (
-                      <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${selectedClientVerbatim.score >= 9
+                      <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase ${selectedClientVerbatim.score >= 9
                         ? "bg-emerald-100 text-emerald-800 border border-emerald-200"
                         : selectedClientVerbatim.score >= 7
                           ? "bg-amber-100 text-amber-800 border border-amber-200"
@@ -7445,7 +7446,7 @@ export const CAMCampusInsightPanel: React.FC<{
               {/* Score Highlight */}
               <div className="p-4 bg-slate-50 border border-slate-100 rounded-xl flex items-center justify-between">
                 <div>
-                  <span className="text-[10px] font-black text-slate-500 uppercase tracking-wider block">
+                  <span className="text-[11px] font-black text-slate-500 uppercase tracking-wider block">
                     Institutional Recommendation Score
                   </span>
                   <p className="text-xs text-slate-600 font-medium mt-0.5">
@@ -7483,7 +7484,7 @@ export const CAMCampusInsightPanel: React.FC<{
               {/* Satisfaction Pillars context */}
               {clientNps?.satisfaction && (
                 <div className="space-y-2">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 block">
+                  <span className="text-[11px] font-black uppercase tracking-wider text-slate-500 block">
                     Campus-Wide Leadership Satisfaction Indicators
                   </span>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -7529,7 +7530,7 @@ export const CAMCampusInsightPanel: React.FC<{
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
                     <h3 className="text-base font-black text-slate-900 leading-tight">Student Satisfaction Census &amp; NPS History</h3>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-100 text-amber-800 border border-amber-200">
+                    <span className="px-2 py-0.5 rounded-full text-[11px] font-black bg-amber-100 text-amber-800 border border-amber-200">
                       Census Audits
                     </span>
                   </div>
@@ -7553,24 +7554,24 @@ export const CAMCampusInsightPanel: React.FC<{
               {/* Summary Metrics */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div className="p-3.5 bg-slate-50 border border-slate-100 rounded-xl text-center">
-                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Total Census</span>
+                  <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">Total Census</span>
                   <div className="text-2xl font-black text-slate-900 mt-0.5">{mentorNps?.summary?.total ?? 0}</div>
-                  <span className="text-[9px] text-slate-400">Student Reviews</span>
+                  <span className="text-[11px] text-slate-400">Student Reviews</span>
                 </div>
                 <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl text-center">
-                  <span className="text-[10px] font-black text-emerald-700 uppercase tracking-wider block">Promoters</span>
+                  <span className="text-[11px] font-black text-emerald-700 uppercase tracking-wider block">Promoters</span>
                   <div className="text-2xl font-black text-emerald-800 mt-0.5">{mentorNps?.summary?.promoters ?? 0}</div>
-                  <span className="text-[9px] text-emerald-700">Rating 9–10</span>
+                  <span className="text-[11px] text-emerald-700">Rating 9–10</span>
                 </div>
                 <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-xl text-center">
-                  <span className="text-[10px] font-black text-amber-700 uppercase tracking-wider block">Passives</span>
+                  <span className="text-[11px] font-black text-amber-700 uppercase tracking-wider block">Passives</span>
                   <div className="text-2xl font-black text-amber-800 mt-0.5">{mentorNps?.summary?.passives ?? 0}</div>
-                  <span className="text-[9px] text-amber-700">Rating 7–8</span>
+                  <span className="text-[11px] text-amber-700">Rating 7–8</span>
                 </div>
                 <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-center">
-                  <span className="text-[10px] font-black text-rose-700 uppercase tracking-wider block">Detractors</span>
+                  <span className="text-[11px] font-black text-rose-700 uppercase tracking-wider block">Detractors</span>
                   <div className="text-2xl font-black text-rose-800 mt-0.5">{mentorNps?.summary?.detractors ?? 0}</div>
-                  <span className="text-[9px] text-rose-700">Rating 1–6</span>
+                  <span className="text-[11px] text-rose-700">Rating 1–6</span>
                 </div>
               </div>
 
@@ -7581,7 +7582,7 @@ export const CAMCampusInsightPanel: React.FC<{
                 </h4>
                 <div className="border border-slate-200 rounded-xl overflow-hidden">
                   <Table className="w-full text-left text-xs border-collapse">
-                    <TableHeader className="bg-slate-50 text-[10px] font-black text-slate-500 uppercase border-b border-slate-200">
+                    <TableHeader className="bg-slate-50 text-[11px] font-black text-slate-500 uppercase border-b border-slate-200">
                       <TableRow>
                         <TableHead className="p-3">Month / Cycle</TableHead>
                         <TableHead className="p-3 text-center">Student Responses</TableHead>
@@ -7602,7 +7603,7 @@ export const CAMCampusInsightPanel: React.FC<{
                               </span>
                             </TableCell>
                             <TableCell className="p-3 text-center">
-                              <span className="text-[10px] font-bold text-slate-600">{npsLabel(pm.npsIndex)}</span>
+                              <span className="text-[11px] font-bold text-slate-600">{npsLabel(pm.npsIndex)}</span>
                             </TableCell>
                             <TableCell className="p-3 text-right">
                               <button
@@ -7612,7 +7613,7 @@ export const CAMCampusInsightPanel: React.FC<{
                                   fetchMentorNps(pm.key);
                                   setShowNpsHistoryModal(false);
                                 }}
-                                className="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-zinc-900 text-amber-700 hover:text-white font-bold text-[10px] transition-colors cursor-pointer"
+                                className="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-zinc-900 text-amber-700 hover:text-white font-bold text-[11px] transition-colors cursor-pointer"
                               >
                                 View Month
                               </button>
@@ -7625,7 +7626,7 @@ export const CAMCampusInsightPanel: React.FC<{
                             <TableCell className="p-3 font-bold text-slate-900">{am.label}</TableCell>
                             <TableCell className="p-3 text-center font-mono font-bold text-slate-700">Census Period</TableCell>
                             <TableCell className="p-3 text-center font-mono font-black text-amber-500">—</TableCell>
-                            <TableCell className="p-3 text-center text-slate-400 text-[10px]">Verified Batch</TableCell>
+                            <TableCell className="p-3 text-center text-slate-400 text-[11px]">Verified Batch</TableCell>
                             <TableCell className="p-3 text-right">
                               <button
                                 type="button"
@@ -7634,7 +7635,7 @@ export const CAMCampusInsightPanel: React.FC<{
                                   fetchMentorNps(am.key);
                                   setShowNpsHistoryModal(false);
                                 }}
-                                className="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-zinc-900 text-amber-700 hover:text-white font-bold text-[10px] transition-colors cursor-pointer"
+                                className="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-zinc-900 text-amber-700 hover:text-white font-bold text-[11px] transition-colors cursor-pointer"
                               >
                                 Select Cycle
                               </button>
@@ -7711,7 +7712,7 @@ export const CAMCampusInsightPanel: React.FC<{
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
                     <h3 className="text-base font-black text-slate-900 leading-tight">Faculty Demo Evaluation</h3>
-                    <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${selectedDemoRecord.status === "Completed"
+                    <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase ${selectedDemoRecord.status === "Completed"
                       ? "bg-emerald-100 text-emerald-800 border border-emerald-200"
                       : selectedDemoRecord.status.includes("Reallocation")
                         ? "bg-amber-100 text-amber-800 border border-amber-200"
@@ -7739,19 +7740,19 @@ export const CAMCampusInsightPanel: React.FC<{
             <div className="p-6 space-y-5 overflow-y-auto">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="p-3.5 bg-slate-50 border border-slate-100 rounded-xl">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Candidate Mentor</span>
+                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Candidate Mentor</span>
                   <span className="text-sm font-black text-slate-900 mt-1 block">{selectedDemoRecord.mentorName}</span>
-                  <span className="text-[10px] text-slate-500 block">{selectedDemoRecord.stream}</span>
+                  <span className="text-[11px] text-slate-500 block">{selectedDemoRecord.stream}</span>
                 </div>
                 <div className="p-3.5 bg-slate-50 border border-slate-100 rounded-xl">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">SME Evaluator</span>
+                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">SME Evaluator</span>
                   <span className="text-sm font-black text-slate-900 mt-1 block">{selectedDemoRecord.smeName}</span>
-                  <span className="text-[10px] text-amber-800 font-bold block">{selectedDemoRecord.subject}</span>
+                  <span className="text-[11px] text-amber-800 font-bold block">{selectedDemoRecord.subject}</span>
                 </div>
                 <div className="p-3.5 bg-amber-50/70 border border-amber-200 rounded-xl text-center">
-                  <span className="text-[10px] font-black text-amber-800 uppercase tracking-wider block">Demo Score</span>
+                  <span className="text-[11px] font-black text-amber-800 uppercase tracking-wider block">Demo Score</span>
                   <div className="text-2xl font-black text-slate-900 mt-0.5">{selectedDemoRecord.marks} / 100</div>
-                  <span className="text-[9px] font-bold text-amber-800">
+                  <span className="text-[11px] font-bold text-amber-800">
                     {selectedDemoRecord.marks >= 80 ? "Distinction Approved" : selectedDemoRecord.marks >= 65 ? "Qualified" : "Needs Re-demo"}
                   </span>
                 </div>
@@ -7759,7 +7760,7 @@ export const CAMCampusInsightPanel: React.FC<{
 
               {/* SME Qualitative Comments */}
               <div className="p-4 bg-slate-50 border border-slate-100 rounded-xl space-y-1.5">
-                <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 block">
+                <span className="text-[11px] font-black uppercase tracking-wider text-slate-500 block">
                   SME Evaluation Notes &amp; Teaching Observations
                 </span>
                 <p className="text-xs text-slate-700 font-medium leading-relaxed">
@@ -8141,51 +8142,51 @@ const CAMMentorAttendanceTab: React.FC<{ collegeId: string; camName: string; rea
             {dateMode === "range" ? (
               <div className="lg:col-span-2 grid grid-cols-2 sm:grid-cols-3 gap-3">
                 <div className="p-4 rounded-2xl bg-white border border-slate-100 shadow-card">
-                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Faculty</p>
+                  <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total Faculty</p>
                   <p className="text-xl font-black text-slate-900 mt-0.5">{summary.totalMentors || records.length}</p>
                 </div>
                 <div className="p-4 rounded-xl bg-amber-50/60 border border-amber-200/80 shadow-xs">
-                  <p className="text-[10px] font-bold text-amber-500 uppercase tracking-wider">Working Days</p>
+                  <p className="text-[11px] font-bold text-amber-500 uppercase tracking-wider">Working Days</p>
                   <p className="text-xl font-black text-amber-700 mt-0.5">{summary.totalDays || distinctDates.length}</p>
                 </div>
                 <div className="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200/80 shadow-xs">
-                  <p className="text-[10px] font-bold text-emerald-600 uppercase tracking-wider">Team Avg Rate</p>
+                  <p className="text-[11px] font-bold text-emerald-600 uppercase tracking-wider">Team Avg Rate</p>
                   <p className="text-xl font-black text-emerald-700 mt-0.5">{summary.avgAttendancePct || "0.0"}%</p>
                 </div>
                 <div className="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200/80 shadow-xs">
-                  <p className="text-[10px] font-bold text-emerald-600 uppercase tracking-wider">Total Present Days</p>
+                  <p className="text-[11px] font-bold text-emerald-600 uppercase tracking-wider">Total Present Days</p>
                   <p className="text-xl font-black text-emerald-700 mt-0.5">{summary.totalPresentSlots || 0}</p>
                 </div>
                 <div className="p-4 rounded-xl bg-amber-50/60 border border-amber-200/80 shadow-xs">
-                  <p className="text-[10px] font-bold text-amber-500 uppercase tracking-wider">Total OD Days</p>
+                  <p className="text-[11px] font-bold text-amber-500 uppercase tracking-wider">Total OD Days</p>
                   <p className="text-xl font-black text-amber-700 mt-0.5">{summary.totalODSlots || 0}</p>
                 </div>
                 <div className="p-4 rounded-xl bg-rose-50/60 border border-rose-200/80 shadow-xs">
-                  <p className="text-[10px] font-bold text-rose-600 uppercase tracking-wider">Total Absent Days</p>
+                  <p className="text-[11px] font-bold text-rose-600 uppercase tracking-wider">Total Absent Days</p>
                   <p className="text-xl font-black text-rose-700 mt-0.5">{summary.totalAbsentSlots || 0}</p>
                 </div>
               </div>
             ) : (
               <div className="lg:col-span-2 grid grid-cols-2 sm:grid-cols-3 gap-3">
                 <div className="p-4 rounded-2xl bg-white border border-slate-100 shadow-card">
-                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Faculty</p>
+                  <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total Faculty</p>
                   <p className="text-xl font-black text-slate-900 mt-0.5">{summary.total}</p>
                 </div>
                 <div className="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200/80 shadow-xs">
-                  <p className="text-[10px] font-bold text-emerald-600 uppercase tracking-wider">Present</p>
+                  <p className="text-[11px] font-bold text-emerald-600 uppercase tracking-wider">Present</p>
                   <p className="text-xl font-black text-emerald-700 mt-0.5">{summary.present}</p>
                 </div>
                 <div className="p-4 rounded-xl bg-amber-50/60 border border-amber-200/80 shadow-xs">
-                  <p className="text-[10px] font-bold text-amber-500 uppercase tracking-wider">On Duty (OD)</p>
+                  <p className="text-[11px] font-bold text-amber-500 uppercase tracking-wider">On Duty (OD)</p>
                   <p className="text-xl font-black text-amber-700 mt-0.5">{summary.od}</p>
                 </div>
                 
                 <div className="p-4 rounded-xl bg-rose-50/60 border border-rose-200/80 shadow-xs">
-                  <p className="text-[10px] font-bold text-rose-600 uppercase tracking-wider">Absent</p>
+                  <p className="text-[11px] font-bold text-rose-600 uppercase tracking-wider">Absent</p>
                   <p className="text-xl font-black text-rose-700 mt-0.5">{summary.absent}</p>
                 </div>
                 <div className="p-4 rounded-xl bg-slate-50 border border-slate-100 shadow-xs">
-                  <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Unpunched</p>
+                  <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Unpunched</p>
                   <p className="text-xl font-black text-slate-600 mt-0.5">{summary.unpunched}</p>
                 </div>
               </div>
@@ -8193,7 +8194,7 @@ const CAMMentorAttendanceTab: React.FC<{ collegeId: string; camName: string; rea
 
             {/* Punch Distribution Bar Chart */}
             <div className="bg-white border border-slate-100 rounded-2xl p-4 shadow-card flex flex-col">
-              <p className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider mb-3">
+              <p className="text-[11px] font-extrabold uppercase text-slate-400 tracking-wider mb-3">
                 {dateMode === "range" ? "Period Summary Distribution" : "Today's Punch Distribution"}
               </p>
               {records.length > 0 ? (
@@ -8268,7 +8269,7 @@ const CAMMentorAttendanceTab: React.FC<{ collegeId: string; camName: string; rea
               <Table className="w-full text-left text-xs">
                 <TableHeader>
                   {dateMode === "range" ? (
-                    <TableRow className="bg-slate-50 border-b border-slate-200 text-slate-500 font-extrabold uppercase text-[10px] tracking-wider">
+                    <TableRow className="bg-slate-50 border-b border-slate-200 text-slate-500 font-extrabold uppercase text-[11px] tracking-wider">
                       <TableHead className="p-3">Faculty / Mentor</TableHead>
                       <TableHead className="p-3">Department</TableHead>
                       <TableHead className="p-3 text-center">Working Days</TableHead>
@@ -8279,7 +8280,7 @@ const CAMMentorAttendanceTab: React.FC<{ collegeId: string; camName: string; rea
                       <TableHead className="p-3 text-right">Attendance Rate</TableHead>
                     </TableRow>
                   ) : (
-                    <TableRow className="bg-slate-50 border-b border-slate-200 text-slate-500 font-extrabold uppercase text-[10px] tracking-wider">
+                    <TableRow className="bg-slate-50 border-b border-slate-200 text-slate-500 font-extrabold uppercase text-[11px] tracking-wider">
                       <TableHead className="p-3">Faculty / Mentor</TableHead>
                       <TableHead className="p-3">Department</TableHead>
                       <TableHead className="p-3">Punch Time</TableHead>
@@ -8310,10 +8311,10 @@ const CAMMentorAttendanceTab: React.FC<{ collegeId: string; camName: string; rea
                           <TableRow key={m.mentorId} className="hover:bg-slate-50/80 transition-colors">
                             <TableCell className="p-3">
                               <div className="font-extrabold text-slate-900">{m.name}</div>
-                              <div className="text-[10px] font-mono text-slate-400">{m.email}</div>
+                              <div className="text-[11px] font-mono text-slate-400">{m.email}</div>
                             </TableCell>
                             <TableCell className="p-3">
-                              <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-bold">
+                              <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-bold">
                                 {m.department || "General"}
                               </span>
                             </TableCell>
@@ -8333,7 +8334,7 @@ const CAMMentorAttendanceTab: React.FC<{ collegeId: string; camName: string; rea
                               {m.absentDays || 0}
                             </TableCell>
                             <TableCell className="p-3 text-right">
-                              <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-black ${pct >= 85 ? "bg-emerald-100 text-emerald-800" :
+                              <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-black ${pct >= 85 ? "bg-emerald-100 text-emerald-800" :
                                 pct >= 75 ? "bg-amber-100 text-amber-800" :
                                   pct >= 60 ? "bg-amber-100 text-amber-800" :
                                     "bg-rose-100 text-rose-800"
@@ -8350,10 +8351,10 @@ const CAMMentorAttendanceTab: React.FC<{ collegeId: string; camName: string; rea
                         <TableRow key={m.mentorId} className="hover:bg-slate-50/80 transition-colors">
                           <TableCell className="p-3">
                             <div className="font-extrabold text-slate-900">{m.name}</div>
-                            <div className="text-[10px] font-mono text-slate-400">{m.email}</div>
+                            <div className="text-[11px] font-mono text-slate-400">{m.email}</div>
                           </TableCell>
                           <TableCell className="p-3">
-                            <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-bold">
+                            <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-bold">
                               {m.department || "General"}
                             </span>
                           </TableCell>
@@ -8362,27 +8363,27 @@ const CAMMentorAttendanceTab: React.FC<{ collegeId: string; camName: string; rea
                           </TableCell>
                           <TableCell className="p-3">
                             {m.status === "Present" && (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black">
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-black">
                                 <CheckCircle2 className="h-3 w-3 text-emerald-600" /> Present
                               </span>
                             )}
                             {m.status === "OD" && (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[10px] font-black">
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] font-black">
                                 <Briefcase className="h-3 w-3 text-amber-500" /> OD (On Duty)
                               </span>
                             )}
                             {m.status === "Leave" && (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[10px] font-black">
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] font-black">
                                 <Clock className="h-3 w-3 text-amber-600" /> On Leave
                               </span>
                             )}
                             {m.status === "Absent" && (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 text-[10px] font-black">
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 text-[11px] font-black">
                                 <XCircle className="h-3 w-3 text-rose-600" /> Absent
                               </span>
                             )}
                             {(!m.status || m.status === "Not Punched") && (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold text-slate-400 bg-slate-100">
+                              <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold text-slate-400 bg-slate-100">
                                 Unpunched
                               </span>
                             )}
@@ -8397,7 +8398,7 @@ const CAMMentorAttendanceTab: React.FC<{ collegeId: string; camName: string; rea
                                 type="button"
                                 disabled={isMarking}
                                 onClick={() => handlePunchStatus(m.mentorId, "Present")}
-                                className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${m.status === "Present"
+                                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${m.status === "Present"
                                   ? "bg-emerald-600 text-white shadow-xs"
                                   : "bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200"
                                   }`}
@@ -8410,7 +8411,7 @@ const CAMMentorAttendanceTab: React.FC<{ collegeId: string; camName: string; rea
                                 type="button"
                                 disabled={isMarking}
                                 onClick={() => openReasonModal(m, "OD")}
-                                className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${m.status === "OD"
+                                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${m.status === "OD"
                                   ? "bg-amber-600 text-white border border-amber-600 shadow-xs font-bold"
                                   : "bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200"
                                   }`}
@@ -8425,7 +8426,7 @@ const CAMMentorAttendanceTab: React.FC<{ collegeId: string; camName: string; rea
                                 type="button"
                                 disabled={isMarking}
                                 onClick={() => handlePunchStatus(m.mentorId, "Absent")}
-                                className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${m.status === "Absent"
+                                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${m.status === "Absent"
                                   ? "bg-rose-600 text-white shadow-xs"
                                   : "bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200"
                                   }`}
@@ -8752,8 +8753,18 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
     const mapped = tabAliases[propActiveTab] || propActiveTab;
     return CAM_TAB_IDS.includes(mapped) ? mapped : "overview";
   })();
+  // Explicit notice instead of a silent landing when a deep link names a tab
+  // that no longer exists (stale notification links kept in the table).
+  const unknownPropTab = (() => {
+    if (!propActiveTab || resolvedPropTab !== "overview") return null;
+    const mapped = tabAliases[propActiveTab] || propActiveTab;
+    return CAM_TAB_IDS.includes(mapped) ? null : propActiveTab;
+  })();
+  const [unknownTabDismissedFor, setUnknownTabDismissedFor] = useState<string | null>(null);
   const [localActiveTab, setLocalActiveTab] = useState<CAMTabId>("overview");
   const [approvalsCategoryFilter, setApprovalsCategoryFilter] = useState<"all" | "late_attendance" | "handovers" | "exam_marks" | "late_punches">("all");
+  // Requests & Approvals hosts faculty requests plus the Student OD queue (formerly hub-only).
+  const [approvalsView, setApprovalsView] = useState<"requests" | "student_od">("requests");
   const [approvalsStatusFilter, setApprovalsStatusFilter] = useState<"all" | "pending" | "approved" | "rejected">("pending");
   const [approvalsPage, setApprovalsPage] = useState<number>(1);
   const [approvalsPageSize, setApprovalsPageSize] = useState<number>(10);
@@ -8968,19 +8979,20 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
         return !parentCard;
       });
 
-      if (cardElements.length > 0) {
+      // Respect reduced-motion: no entrance animation at all for those users.
+      const prefersReducedMotion = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (cardElements.length > 0 && !prefersReducedMotion) {
         void loadGsap().then((gsap) => {
         gsap.killTweensOf(cardElements);
         gsap.fromTo(
           cardElements,
-          { opacity: 0, y: 15, scale: 0.97 },
+          { opacity: 0, y: 15 },
           {
             opacity: 1,
             y: 0,
-            scale: 1,
-            duration: 0.5,
+            duration: 0.45,
             stagger: 0.04,
-            ease: "back.out(0.8)"
+            ease: "power2.out"
           }
         );
         }).catch(() => {});
@@ -9000,19 +9012,19 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
       const subButtons = sidebarRef.current.querySelectorAll(
         `.submenu-${hoveredGroupId} .submenu-button`
       );
-      if (subButtons.length > 0) {
+      const prefersReducedMotion = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (subButtons.length > 0 && !prefersReducedMotion) {
         void loadGsap().then((gsap) => {
         gsap.killTweensOf(subButtons);
         gsap.fromTo(
           subButtons,
-          { opacity: 0, x: -12, scale: 0.93 },
+          { opacity: 0, x: -12 },
           {
             opacity: 1,
             x: 0,
-            scale: 1,
-            duration: 0.28,
+            duration: 0.25,
             stagger: 0.03,
-            ease: "back.out(1.1)"
+            ease: "power2.out"
           }
         );
         }).catch(() => {});
@@ -10911,6 +10923,24 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
     }
   }, [configCollegeId, activeCollegeId, colleges, scopedColleges, isSuperAdminUser, isKAMView, currentCAM?.college_id]);
 
+  // Masked-input normalization for college hours (C-F14): accept sloppy typing
+  // ("830am", "8:30", "08.30 pm", "17:00") and return canonical "hh:mm AM", or
+  // null when the text cannot be read as a time at all.
+  const normalizeCollegeTime = (raw: string): string | null => {
+    const v = String(raw || "").trim().toLowerCase().replace(/\s+/g, "");
+    const m = v.match(/^(\d{1,2})(?:[:.]?(\d{2}))?(am|pm)?$/);
+    if (!m) return null;
+    const h = parseInt(m[1], 10);
+    const min = m[2] ? parseInt(m[2], 10) : 0;
+    const ap = m[3];
+    if (min > 59) return null;
+    if (ap ? (h < 1 || h > 12) : h > 23) return null;
+    const suffix = ap ? ap.toUpperCase() : (h >= 12 ? "PM" : "AM");
+    let h12 = h % 12;
+    if (h12 === 0) h12 = 12;
+    return `${String(h12).padStart(2, "0")}:${String(min).padStart(2, "0")} ${suffix}`;
+  };
+
   const handleSaveCollegeHoursAndDays = async () => {
     const isMultiCampus = isSuperAdminUser || isKAMView;
     const targetId = isMultiCampus
@@ -10922,8 +10952,15 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
       return;
     }
 
-    const startMin = parseTimeToMinutes(collegeHours.start);
-    const endMin = parseTimeToMinutes(collegeHours.end);
+    const effectiveHours = {
+      start: normalizeCollegeTime(collegeHours.start) || collegeHours.start,
+      end: normalizeCollegeTime(collegeHours.end) || collegeHours.end,
+    };
+    if (effectiveHours.start !== collegeHours.start || effectiveHours.end !== collegeHours.end) {
+      setCollegeHours(effectiveHours);
+    }
+    const startMin = parseTimeToMinutes(effectiveHours.start);
+    const endMin = parseTimeToMinutes(effectiveHours.end);
 
     if (!startMin || !endMin) {
       setCollegeHoursError("Please enter valid times like 08:30 AM and 04:30 PM.");
@@ -10947,7 +10984,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
           if (parsed.custom_shift_params) {
             const primaryKey = parsed.custom_shift_params.general ? "general" : (parsed.custom_shift_params.shift_1 ? "shift_1" : Object.keys(parsed.custom_shift_params)[0]);
             if (primaryKey && parsed.custom_shift_params[primaryKey]) {
-              parsed.custom_shift_params[primaryKey].startTime = collegeHours.start;
+              parsed.custom_shift_params[primaryKey].startTime = effectiveHours.start;
               const sched = calculateShiftSchedule(parsed.custom_shift_params[primaryKey]);
               if (sched && sched.items && sched.items.length > 0) {
                 parsed[primaryKey] = sched.items.filter((i: any) => i.type === "period").map((i: any) => `${i.startTimeStr} - ${i.endTimeStr}`);
@@ -11000,6 +11037,9 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
   const [selectedDailyDates, setSelectedDailyDates] = useState<string[]>([]);
   const [dailyConfigLoadError, setDailyConfigLoadError] = useState<string | null>(null);
   const [showDailySavePreview, setShowDailySavePreview] = useState<boolean>(false);
+  // Exact rows the server would write (range + cascade), fetched read-only before confirming.
+  const [dailyServerPreviewRows, setDailyServerPreviewRows] = useState<any[] | null>(null);
+  const [dailyServerPreviewLoading, setDailyServerPreviewLoading] = useState<boolean>(false);
   const [dailyFormBaseline, setDailyFormBaseline] = useState<string | null>(null);
 
   const modalWeekInfo = useMemo(() => {
@@ -13420,23 +13460,26 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
     return String(ymd);
   };
 
-  // Dept scope is stored inside notes as "[Dept: X]" (unchanged storage); this
-  // splits it back out for the Department picker / row chip.
-  const splitDeptScopeFromNotes = (notes?: string | null): { dept: string; notes: string } => {
+  // Department scope now lives in its own `department` column (CM-workspace
+  // C-F11). Rows written before that migration still encode it as a "[Dept: X]"
+  // prefix inside notes, so reads prefer the column and fall back to the prefix —
+  // which is still written on save so old readers keep working.
+  const splitDeptScopeFromNotes = (notes?: string | null, department?: string | null): { dept: string; notes: string } => {
     const raw = notes || "";
+    const column = String(department || "").trim();
     const match = raw.match(/\[Dept:\s*([^\]]+)\]/i);
-    if (match && match[1]) {
-      return { dept: match[1].trim(), notes: raw.replace(/\[Dept:\s*[^\]]+\]/i, "").trim() };
-    }
+    const stripped = match ? raw.replace(/\[Dept:\s*[^\]]+\]/i, "").trim() : raw;
+    if (column && column.toLowerCase() !== "all departments") return { dept: column, notes: stripped };
+    if (match && match[1]) return { dept: match[1].trim(), notes: stripped };
     return { dept: "All Departments", notes: raw };
   };
 
-  const renderDailyConfigNotes = (notes?: string | null) => {
-    const { dept, notes: cleanNotes } = splitDeptScopeFromNotes(notes);
+  const renderDailyConfigNotes = (notes?: string | null, department?: string | null) => {
+    const { dept, notes: cleanNotes } = splitDeptScopeFromNotes(notes, department);
     return (
       <span className="inline-flex flex-wrap items-center gap-1.5">
         {dept !== "All Departments" && (
-          <span className="px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-black">Dept: {dept}</span>
+          <span className="px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-black">Dept: {dept}</span>
         )}
         <span>{cleanNotes || "—"}</span>
       </span>
@@ -13843,10 +13886,45 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
       toast("Start Date cannot be after End Date.", "error");
       return;
     }
-    // Cascading saves rewrite subsequent days — show the affected dates with
-    // old → new values first; resubmitting from the preview confirms.
+    // Cascading saves rewrite subsequent days — fetch the exact rows the server
+    // would write (range + cascade, read-only preview) and show old → new first.
     if (!showDailySavePreview) {
       setShowDailySavePreview(true);
+      setDailyServerPreviewRows(null);
+      setDailyServerPreviewLoading(true);
+      try {
+        const previewNotes = dailyDeptScope && dailyDeptScope !== "All Departments"
+          ? (dailyNotes.includes(`[Dept: ${dailyDeptScope}]`) ? dailyNotes : `[Dept: ${dailyDeptScope}] ${dailyNotes}`.trim())
+          : dailyNotes;
+        const previewRes = await fetch("/api/daily-configs", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            college_id: activeCollegeId,
+            startDate: dailyStartDateStr,
+            endDate: dailyEndDateStr,
+            dateStr: dailyStartDateStr,
+            day_type: dailyDayType,
+            day_order: dailyDayType === "holiday" ? "None" : dailyDayOrder,
+            session_mode: dailySessionMode,
+            notes: previewNotes,
+            department: dailyDeptScope,
+            auto_advance: autoAdvanceDayOrder,
+            skip_sundays: skipSundays,
+            cascade_subsequent: cascadeSubsequentDays,
+            preview: true
+          })
+        });
+        const previewData = await previewRes.json().catch(() => null);
+        if (previewRes.ok && previewData?.success && Array.isArray(previewData.rows)) {
+          setDailyServerPreviewRows(previewData.rows);
+        }
+        // Any preview failure keeps the client-computed range rows as fallback.
+      } catch {
+        // Fallback to the client-computed preview rows.
+      } finally {
+        setDailyServerPreviewLoading(false);
+      }
       return;
     }
     setIsDailySaving(true);
@@ -13867,6 +13945,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
           day_order: dailyDayType === "holiday" ? "None" : dailyDayOrder,
           session_mode: dailySessionMode,
           notes: finalNotes,
+          department: dailyDeptScope,
           auto_advance: autoAdvanceDayOrder,
           skip_sundays: skipSundays,
           cascade_subsequent: cascadeSubsequentDays
@@ -13878,6 +13957,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
         setDailyNotes("");
         setEditingDailyId(null);
         setShowDailySavePreview(false);
+        setDailyServerPreviewRows(null);
         setIsDailyConfigModalOpen(false);
         await fetchDailyConfigs();
         notifyDataChanged("daily-configs");
@@ -13912,7 +13992,11 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
       return;
     }
     const tabParam = params.get("tab");
-    if (tabParam === "late_attendance" || tabParam === "exam_marks" || tabParam === "late_punches" || tabParam === "handovers") {
+    if (tabParam === "student_od") {
+      // Legacy /cm/approvals?tab=student_od links: land on the inline Student OD queue.
+      setApprovalsView("student_od");
+      setLocalActiveTab("handovers");
+    } else if (tabParam === "late_attendance" || tabParam === "exam_marks" || tabParam === "late_punches" || tabParam === "handovers") {
       setApprovalsCategoryFilter(tabParam);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -15001,7 +15085,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           {!isCollapsed && <span className="text-xs font-extrabold tracking-tight leading-tight">{group.title}</span>}
                         </div>
                         {!isCollapsed && totalPendingInGroup > 0 && (
-                          <span className={`text-[8px] font-extrabold px-1.5 py-0.5 rounded-full shadow-xs shrink-0 ml-1 ${
+                          <span className={`text-[11px] font-extrabold px-1.5 py-0.5 rounded-full shadow-xs shrink-0 ml-1 ${
                             isAnyChildActive
                               ? isSingleItem
                                 ? "bg-amber-500 text-zinc-950 font-black"
@@ -15049,7 +15133,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                 <ChildIcon className={`h-3.5 w-3.5 shrink-0 ${isChildActive ? "text-amber-400" : "text-slate-400"}`} />
                                 <span className="flex-1 text-xs font-semibold leading-snug">{child.label}</span>
                                 {count > 0 && (
-                                  <span className={`ml-auto text-[9px] font-bold px-1.5 py-0.5 rounded-full ${isChildActive ? "bg-amber-500 text-zinc-950 font-black" : "bg-rose-500 text-white"
+                                  <span className={`ml-auto text-[11px] font-bold px-1.5 py-0.5 rounded-full ${isChildActive ? "bg-amber-500 text-zinc-950 font-black" : "bg-rose-500 text-white"
                                     }`}>
                                     {count}
                                   </span>
@@ -15064,7 +15148,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       {(isCollapsed && !isSingleItem) && (
                         <div className={`absolute left-full top-0 pl-2 w-56 z-50 submenu-${group.id} ${hoveredGroupId === group.id ? "block" : "hidden"}`}>
                           <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-slate-100 dark:border-slate-800 shadow-card-lg rounded-2xl p-2.5 animate-fadeIn">
-                            <div className="px-3 py-1.5 text-[9px] font-black uppercase tracking-widest border-b border-slate-100 dark:border-slate-800 mb-1.5 text-zinc-900 dark:text-white flex items-center justify-between">
+                            <div className="px-3 py-1.5 text-[11px] font-black uppercase tracking-widest border-b border-slate-100 dark:border-slate-800 mb-1.5 text-zinc-900 dark:text-white flex items-center justify-between">
                               <span>{group.title}</span>
                               <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
                             </div>
@@ -15089,7 +15173,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                     <ChildIcon className={`h-3.5 w-3.5 shrink-0 ${isChildActive ? "text-amber-400" : "text-slate-400"}`} />
                                     <span className="flex-1 text-xs font-semibold leading-snug">{child.label}</span>
                                     {count > 0 && (
-                                      <span className={`ml-auto text-[9px] font-bold px-1.5 py-0.5 rounded-full ${isChildActive ? "bg-amber-500 text-zinc-950 font-black" : "bg-rose-500 text-white"}`}>
+                                      <span className={`ml-auto text-[11px] font-bold px-1.5 py-0.5 rounded-full ${isChildActive ? "bg-amber-500 text-zinc-950 font-black" : "bg-rose-500 text-white"}`}>
                                         {count}
                                       </span>
                                     )}
@@ -15166,12 +15250,12 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                 <div className="relative">
                   <Icon className={`h-5 w-5 transition-transform ${isActive ? "scale-110 text-amber-500 dark:text-amber-400" : ""}`} />
                   {count > 0 && (
-                    <span className="absolute -top-1.5 -right-2 min-w-[1rem] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center tabular-nums">
+                    <span className="absolute -top-1.5 -right-2 min-w-[1rem] h-4 px-1 rounded-full bg-rose-500 text-white text-[11px] font-bold flex items-center justify-center tabular-nums">
                       {count}
                     </span>
                   )}
                 </div>
-                <span className={`text-[10px] font-bold leading-none tracking-tight ${isActive ? "text-zinc-950 dark:text-white" : "text-slate-500 dark:text-slate-400"}`}>
+                <span className={`text-[11px] font-bold leading-none tracking-tight ${isActive ? "text-zinc-950 dark:text-white" : "text-slate-500 dark:text-slate-400"}`}>
                   {t.label}
                 </span>
                 {isActive && <span className="absolute top-1 inset-x-3 h-1 rounded-full bg-amber-500" />}
@@ -15199,7 +15283,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     <h2 className="text-sm font-extrabold text-slate-900 dark:text-white">
                       {activeCollegeId === "all" ? "All Supervised Campuses (Portfolio Overview)" : activeCollegeName}
                     </h2>
-                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+                    <span className="text-[11px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
                       KAM Portfolio
                     </span>
                   </div>
@@ -15257,7 +15341,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       </div>
                       <div className="min-w-0">
                         <span className="block text-xs font-bold text-slate-800 dark:text-slate-200 leading-tight">{t.label}</span>
-                        <span className="block text-[10px] text-slate-500 dark:text-slate-400 font-medium leading-snug mt-1">{t.hint}</span>
+                        <span className="block text-[11px] text-slate-500 dark:text-slate-400 font-medium leading-snug mt-1">{t.hint}</span>
                       </div>
                     </button>
                   );
@@ -15401,52 +15485,29 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
             return (
               <div className="space-y-6 animate-fadeIn font-sans">
 
-                {/* ── 1. WELCOME BANNER + MORNING QUEUE TILES ── */}
-                <div className="rounded-3xl p-6 sm:p-9 brand-hero-banner shadow-card-lg border border-white/90 relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-6">
+                {unknownPropTab && unknownTabDismissedFor !== unknownPropTab && (
+                  <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-[11px] font-semibold text-amber-900">
+                    <span>That page (&ldquo;{unknownPropTab}&rdquo;) isn&rsquo;t available here anymore — you&rsquo;ve been brought to the Overview instead.</span>
+                    <button type="button" onClick={() => setUnknownTabDismissedFor(unknownPropTab)} className="min-h-[44px] px-3.5 rounded-xl bg-slate-900 text-white text-[11px] font-bold hover:bg-slate-800 transition-colors cursor-pointer">Continue to Overview</button>
+                  </div>
+                )}
 
-                  {/* Left Text Content */}
-                  <div className="space-y-2.5 max-w-lg z-10 text-left">
-                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/80 border border-amber-200 text-amber-700 text-[11px] font-bold shadow-xs">
-                      <Sparkles className="h-3 w-3 text-amber-500 animate-pulse" />
-                      <span>Welcome back, {currentCAM?.name || "Campus Manager"}</span>
-                    </div>
-
-                    <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">
-                      eCampus Dashboard
-                    </h1>
-
-                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-medium">
-                      Track student attendance, manage faculty timetables, batch curriculums, and daily schedules for {activeCollegeName || "your campus"}.
-                    </p>
-
-                    <div className="pt-2 flex items-center gap-3">
-                      <button
-                        type="button"
-                        onClick={() => setActiveTab("timetable" as any)}
-                        className="brand-gradient text-white font-bold text-xs px-5 py-2.5 rounded-full shadow-lg shadow-black/20 hover:opacity-95 transition-all flex items-center gap-2 cursor-pointer"
-                      >
-                        <span>Open Timetable</span>
-                        <span>&rarr;</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setActiveTab("reports" as any)}
-                        className="bg-white/90 hover:bg-white text-slate-700 font-bold text-xs px-4 py-2.5 rounded-full border border-slate-200/90 transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
-                      >
-                        <span>Campus Reports</span>
-                      </button>
-                    </div>
+                {/* ── 1. TODAY'S QUEUE TILES ── */}
+                {/* ── 1. TODAY'S QUEUE — the decorative welcome hero shell is gone (C-F7); the queue tiles lead ── */}
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                    <h1 className="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">Today at a glance</h1>
+                    <p className="text-[11px] font-semibold text-slate-500">{activeCollegeName || "your campus"} · {formatToIndianDate(getLocalDateStr())} · {currentCAM?.name || "Campus Manager"}</p>
                   </div>
 
-                  {/* Morning queue tiles (replace decorative illustration) */}
+                  {/* Morning queue tiles */}
                   <div className="relative z-10 grid grid-cols-1 sm:grid-cols-3 gap-3 w-full shrink-0">
                     <button
                       type="button"
                       onClick={() => setActiveTab("handovers" as any)}
                       className="min-h-[44px] text-left p-4 rounded-2xl bg-white/90 border border-amber-200 shadow-xs hover:border-amber-400 focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none transition-all cursor-pointer"
                     >
-                      <span className="text-[10px] font-black uppercase tracking-wider text-amber-600 block">Pending Approvals</span>
+                      <span className="text-[11px] font-black uppercase tracking-wider text-amber-600 block">Pending Approvals</span>
                       <span className="text-2xl font-black text-slate-900 block mt-1">{activeHandovers.length}</span>
                       <span className="text-[11px] font-semibold text-slate-500 block mt-0.5">
                         {pendingAllocationCount} need cover mapping · Review requests →
@@ -15457,7 +15518,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       onClick={handleOpenDailyConfigModal}
                       className="min-h-[44px] text-left p-4 rounded-2xl bg-white/90 border border-slate-200 shadow-xs hover:border-amber-400 focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none transition-all cursor-pointer"
                     >
-                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 block">Today&apos;s Day Order</span>
+                      <span className="text-[11px] font-black uppercase tracking-wider text-slate-500 block">Today&apos;s Day Order</span>
                       <span className="text-2xl font-black text-slate-900 block mt-1">
                         {todayDailyConfig ? (todayDailyConfig.day_order || "None") : "—"}
                       </span>
@@ -15470,7 +15531,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       onClick={() => setActiveTab("timetable" as any)}
                       className="min-h-[44px] text-left p-4 rounded-2xl bg-white/90 border border-slate-200 shadow-xs hover:border-amber-400 focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none transition-all cursor-pointer"
                     >
-                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 block">Open Timetable Clashes</span>
+                      <span className="text-[11px] font-black uppercase tracking-wider text-slate-500 block">Open Timetable Clashes</span>
                       <span className={`text-2xl font-black block mt-1 ${campusClashCount > 0 ? "text-rose-600" : "text-slate-900"}`}>{campusClashCount}</span>
                       <span className="text-[11px] font-semibold text-slate-500 block mt-0.5">
                         {campusClashCount > 0 ? "Double-bookings found · Open timetable →" : "No double-bookings"}
@@ -15478,13 +15539,6 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     </button>
                   </div>
 
-                  {/* Ambient Curved Wave Backgrounds */}
-                  <div className="absolute right-0 top-0 bottom-0 w-96 opacity-40 pointer-events-none">
-                    <svg viewBox="0 0 400 300" fill="none" className="w-full h-full">
-                      <circle cx="350" cy="150" r="180" stroke={chart.indigo200} strokeWidth="40" />
-                      <circle cx="350" cy="150" r="260" stroke="#DDD6FE" strokeWidth="30" />
-                    </svg>
-                  </div>
                 </div>
 
                 {/* ── 2. 4 BENTO STAT CARDS (With Soft Bottom Wave) ── */}
@@ -15657,7 +15711,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         {chartPoints.map((pt, i) => (
                           <span key={i} className="text-center">
                             {pt.day}
-                            <span className="block text-[9px] text-slate-700 font-extrabold">{pt.count}</span>
+                            <span className="block text-[11px] text-slate-700 font-extrabold">{pt.count}</span>
                           </span>
                         ))}
                       </div>
@@ -15730,7 +15784,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         <h3 className="text-sm font-black uppercase tracking-wider text-slate-900">
                           Daily Day Order & Status Settings
                         </h3>
-                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-slate-100 text-slate-600 border border-slate-200">
+                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase bg-slate-100 text-slate-600 border border-slate-200">
                           {dailyConfigsList.length} Records Configured
                         </span>
                       </div>
@@ -15795,15 +15849,15 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   <Panel title="Academic Year Info" className="animate-gsap-card">
                     <div className="space-y-4 text-xs font-semibold">
                       <div className="border-b border-slate-100 pb-2">
-                        <span className="text-slate-400 font-bold block text-[9px] uppercase">Selected Academic Year</span>
+                        <span className="text-slate-400 font-bold block text-[11px] uppercase">Selected Academic Year</span>
                         <span className="font-bold text-slate-800 text-sm">{selectedYear}</span>
                       </div>
                       <div className="border-b border-slate-100 pb-2">
-                        <span className="text-slate-400 font-bold block text-[9px] uppercase">Working Hours Structure</span>
+                        <span className="text-slate-400 font-bold block text-[11px] uppercase">Working Hours Structure</span>
                         <span className="font-bold text-slate-800 text-sm">{collegeHours.start} - {collegeHours.end}</span>
                       </div>
                       <div>
-                        <span className="text-slate-400 font-bold block text-[9px] uppercase">Configured Class Periods</span>
+                        <span className="text-slate-400 font-bold block text-[11px] uppercase">Configured Class Periods</span>
                         <span className="font-bold text-amber-500 text-sm">{workingDays.length} Working Days</span>
                       </div>
                     </div>
@@ -15825,7 +15879,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <h3 className="text-xs font-black text-slate-800 dark:text-slate-200 uppercase tracking-wider">Daily Day Orders</h3>
-                      <p className="text-[10px] text-slate-400 font-semibold mt-0.5">
+                      <p className="text-[11px] text-slate-400 font-semibold mt-0.5">
                         Configure working days, holidays, events and the Day 1–6 cycle. {dailyConfigsList.length} record{dailyConfigsList.length === 1 ? "" : "s"} configured
                         {dailyConfigLoadError ? " · failed to refresh the count — open the configurator and use Retry" : ""}.
                       </p>
@@ -15904,13 +15958,13 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-100 pb-2.5 gap-2">
                     <div>
                       <h3 className="text-xs font-black text-slate-800 dark:text-slate-200 uppercase tracking-wider">Configure Working Days & Hours</h3>
-                      <p className="text-[10px] text-slate-400 font-semibold mt-0.5">
+                      <p className="text-[11px] text-slate-400 font-semibold mt-0.5">
                         Configuring: <strong className="text-amber-500">{colleges.find(c => c.id === ((isSuperAdminUser || isKAMView) ? (configCollegeId || activeCollegeId) : (activeCollegeId || currentCAM?.college_id)))?.name || activeCollegeName}</strong>
                       </p>
                     </div>
                     {(isSuperAdminUser || isKAMView) && scopedColleges.length > 1 && (
                       <div className="flex items-center gap-1.5">
-                        <label className="text-[10px] font-bold text-slate-500 uppercase shrink-0">Campus:</label>
+                        <label className="text-[11px] font-bold text-slate-500 uppercase shrink-0">Campus:</label>
                         <select
                           aria-label="Campus"
                           value={configCollegeId || (activeCollegeId !== "all" ? activeCollegeId : scopedColleges[0]?.id || "")}
@@ -15933,8 +15987,10 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       value={collegeHours.start}
                       onChange={e => { setCollegeHours({ ...collegeHours, start: e.target.value }); if (collegeHoursError) setCollegeHoursError(""); }}
                       onBlur={e => {
-                        const v = e.target.value.trim();
-                        if (v && !/^\d{1,2}(:\d{2})?\s*(AM|PM)?$/i.test(v)) setCollegeHoursError("Use a time like 08:30 AM or 04:30 PM.");
+                        const normalized = normalizeCollegeTime(e.target.value);
+                        const v = normalized || e.target.value.trim();
+                        if (normalized && normalized !== e.target.value.trim()) setCollegeHours(h => ({ ...h, start: normalized }));
+                        if (v && !normalized) setCollegeHoursError("Use a time like 08:30 AM or 04:30 PM.");
                         else if (v && collegeHours.end.trim() && parseTimeToMinutes(collegeHours.end) > 0 && parseTimeToMinutes(v) >= parseTimeToMinutes(collegeHours.end)) setCollegeHoursError("Day Start Time must be earlier than Day End Time.");
                         else setCollegeHoursError("");
                       }}
@@ -15945,8 +16001,10 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       value={collegeHours.end}
                       onChange={e => { setCollegeHours({ ...collegeHours, end: e.target.value }); if (collegeHoursError) setCollegeHoursError(""); }}
                       onBlur={e => {
-                        const v = e.target.value.trim();
-                        if (v && !/^\d{1,2}(:\d{2})?\s*(AM|PM)?$/i.test(v)) setCollegeHoursError("Use a time like 08:30 AM or 04:30 PM.");
+                        const normalized = normalizeCollegeTime(e.target.value);
+                        const v = normalized || e.target.value.trim();
+                        if (normalized && normalized !== e.target.value.trim()) setCollegeHours(h => ({ ...h, end: normalized }));
+                        if (v && !normalized) setCollegeHoursError("Use a time like 08:30 AM or 04:30 PM.");
                         else if (v && collegeHours.start.trim() && parseTimeToMinutes(collegeHours.start) > 0 && parseTimeToMinutes(v) <= parseTimeToMinutes(collegeHours.start)) setCollegeHoursError("Day End Time must be later than Day Start Time.");
                         else setCollegeHoursError("");
                       }}
@@ -15955,11 +16013,11 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   {collegeHoursError && (
                     <p role="alert" className="text-[11px] font-bold text-rose-600">{collegeHoursError}</p>
                   )}
-                  <p className="text-[10px] text-slate-400 font-semibold">Times are entered as text (e.g. 08:30 AM) and validated on blur — an invalid or reversed range is flagged above and blocked on save.</p>
+                  <p className="text-[11px] text-slate-400 font-semibold">Times are masked as you leave the field — &ldquo;830am&rdquo; becomes &ldquo;08:30 AM&rdquo; — and an invalid or reversed range is flagged above and blocked on save.</p>
 
                   {/* Keep the operating-day choices aligned with campus creation settings. */}
                   <div className="pt-2">
-                    <label className="text-slate-400 block mb-2 text-[9px] uppercase font-bold">College Active Days ({workingDays.length} Days)</label>
+                    <label className="text-slate-400 block mb-2 text-[11px] uppercase font-bold">College Active Days ({workingDays.length} Days)</label>
                     <div className="flex flex-wrap gap-2.5">
                       <Button
                         variant={workingDays.length !== 6 ? "primary" : "secondary"}
@@ -16110,20 +16168,20 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           className="w-full pl-9 pr-3 py-1.5 border border-slate-200 rounded-xl bg-white text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
                         />
                       </div>
-                      <select aria-label="Subject type filter" value={subjectTypeFilter} onChange={e => setSubjectTypeFilter(e.target.value)} className="p-1.5 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-[var(--surface-well)] text-slate-800 dark:text-slate-200 text-[10px] cursor-pointer font-bold outline-none shadow-sm">
+                      <select aria-label="Subject type filter" value={subjectTypeFilter} onChange={e => setSubjectTypeFilter(e.target.value)} className="p-1.5 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-[var(--surface-well)] text-slate-800 dark:text-slate-200 text-[11px] cursor-pointer font-bold outline-none shadow-sm">
                         <option value="all">All Types</option>
                         <option value="SKILL">SKILL</option>
                         <option value="ACADEMIC">ACADEMIC</option>
                         <option value="LAB">LAB</option>
                         <option value="GENERAL">GENERAL</option>
                       </select>
-                      <select aria-label="Subject shift filter" value={subjectShiftFilter} onChange={e => setSubjectShiftFilter(e.target.value)} className="p-1.5 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-[var(--surface-well)] text-slate-800 dark:text-slate-200 text-[10px] cursor-pointer font-bold outline-none shadow-sm">
+                      <select aria-label="Subject shift filter" value={subjectShiftFilter} onChange={e => setSubjectShiftFilter(e.target.value)} className="p-1.5 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-[var(--surface-well)] text-slate-800 dark:text-slate-200 text-[11px] cursor-pointer font-bold outline-none shadow-sm">
                         <option value="all">All Shifts</option>
                         <option value="Shift 1">Shift 1 (Day)</option>
                         <option value="Shift 2">Shift 2 (Evening)</option>
                         <option value="General">General / Both Shifts</option>
                       </select>
-                      <span className="ml-auto text-[10px] text-slate-400 font-semibold">
+                      <span className="ml-auto text-[11px] text-slate-400 font-semibold">
                         {totalSubCount} {totalSubCount === 1 ? "subject" : "subjects"} · {totalDeptCount} {totalDeptCount === 1 ? "department" : "departments"}
                       </span>
                     </div>
@@ -16132,7 +16190,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       <div className="py-12 text-center border border-slate-100 rounded-2xl bg-white shadow-card">
                         <GraduationCap className="h-8 w-8 text-slate-300 mx-auto mb-3" />
                         <p className="text-sm font-semibold text-slate-400">No departments or subjects found</p>
-                        <p className="text-[10px] text-slate-300 mt-1">Use <strong>+ Department / Course</strong> and <strong>+ Subject</strong> above to get started.</p>
+                        <p className="text-[11px] text-slate-300 mt-1">Use <strong>+ Department / Course</strong> and <strong>+ Subject</strong> above to get started.</p>
                       </div>
                     ) : (
                       <div className="space-y-4 text-xs font-semibold">
@@ -16204,9 +16262,9 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                     <div className="flex items-center gap-2 flex-wrap">
                                       <span className="text-[12px] font-black text-slate-800">{deptName}</span>
                                       <CourseInfoButton course={registeredDept || deptName} collegeId={activeCollegeId} size="xs" />
-                                      {registeredDept?.code && <span className="text-[9px] px-1.5 py-0.5 bg-amber-50 border border-amber-200 text-amber-700 rounded font-bold uppercase">{registeredDept.code}</span>}
+                                      {registeredDept?.code && <span className="text-[11px] px-1.5 py-0.5 bg-amber-50 border border-amber-200 text-amber-700 rounded font-bold uppercase">{registeredDept.code}</span>}
                                       {registeredDept?.start_year && registeredDept?.end_year && (
-                                        <span className="text-[9px] px-1.5 py-0.5 bg-amber-50 border border-amber-200 text-amber-800 rounded font-bold">
+                                        <span className="text-[11px] px-1.5 py-0.5 bg-amber-50 border border-amber-200 text-amber-800 rounded font-bold">
                                           {registeredDept.start_year}–{registeredDept.end_year}
                                         </span>
                                       )}
@@ -16214,34 +16272,34 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                         const s = (registeredDept.default_shift || (registeredDept.shift_based === 1 ? "both" : "general")).toLowerCase();
                                         if (s === "both") {
                                           return (
-                                            <span className="text-[9px] px-2 py-0.5 border rounded font-bold uppercase bg-amber-50 border-amber-200 text-amber-800">
+                                            <span className="text-[11px] px-2 py-0.5 border rounded font-bold uppercase bg-amber-50 border-amber-200 text-amber-800">
                                               Shift 1 & 2 (Both Shifts)
                                             </span>
                                           );
                                         }
                                         if (s === "all") {
                                           return (
-                                            <span className="text-[9px] px-2 py-0.5 border rounded font-bold uppercase bg-amber-50 border-amber-200 text-amber-800">
+                                            <span className="text-[11px] px-2 py-0.5 border rounded font-bold uppercase bg-amber-50 border-amber-200 text-amber-800">
                                               Shift 1, 2 & General
                                             </span>
                                           );
                                         }
                                         if (s === "shift_1") {
                                           return (
-                                            <span className="text-[9px] px-2 py-0.5 border rounded font-bold uppercase bg-teal-50 border-teal-200 text-teal-700">
+                                            <span className="text-[11px] px-2 py-0.5 border rounded font-bold uppercase bg-teal-50 border-teal-200 text-teal-700">
                                               Shift 1 (Day)
                                             </span>
                                           );
                                         }
                                         if (s === "shift_2") {
                                           return (
-                                            <span className="text-[9px] px-2 py-0.5 border rounded font-bold uppercase bg-amber-50 border-amber-200 text-amber-700">
+                                            <span className="text-[11px] px-2 py-0.5 border rounded font-bold uppercase bg-amber-50 border-amber-200 text-amber-700">
                                               Shift 2 (Eve)
                                             </span>
                                           );
                                         }
                                         return (
-                                          <span className="text-[9px] px-2 py-0.5 border rounded font-bold uppercase bg-slate-100 border-slate-200 text-slate-700">
+                                          <span className="text-[11px] px-2 py-0.5 border rounded font-bold uppercase bg-slate-100 border-slate-200 text-slate-700">
                                             General Shift
                                           </span>
                                         );
@@ -16249,23 +16307,23 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                       {registeredDept?.sections && registeredDept.sections.trim() && (
                                         <span className="inline-flex items-center gap-1">
                                           {registeredDept.sections.split(/[,;/]+/).map((sec: string) => sec.trim().toUpperCase()).filter(Boolean).map((sec: string) => (
-                                            <span key={sec} className="text-[9px] px-1.5 py-0.5 border rounded font-bold uppercase bg-emerald-50 border-emerald-200 text-emerald-700">
+                                            <span key={sec} className="text-[11px] px-1.5 py-0.5 border rounded font-bold uppercase bg-emerald-50 border-emerald-200 text-emerald-700">
                                               {deptName} - {sec}
                                             </span>
                                           ))}
                                         </span>
                                       )}
                                       {registeredDept?.incharge_mentor_name && (
-                                        <span className="text-[9px] px-2 py-0.5 border rounded font-bold bg-amber-50 border-amber-200 text-amber-800">
+                                        <span className="text-[11px] px-2 py-0.5 border rounded font-bold bg-amber-50 border-amber-200 text-amber-800">
                                           Incharge: {formatCourseInchargeSummary(registeredDept.incharge_mentor_name)}
                                         </span>
                                       )}
                                     </div>
-                                    {registeredDept?.description && <p className="text-[10px] text-slate-400 mt-0.5 font-medium">{registeredDept.description}</p>}
+                                    {registeredDept?.description && <p className="text-[11px] text-slate-400 mt-0.5 font-medium">{registeredDept.description}</p>}
                                   </div>
                                 </div>
                                 <div className="flex items-center gap-3" onClick={e => e.stopPropagation()}>
-                                  <span className="text-[9px] font-bold px-2.5 py-0.5 bg-slate-200 text-slate-600 rounded-full">{deptSubjects.length} subjects</span>
+                                  <span className="text-[11px] font-bold px-2.5 py-0.5 bg-slate-200 text-slate-600 rounded-full">{deptSubjects.length} subjects</span>
                                   {!readOnly && (
                                     <div className="flex gap-1">
                                       {registeredDept && (
@@ -16284,34 +16342,34 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                   {/* Course Overview Details Card */}
                                   <div className="bg-white border border-slate-100 rounded-2xl p-4 shadow-card flex flex-col md:flex-row justify-between gap-4">
                                     <div className="space-y-1.5 flex-1">
-                                      <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block">Course Overview</span>
+                                      <span className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider block">Course Overview</span>
                                       <p className="text-xs text-slate-600 font-semibold leading-relaxed">
                                         {registeredDept?.description || "No description provided for this course."}
                                       </p>
                                     </div>
                                     <div className="grid grid-cols-2 gap-x-8 gap-y-2 text-[11px] font-bold text-slate-600 shrink-0 md:border-l md:border-slate-100 md:pl-6 md:min-w-[280px]">
                                       <div>
-                                        <span className="text-[9px] uppercase tracking-wider text-slate-400 block mb-0.5">Course Duration</span>
+                                        <span className="text-[11px] uppercase tracking-wider text-slate-400 block mb-0.5">Course Duration</span>
                                         <span className="text-slate-900 font-black">
                                           {registeredDept?.years || 3} Year(s) ({Number(registeredDept?.years || 3) * 2} Semesters)
                                         </span>
                                       </div>
                                       <div>
-                                        <span className="text-[9px] uppercase tracking-wider text-slate-400 block mb-0.5">Code Prefix</span>
+                                        <span className="text-[11px] uppercase tracking-wider text-slate-400 block mb-0.5">Code Prefix</span>
                                         <span className="text-amber-500 font-black">{registeredDept?.code || "None"}</span>
                                       </div>
                                       <div>
-                                        <span className="text-[9px] uppercase tracking-wider text-slate-400 block mb-0.5">Offerings</span>
+                                        <span className="text-[11px] uppercase tracking-wider text-slate-400 block mb-0.5">Offerings</span>
                                         <span className="text-slate-900 font-black">{registeredDept?.default_shift === "all" ? "Shift 1, 2 & General" : registeredDept?.default_shift === "both" ? "Shift 1 & 2" : registeredDept?.default_shift === "shift_2" ? "Shift 2 (Evening)" : registeredDept?.default_shift === "shift_1" ? "Shift 1 (Day)" : "General Shift"}</span>
                                       </div>
                                       <div className="col-span-2">
-                                        <span className="text-[9px] uppercase tracking-wider text-slate-400 block mb-0.5">Assigned Classrooms (Year-wise)</span>
+                                        <span className="text-[11px] uppercase tracking-wider text-slate-400 block mb-0.5">Assigned Classrooms (Year-wise)</span>
                                         <span className="text-amber-700 font-black block">
                                           {formatYearWiseRooms(registeredDept?.default_room)}
                                         </span>
                                       </div>
                                       <div className="col-span-2 pt-1 border-t border-slate-100">
-                                        <span className="text-[9px] uppercase tracking-wider text-amber-700 font-bold block mb-0.5">Batch Incharge (Faculty Coordinator)</span>
+                                        <span className="text-[11px] uppercase tracking-wider text-amber-700 font-bold block mb-0.5">Batch Incharge (Faculty Coordinator)</span>
                                         <span className="text-zinc-900 font-black text-xs block">
                                           {formatCourseInchargeSummary(registeredDept?.incharge_mentor_name) || "Not Assigned"}
                                         </span>
@@ -16337,10 +16395,10 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                             <div className="flex items-center gap-2 flex-wrap">
                                               <GraduationCap className="h-4 w-4 text-amber-500 shrink-0" />
                                               <span className="font-extrabold text-slate-900">{yr}</span>
-                                              <span className="text-[10px] text-slate-400 font-semibold lowercase">(sem {2 * (i + 1) - 1}/{2 * (i + 1)})</span>
+                                              <span className="text-[11px] text-slate-400 font-semibold lowercase">(sem {2 * (i + 1) - 1}/{2 * (i + 1)})</span>
                                               <div className="flex gap-1.5 ml-1">
-                                                <span className="bg-amber-50 border border-amber-200 text-amber-700 px-2 py-0.5 rounded-full text-[9px] font-extrabold">Sem {2 * (i + 1) - 1}: {oddSubjects.length}</span>
-                                                <span className="bg-amber-50 border border-amber-200 text-amber-800 px-2 py-0.5 rounded-full text-[9px] font-extrabold">Sem {2 * (i + 1)}: {evenSubjects.length}</span>
+                                                <span className="bg-amber-50 border border-amber-200 text-amber-700 px-2 py-0.5 rounded-full text-[11px] font-extrabold">Sem {2 * (i + 1) - 1}: {oddSubjects.length}</span>
+                                                <span className="bg-amber-50 border border-amber-200 text-amber-800 px-2 py-0.5 rounded-full text-[11px] font-extrabold">Sem {2 * (i + 1)}: {evenSubjects.length}</span>
                                               </div>
                                             </div>
                                             {!readOnly && (
@@ -16348,7 +16406,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                                 variant="secondary"
                                                 size="xs"
                                                 onClick={() => handleOpenSubjectModal(undefined, deptName, yr)}
-                                                className="flex items-center gap-1 text-[10px] bg-amber-50 border border-amber-200 text-amber-700 hover:bg-zinc-900 hover:text-white px-2 py-1 rounded-lg font-bold shrink-0"
+                                                className="flex items-center gap-1 text-[11px] bg-amber-50 border border-amber-200 text-amber-700 hover:bg-zinc-900 hover:text-white px-2 py-1 rounded-lg font-bold shrink-0"
                                               >
                                                 <Plus className="h-3 w-3" /> Add Subject
                                               </Button>
@@ -16360,11 +16418,11 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                             {/* Odd Semester Column */}
                                             <div className="flex flex-col border border-slate-100 rounded-2xl p-3 bg-white shadow-card">
                                               <div className="flex items-center justify-between pb-2 border-b border-slate-100 mb-2">
-                                                <span className="font-extrabold text-[10px] uppercase tracking-wider text-amber-700">{semOdd}</span>
-                                                <span className="bg-amber-50 border border-amber-200 text-amber-700 px-2 py-0.5 rounded-full text-[8.5px] font-extrabold">{oddSubjects.length} subject(s)</span>
+                                                <span className="font-extrabold text-[11px] uppercase tracking-wider text-amber-700">{semOdd}</span>
+                                                <span className="bg-amber-50 border border-amber-200 text-amber-700 px-2 py-0.5 rounded-full text-[11px] font-extrabold">{oddSubjects.length} subject(s)</span>
                                               </div>
                                               {oddSubjects.length === 0 ? (
-                                                <div className="text-center py-6 text-slate-400 italic text-[10px] my-auto">No subjects mapped to {semOdd} yet.</div>
+                                                <div className="text-center py-6 text-slate-400 italic text-[11px] my-auto">No subjects mapped to {semOdd} yet.</div>
                                               ) : (
                                                 <div className="space-y-1.5">
                                                   {oddSubjects.map(sub => (
@@ -16372,8 +16430,8 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                                       <div>
                                                         <div className="font-bold text-slate-800 text-[11px]">{sub.name}</div>
                                                         <div className="flex items-center gap-1.5 mt-0.5">
-                                                          <span className="text-[8px] px-1.5 py-0.2 rounded bg-amber-50 border border-amber-200 text-amber-700 font-bold uppercase">{sub.type}</span>
-                                                          <span className="text-[8px] text-slate-400 font-semibold">{sub.weekly_hours ?? 4} hrs/wk</span>
+                                                          <span className="text-[11px] px-1.5 py-0.2 rounded bg-amber-50 border border-amber-200 text-amber-700 font-bold uppercase">{sub.type}</span>
+                                                          <span className="text-[11px] text-slate-400 font-semibold">{sub.weekly_hours ?? 4} hrs/wk</span>
                                                         </div>
                                                       </div>
                                                       {!readOnly && (
@@ -16401,11 +16459,11 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                             {/* Even Semester Column */}
                                             <div className="flex flex-col border border-slate-100 rounded-2xl p-3 bg-white shadow-card">
                                               <div className="flex items-center justify-between pb-2 border-b border-slate-100 mb-2">
-                                                <span className="font-extrabold text-[10px] uppercase tracking-wider text-amber-800">{semEven}</span>
-                                                <span className="bg-amber-50 border border-amber-200 text-amber-800 px-2 py-0.5 rounded-full text-[8.5px] font-extrabold">{evenSubjects.length} subject(s)</span>
+                                                <span className="font-extrabold text-[11px] uppercase tracking-wider text-amber-800">{semEven}</span>
+                                                <span className="bg-amber-50 border border-amber-200 text-amber-800 px-2 py-0.5 rounded-full text-[11px] font-extrabold">{evenSubjects.length} subject(s)</span>
                                               </div>
                                               {evenSubjects.length === 0 ? (
-                                                <div className="text-center py-6 text-slate-400 italic text-[10px] my-auto">No subjects mapped to {semEven} yet.</div>
+                                                <div className="text-center py-6 text-slate-400 italic text-[11px] my-auto">No subjects mapped to {semEven} yet.</div>
                                               ) : (
                                                 <div className="space-y-1.5">
                                                   {evenSubjects.map(sub => (
@@ -16413,8 +16471,8 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                                       <div>
                                                         <div className="font-bold text-slate-800 text-[11px]">{sub.name}</div>
                                                         <div className="flex items-center gap-1.5 mt-0.5">
-                                                          <span className="text-[8px] px-1.5 py-0.2 rounded bg-amber-50 border border-amber-200 text-amber-800 font-bold uppercase">{sub.type}</span>
-                                                          <span className="text-[8px] text-slate-400 font-semibold">{sub.weekly_hours ?? 4} hrs/wk</span>
+                                                          <span className="text-[11px] px-1.5 py-0.2 rounded bg-amber-50 border border-amber-200 text-amber-800 font-bold uppercase">{sub.type}</span>
+                                                          <span className="text-[11px] text-slate-400 font-semibold">{sub.weekly_hours ?? 4} hrs/wk</span>
                                                         </div>
                                                       </div>
                                                       {!readOnly && (
@@ -16594,20 +16652,20 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       {/* KPI summary cards */}
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                         <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3 text-center shadow-card">
-                          <p className="text-[9px] font-extrabold text-amber-500 uppercase tracking-wider">Total</p>
+                          <p className="text-[11px] font-extrabold text-amber-500 uppercase tracking-wider">Total</p>
                           <p className="text-lg font-black text-amber-700 mt-0.5">{filtered.length}</p>
                         </div>
                         <div className="bg-amber-50/80 border border-amber-100 rounded-2xl p-3 text-center shadow-card">
-                          <p className="text-[9px] font-extrabold text-amber-500 uppercase tracking-wider">Overload</p>
+                          <p className="text-[11px] font-extrabold text-amber-500 uppercase tracking-wider">Overload</p>
                           <p className="text-lg font-black text-amber-700 mt-0.5">{overloadCount}</p>
                         </div>
                         <div className="bg-emerald-50/80 border border-emerald-100 rounded-2xl p-3 text-center shadow-card">
-                          <p className="text-[9px] font-extrabold text-emerald-500 uppercase tracking-wider">Optimal</p>
+                          <p className="text-[11px] font-extrabold text-emerald-500 uppercase tracking-wider">Optimal</p>
                           <p className="text-lg font-black text-emerald-700 mt-0.5">{optimalCount}</p>
                         </div>
                         <div className="col-span-3 bg-white border border-slate-100 rounded-2xl p-3 shadow-card">
-                          <p className="text-[9px] font-extrabold text-slate-400 uppercase tracking-wider mb-1">Status Split</p>
-                          <div className="flex items-center gap-2 text-[9px] font-bold">
+                          <p className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider mb-1">Status Split</p>
+                          <div className="flex items-center gap-2 text-[11px] font-bold">
                             {[
                               { label: "Overload", count: overloadCount, color: "bg-rose-100 text-rose-700" },
                               { label: "Optimal", count: optimalCount, color: "bg-emerald-100 text-emerald-700" },
@@ -16621,7 +16679,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
 
                       {/* Workload hours bar chart */}
                       <div className="bg-white border border-slate-100 rounded-2xl p-4 shadow-card">
-                        <p className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider mb-2">Weekly Hours (top 10)</p>
+                        <p className="text-[11px] font-extrabold uppercase text-slate-400 tracking-wider mb-2">Weekly Hours (top 10)</p>
                         {workloadData.length > 0 ? (
                           <BarChart width={320} height={130} data={workloadData} margin={{ top: 0, right: 4, bottom: 0, left: -20 }}>
                             <XAxis dataKey="name" tick={{ fontSize: 8, fontWeight: 700 }} />
@@ -16638,7 +16696,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
 
                       {/* Dept distribution bar */}
                       <div className="bg-white border border-slate-100 rounded-2xl p-4 shadow-card">
-                        <p className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider mb-2">Faculty by Department</p>
+                        <p className="text-[11px] font-extrabold uppercase text-slate-400 tracking-wider mb-2">Faculty by Department</p>
                         {deptData.length > 0 ? (
                           <BarChart width={320} height={130} data={deptData} layout="vertical" margin={{ top: 0, right: 10, bottom: 0, left: 0 }}>
                             <XAxis type="number" tick={{ fontSize: 9 }} allowDecimals={false} />
@@ -16713,7 +16771,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                             </div>
                             <div className="min-w-0 flex-1">
                               <h4 className="text-xs font-black text-slate-800 truncate pr-24" title={m.name}>{m.name}</h4>
-                              <span className="text-[9.5px] text-slate-500 font-bold block truncate mt-0.5">
+                              <span className="text-[11px] text-slate-500 font-bold block truncate mt-0.5">
                                 Department: {m.department && m.department !== "General" ? m.department : (facultyDepts.length === 1 ? facultyDepts[0] : (m.mentor_group || m.department || "General"))}
                               </span>
                             </div>
@@ -16722,18 +16780,18 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           {/* Shift & Workload Badges */}
                           <div className="flex flex-wrap gap-1.5">
                             {isCampusShiftBased && (
-                              <span className="px-2 py-0.5 rounded-lg bg-amber-50 border border-amber-200 text-[8px] font-black text-amber-700 uppercase">
+                              <span className="px-2 py-0.5 rounded-lg bg-amber-50 border border-amber-200 text-[11px] font-black text-amber-700 uppercase">
                                 {shiftVal.replace("_", " ")}
                               </span>
                             )}
-                            <span className="px-2 py-0.5 rounded-lg bg-slate-50 border border-slate-200 text-[8px] font-black text-slate-700 uppercase">
+                            <span className="px-2 py-0.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px] font-black text-slate-700 uppercase">
                               {hoursCount} {hoursCount === 1 ? 'hr' : 'hrs'} / week
                             </span>
                           </div>
 
                           {/* Handled Assignments with hours per week */}
                           <div className="pt-2 border-t border-slate-100 space-y-1.5 flex-grow">
-                            <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider block">Handled Assignments</span>
+                            <span className="text-[11px] text-slate-400 font-bold uppercase tracking-wider block">Handled Assignments</span>
                             <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
                               {(() => {
                                 const mentorSlots = slots.filter(s => s.mentorId === m.id);
@@ -16749,12 +16807,12 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                     const [cohort, course] = assign.split(' • ');
                                     const cleanCohort = cohort.replace(/(\s*\(Shift\s*\d+\))?\s*-\s*SEM\s*\w+\s*\(\d+-\d+\)/i, '');
                                     return (
-                                      <div key={idx} className="flex justify-between items-center p-2 bg-slate-50 border border-slate-100 rounded-xl text-[10px] font-semibold text-slate-700 hover:bg-slate-100/50 transition-colors">
+                                      <div key={idx} className="flex justify-between items-center p-2 bg-slate-50 border border-slate-100 rounded-xl text-[11px] font-semibold text-slate-700 hover:bg-slate-100/50 transition-colors">
                                         <div className="flex flex-col min-w-0 pr-2">
                                           <span className="text-slate-800 font-black truncate">{course}</span>
                                           <span className="text-slate-400 font-bold truncate mt-0.5">{cleanCohort}</span>
                                         </div>
-                                        <span className="shrink-0 px-2 py-0.5 bg-amber-50 border border-amber-200 text-amber-700 font-black text-[9px] rounded-lg">
+                                        <span className="shrink-0 px-2 py-0.5 bg-amber-50 border border-amber-200 text-amber-700 font-black text-[11px] rounded-lg">
                                           {count} {count === 1 ? 'hr' : 'hrs'} / wk
                                         </span>
                                       </div>
@@ -16762,7 +16820,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                   });
                                 }
                                 return (
-                                  <div className="text-[9px] text-slate-400 font-bold italic py-1">No active teaching slots.</div>
+                                  <div className="text-[11px] text-slate-400 font-bold italic py-1">No active teaching slots.</div>
                                 );
                               })()}
                             </div>
@@ -16931,31 +16989,31 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                 {/* Top KPI Metric Cards */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                   <div className="p-4 bg-white border border-slate-100 rounded-2xl shadow-card">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-1">Campus Demos</span>
+                    <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 block mb-1">Campus Demos</span>
                     <span className="text-2xl font-black text-slate-800">{totalDemosCount}</span>
-                    <span className="text-[10px] font-semibold text-amber-500 block mt-1">Total scheduled sessions</span>
+                    <span className="text-[11px] font-semibold text-amber-500 block mt-1">Total scheduled sessions</span>
                   </div>
                   <div className="p-4 bg-white border border-slate-100 rounded-2xl shadow-card">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-1">Confirmed &amp; Ready</span>
+                    <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 block mb-1">Confirmed &amp; Ready</span>
                     <span className="text-2xl font-black text-emerald-600">{confirmedCount}</span>
-                    <span className="text-[10px] font-semibold text-emerald-600 block mt-1">SME &amp; mentor verified</span>
+                    <span className="text-[11px] font-semibold text-emerald-600 block mt-1">SME &amp; mentor verified</span>
                   </div>
                   <div className="p-4 bg-white border border-slate-100 rounded-2xl shadow-card">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-1">Evaluations Completed</span>
+                    <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 block mb-1">Evaluations Completed</span>
                     <span className="text-2xl font-black text-blue-600">{completedCount}</span>
-                    <span className="text-[10px] font-semibold text-blue-600 block mt-1">Scored &amp; feedback submitted</span>
+                    <span className="text-[11px] font-semibold text-blue-600 block mt-1">Scored &amp; feedback submitted</span>
                   </div>
                   <div className="p-4 bg-white border border-slate-100 rounded-2xl shadow-card">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-1">Upcoming / Pending</span>
+                    <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 block mb-1">Upcoming / Pending</span>
                     <span className="text-2xl font-black text-amber-600">{pendingCount}</span>
-                    <span className="text-[10px] font-semibold text-amber-600 block mt-1">Scheduled / in progress</span>
+                    <span className="text-[11px] font-semibold text-amber-600 block mt-1">Scheduled / in progress</span>
                   </div>
                 </div>
 
                 {/* Filter Bar */}
                 <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card grid grid-cols-2 md:grid-cols-4 gap-4 items-end">
                   <div className="space-y-1.5">
-                    <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Faculty Member</label>
+                    <label className="text-[11px] text-slate-500 font-extrabold uppercase tracking-wider block">Faculty Member</label>
                     <select
                       aria-label="Faculty Member"
                       value={camDemoMentorFilter}
@@ -16970,7 +17028,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">From Date</label>
+                    <label className="text-[11px] text-slate-500 font-extrabold uppercase tracking-wider block">From Date</label>
                     <input
                       type="date"
                       aria-label="From Date"
@@ -16981,7 +17039,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">To Date</label>
+                    <label className="text-[11px] text-slate-500 font-extrabold uppercase tracking-wider block">To Date</label>
                     <input
                       type="date"
                       aria-label="To Date"
@@ -16993,7 +17051,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Status</label>
+                    <label className="text-[11px] text-slate-500 font-extrabold uppercase tracking-wider block">Status</label>
                     <select
                       aria-label="Status"
                       value={camDemoStatusFilter}
@@ -17009,7 +17067,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Search</label>
+                    <label className="text-[11px] text-slate-500 font-extrabold uppercase tracking-wider block">Search</label>
                     <div className="relative">
                       <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-400" />
                       <input
@@ -17051,7 +17109,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     <div className="overflow-x-auto">
                       <Table className="w-full text-left text-xs border-collapse">
                         <TableHeader>
-                          <TableRow className="bg-slate-50 border-b border-slate-200 text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">
+                          <TableRow className="bg-slate-50 border-b border-slate-200 text-[11px] font-extrabold text-slate-500 uppercase tracking-wider">
                             <TableHead className="p-3 w-12 text-center">#</TableHead>
                             <TableHead className="p-3">Date &amp; Slot</TableHead>
                             <TableHead className="p-3">Faculty Member</TableHead>
@@ -17074,35 +17132,35 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                 <TableCell className="p-3 text-center text-slate-400 font-bold">{idx + 1}</TableCell>
                                 <TableCell className="p-3">
                                   <div className="font-extrabold text-slate-800">{demo.dateStr || "—"}</div>
-                                  <div className="text-[10px] text-slate-400 font-semibold">{demo.timeSlot || "Allocated Slot"}</div>
+                                  <div className="text-[11px] text-slate-400 font-semibold">{demo.timeSlot || "Allocated Slot"}</div>
                                 </TableCell>
                                 <TableCell className="p-3">
                                   <div className="font-bold text-slate-800">{demo.mentorName || "Unassigned"}</div>
-                                  <div className="text-[10px] text-slate-400">{demo.mentorId || "Faculty"}</div>
+                                  <div className="text-[11px] text-slate-400">{demo.mentorId || "Faculty"}</div>
                                 </TableCell>
                                 <TableCell className="p-3">
                                   <div className="font-bold text-slate-800">{demo.smeName || "Pending SME Allocation"}</div>
-                                  <div className="text-[10px] text-slate-400">{demo.stream || "Subject Expert"}</div>
+                                  <div className="text-[11px] text-slate-400">{demo.stream || "Subject Expert"}</div>
                                 </TableCell>
                                 <TableCell className="p-3">
                                   <span className="font-semibold text-slate-800 block">{demo.subject || "Demo Topic"}</span>
-                                  <span className="text-[10px] text-slate-400">{demo.stream || "General"}</span>
+                                  <span className="text-[11px] text-slate-400">{demo.stream || "General"}</span>
                                 </TableCell>
                                 <TableCell className="p-3">
                                   {isCompleted ? (
-                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-[10px] font-extrabold">
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-[11px] font-extrabold">
                                       <CheckCircle2 className="w-3 h-3" /> Completed
                                     </span>
                                   ) : isConfirmed ? (
-                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-extrabold">
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-extrabold">
                                       <CheckCircle2 className="w-3 h-3" /> Confirmed
                                     </span>
                                   ) : isReallocation ? (
-                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-[10px] font-extrabold">
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-extrabold">
                                       <AlertCircle className="w-3 h-3" /> Reallocation Req.
                                     </span>
                                   ) : (
-                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-[10px] font-extrabold">
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-[11px] font-extrabold">
                                       <Clock className="w-3 h-3" /> Scheduled
                                     </span>
                                   )}
@@ -17112,7 +17170,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                     <div>
                                       <span className="font-black text-slate-800 text-xs">{demo.marks}/100</span>
                                       {demo.comments && (
-                                        <div className="text-[10px] text-slate-400 truncate max-w-[160px]">{demo.comments}</div>
+                                        <div className="text-[11px] text-slate-400 truncate max-w-[160px]">{demo.comments}</div>
                                       )}
                                     </div>
                                   ) : (
@@ -17163,32 +17221,32 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
 
                     <div className="grid grid-cols-2 gap-4 text-xs">
                       <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
-                        <span className="text-[10px] uppercase font-extrabold text-slate-400 block">Faculty Member</span>
+                        <span className="text-[11px] uppercase font-extrabold text-slate-400 block">Faculty Member</span>
                         <div className="font-bold text-slate-800">{selectedDemoDetails.mentorName || "Unassigned"}</div>
-                        <div className="text-[10px] text-slate-500 font-mono">{selectedDemoDetails.mentorId || "—"}</div>
+                        <div className="text-[11px] text-slate-500 font-mono">{selectedDemoDetails.mentorId || "—"}</div>
                       </div>
 
                       <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
-                        <span className="text-[10px] uppercase font-extrabold text-slate-400 block">SME Evaluator</span>
+                        <span className="text-[11px] uppercase font-extrabold text-slate-400 block">SME Evaluator</span>
                         <div className="font-bold text-slate-800">{selectedDemoDetails.smeName || "Unassigned"}</div>
-                        <div className="text-[10px] text-slate-500">{selectedDemoDetails.stream || "Subject Domain"}</div>
+                        <div className="text-[11px] text-slate-500">{selectedDemoDetails.stream || "Subject Domain"}</div>
                       </div>
 
                       <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
-                        <span className="text-[10px] uppercase font-extrabold text-slate-400 block">Date &amp; Time Slot</span>
+                        <span className="text-[11px] uppercase font-extrabold text-slate-400 block">Date &amp; Time Slot</span>
                         <div className="font-bold text-slate-800">{selectedDemoDetails.dateStr || "—"}</div>
-                        <div className="text-[10px] text-slate-500">{selectedDemoDetails.timeSlot || "—"}</div>
+                        <div className="text-[11px] text-slate-500">{selectedDemoDetails.timeSlot || "—"}</div>
                       </div>
 
                       <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
-                        <span className="text-[10px] uppercase font-extrabold text-slate-400 block">Demo Subject</span>
+                        <span className="text-[11px] uppercase font-extrabold text-slate-400 block">Demo Subject</span>
                         <div className="font-bold text-slate-800">{selectedDemoDetails.subject || "—"}</div>
-                        <div className="text-[10px] text-slate-500">{selectedDemoDetails.stream || "General"}</div>
+                        <div className="text-[11px] text-slate-500">{selectedDemoDetails.stream || "General"}</div>
                       </div>
                     </div>
 
                     <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1 text-xs">
-                      <span className="text-[10px] uppercase font-extrabold text-slate-400 block">Evaluation &amp; Feedback</span>
+                      <span className="text-[11px] uppercase font-extrabold text-slate-400 block">Evaluation &amp; Feedback</span>
                       <div className="flex items-center gap-2">
                         <span className="font-bold text-slate-700">Score:</span>
                         <span className="font-black text-amber-700">
@@ -17398,7 +17456,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         <div className="flex flex-wrap items-center gap-3">
                           {/* Course Dropdown */}
                           <div className="flex items-center gap-2">
-                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Course:</span>
+                            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Course:</span>
                             <select aria-label="Course filter"
                               value={selectedCohortCourse}
                               onChange={e => handleCohortCourseChange(e.target.value)}
@@ -17416,7 +17474,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
 
                           {/* Semester Dropdown */}
                           <div className="flex items-center gap-2">
-                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Semester:</span>
+                            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Semester:</span>
                             <select aria-label="Semester filter"
                               value={selectedCohortSem}
                               onChange={e => handleCohortSemChange(e.target.value)}
@@ -17432,7 +17490,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           {/* Section Dropdown — only shown when selected course+semester has sections */}
                           {viewerSectionOpts.length > 0 && (
                             <div className="flex items-center gap-2">
-                              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Section:</span>
+                              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Section:</span>
                               <select aria-label="Section filter"
                                 value={activeViewerSec}
                                 onChange={e => handleCohortSectionChange(e.target.value)}
@@ -17607,7 +17665,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                 <ClipboardList className="h-4 w-4 text-amber-500" />
                                 Weekly Hour Allocation Tracker
                               </h4>
-                              <span className="text-[10px] text-slate-400 font-black uppercase tracking-wider bg-slate-200 px-2 py-0.5 rounded-md">
+                              <span className="text-[11px] text-slate-400 font-black uppercase tracking-wider bg-slate-200 px-2 py-0.5 rounded-md">
                                 Real-Time Validation
                               </span>
                             </div>
@@ -17627,15 +17685,15 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                     }`}>
                                     <div className="space-y-1">
                                       <span className="font-extrabold text-xs text-slate-800 line-clamp-1" title={sub.name}>{sub.name}</span>
-                                      <span className="text-[9px] font-black uppercase text-slate-400 tracking-wider block">{sub.type}</span>
+                                      <span className="text-[11px] font-black uppercase text-slate-400 tracking-wider block">{sub.type}</span>
                                     </div>
                                     <div className="flex items-center justify-between mt-4">
                                       <div className="flex items-end gap-1">
                                         <span className="text-sm font-black text-slate-900">{sub.scheduled}</span>
-                                        <span className="text-[10px] text-slate-400 font-bold mb-0.5">/ {sub.target} hrs</span>
+                                        <span className="text-[11px] text-slate-400 font-bold mb-0.5">/ {sub.target} hrs</span>
                                       </div>
 
-                                      <span className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider ${isMatched
+                                      <span className={`px-2 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wider ${isMatched
                                         ? "bg-emerald-100 text-emerald-800"
                                         : isOver
                                           ? "bg-rose-100 text-rose-800"
@@ -17692,7 +17750,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                       <Clock className="h-3.5 w-3.5 text-slate-400" />
                                       <span>{row.timeRange}</span>
                                     </div>
-                                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 italic">{row.label}</span>
+                                    <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 italic">{row.label}</span>
                                   </div>
                                 );
                               }
@@ -17738,7 +17796,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                       <Clock className="h-3.5 w-3.5 text-slate-400" />
                                       <span>{time}</span>
                                     </div>
-                                    <span className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase ${
+                                    <span className={`px-2 py-0.5 rounded-full text-[11px] font-black uppercase ${
                                       slot ? "bg-amber-50 text-amber-700 border border-amber-200" : "bg-slate-100 text-slate-400"
                                     }`}>
                                       {slot ? "Scheduled" : "Free Period"}
@@ -17764,7 +17822,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           <div className="hidden md:block overflow-auto max-h-[70vh] rounded-xl border border-slate-200 shadow-sm relative no-scrollbar">
                             <Table containerClassName="overflow-visible" className="w-full border-collapse text-left min-w-[800px] table-fixed">
                               <TableHeader>
-                                <TableRow className="text-[9.5px] font-bold uppercase">
+                                <TableRow className="text-[11px] font-bold uppercase">
                                   <TableHead className="sticky top-0 left-0 z-30 p-3 text-slate-500 bg-slate-100/95 backdrop-blur-xs border-r border-b border-slate-200 w-[15%]">Time Slot</TableHead>
                                   {DAYS.map(day => (
                                     <TableHead key={day} className="sticky top-0 z-20 p-3 text-slate-700 bg-slate-50/95 backdrop-blur-xs border-b border-slate-200">{day}</TableHead>
@@ -17776,13 +17834,13 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                   if (row.type === "break" || row.type === "lunch") {
                                     return (
                                       <TableRow key={`break-${rIdx}`} className="bg-slate-50/40">
-                                        <TableCell className="sticky left-0 z-10 p-3 text-[10px] font-bold text-slate-500 border-r border-slate-100 bg-slate-100/95 backdrop-blur-xs whitespace-nowrap">
+                                        <TableCell className="sticky left-0 z-10 p-3 text-[11px] font-bold text-slate-500 border-r border-slate-100 bg-slate-100/95 backdrop-blur-xs whitespace-nowrap">
                                           <div className="flex items-center gap-1.5 font-bold text-slate-500">
                                             <Clock className="h-3 w-3 text-slate-400" />
                                             {row.timeRange}
                                           </div>
                                         </TableCell>
-                                        <TableCell colSpan={5} className="p-3 text-center text-[10px] font-black tracking-widest text-slate-400 uppercase italic bg-slate-50/40">
+                                        <TableCell colSpan={5} className="p-3 text-center text-[11px] font-black tracking-widest text-slate-400 uppercase italic bg-slate-50/40">
                                           {row.label}
                                         </TableCell>
                                       </TableRow>
@@ -17793,7 +17851,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                     const time = row.time;
                                     return (
                                       <TableRow key={time} className="hover:bg-slate-50/30 transition-colors">
-                                        <TableCell className="sticky left-0 z-10 p-3 text-[10px] font-semibold text-slate-600 border-r border-slate-100 bg-slate-50/95 backdrop-blur-xs whitespace-nowrap">
+                                        <TableCell className="sticky left-0 z-10 p-3 text-[11px] font-semibold text-slate-600 border-r border-slate-100 bg-slate-50/95 backdrop-blur-xs whitespace-nowrap">
                                           <div className="flex items-center gap-1.5">
                                             <Clock className="h-3 w-3 text-slate-400" />
                                             {time}
@@ -17835,15 +17893,15 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                             <TableCell key={day} className="p-2 border-r border-slate-100 last:border-r-0 h-20">
                                               {slot ? (
                                                 <div className="h-full flex flex-col justify-between p-2 rounded-xl border border-amber-200 bg-amber-50/20 text-xs shadow-sm">
-                                                  <div className="text-[9px] font-extrabold text-amber-500 uppercase tracking-wider truncate">
+                                                  <div className="text-[11px] font-extrabold text-amber-500 uppercase tracking-wider truncate">
                                                     {mentor ? mentor.name : "Unassigned"}
                                                   </div>
-                                                  <div className="font-bold text-slate-800 truncate text-[10px]">{slot.course}</div>
-                                                  <div className="text-[9px] text-slate-500 font-semibold truncate">{slot.location}</div>
+                                                  <div className="font-bold text-slate-800 truncate text-[11px]">{slot.course}</div>
+                                                  <div className="text-[11px] text-slate-500 font-semibold truncate">{slot.location}</div>
                                                 </div>
                                               ) : (
                                                 <div className="h-full flex items-center justify-center border border-dashed border-slate-200 rounded-xl bg-slate-50/20">
-                                                  <span className="text-[9px] text-slate-300 font-medium">Free</span>
+                                                  <span className="text-[11px] text-slate-300 font-medium">Free</span>
                                                 </div>
                                               )}
                                             </TableCell>
@@ -17893,7 +17951,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                             <span>Download Template</span>
                           </button>
                           <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:flex flex-col items-center z-50 pointer-events-none min-w-[210px] animate-fadeIn">
-                            <div className="bg-slate-900 text-white text-[10px] font-bold px-2.5 py-1.5 rounded-lg shadow-card border border-slate-700 text-center leading-tight">
+                            <div className="bg-slate-900 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg shadow-card border border-slate-700 text-center leading-tight">
                               Download pre-filled Excel template to edit class schedule offline.
                             </div>
                             <div className="w-2 h-2 bg-slate-900 rotate-45 -mt-1 border-r border-b border-slate-700"></div>
@@ -17918,7 +17976,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                             )}
                           </label>
                           <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:flex flex-col items-center z-50 pointer-events-none min-w-[210px] animate-fadeIn">
-                            <div className="bg-slate-900 text-white text-[10px] font-bold px-2.5 py-1.5 rounded-lg shadow-card border border-slate-700 text-center leading-tight">
+                            <div className="bg-slate-900 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg shadow-card border border-slate-700 text-center leading-tight">
                               Upload completed Excel spreadsheet to instantly sync scheduled slots.
                             </div>
                             <div className="w-2 h-2 bg-slate-900 rotate-45 -mt-1 border-r border-b border-slate-700"></div>
@@ -17942,7 +18000,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                             <span>Regenerate</span>
                           </button>
                           <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:flex flex-col items-center z-50 pointer-events-none min-w-[210px] animate-fadeIn">
-                            <div className="bg-slate-900 text-white text-[10px] font-bold px-2.5 py-1.5 rounded-lg shadow-card border border-slate-700 text-center leading-tight">
+                            <div className="bg-slate-900 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg shadow-card border border-slate-700 text-center leading-tight">
                               Calculate and place conflict-free faculty and room schedules automatically.
                             </div>
                             <div className="w-2 h-2 bg-slate-900 rotate-45 -mt-1 border-r border-b border-slate-700"></div>
@@ -17964,7 +18022,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                             <span>Clear Timetable</span>
                           </button>
                           <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:flex flex-col items-center z-50 pointer-events-none min-w-[210px] animate-fadeIn">
-                            <div className="bg-slate-900 text-white text-[10px] font-bold px-2.5 py-1.5 rounded-lg shadow-card border border-slate-700 text-center leading-tight">
+                            <div className="bg-slate-900 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg shadow-card border border-slate-700 text-center leading-tight">
                               Permanently clear all scheduled periods for this cohort to start fresh.
                             </div>
                             <div className="w-2 h-2 bg-slate-900 rotate-45 -mt-1 border-r border-b border-slate-700"></div>
@@ -17993,7 +18051,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           <div className="space-y-1">
                             <div className="flex items-center justify-between">
-                              <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Course / Department</label>
+                              <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Course / Department</label>
                               {genSelectedCourse && (
                                 <CourseInfoButton course={genSelectedCourse} collegeId={activeCollegeId} size="xs" />
                               )}
@@ -18012,7 +18070,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           </div>
 
                           <div className="space-y-1">
-                            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Semester</label>
+                            <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Semester</label>
                             <select
                               aria-label="Semester"
                               value={genSelectedSemester}
@@ -18038,7 +18096,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                     </div>
                                     <div>
                                       <p className="text-[11px] font-bold text-slate-800 dark:text-slate-200">Default Target Shift & Room Applied</p>
-                                      <p className="text-[10px] text-slate-400 font-semibold mt-0.5">
+                                      <p className="text-[11px] text-slate-400 font-semibold mt-0.5">
                                         Shift: <span className="text-amber-500 dark:text-amber-400 font-black">{genShift === "shift_1" ? "Shift 1" : genShift === "shift_2" ? "Shift 2" : "General Shift"}</span> ·
                                         Room: <span className="text-amber-500 dark:text-amber-400 font-black">{genRoom || "None"}</span>
                                       </p>
@@ -18047,7 +18105,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => setShowCustomTarget(true)}
-                                    className="px-3 py-1.5 rounded-xl border border-amber-200 hover:border-amber-400 dark:border-amber-900/30 dark:hover:border-amber-800/40 text-[10.5px] font-bold text-amber-500 dark:text-amber-500 bg-white hover:bg-slate-50 transition-all cursor-pointer self-start md:self-auto"
+                                    className="px-3 py-1.5 rounded-xl border border-amber-200 hover:border-amber-400 dark:border-amber-900/30 dark:hover:border-amber-800/40 text-[11px] font-bold text-amber-500 dark:text-amber-500 bg-white hover:bg-slate-50 transition-all cursor-pointer self-start md:self-auto"
                                   >
                                     Customize Shift / Room
                                   </button>
@@ -18058,7 +18116,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                             return (
                               <>
                                 <div className="space-y-1">
-                                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Target Shift</label>
+                                  <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Target Shift</label>
                                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                                     {(["shift_1", "shift_2", "general"] as const).map(sh => (
                                       <button
@@ -18077,7 +18135,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                 </div>
 
                                 <div className="space-y-1">
-                                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Default Classroom / Room</label>
+                                  <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Default Classroom / Room</label>
                                   {(() => {
                                     const campus = colleges.find(c => c.id === activeCollegeId);
                                     const campusRooms = campus && campus.rooms ? parseRoomsList(campus.rooms) : [];
@@ -18109,7 +18167,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           })()}
 
                           <div className="md:col-span-2 space-y-1">
-                            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Section (Optional)</label>
+                            <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Section (Optional)</label>
                             <select
                               aria-label="Section"
                               value={genSection}
@@ -18139,7 +18197,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           </div>
 
                           <div className="md:col-span-2 space-y-1">
-                            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Class Group (Cohort Name)</label>
+                            <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Class Group (Cohort Name)</label>
                             <input
                               type="text"
                               aria-label="Class Group (Cohort Name)"
@@ -18148,7 +18206,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                               onChange={e => setGenClassGroup(e.target.value)}
                               className="w-full p-2.5 border border-slate-200 rounded-xl bg-white text-xs font-semibold focus:ring-1 focus:ring-amber-500 outline-none shadow-sm"
                             />
-                            <p className="text-[10.5px] text-slate-400 font-medium">This name is used to identify the student group. You can edit this field to match your department standards.</p>
+                            <p className="text-[11px] text-slate-400 font-medium">This name is used to identify the student group. You can edit this field to match your department standards.</p>
                           </div>
                         </div>
 
@@ -18185,13 +18243,13 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           <div className="py-12 text-center border border-dashed border-slate-200 rounded-xl bg-slate-50/20">
                             <GraduationCap className="h-8 w-8 text-slate-300 mx-auto mb-2" />
                             <p className="text-xs text-slate-400 font-bold">No subjects mapped in curriculum for {genSelectedCourse} · {genSelectedSemester}</p>
-                            <p className="text-[10px] text-slate-300 mt-1 mb-4">Please add subjects under the **Curriculum Map** tab first or use quick add below.</p>
+                            <p className="text-[11px] text-slate-300 mt-1 mb-4">Please add subjects under the **Curriculum Map** tab first or use quick add below.</p>
                           </div>
                         ) : (
                           <div className="overflow-x-auto border border-slate-200 rounded-xl shadow-sm">
                             <Table className="w-full border-collapse text-left text-xs font-semibold table-fixed">
                               <TableHeader>
-                                <TableRow className="bg-slate-50 border-b border-slate-200 text-[10px] text-slate-400 font-bold uppercase">
+                                <TableRow className="bg-slate-50 border-b border-slate-200 text-[11px] text-slate-400 font-bold uppercase">
                                   <TableHead className="p-3 w-[10%] text-center">Include</TableHead>
                                   <TableHead className="p-3 w-[35%]">Subject Name</TableHead>
                                   <TableHead className="p-3 w-[15%]">Weekly Hours</TableHead>
@@ -18265,7 +18323,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                       <TableCell className="p-3">
                                         <div className="font-bold text-slate-800 truncate" title={a.subjectName}>{a.subjectName}</div>
                                         {a.isNew && (
-                                          <span className="text-[8px] bg-amber-50 border border-amber-200 text-amber-700 px-1 py-0.2 rounded-md font-bold uppercase mt-0.5 inline-block">Quick Added</span>
+                                          <span className="text-[11px] bg-amber-50 border border-amber-200 text-amber-700 px-1 py-0.2 rounded-md font-bold uppercase mt-0.5 inline-block">Quick Added</span>
                                         )}
                                       </TableCell>
                                       <TableCell className="p-3">
@@ -18307,7 +18365,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                           })}
                                         </select>
                                         {assignedMentor && assignedHrs !== null && assignedHrs > 0 && (
-                                          <div className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[9px] font-bold ${assignedHrs >= 20
+                                          <div className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-bold ${assignedHrs >= 20
                                             ? "bg-red-50 border border-red-100 text-red-700"
                                             : assignedHrs >= 12
                                               ? "bg-amber-50 border border-amber-100 text-amber-700"
@@ -18345,7 +18403,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                               <div className="text-xs font-bold text-slate-800 uppercase tracking-wider">Quick Add Subject</div>
                               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                                 <div className="space-y-1">
-                                  <label className="text-[10px] text-slate-400 font-bold block">Subject Name</label>
+                                  <label className="text-[11px] text-slate-400 font-bold block">Subject Name</label>
                                   <input
                                     type="text"
                                     aria-label="Subject Name"
@@ -18356,7 +18414,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                   />
                                 </div>
                                 <div className="space-y-1">
-                                  <label className="text-[10px] text-slate-400 font-bold block">Subject Type</label>
+                                  <label className="text-[11px] text-slate-400 font-bold block">Subject Type</label>
                                   <select
                                     aria-label="Subject Type"
                                     value={quickSubType}
@@ -18370,7 +18428,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                   </select>
                                 </div>
                                 <div className="space-y-1">
-                                  <label className="text-[10px] text-slate-400 font-bold block">Assigned Faculty</label>
+                                  <label className="text-[11px] text-slate-400 font-bold block">Assigned Faculty</label>
                                   <select
                                     aria-label="Assigned Faculty"
                                     value={quickSubMentorId}
@@ -18387,7 +18445,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                   </select>
                                 </div>
                                 <div className="space-y-1">
-                                  <label className="text-[10px] text-slate-400 font-bold block">Weekly Hours</label>
+                                  <label className="text-[11px] text-slate-400 font-bold block">Weekly Hours</label>
                                   <input
                                     type="number"
                                     aria-label="Weekly Hours"
@@ -18399,7 +18457,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                   />
                                 </div>
                                 <div className="space-y-1">
-                                  <label className="text-[10px] text-slate-400 font-bold block">Room</label>
+                                  <label className="text-[11px] text-slate-400 font-bold block">Room</label>
                                   <input
                                     type="text"
                                     aria-label="Room"
@@ -18461,7 +18519,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                               <h3 className="text-sm font-bold text-slate-900">Step 3: Conflict Check & Preview</h3>
                             </div>
                           </div>
-                          <span className="px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-[10px] font-black uppercase">
+                          <span className="px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-[11px] font-black uppercase">
                             Placed {genPreviewSlots.length} Slots
                           </span>
                         </div>
@@ -18492,9 +18550,9 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                             </p>
                             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
                               {genUnscheduled.map((item, idx) => (
-                                <div key={idx} className="p-2 bg-white border border-amber-200 rounded-xl flex justify-between items-center text-[10px] font-bold text-slate-700 shadow-xs">
+                                <div key={idx} className="p-2 bg-white border border-amber-200 rounded-xl flex justify-between items-center text-[11px] font-bold text-slate-700 shadow-xs">
                                   <span className="truncate pr-2">{item.subject}</span>
-                                  <span className="shrink-0 px-2 py-0.5 bg-amber-100 text-amber-800 rounded-lg text-[9px] font-black">
+                                  <span className="shrink-0 px-2 py-0.5 bg-amber-100 text-amber-800 rounded-lg text-[11px] font-black">
                                     {item.hours} hr{item.hours !== 1 ? 's' : ''} left
                                   </span>
                                 </div>
@@ -18507,7 +18565,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         <div className="overflow-auto max-h-[70vh] rounded-xl border border-slate-200 shadow-sm relative no-scrollbar">
                           <Table containerClassName="overflow-visible" className="w-full border-collapse text-left min-w-[800px] table-fixed">
                             <TableHeader>
-                              <TableRow className="text-[9.5px] font-bold uppercase">
+                              <TableRow className="text-[11px] font-bold uppercase">
                                 <TableHead className="sticky top-0 left-0 z-30 p-3 text-slate-500 bg-slate-100/95 backdrop-blur-xs border-r border-b border-slate-200 w-[15%]">Time Slot</TableHead>
                                 {DAYS.map(day => (
                                   <TableHead key={day} className="sticky top-0 z-20 p-3 text-slate-700 bg-slate-50/95 backdrop-blur-xs border-b border-slate-200">{day}</TableHead>
@@ -18519,13 +18577,13 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                 if (row.type === "break" || row.type === "lunch") {
                                   return (
                                     <TableRow key={`break-${rIdx}`} className="bg-slate-50/40">
-                                      <TableCell className="sticky left-0 z-10 p-3 text-[10px] font-bold text-slate-500 border-r border-slate-100 bg-slate-100/95 backdrop-blur-xs whitespace-nowrap">
+                                      <TableCell className="sticky left-0 z-10 p-3 text-[11px] font-bold text-slate-500 border-r border-slate-100 bg-slate-100/95 backdrop-blur-xs whitespace-nowrap">
                                         <div className="flex items-center gap-1.5 font-bold text-slate-500">
                                           <Clock className="h-3 w-3 text-slate-400" />
                                           {row.timeRange}
                                         </div>
                                       </TableCell>
-                                      <TableCell colSpan={5} className="p-3 text-center text-[10px] font-black tracking-widest text-slate-400 uppercase italic bg-slate-50/40">
+                                      <TableCell colSpan={5} className="p-3 text-center text-[11px] font-black tracking-widest text-slate-400 uppercase italic bg-slate-50/40">
                                         {row.label}
                                       </TableCell>
                                     </TableRow>
@@ -18536,7 +18594,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                   const time = row.time;
                                   return (
                                     <TableRow key={time} className="hover:bg-slate-50/30 transition-colors">
-                                      <TableCell className="sticky left-0 z-10 p-3 text-[10px] font-semibold text-slate-600 border-r border-slate-100 bg-slate-50/95 backdrop-blur-xs whitespace-nowrap">
+                                      <TableCell className="sticky left-0 z-10 p-3 text-[11px] font-semibold text-slate-600 border-r border-slate-100 bg-slate-50/95 backdrop-blur-xs whitespace-nowrap">
                                         <div className="flex items-center gap-1.5">
                                           <Clock className="h-3 w-3 text-slate-400" />
                                           {time}
@@ -18551,15 +18609,15 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                           <TableCell key={day} className="p-2 border-r border-slate-100 last:border-r-0 h-20">
                                             {slot ? (
                                               <div className="h-full flex flex-col justify-between p-2 rounded-xl border border-amber-200 bg-amber-50/30 text-xs shadow-xs">
-                                                <div className="text-[9px] font-extrabold text-amber-700 uppercase tracking-wider truncate">
+                                                <div className="text-[11px] font-extrabold text-amber-700 uppercase tracking-wider truncate">
                                                   {mentor ? mentor.name : "Unassigned"}
                                                 </div>
-                                                <div className="font-bold text-slate-800 truncate text-[10px]">{slot.course}</div>
-                                                <div className="text-[9px] text-slate-500 font-semibold truncate">{slot.location}</div>
+                                                <div className="font-bold text-slate-800 truncate text-[11px]">{slot.course}</div>
+                                                <div className="text-[11px] text-slate-500 font-semibold truncate">{slot.location}</div>
                                               </div>
                                             ) : (
                                               <div className="h-full flex items-center justify-center border border-dashed border-slate-200 rounded-xl bg-slate-50/20">
-                                                <span className="text-[9px] text-slate-300 font-medium">Free</span>
+                                                <span className="text-[11px] text-slate-300 font-medium">Free</span>
                                               </div>
                                             )}
                                           </TableCell>
@@ -18757,7 +18815,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     { label: "Avg Marks", value: avgMarks, bg: "bg-amber-50", text: "text-amber-800", border: "border-amber-200" },
                   ].map(c => (
                     <div key={c.label} className={`${c.bg} border ${c.border} rounded-xl p-3 text-center shadow-xs`}>
-                      <p className={`text-[9px] font-extrabold uppercase tracking-wider ${c.text} opacity-70`}>{c.label}</p>
+                      <p className={`text-[11px] font-extrabold uppercase tracking-wider ${c.text} opacity-70`}>{c.label}</p>
                       <p className={`text-xl font-black ${c.text} mt-0.5`}>{c.value}</p>
                     </div>
                   ))}
@@ -18769,7 +18827,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
 
                     {/* Status Donut */}
                     <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card flex flex-col">
-                      <p className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider mb-3">Status Breakdown</p>
+                      <p className="text-[11px] font-extrabold uppercase text-slate-400 tracking-wider mb-3">Status Breakdown</p>
                       <PieChart width={240} height={150} style={{ margin: "0 auto" }}>
                         <Pie data={statusDonut} cx="50%" cy="50%" innerRadius={38} outerRadius={60} paddingAngle={3} dataKey="value" isAnimationActive={false}>
                           {statusDonut.map((e, i) => <Cell key={i} fill={e.color} />)}
@@ -18778,7 +18836,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       </PieChart>
                       <div className="flex flex-wrap gap-2 justify-center mt-2">
                         {statusDonut.map(d => (
-                          <span key={d.name} className="flex items-center gap-1 text-[9px] font-bold text-slate-500">
+                          <span key={d.name} className="flex items-center gap-1 text-[11px] font-bold text-slate-500">
                             <span className="h-2 w-2 rounded-full inline-block" style={{ background: d.color }} />
                             {d.name} ({d.value})
                           </span>
@@ -18788,7 +18846,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
 
                     {/* Subject Distribution Bar */}
                     <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card">
-                      <p className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider mb-3">Interviews by Subject</p>
+                      <p className="text-[11px] font-extrabold uppercase text-slate-400 tracking-wider mb-3">Interviews by Subject</p>
                       {subjectBar.length > 0 ? (
                         <BarChart width={300} height={150} data={subjectBar} layout="vertical" margin={{ top: 0, right: 10, bottom: 0, left: 0 }}>
                           <XAxis type="number" tick={{ fontSize: 9 }} allowDecimals={false} />
@@ -18803,7 +18861,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
 
                     {/* Marks Distribution Bar */}
                     <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card">
-                      <p className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider mb-3">Marks Distribution</p>
+                      <p className="text-[11px] font-extrabold uppercase text-slate-400 tracking-wider mb-3">Marks Distribution</p>
                       <BarChart width={300} height={150} data={marksBuckets} margin={{ top: 0, right: 4, bottom: 0, left: -20 }}>
                         <XAxis dataKey="label" tick={{ fontSize: 9, fontWeight: 700 }} />
                         <YAxis tick={{ fontSize: 9 }} allowDecimals={false} />
@@ -18987,7 +19045,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   <div className="flex flex-col lg:flex-row lg:items-center gap-3 flex-wrap">
                     {/* From & To Pickers */}
                     <div className="flex items-center gap-1.5 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
-                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-500">From:</span>
+                      <span className="text-[11px] font-black uppercase tracking-wider text-slate-500">From:</span>
                       <input aria-label="Attendance from date"
                         type="date"
                         value={attendanceStartDate}
@@ -18996,7 +19054,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       />
                     </div>
                     <div className="flex items-center gap-1.5 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
-                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-500">To:</span>
+                      <span className="text-[11px] font-black uppercase tracking-wider text-slate-500">To:</span>
                       <input aria-label="Attendance to date"
                         type="date"
                         value={attendanceEndDate}
@@ -19096,7 +19154,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     })()}
 
                     {/* Student count badge */}
-                    <span className="text-[10px] font-extrabold text-slate-500 bg-slate-100 px-2.5 py-1.5 rounded-lg border border-slate-200 whitespace-nowrap">
+                    <span className="text-[11px] font-extrabold text-slate-500 bg-slate-100 px-2.5 py-1.5 rounded-lg border border-slate-200 whitespace-nowrap">
                       {filtered.length} students
                     </span>
                   </div>
@@ -19105,7 +19163,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   <div className="overflow-x-auto rounded-xl border border-slate-200 shadow-2xs max-h-[70vh]">
                     <Table containerClassName="overflow-visible" className="w-full border-collapse text-left text-xs font-semibold">
                       <TableHeader className="sticky top-0 z-20 shadow-2xs">
-                        <TableRow className="bg-gradient-to-r from-slate-100 via-amber-50/30 to-slate-100 border-b border-slate-200 text-slate-700 font-black uppercase text-[9px] tracking-wider whitespace-nowrap">
+                        <TableRow className="bg-gradient-to-r from-slate-100 via-amber-50/30 to-slate-100 border-b border-slate-200 text-slate-700 font-black uppercase text-[11px] tracking-wider whitespace-nowrap">
                           <TableHead className="p-2.5 border-r border-slate-200 text-center sticky left-0 z-30 bg-slate-100 w-12">Sl. No.</TableHead>
                           <TableHead className="p-2.5 border-r border-slate-200 sticky left-12 z-30 bg-slate-100 min-w-[110px]">Roll No</TableHead>
                           <TableHead className="p-2.5 border-r border-slate-200 sticky left-[158px] z-30 bg-slate-100 min-w-[150px]">Name</TableHead>
@@ -19140,27 +19198,27 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                 title={`${tooltipText}\nClick to view full day attendance summary & student list`}
                               >
                                 {isToday && (
-                                  <span className="inline-block px-1.5 py-0.2 rounded-full btn-gradient text-white text-[7.5px] font-black uppercase tracking-wider mb-0.5 shadow-2xs">
+                                  <span className="inline-block px-1.5 py-0.2 rounded-full btn-gradient text-white text-[11px] font-black uppercase tracking-wider mb-0.5 shadow-2xs">
                                     TODAY
                                   </span>
                                 )}
-                                <div className={`font-extrabold text-[9.5px] ${isToday ? "text-zinc-900 font-black" : isHoliday ? "text-rose-900" : isExam ? "text-zinc-900" : isEvent ? "text-amber-900" : "text-slate-700"}`}>
+                                <div className={`font-extrabold text-[11px] ${isToday ? "text-zinc-900 font-black" : isHoliday ? "text-rose-900" : isExam ? "text-zinc-900" : isEvent ? "text-amber-900" : "text-slate-700"}`}>
                                   {formatDateToDMY(dStr)}
                                 </div>
                                 <div className="flex items-center justify-center gap-1 mt-0.5 flex-wrap">
-                                  <span className="text-[8px] text-slate-400 font-semibold">{calendarDay}</span>
+                                  <span className="text-[11px] text-slate-400 font-semibold">{calendarDay}</span>
                                   {dayOrder && (
-                                    <span className="text-[7.5px] font-black px-1.5 py-0.2 rounded btn-gradient text-white uppercase tracking-tight shadow-2xs">
+                                    <span className="text-[11px] font-black px-1.5 py-0.2 rounded btn-gradient text-white uppercase tracking-tight shadow-2xs">
                                       {dayOrder}
                                     </span>
                                   )}
-                                  <span className={`text-[7px] font-black px-1 py-0.2 rounded uppercase ${isHoliday ? "bg-rose-100 text-rose-800 border border-rose-200" : isEvent ? "bg-amber-100 text-amber-800 border border-amber-200" : isExam ? "bg-amber-50 text-amber-800 border border-amber-200" : "bg-slate-200/70 text-slate-600"
+                                  <span className={`text-[11px] font-black px-1 py-0.2 rounded uppercase ${isHoliday ? "bg-rose-100 text-rose-800 border border-rose-200" : isEvent ? "bg-amber-100 text-amber-800 border border-amber-200" : isExam ? "bg-amber-50 text-amber-800 border border-amber-200" : "bg-slate-200/70 text-slate-600"
                                     }`}>
                                     {isHoliday ? "Holiday" : isEvent ? "Event" : isExam ? "Exam" : "Working"}
                                   </span>
                                 </div>
                                 {notes && (
-                                  <div className="text-[7.5px] font-bold text-slate-500 truncate max-w-[85px] mx-auto mt-0.5" title={notes}>
+                                  <div className="text-[11px] font-bold text-slate-500 truncate max-w-[85px] mx-auto mt-0.5" title={notes}>
                                     {notes}
                                   </div>
                                 )}
@@ -19186,7 +19244,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                               return (
                                 <TableCell key={dStr} className="p-1.5 text-center border-r border-slate-100 bg-rose-50/20">
                                   <span
-                                    className="inline-flex items-center justify-center h-5 w-6 rounded font-black text-[10px] bg-rose-100 text-rose-800 border border-rose-200 shadow-2xs cursor-default"
+                                    className="inline-flex items-center justify-center h-5 w-6 rounded font-black text-[11px] bg-rose-100 text-rose-800 border border-rose-200 shadow-2xs cursor-default"
                                     title={`${st.name} | ${formatDateToDMY(dStr)}\nHoliday: ${notes || "College Holiday"}\n(No classes scheduled)`}
                                   >
                                     H
@@ -19203,7 +19261,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                             if (stSlots.length === 0 && stDayAtt.length === 0) {
                               return (
                                 <TableCell key={dStr} className="p-1.5 text-center border-r border-slate-100 text-slate-300">
-                                  <span className="text-[10px]">—</span>
+                                  <span className="text-[11px]">—</span>
                                 </TableCell>
                               );
                             }
@@ -19225,7 +19283,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => setMarkingStudentForDate({ student: st, dateStr: dStr })}
-                                  className={`inline-flex items-center justify-center h-5 w-6 rounded font-black text-[10px] border transition-all cursor-pointer hover:scale-110 active:scale-95 ${badgeColor}`}
+                                  className={`inline-flex items-center justify-center h-5 w-6 rounded font-black text-[11px] border transition-all cursor-pointer hover:scale-110 active:scale-95 ${badgeColor}`}
                                   title={tooltipText}
                                 >
                                   {evalRes.status}
@@ -19247,18 +19305,18 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                               <TableCell className="p-2.5 font-mono font-bold text-slate-600 border-r border-slate-100 sticky left-12 z-10 bg-white">{st.roll_number || st.id}</TableCell>
                               <TableCell className="p-2.5 border-r border-slate-100 sticky left-[158px] z-10 bg-white min-w-[150px]">
                                 <div className="font-bold text-slate-800">{st.name}</div>
-                                <div className="text-[10px] text-slate-400 font-medium truncate max-w-[180px]">{st.email}</div>
+                                <div className="text-[11px] text-slate-400 font-medium truncate max-w-[180px]">{st.email}</div>
                               </TableCell>
                               <TableCell className="p-2.5 border-r border-slate-100 whitespace-nowrap min-w-[110px]">
                                 <div className="font-bold text-slate-800">{st.department || "General"}</div>
                                 <div className="flex items-center gap-1 mt-0.5 flex-wrap">
                                   {st.classGroup && (
-                                    <span className="text-[9px] font-black text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.2 rounded">
+                                    <span className="text-[11px] font-black text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.2 rounded">
                                       {st.classGroup}
                                     </span>
                                   )}
                                   {st.semester && (
-                                    <span className="text-[8.5px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.2 rounded">
+                                    <span className="text-[11px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.2 rounded">
                                       {st.semester}
                                     </span>
                                   )}
@@ -19491,28 +19549,28 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                               ({fullCalendarDay})
                             </span>
                             {isToday && (
-                              <span className="px-2 py-0.5 rounded-full btn-gradient text-white text-[8px] font-black uppercase tracking-wider shadow-2xs">
+                              <span className="px-2 py-0.5 rounded-full btn-gradient text-white text-[11px] font-black uppercase tracking-wider shadow-2xs">
                                 Today
                               </span>
                             )}
                           </div>
                           <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
                             {dayOrder && (
-                              <span className="px-2 py-0.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-700 text-[10px] font-black uppercase">
+                              <span className="px-2 py-0.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-700 text-[11px] font-black uppercase">
                                 {dayOrder}
                               </span>
                             )}
-                            <span className={`px-2 py-0.5 rounded-lg text-[10px] font-black uppercase ${isHoliday ? "bg-rose-50 text-rose-700 border border-rose-200" :
+                            <span className={`px-2 py-0.5 rounded-lg text-[11px] font-black uppercase ${isHoliday ? "bg-rose-50 text-rose-700 border border-rose-200" :
                               isEvent ? "bg-amber-50 text-amber-700 border border-amber-200" :
                                 isExam ? "bg-amber-50 text-amber-800 border border-amber-200" :
                                   "bg-emerald-50 text-emerald-700 border border-emerald-200"
                               }`}>
                               {isHoliday ? "College Holiday" : isEvent ? "Campus Event" : isExam ? "Examination Day" : "Regular Working Day"}
                             </span>
-                            <span className="text-[10px] font-bold text-slate-400">
+                            <span className="text-[11px] font-bold text-slate-400">
                               Mode: <strong className="text-slate-600">{sessionMode}</strong>
                             </span>
-                            <span className="text-[10px] font-bold text-slate-400">
+                            <span className="text-[11px] font-bold text-slate-400">
                               Enrolled: <strong className="text-slate-600">{deptCohortScopedRows.length}</strong>
                               {deptCohortScopedRows.length !== allModalStudentRows.length && (
                                 <span className="text-slate-400 font-medium"> (of {allModalStudentRows.length})</span>
@@ -19541,7 +19599,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs flex items-center gap-2">
                           <Info className="h-4 w-4 text-amber-500 shrink-0" />
                           <p className="text-slate-700 font-semibold leading-tight">
-                            <span className="text-[10px] font-black uppercase text-slate-400 mr-1.5">Remarks:</span>
+                            <span className="text-[11px] font-black uppercase text-slate-400 mr-1.5">Remarks:</span>
                             {notes}
                           </p>
                         </div>
@@ -19550,21 +19608,21 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       {/* Summary Stats Cards */}
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                         <div className="p-3 bg-emerald-50/70 border border-emerald-200 rounded-xl text-center">
-                          <span className="text-[9px] font-extrabold uppercase text-emerald-700 block">Present</span>
+                          <span className="text-[11px] font-extrabold uppercase text-emerald-700 block">Present</span>
                           <span className="text-lg font-black text-emerald-800">{presentCount}</span>
-                          <span className="text-[9px] text-emerald-600 font-bold block">{presentPct}%</span>
+                          <span className="text-[11px] text-emerald-600 font-bold block">{presentPct}%</span>
                         </div>
                         <div className="p-3 bg-rose-50/70 border border-rose-200 rounded-xl text-center">
-                          <span className="text-[9px] font-extrabold uppercase text-rose-700 block">Absent</span>
+                          <span className="text-[11px] font-extrabold uppercase text-rose-700 block">Absent</span>
                           <span className="text-lg font-black text-rose-800">{absentCount}</span>
-                          <span className="text-[9px] text-rose-600 font-bold block">{absentPct}%</span>
+                          <span className="text-[11px] text-rose-600 font-bold block">{absentPct}%</span>
                         </div>
                         <div className="p-3 bg-sky-50/70 border border-sky-200 rounded-xl text-center">
-                          <span className="text-[9px] font-extrabold uppercase text-sky-700 block">On-Duty</span>
+                          <span className="text-[11px] font-extrabold uppercase text-sky-700 block">On-Duty</span>
                           <span className="text-lg font-black text-sky-800">{odCount}</span>
                         </div>
                         <div className="p-3 bg-slate-50 border border-slate-100 rounded-xl text-center">
-                          <span className="text-[9px] font-extrabold uppercase text-slate-500 block">Unmarked</span>
+                          <span className="text-[11px] font-extrabold uppercase text-slate-500 block">Unmarked</span>
                           <span className="text-lg font-black text-slate-700">{unmarkedCount}</span>
                         </div>
                       </div>
@@ -19669,7 +19727,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       {/* Student Roster Table */}
                       <div className="overflow-y-auto max-h-[360px] border border-slate-200 rounded-xl">
                         <Table containerClassName="overflow-visible" className="w-full text-left text-xs border-collapse">
-                          <TableHeader className="bg-slate-50 text-slate-500 font-extrabold uppercase text-[10px] tracking-wider sticky top-0 border-b border-slate-200 z-10">
+                          <TableHeader className="bg-slate-50 text-slate-500 font-extrabold uppercase text-[11px] tracking-wider sticky top-0 border-b border-slate-200 z-10">
                             <TableRow>
                               <TableHead className="p-2.5 text-center w-12">#</TableHead>
                               <TableHead className="p-2.5">Student Details</TableHead>
@@ -19695,12 +19753,12 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                     </TableCell>
                                     <TableCell className="p-2.5">
                                       <div className="font-extrabold text-slate-900">{st.name}</div>
-                                      <div className="font-mono text-[10px] text-slate-400">{st.roll_number || st.id}</div>
+                                      <div className="font-mono text-[11px] text-slate-400">{st.roll_number || st.id}</div>
                                     </TableCell>
                                     <TableCell className="p-2.5">
                                       <span className="font-semibold text-slate-700">{st.department || "General"}</span>
                                       {st.classGroup && (
-                                        <span className="block text-[10px] text-slate-400 font-medium truncate max-w-[200px]">
+                                        <span className="block text-[11px] text-slate-400 font-medium truncate max-w-[200px]">
                                           {st.classGroup}
                                         </span>
                                       )}
@@ -19713,7 +19771,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                       )}
                                     </TableCell>
                                     <TableCell className="p-2.5 text-center">
-                                      <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${r.category === "present" ? "bg-emerald-100 text-emerald-800" :
+                                      <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-black uppercase ${r.category === "present" ? "bg-emerald-100 text-emerald-800" :
                                         r.category === "absent" ? "bg-rose-100 text-rose-800" :
                                           r.category === "od" ? "bg-sky-100 text-sky-800" :
                                             r.status === "H" ? "bg-rose-50 text-rose-600 border border-rose-200" :
@@ -19899,18 +19957,18 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                     </div>
                                     <div>
                                       <div className="text-xs font-extrabold text-slate-800">{mentor?.name || "Unknown Mentor"}</div>
-                                      <div className="text-[10px] text-slate-400 font-mono">{mentor?.email || "—"}</div>
+                                      <div className="text-[11px] text-slate-400 font-mono">{mentor?.email || "—"}</div>
                                     </div>
                                   </div>
                                   <div className="flex items-center gap-2">
-                                    <span className="text-[10px] font-bold text-rose-600 bg-rose-100 px-2 py-0.5 rounded-full">
+                                    <span className="text-[11px] font-bold text-rose-600 bg-rose-100 px-2 py-0.5 rounded-full">
                                       {items.length} missed
                                     </span>
                                     <button
                                       type="button"
                                       onClick={() => handleSendWarningEmail(items[0])}
                                       disabled={emailSendingId === items[0].id}
-                                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 text-[10px] font-bold transition-all cursor-pointer"
+                                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 text-[11px] font-bold transition-all cursor-pointer"
                                     >
                                       <Mail className="h-3 w-3" />
                                       {emailSendingId === items[0].id ? "Sending..." : "Send Alert"}
@@ -19937,7 +19995,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                       });
                                       return (
                                         <div key={subjectKey} className="flex items-center gap-1.5 flex-wrap">
-                                          <span className="text-[10px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md whitespace-nowrap">
+                                          <span className="text-[11px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md whitespace-nowrap">
                                             {subjectKey}
                                           </span>
                                           {uniqueItems.map(item => {
@@ -19949,8 +20007,8 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                                 title={`${item.dayName}, ${item.dateStr}`}
                                                 className="flex flex-col items-center justify-center h-8 w-8 rounded-full bg-rose-100 border border-rose-300 text-rose-700 cursor-default hover:bg-rose-200 transition-colors"
                                               >
-                                                <span className="text-[7px] font-bold leading-none">{dayAbbr}</span>
-                                                <span className="text-[9px] font-black leading-none">{dd}</span>
+                                                <span className="text-[11px] font-bold leading-none">{dayAbbr}</span>
+                                                <span className="text-[11px] font-black leading-none">{dd}</span>
                                               </span>
                                             );
                                           })}
@@ -20042,12 +20100,12 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     {localTasks.map(t => (
                       <div key={t.id} className="p-4 rounded-2xl border border-slate-100 bg-white shadow-card flex flex-col gap-2 hover:shadow-card-lg transition-all">
                         <div className="flex items-center justify-between">
-                          <span className={`px-2 py-0.5 rounded border text-[8px] font-bold uppercase ${t.priority === "high" ? "bg-red-50 border-red-100 text-red-700" : "bg-amber-50 border-amber-100 text-amber-700"
+                          <span className={`px-2 py-0.5 rounded border text-[11px] font-bold uppercase ${t.priority === "high" ? "bg-red-50 border-red-100 text-red-700" : "bg-amber-50 border-amber-100 text-amber-700"
                             }`}>{t.priority}</span>
-                          <span className="text-[10px] text-slate-400 font-semibold">Due: {t.dueDate}</span>
+                          <span className="text-[11px] text-slate-400 font-semibold">Due: {t.dueDate}</span>
                         </div>
                         <h4 className="text-xs font-bold text-slate-800">{t.title}</h4>
-                        <span className="px-2 py-0.5 text-[9px] uppercase font-bold rounded-lg bg-slate-50 border border-slate-200 self-start">
+                        <span className="px-2 py-0.5 text-[11px] uppercase font-bold rounded-lg bg-slate-50 border border-slate-200 self-start">
                           Status: {t.status}
                         </span>
                       </div>
@@ -20092,7 +20150,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-slate-500 text-[10px] uppercase font-bold">Description</label>
+                        <label className="text-slate-500 text-[11px] uppercase font-bold">Description</label>
                         <textarea aria-label="Description" rows={3} placeholder="Details of the issue..." value={issueDesc} onChange={e => setIssueDesc(e.target.value)} className="w-full p-2.5 border border-slate-200 rounded-xl bg-white text-xs font-semibold focus:ring-1 focus:ring-amber-500 outline-none shadow-sm" required />
                       </div>
                       <div className="flex gap-2 pt-2">
@@ -20108,7 +20166,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                 <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-card space-y-6">
                   <div className="border-b border-slate-100 pb-3 space-y-2">
                     <h2 className="text-xs font-black text-slate-800 dark:text-slate-200 uppercase tracking-wider">Reported Issues Ledger</h2>
-                    <div className="flex gap-2 flex-wrap text-[10px]">
+                    <div className="flex gap-2 flex-wrap text-[11px]">
                       <div className="relative flex-1">
                         <Search className="absolute left-2 top-2.5 h-3 w-3 text-slate-400" />
                         <input
@@ -20116,7 +20174,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           placeholder="Search issue..."
                           value={issueSearchQuery}
                           onChange={e => setIssueSearchQuery(e.target.value)}
-                          className="w-full pl-7 pr-2 py-1.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl bg-sunken text-[10px] focus:outline-none shadow-sm"
+                          className="w-full pl-7 pr-2 py-1.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl bg-sunken text-[11px] focus:outline-none shadow-sm"
                         />
                       </div>
                       <select aria-label="Issue status filter"
@@ -20181,7 +20239,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                   />
                                 </div>
                                 <div className="space-y-1">
-                                  <label className="text-[9px] uppercase font-bold text-slate-400">Description</label>
+                                  <label className="text-[11px] uppercase font-bold text-slate-400">Description</label>
                                   <textarea aria-label="Description" rows={2} value={editIssueDesc} onChange={ev => setEditIssueDesc(ev.target.value)} className="w-full p-2 border border-slate-200 rounded-lg text-xs" required />
                                 </div>
                                 <div className="flex gap-2 pt-2">
@@ -20201,15 +20259,15 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                 </div>
 
                                 <div className="flex justify-between items-center text-xs">
-                                  <span className={`px-2 py-0.5 rounded border text-[8px] font-bold uppercase ${i.status === "resolved" ? "bg-emerald-50 border-emerald-100 text-emerald-700" : "bg-red-50 border-red-100 text-red-700"
+                                  <span className={`px-2 py-0.5 rounded border text-[11px] font-bold uppercase ${i.status === "resolved" ? "bg-emerald-50 border-emerald-100 text-emerald-700" : "bg-red-50 border-red-100 text-red-700"
                                     }`}>{i.status}</span>
-                                  <span className="text-[9px] text-slate-400 mr-12 font-bold">{i.type}</span>
+                                  <span className="text-[11px] text-slate-400 mr-12 font-bold">{i.type}</span>
                                 </div>
                                 <h4 className="text-xs font-bold text-slate-800 pr-12">{i.title}</h4>
-                                <p className="text-[10.5px] text-slate-400 leading-relaxed font-semibold">{i.desc}</p>
+                                <p className="text-[11px] text-slate-400 leading-relaxed font-semibold">{i.desc}</p>
 
                                 {i.status === "open" && (
-                                  <div className="flex gap-2 pt-2 text-[10px] font-bold">
+                                  <div className="flex gap-2 pt-2 text-[11px] font-bold">
                                     <Button
                                       variant="success"
                                       size="xs"
@@ -20351,22 +20409,34 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
               };
             };
 
-            // Bounded bulk triage: only simple rows (late-attendance unlocks and
-            // exam-mark edits) can be bulk-decided. Substitutions need a cover /
-            // subject choice per row, so they stay row-by-row via their dialogs.
-            const isBulkEligibleRequest = (r: any) =>
+            // Bounded bulk triage: late-attendance unlocks and exam-mark edits are
+            // always decidable in bulk. Substitutions join only when the cover is
+            // unambiguous — a named cover mentor who teaches the original subject —
+            // so no per-row subject/cover choice is needed. Declines never need a
+            // cover, so every substitution can be bulk-declined.
+            const normalizeSubjectKey = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+            const unambiguousCoverMentor = (r: any) => {
+              const cover = mentors.find(m => m.id === r.targetStaffId);
+              if (!cover || !r.course) return null;
+              const taught = String((cover as any).subjects || "").split(",").map(s => normalizeSubjectKey(s.trim())).filter(Boolean);
+              return taught.includes(normalizeSubjectKey(String(r.course))) ? cover : null;
+            };
+            const isBulkEligibleRequest = (r: any, status?: "approved" | "rejected") =>
               !readOnly &&
-              (isLateAttReq(r) || isExamMarkReq(r)) &&
-              (isAwaitingCm(r.status) || r.status === "pending" || r.status === "pending_cm");
-            const bulkEligibleOnPage = paginatedRequests.filter(isBulkEligibleRequest);
+              (isAwaitingCm(r.status) || r.status === "pending" || r.status === "pending_cm") &&
+              (isLateAttReq(r) || isExamMarkReq(r) ||
+                (isHandoverReq(r) && (status === "rejected" || !!unambiguousCoverMentor(r))));
+            const bulkEligibleOnPage = paginatedRequests.filter(r => isBulkEligibleRequest(r));
             const allPageBulkSelected = bulkEligibleOnPage.length > 0 && bulkEligibleOnPage.every(r => selectedApprovalIds.includes(r.id));
-            const runBulkApprovalAction = async (status: "approved" | "rejected") => {
-              const targets = filteredRequests.filter(r => selectedApprovalIds.includes(r.id) && isBulkEligibleRequest(r)).slice(0, 25);
+            const runBulkApprovalAction = async (status: "approved" | "rejected", explicitIds?: string[]) => {
+              const idPool = explicitIds && explicitIds.length > 0 ? explicitIds : selectedApprovalIds;
+              const targets = filteredRequests.filter(r => idPool.includes(r.id) && isBulkEligibleRequest(r, status)).slice(0, 25);
               if (targets.length === 0) {
                 toast("No eligible requests selected for bulk action.", "warning");
                 return;
               }
-              const lines = targets.slice(0, 8).map(r => `• ${r.requestorName || "Faculty"} — ${isLateAttReq(r) ? "Late Attendance" : "Exam Mark Edit"} (${r.dateFormatted || r.dateStr || "—"})${isExamMarkReq(r) ? `: ${getExamMarkChange(r).oldMark} → ${getExamMarkChange(r).newMark}` : ""}`);
+              const bulkLabel = (r: any) => isLateAttReq(r) ? "Late Attendance" : isExamMarkReq(r) ? "Exam Mark Edit" : `Substitution${unambiguousCoverMentor(r) ? ` → ${unambiguousCoverMentor(r)!.name}` : ""}`;
+              const lines = targets.slice(0, 8).map(r => `• ${r.requestorName || "Faculty"} — ${bulkLabel(r)} (${r.dateFormatted || r.dateStr || "—"})${isExamMarkReq(r) ? `: ${getExamMarkChange(r).oldMark} → ${getExamMarkChange(r).newMark}` : ""}`);
               const confirmed = await showConfirm({
                 title: status === "approved" ? `Approve ${targets.length} selected requests?` : `Decline ${targets.length} selected requests?`,
                 message: `${status === "approved" ? "Approve" : "Decline"} these ${targets.length} request(s)?\n${lines.join("\n")}${targets.length > 8 ? `\n… and ${targets.length - 8} more` : ""}`,
@@ -20375,22 +20445,26 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
               });
               if (!confirmed) return;
               let done = 0;
-              let failed = 0;
+              const failedIds: string[] = [];
               for (const r of targets) {
                 try {
                   await handleRequest(r.id, status, status === "approved" ? "Approved by CM" : "Declined by CM", "Campus Manager");
                   done += 1;
                 } catch {
-                  failed += 1;
+                  failedIds.push(r.id);
                 }
               }
+              const failed = failedIds.length;
               toast(
                 failed > 0
-                  ? `${done} request(s) processed, ${failed} failed — please retry the failed ones.`
+                  ? `${done} request(s) processed, ${failed} failed — retry just the failed ones.`
                   : `${done} request(s) ${status === "approved" ? "approved" : "declined"}.`,
-                failed > 0 ? "error" : "success"
+                failed > 0 ? "error" : "success",
+                failed > 0
+                  ? { action: { label: "Retry failed", onClick: () => { void runBulkApprovalAction(status, failedIds); } } }
+                  : undefined
               );
-              setSelectedApprovalIds([]);
+              setSelectedApprovalIds(failedIds);
             };
 
             // Mobile-card actions reuse the same primitives/confirms as the table.
@@ -20425,7 +20499,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   status === "approved" ? "success" : "info"
                 );
               } catch (err: any) {
-                toast(`Couldn't ${status === "approved" ? "approve" : "decline"} the request from ${req.requestorName || "faculty"} — please retry.`, "error");
+                toast(`Couldn't ${status === "approved" ? "approve" : "decline"} the request from ${req.requestorName || "faculty"} — please retry.`, "error", { action: { label: "Retry", onClick: () => { void handleMobileRequestAction(req, status); } } });
               } finally {
                 setActionLoading(key, false);
               }
@@ -20433,6 +20507,17 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
 
             return (
               <div className="space-y-6">
+                {/* Faculty requests + Student OD queues share this surface (the old hub's OD panel lives here now) */}
+                <div className="flex flex-wrap gap-2" role="tablist" aria-label="Requests and approvals queues">
+                  <button type="button" role="tab" aria-selected={approvalsView === "requests"} onClick={() => setApprovalsView("requests")} className={`min-h-[44px] px-4 rounded-xl text-xs font-bold transition-all cursor-pointer ${approvalsView === "requests" ? "bg-slate-900 text-white shadow-sm" : "bg-white text-slate-600 border border-slate-200 hover:border-slate-300"}`}>Faculty Requests ({allPending.length} pending)</button>
+                  <button type="button" role="tab" aria-selected={approvalsView === "student_od"} onClick={() => setApprovalsView("student_od")} className={`min-h-[44px] px-4 rounded-xl text-xs font-bold transition-all cursor-pointer ${approvalsView === "student_od" ? "bg-slate-900 text-white shadow-sm" : "bg-white text-slate-600 border border-slate-200 hover:border-slate-300"}`}>Student OD</button>
+                </div>
+                {approvalsView === "student_od" && (
+                  <div className="bg-white rounded-2xl border border-slate-100 shadow-card p-4 sm:p-6">
+                    <StudentODPanel role="cm" />
+                  </div>
+                )}
+                {approvalsView !== "student_od" && (<>
                 {/* Top KPI Cards */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <div
@@ -20446,7 +20531,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         : "bg-white text-slate-800 border-slate-200 hover:border-slate-300"
                       }`}
                   >
-                    <p className={`text-[10px] font-bold uppercase tracking-wider ${approvalsCategoryFilter === "all" && approvalsStatusFilter === "pending" ? "text-slate-300" : "text-slate-400"}`}>
+                    <p className={`text-[11px] font-bold uppercase tracking-wider ${approvalsCategoryFilter === "all" && approvalsStatusFilter === "pending" ? "text-slate-300" : "text-slate-400"}`}>
                       All Pending Requests
                     </p>
                     <p className="text-2xl font-black mt-1">{allPending.length}</p>
@@ -20464,7 +20549,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       }`}
                   >
                     <div className="flex items-center justify-between">
-                      <p className={`text-[10px] font-bold uppercase tracking-wider ${approvalsCategoryFilter === "late_attendance" ? "text-rose-100" : "text-rose-600"}`}>
+                      <p className={`text-[11px] font-bold uppercase tracking-wider ${approvalsCategoryFilter === "late_attendance" ? "text-rose-100" : "text-rose-600"}`}>
                         <Clock className="w-3.5 h-3.5 inline-block mr-1" /> Late Attendance
                       </p>
                       {lateAttPendingCount > 0 && <span className="h-2 w-2 rounded-full bg-rose-400 animate-ping" />}
@@ -20485,7 +20570,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         : "bg-white text-slate-800 border-slate-200 hover:border-slate-300"
                       }`}
                   >
-                    <p className={`text-[10px] font-bold uppercase tracking-wider ${approvalsCategoryFilter === "handovers" ? "text-slate-200" : "text-slate-600"}`}>
+                    <p className={`text-[11px] font-bold uppercase tracking-wider ${approvalsCategoryFilter === "handovers" ? "text-slate-200" : "text-slate-600"}`}>
                       <Users className="w-3.5 h-3.5 inline-block mr-1" /> Class Substitutions
                     </p>
                     <p className={`text-2xl font-black mt-1 ${approvalsCategoryFilter === "handovers" ? "text-white" : "text-slate-900"}`}>
@@ -20504,7 +20589,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         : "bg-white text-slate-800 border-slate-200 hover:border-slate-300"
                       }`}
                   >
-                    <p className={`text-[10px] font-bold uppercase tracking-wider ${approvalsCategoryFilter === "exam_marks" ? "text-slate-200" : "text-slate-600"}`}>
+                    <p className={`text-[11px] font-bold uppercase tracking-wider ${approvalsCategoryFilter === "exam_marks" ? "text-slate-200" : "text-slate-600"}`}>
                       <FileText className="w-3.5 h-3.5 inline-block mr-1" /> Exam Mark Edits
                     </p>
                     <p className={`text-2xl font-black mt-1 ${approvalsCategoryFilter === "exam_marks" ? "text-white" : "text-slate-900"}`}>
@@ -20619,7 +20704,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         }`}
                     >
                       <span>Late Attendance</span>
-                      <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${approvalsCategoryFilter === "late_attendance" ? "bg-white text-rose-600" : "bg-rose-200 text-rose-800"}`}>
+                      <span className={`px-1.5 py-0.2 rounded-full text-[11px] font-black ${approvalsCategoryFilter === "late_attendance" ? "bg-white text-rose-600" : "bg-rose-200 text-rose-800"}`}>
                         {approvalsStatusFilter === "pending" ? lateAttPendingCount : dedupedRequests.filter(isLateAttReq).length}
                       </span>
                     </button>
@@ -20635,7 +20720,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         }`}
                     >
                       <span>Substitutions</span>
-                      <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${approvalsCategoryFilter === "handovers" ? "bg-white text-amber-500" : "bg-amber-200 text-amber-800"}`}>
+                      <span className={`px-1.5 py-0.2 rounded-full text-[11px] font-black ${approvalsCategoryFilter === "handovers" ? "bg-white text-amber-500" : "bg-amber-200 text-amber-800"}`}>
                         {approvalsStatusFilter === "pending" ? handoverPendingCount : dedupedRequests.filter(isHandoverReq).length}
                       </span>
                     </button>
@@ -20651,7 +20736,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         }`}
                     >
                       <span>Exam Marks</span>
-                      <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${approvalsCategoryFilter === "exam_marks" ? "bg-white text-amber-700" : "bg-amber-100 text-amber-800"}`}>
+                      <span className={`px-1.5 py-0.2 rounded-full text-[11px] font-black ${approvalsCategoryFilter === "exam_marks" ? "bg-white text-amber-700" : "bg-amber-100 text-amber-800"}`}>
                         {approvalsStatusFilter === "pending" ? examMarkPendingCount : dedupedRequests.filter(isExamMarkReq).length}
                       </span>
                     </button>
@@ -20682,7 +20767,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       >
                         Clear selection
                       </button>
-                      <span className="text-[10px] font-semibold text-slate-300">Bulk applies to late-attendance &amp; exam-mark rows (max 25); substitutions are decided row-by-row.</span>
+                      <span className="text-[11px] font-semibold text-slate-300">Bulk applies to late-attendance &amp; exam-mark rows (max 25); substitutions are decided row-by-row.</span>
                     </div>
                   )}
 
@@ -20690,7 +20775,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   <div className="hidden sm:block overflow-x-auto rounded-xl border border-slate-200 shadow-2xs">
                     <Table className="w-full border-collapse text-left text-xs font-semibold min-w-[1050px]">
                       <TableHeader>
-                        <TableRow className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase text-[9.5px] tracking-wider">
+                        <TableRow className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase text-[11px] tracking-wider">
                           <TableHead className="p-3.5 border-r border-slate-100 w-[44px] text-center">
                             <input
                               type="checkbox"
@@ -20728,7 +20813,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                   aria-label={`Select request from ${req.requestorName || "faculty"} for bulk action`}
                                   checked={selectedApprovalIds.includes(req.id)}
                                   disabled={!isBulkEligibleRequest(req)}
-                                  title={isBulkEligibleRequest(req) ? "Select for bulk action" : "Substitutions and processed requests are decided row-by-row"}
+                                  title={isBulkEligibleRequest(req) ? "Select for bulk action" : "Substitutions bulk-approve only with a named same-subject cover; all can be bulk-declined"}
                                   onChange={() => {
                                     setSelectedApprovalIds(prev => prev.includes(req.id) ? prev.filter(id => id !== req.id) : [...prev, req.id]);
                                   }}
@@ -20754,7 +20839,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                 <div className="space-y-1">
                                   <div className="font-bold text-slate-900 leading-snug">{req.course || "—"}</div>
                                   {req.classGroup && (
-                                    <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                                    <span className="inline-block px-1.5 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
                                       {req.classGroup}
                                     </span>
                                   )}
@@ -20769,7 +20854,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                   </div>
                                   <div className="min-w-0">
                                     <p className="font-bold text-slate-900 text-xs truncate">{req.requestorName || "—"}</p>
-                                    <p className="text-[10px] text-slate-400 font-medium">Faculty</p>
+                                    <p className="text-[11px] text-slate-400 font-medium">Faculty</p>
                                   </div>
                                 </div>
                               </TableCell>
@@ -20779,21 +20864,21 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                 <div className="space-y-1">
                                   {isLate ? (
                                     <div className="space-y-0.5">
-                                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
                                         <Clock className="w-3 h-3" /> Late Attendance
                                       </span>
                                       <p className="text-[11px] text-slate-500 font-medium">Period Attendance Unlock</p>
                                     </div>
                                   ) : isExam ? (
                                     <div className="space-y-0.5">
-                                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
                                         <FileText className="w-3 h-3" /> Exam Mark Edit
                                       </span>
                                       <p className="text-[11px] text-slate-500 font-medium">{req.targetStaffName || "Student Mark"}</p>
                                     </div>
                                   ) : (
                                     <div className="space-y-0.5">
-                                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
                                         <Users className="w-3 h-3" /> Substitution
                                       </span>
                                       <p className="text-[11px] text-slate-600 font-semibold truncate" title={req.targetStaffName || "Cover Staff"}>
@@ -20811,7 +20896,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                     {req.reason?.replace(/^Late Attendance Edit Request:\s*/i, "") || "—"}
                                   </p>
                                   {req.headerReason && (
-                                    <p className="text-[10px] text-rose-700 italic bg-rose-50 px-1.5 py-0.5 rounded border border-rose-100">
+                                    <p className="text-[11px] text-rose-700 italic bg-rose-50 px-1.5 py-0.5 rounded border border-rose-100">
                                       CM Note: {req.headerReason}
                                     </p>
                                   )}
@@ -20821,23 +20906,23 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                               {/* Status */}
                               <TableCell className="p-3.5 border-r border-slate-100">
                                 {req.status === "approved" ? (
-                                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10.5px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                                     <CheckCircle className="w-3.5 h-3.5" /> Approved
                                   </span>
                                 ) : req.status === "rejected" ? (
-                                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10.5px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
                                     <XCircle className="w-3.5 h-3.5" /> Declined
                                   </span>
                                 ) : isNeedsCmAllocation(req.status) ? (
-                                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10.5px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
                                     <AlertTriangle className="w-3.5 h-3.5" /> Needs Mapping
                                   </span>
                                 ) : isAwaitingCm(req.status) ? (
-                                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10.5px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
                                     <Clock className="w-3.5 h-3.5 animate-pulse" /> Pending CM
                                   </span>
                                 ) : (
-                                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10.5px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
+                                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
                                     <Clock className="w-3.5 h-3.5" /> Awaiting Peer
                                   </span>
                                 )}
@@ -20846,7 +20931,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                               {/* Actions */}
                               <TableCell className="p-3.5 text-right">
                                 {readOnly ? (
-                                  <span className="text-[10px] text-slate-400 font-semibold italic">View only</span>
+                                  <span className="text-[11px] text-slate-400 font-semibold italic">View only</span>
                                 ) : isExam ? (
                                   isAwaitingCm(req.status) || req.status === "pending" || req.status === "pending_cm" ? (
                                     <div className="flex gap-1.5 justify-end">
@@ -20860,13 +20945,13 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                               await handleRequest(req.id, "approved", "Approved by CM", "Campus Manager");
                                               toast(`Exam mark approved: ${getExamMarkChange(req).student} ${getExamMarkChange(req).oldMark} → ${getExamMarkChange(req).newMark}.`, "success");
                                             } catch (err: any) {
-                                              toast(`Couldn't approve the exam mark request from ${req.requestorName || "faculty"} — please retry.`, "error");
+                                              toast(`Couldn't approve the exam mark request from ${req.requestorName || "faculty"} — please retry.`, "error", { action: { label: "Retry", onClick: () => { void handleMobileRequestAction(req, "approved"); } } });
                                             } finally {
                                               setActionLoading(`approve_req_${req.id}`, false);
                                             }
                                           }
                                         }}
-                                        className="px-2.5 py-1.5 bg-zinc-900 hover:bg-zinc-900 text-white rounded-lg text-[10px] font-bold shadow-xs transition-colors disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-1 cursor-pointer"
+                                        className="px-2.5 py-1.5 bg-zinc-900 hover:bg-zinc-900 text-white rounded-lg text-[11px] font-bold shadow-xs transition-colors disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-1 cursor-pointer"
                                       >
                                         {loadingActions[`approve_req_${req.id}`] ? (
                                           <Loader2 className="h-3 w-3 animate-spin" />
@@ -20885,13 +20970,13 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                               await handleRequest(req.id, "rejected", "Rejected by CM", "Campus Manager");
                                               toast(`Exam mark request declined for ${getExamMarkChange(req).student}.`, "info");
                                             } catch (err: any) {
-                                              toast(`Couldn't decline the exam mark request from ${req.requestorName || "faculty"} — please retry.`, "error");
+                                              toast(`Couldn't decline the exam mark request from ${req.requestorName || "faculty"} — please retry.`, "error", { action: { label: "Retry", onClick: () => { void handleMobileRequestAction(req, "rejected"); } } });
                                             } finally {
                                               setActionLoading(`reject_req_${req.id}`, false);
                                             }
                                           }
                                         }}
-                                        className="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 rounded-lg text-[10px] font-bold shadow-xs transition-colors disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-1 cursor-pointer"
+                                        className="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 rounded-lg text-[11px] font-bold shadow-xs transition-colors disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-1 cursor-pointer"
                                       >
                                         {loadingActions[`reject_req_${req.id}`] ? (
                                           <Loader2 className="h-3 w-3 animate-spin" />
@@ -20923,13 +21008,13 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                               await handleRequest(req.id, "approved", "Approved by CM", "Campus Manager");
                                               toast(`Attendance unlock approved for ${req.requestorName || "faculty"} — they can now mark attendance.`, "success");
                                             } catch (err: any) {
-                                              toast(`Couldn't approve the late attendance request from ${req.requestorName || "faculty"} — please retry.`, "error");
+                                              toast(`Couldn't approve the late attendance request from ${req.requestorName || "faculty"} — please retry.`, "error", { action: { label: "Retry", onClick: () => { void handleMobileRequestAction(req, "approved"); } } });
                                             } finally {
                                               setActionLoading(`approve_req_${req.id}`, false);
                                             }
                                           }
                                         }}
-                                        className="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[10px] font-bold shadow-xs transition-colors disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-1 cursor-pointer"
+                                        className="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] font-bold shadow-xs transition-colors disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-1 cursor-pointer"
                                       >
                                         {loadingActions[`approve_req_${req.id}`] ? (
                                           <Loader2 className="h-3 w-3 animate-spin" />
@@ -20952,13 +21037,13 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                               await handleRequest(req.id, "rejected", "Declined by Campus Manager", "Campus Manager");
                                               toast(`Late attendance request declined for ${req.requestorName || "faculty"}.`, "info");
                                             } catch (err: any) {
-                                              toast(`Couldn't decline the late attendance request from ${req.requestorName || "faculty"} — please retry.`, "error");
+                                              toast(`Couldn't decline the late attendance request from ${req.requestorName || "faculty"} — please retry.`, "error", { action: { label: "Retry", onClick: () => { void handleMobileRequestAction(req, "rejected"); } } });
                                             } finally {
                                               setActionLoading(`reject_req_${req.id}`, false);
                                             }
                                           }
                                         }}
-                                        className="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 rounded-lg text-[10px] font-bold shadow-xs transition-colors disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-1 cursor-pointer"
+                                        className="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 rounded-lg text-[11px] font-bold shadow-xs transition-colors disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-1 cursor-pointer"
                                       >
                                         {loadingActions[`reject_req_${req.id}`] ? (
                                           <Loader2 className="h-3 w-3 animate-spin" />
@@ -20977,7 +21062,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => openCamAssignModal(req)}
-                                    className="px-3 py-1.5 btn-gradient border border-amber-500/30 hover:border-amber-500/60 text-white rounded-lg text-[10px] font-bold shadow-xs transition-colors flex items-center gap-1.5 ml-auto cursor-pointer"
+                                    className="px-3 py-1.5 btn-gradient border border-amber-500/30 hover:border-amber-500/60 text-white rounded-lg text-[11px] font-bold shadow-xs transition-colors flex items-center gap-1.5 ml-auto cursor-pointer"
                                   >
                                     <Zap className="w-3 h-3" /> Map Free Faculty
                                   </button>
@@ -20993,13 +21078,13 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                             await handleRequest(req.id, "approved", "", "Campus Manager");
                                             toast(`Emergency request from ${req.requestorName || "faculty"} approved and forwarded to the cover staff.`, "success");
                                           } catch (err: any) {
-                                            toast(`Couldn't approve the emergency request from ${req.requestorName || "faculty"} — please retry.`, "error");
+                                            toast(`Couldn't approve the emergency request from ${req.requestorName || "faculty"} — please retry.`, "error", { action: { label: "Retry", onClick: () => { void handleMobileRequestAction(req, "approved"); } } });
                                           } finally {
                                             setActionLoading(`approve_req_${req.id}`, false);
                                           }
                                         }
                                       }}
-                                      className="px-2.5 py-1.5 btn-gradient border border-amber-500/30 hover:border-amber-500/60 text-white rounded-lg text-[10px] font-bold shadow-xs transition-colors disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-1 cursor-pointer"
+                                      className="px-2.5 py-1.5 btn-gradient border border-amber-500/30 hover:border-amber-500/60 text-white rounded-lg text-[11px] font-bold shadow-xs transition-colors disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-1 cursor-pointer"
                                     >
                                       {loadingActions[`approve_req_${req.id}`] ? (
                                         <Loader2 className="h-3 w-3 animate-spin" />
@@ -21018,13 +21103,13 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                             await handleRequest(req.id, "rejected", "Rejected by CM", "Campus Manager");
                                             toast(`Emergency request from ${req.requestorName || "faculty"} declined.`, "info");
                                           } catch (err: any) {
-                                            toast(`Couldn't decline the emergency request from ${req.requestorName || "faculty"} — please retry.`, "error");
+                                            toast(`Couldn't decline the emergency request from ${req.requestorName || "faculty"} — please retry.`, "error", { action: { label: "Retry", onClick: () => { void handleMobileRequestAction(req, "rejected"); } } });
                                           } finally {
                                             setActionLoading(`reject_req_${req.id}`, false);
                                           }
                                         }
                                       }}
-                                      className="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 rounded-lg text-[10px] font-bold shadow-xs transition-colors disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-1 cursor-pointer"
+                                      className="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 rounded-lg text-[11px] font-bold shadow-xs transition-colors disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-1 cursor-pointer"
                                     >
                                       {loadingActions[`reject_req_${req.id}`] ? (
                                         <Loader2 className="h-3 w-3 animate-spin" />
@@ -21040,7 +21125,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                     <button
                                       type="button"
                                       onClick={() => openCamAssignModal(req)}
-                                      className="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded text-[10px] font-bold flex items-center gap-1 cursor-pointer"
+                                      className="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded text-[11px] font-bold flex items-center gap-1 cursor-pointer"
                                     >
                                       Reassign
                                     </button>
@@ -21048,7 +21133,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                 ) : req.status === "approved" ? (
                                   <span className="text-[11px] font-bold text-emerald-600">Handed Over</span>
                                 ) : (
-                                  <span className="text-[10px] text-slate-400 font-semibold italic">
+                                  <span className="text-[11px] text-slate-400 font-semibold italic">
                                     Awaiting cover ({req.targetStaffName || "Peer"})
                                   </span>
                                 )}
@@ -21103,7 +21188,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                 {isLate ? "Late Attendance" : isExam ? "Exam Mark Edit" : "Substitution"} · {req.dateFormatted || req.dateStr || "—"} · {req.time || "Regular Period"}
                               </p>
                             </div>
-                            <span className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold border ${req.status === "approved" ? "bg-emerald-50 text-emerald-700 border-emerald-200" : req.status === "rejected" ? "bg-rose-50 text-rose-700 border-rose-200" : "bg-amber-50 text-amber-700 border-amber-200"}`}>
+                            <span className={`shrink-0 px-2 py-0.5 rounded-full text-[11px] font-bold border ${req.status === "approved" ? "bg-emerald-50 text-emerald-700 border-emerald-200" : req.status === "rejected" ? "bg-rose-50 text-rose-700 border-rose-200" : "bg-amber-50 text-amber-700 border-amber-200"}`}>
                               {req.status === "approved" ? "Approved" : req.status === "rejected" ? "Declined" : "Pending"}
                             </span>
                           </div>
@@ -21187,7 +21272,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         </div>
                         <div>
                           <h3 className="text-xs font-black text-slate-900">Map Free Faculty for Cover</h3>
-                          <p className="text-[10px] text-slate-500 font-semibold">{camAssigningReq.course} · {camAssigningReq.dateFormatted || camAssigningReq.dateStr}</p>
+                          <p className="text-[11px] text-slate-500 font-semibold">{camAssigningReq.course} · {camAssigningReq.dateFormatted || camAssigningReq.dateStr}</p>
                         </div>
                       </div>
                       <button
@@ -21220,7 +21305,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
 
                       {/* Free Mentors Selection */}
                       <div>
-                        <label className="text-[10.5px] font-black text-slate-700 block mb-1.5 uppercase tracking-wider">
+                        <label className="text-[11px] font-black text-slate-700 block mb-1.5 uppercase tracking-wider">
                           Select Available Free Faculty:
                         </label>
                         {camAssignLoadingMentors ? (
@@ -21255,7 +21340,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                     {m.name}
                                   </span>
                                 </div>
-                                <span className="text-[10px] text-slate-400 font-medium">
+                                <span className="text-[11px] text-slate-400 font-medium">
                                   {m.department || "General"}
                                 </span>
                               </label>
@@ -21418,7 +21503,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   <div className="overflow-x-auto rounded-xl border border-slate-200 shadow-sm">
                     <Table className="w-full border-collapse text-left text-xs font-semibold min-w-[480px]">
                       <TableHeader>
-                        <TableRow className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase text-[9.5px]">
+                        <TableRow className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase text-[11px]">
                           <TableHead className="p-3 border-r border-slate-100">Date</TableHead>
                           <TableHead className="p-3 border-r border-slate-100">Time / Class</TableHead>
                           <TableHead className="p-3 border-r border-slate-100">Original Mentor</TableHead>
@@ -21435,14 +21520,14 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                               <TableCell className="p-3 font-bold text-slate-800 border-r border-slate-100">{h.dateStr}</TableCell>
                               <TableCell className="p-3 border-r border-slate-100">
                                 <div className="font-bold text-slate-800">{req?.classGroup || "-"}</div>
-                                <div className="text-[10px] text-slate-400">{req?.time || "-"}</div>
+                                <div className="text-[11px] text-slate-400">{req?.time || "-"}</div>
                               </TableCell>
                               <TableCell className="p-3 text-slate-500 font-bold border-r border-slate-100">{originalMentor?.name || "Unknown"}</TableCell>
                               <TableCell className="p-3 font-bold text-emerald-700 border-r border-slate-100">{h.coverStaffName}</TableCell>
                               <TableCell className="p-3 font-bold text-slate-800 border-r border-slate-100">
                                 {h.course}
                                 {req && req.course !== h.course && (
-                                  <span className="ml-2 px-1.5 py-0.5 bg-amber-50 text-amber-500 rounded text-[9px] uppercase border border-amber-200">
+                                  <span className="ml-2 px-1.5 py-0.5 bg-amber-50 text-amber-500 rounded text-[11px] uppercase border border-amber-200">
                                     Custom Subject
                                   </span>
                                 )}
@@ -21483,15 +21568,15 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         </div>
                         <div className="flex gap-2 flex-wrap">
                           <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-700">
-                            <span className="text-[9px] font-black uppercase">Pending</span>
+                            <span className="text-[11px] font-black uppercase">Pending</span>
                             <span className="text-sm font-black">{pendingSwaps.length}</span>
                           </div>
                           <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-50 border border-teal-200 text-teal-700">
-                            <span className="text-[9px] font-black uppercase">Settled</span>
+                            <span className="text-[11px] font-black uppercase">Settled</span>
                             <span className="text-sm font-black">{approvedSwaps.length}</span>
                           </div>
                           <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-50 border border-red-200 text-red-700">
-                            <span className="text-[9px] font-black uppercase">Declined</span>
+                            <span className="text-[11px] font-black uppercase">Declined</span>
                             <span className="text-sm font-black">{rejectedSwaps.length}</span>
                           </div>
                         </div>
@@ -21506,7 +21591,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         <div className="overflow-x-auto rounded-xl border border-slate-200 shadow-xs">
                           <Table className="w-full border-collapse text-left text-xs font-semibold min-w-[580px]">
                             <TableHeader>
-                              <TableRow className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase text-[9px] tracking-widest">
+                              <TableRow className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase text-[11px] tracking-widest">
                                 <TableHead className="p-3">Date Offered</TableHead>
                                 <TableHead className="p-3">Debtor (Owes Hours)</TableHead>
                                 <TableHead className="p-3">Creditor (Owed Hours)</TableHead>
@@ -21526,32 +21611,32 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                   <TableRow key={req.id} className="hover:bg-amber-50/20 transition-colors">
                                     <TableCell className="p-3">
                                       <div className="font-bold text-slate-800">{req.dateFormatted}</div>
-                                      <div className="text-[9px] text-slate-400 mt-0.5">{req.dateStr}</div>
+                                      <div className="text-[11px] text-slate-400 mt-0.5">{req.dateStr}</div>
                                     </TableCell>
                                     <TableCell className="p-3">
                                       <div className="font-black text-rose-700">{debtorMentor?.name || req.requestorName}</div>
-                                      <div className="text-[9px] text-rose-400 mt-0.5">{debtorMentor?.department || "—"}</div>
+                                      <div className="text-[11px] text-rose-400 mt-0.5">{debtorMentor?.department || "—"}</div>
                                     </TableCell>
                                     <TableCell className="p-3">
                                       <div className="font-black text-emerald-700">{creditorMentor?.name || req.targetStaffName}</div>
-                                      <div className="text-[9px] text-emerald-400 mt-0.5">{creditorMentor?.department || "—"}</div>
+                                      <div className="text-[11px] text-emerald-400 mt-0.5">{creditorMentor?.department || "—"}</div>
                                     </TableCell>
                                     <TableCell className="p-3">
                                       <div className="font-bold text-slate-800 max-w-[180px] truncate" title={req.course}>{req.course}</div>
-                                      <div className="text-[9px] text-slate-400 mt-0.5">{req.day}</div>
+                                      <div className="text-[11px] text-slate-400 mt-0.5">{req.day}</div>
                                     </TableCell>
                                     <TableCell className="p-3 text-slate-600 font-medium whitespace-nowrap">{req.time}</TableCell>
                                     <TableCell className="p-3 text-center">
                                       {isApproved ? (
-                                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-teal-100 border border-teal-200 text-teal-800 text-[8.5px] font-black uppercase">
+                                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-teal-100 border border-teal-200 text-teal-800 text-[11px] font-black uppercase">
                                           Yes Settled
                                         </span>
                                       ) : isPending ? (
-                                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 border border-amber-200 text-amber-800 text-[8.5px] font-black uppercase">
+                                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 border border-amber-200 text-amber-800 text-[11px] font-black uppercase">
                                           Awaiting
                                         </span>
                                       ) : (
-                                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-red-100 border border-red-200 text-red-800 text-[8.5px] font-black uppercase">
+                                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-red-100 border border-red-200 text-red-800 text-[11px] font-black uppercase">
                                           No Declined
                                         </span>
                                       )}
@@ -21569,6 +21654,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     </div>
                   );
                 })()}
+                </>)}
 
               </div>
             );
@@ -21780,7 +21866,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                 {/* Top Header Banner */}
                 <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
-                    <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-amber-500 mb-1">
+                    <div className="flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-amber-500 mb-1">
                       <BookOpen className="w-3.5 h-3.5" />
                       <span>Academic Curriculum &amp; Evaluation Oversight</span>
                     </div>
@@ -21837,7 +21923,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     {/* Cascading Filter Bar */}
                     <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 items-end">
                       <div className="space-y-1.5">
-                        <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Course</label>
+                        <label className="text-[11px] text-slate-500 font-extrabold uppercase tracking-wider block">Course</label>
                         <select
                           aria-label="Course"
                           value={activeBaseDept}
@@ -21857,7 +21943,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       {showAdvancedCamAcadFilters && (
                       <>
                       <div className="space-y-1.5">
-                        <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Semester</label>
+                        <label className="text-[11px] text-slate-500 font-extrabold uppercase tracking-wider block">Semester</label>
                         <select
                           aria-label="Semester"
                           value={activeSemester}
@@ -21875,7 +21961,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       {/* Section dropdown — only shown when the selected course+semester has sections */}
                       {availableSectionsForCourse.length > 0 && (
                         <div className="space-y-1.5">
-                          <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Section</label>
+                          <label className="text-[11px] text-slate-500 font-extrabold uppercase tracking-wider block">Section</label>
                           <select
                             aria-label="Section"
                             value={activeSection}
@@ -21890,7 +21976,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       )}
 
                       <div className="space-y-1.5">
-                        <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Academic Subject</label>
+                        <label className="text-[11px] text-slate-500 font-extrabold uppercase tracking-wider block">Academic Subject</label>
                         <select
                           aria-label="Academic Subject"
                           value={activeSubject}
@@ -21905,7 +21991,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       )}
 
                       <div className="space-y-1.5">
-                        <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Academic Week</label>
+                        <label className="text-[11px] text-slate-500 font-extrabold uppercase tracking-wider block">Academic Week</label>
                         <select
                           aria-label="Academic Week"
                           value={camAcadWeeklyWeek}
@@ -21927,7 +22013,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       {showAdvancedCamAcadFilters && (
                       <>
                       <div className="space-y-1.5">
-                        <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">From Date</label>
+                        <label className="text-[11px] text-slate-500 font-extrabold uppercase tracking-wider block">From Date</label>
                         <input
                           type="date"
                           aria-label="From Date"
@@ -21938,7 +22024,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       </div>
 
                       <div className="space-y-1.5">
-                        <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">To Date</label>
+                        <label className="text-[11px] text-slate-500 font-extrabold uppercase tracking-wider block">To Date</label>
                         <input
                           type="date"
                           aria-label="To Date"
@@ -21952,7 +22038,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       )}
 
                       <div className="space-y-1.5">
-                        <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Filters</label>
+                        <label className="text-[11px] text-slate-500 font-extrabold uppercase tracking-wider block">Filters</label>
                         <button
                           type="button"
                           aria-expanded={showAdvancedCamAcadFilters}
@@ -21993,7 +22079,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                               <h3 className="text-xs font-black text-slate-800 uppercase tracking-wide">
                                 {currentWeeklyTask.task_name || `Week ${activeWeek} Evaluation Guidelines`}
                               </h3>
-                              <span className="text-[10px] text-slate-400 font-semibold">
+                              <span className="text-[11px] text-slate-400 font-semibold">
                                 Assigned for {activeSubject} • Class: {activeClassGroup}
                               </span>
                             </div>
@@ -22005,7 +22091,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                             <span className="bg-amber-50 text-amber-800 px-2.5 py-1 rounded-lg border border-amber-200 font-bold inline-flex items-center gap-1.5">
                               <span>Quiz (0–10)</span>
                               {currentWeeklyTask.quiz_topic.startsWith("http") && (
-                                <a href={currentWeeklyTask.quiz_topic} target="_blank" rel="noreferrer" className="text-amber-900 hover:underline inline-flex items-center gap-0.5 text-[10px] bg-amber-100/80 px-1.5 py-0.2 rounded">
+                                <a href={currentWeeklyTask.quiz_topic} target="_blank" rel="noreferrer" className="text-amber-900 hover:underline inline-flex items-center gap-0.5 text-[11px] bg-amber-100/80 px-1.5 py-0.2 rounded">
                                   <span>Open Link</span>
                                 </a>
                               )}
@@ -22015,7 +22101,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                             <span className="bg-amber-50 text-amber-800 px-2.5 py-1 rounded-lg border border-amber-200 font-bold inline-flex items-center gap-1.5">
                               <span>Assessment (0–10)</span>
                               {currentWeeklyTask.assessment_topic.startsWith("http") && (
-                                <a href={currentWeeklyTask.assessment_topic} target="_blank" rel="noreferrer" className="text-zinc-900 hover:underline inline-flex items-center gap-0.5 text-[10px] bg-amber-50/80 px-1.5 py-0.2 rounded">
+                                <a href={currentWeeklyTask.assessment_topic} target="_blank" rel="noreferrer" className="text-zinc-900 hover:underline inline-flex items-center gap-0.5 text-[11px] bg-amber-50/80 px-1.5 py-0.2 rounded">
                                   <span>Open Link</span>
                                 </a>
                               )}
@@ -22025,14 +22111,14 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                             <span className="bg-emerald-50 text-emerald-800 px-2.5 py-1 rounded-lg border border-emerald-200 font-bold inline-flex items-center gap-1.5">
                               <span>Assignment (0–10)</span>
                               {currentWeeklyTask.assignment_topic.startsWith("http") && (
-                                <a href={currentWeeklyTask.assignment_topic} target="_blank" rel="noreferrer" className="text-emerald-900 hover:underline inline-flex items-center gap-0.5 text-[10px] bg-emerald-100/80 px-1.5 py-0.2 rounded">
+                                <a href={currentWeeklyTask.assignment_topic} target="_blank" rel="noreferrer" className="text-emerald-900 hover:underline inline-flex items-center gap-0.5 text-[11px] bg-emerald-100/80 px-1.5 py-0.2 rounded">
                                   <span>Open Link</span>
                                 </a>
                               )}
                             </span>
                           )}
                           {currentWeeklyTask.task_pdf_url && (
-                            <a href={currentWeeklyTask.task_pdf_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-[10.5px] font-bold text-amber-500 bg-amber-50 border border-amber-200 px-3 py-1 rounded-lg hover:bg-amber-100">
+                            <a href={currentWeeklyTask.task_pdf_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-500 bg-amber-50 border border-amber-200 px-3 py-1 rounded-lg hover:bg-amber-100">
                               <FileText className="h-3.5 w-3.5 text-amber-500" />
                               <span>Reference Doc</span>
                             </a>
@@ -22060,7 +22146,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white scroll-touch">
                         <Table className="w-full border-collapse text-left text-xs font-semibold min-w-[950px]">
                           <TableHeader>
-                            <TableRow className="bg-slate-50 border-b border-slate-200 text-slate-500 font-extrabold uppercase text-[9.5px] whitespace-nowrap">
+                            <TableRow className="bg-slate-50 border-b border-slate-200 text-slate-500 font-extrabold uppercase text-[11px] whitespace-nowrap">
                               <TableHead className="p-3.5 w-12 text-center border-r border-slate-100">#</TableHead>
                               <TableHead className="p-3.5 border-r border-slate-100 min-w-[180px]">Student Name &amp; Email</TableHead>
                               <TableHead className="p-3.5 border-r border-slate-100 w-[110px] text-center">Attendance</TableHead>
@@ -22101,11 +22187,11 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                     <TableCell className="p-3 text-center font-bold text-slate-400 border-r border-slate-100">{idx + 1}</TableCell>
                                     <TableCell className="p-3 border-r border-slate-100">
                                       <div className="font-bold text-slate-900">{student.name}</div>
-                                      <div className="text-[10px] text-amber-500 font-mono font-bold mt-0.5">{student.email}</div>
-                                      <div className="text-[9px] text-slate-400 font-mono">ID: {student.id} {student.register_number ? `• Reg: ${student.register_number}` : ""}</div>
+                                      <div className="text-[11px] text-amber-500 font-mono font-bold mt-0.5">{student.email}</div>
+                                      <div className="text-[11px] text-slate-400 font-mono">ID: {student.id} {student.register_number ? `• Reg: ${student.register_number}` : ""}</div>
                                     </TableCell>
                                     <TableCell className="p-3 text-center border-r border-slate-100">
-                                      <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold ${(entry?.attendance_status || "Present") === "Absent" ? "bg-rose-50 text-rose-700" : "bg-emerald-50 text-emerald-700"
+                                      <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold ${(entry?.attendance_status || "Present") === "Absent" ? "bg-rose-50 text-rose-700" : "bg-emerald-50 text-emerald-700"
                                         }`}>
                                         {entry?.attendance_status || "Present"}
                                       </span>
@@ -22387,27 +22473,27 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       {/* 4 Summary KPI Cards */}
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
                         <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-card space-y-1">
-                          <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Total Periods Logged</span>
+                          <span className="text-[11px] text-slate-400 font-bold uppercase tracking-wider block">Total Periods Logged</span>
                           <div className="text-2xl font-black text-slate-900">{totalLogged}</div>
-                          <span className="text-[9px] text-slate-400 font-semibold block">{filteredLogged} in active filter</span>
+                          <span className="text-[11px] text-slate-400 font-semibold block">{filteredLogged} in active filter</span>
                         </div>
 
                         <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-card space-y-1">
-                          <span className="text-[10px] text-slate-600 font-bold uppercase tracking-wider block">Active Faculty Loggers</span>
+                          <span className="text-[11px] text-slate-600 font-bold uppercase tracking-wider block">Active Faculty Loggers</span>
                           <div className="text-2xl font-black text-slate-900">{activeFacultyCount} / {collegeMentors.length}</div>
-                          <span className="text-[9px] text-slate-400 font-semibold block">Mentors recording lessons</span>
+                          <span className="text-[11px] text-slate-400 font-semibold block">Mentors recording lessons</span>
                         </div>
 
                         <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-card space-y-1">
-                          <span className="text-[10px] text-slate-600 font-bold uppercase tracking-wider block">Academic Courses</span>
+                          <span className="text-[11px] text-slate-600 font-bold uppercase tracking-wider block">Academic Courses</span>
                           <div className="text-2xl font-black text-slate-900">{subjectsTrackedCount} Subjects</div>
-                          <span className="text-[9px] text-slate-500 font-semibold block">With documented lessons</span>
+                          <span className="text-[11px] text-slate-500 font-semibold block">With documented lessons</span>
                         </div>
 
                         <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-card space-y-1">
-                          <span className="text-[10px] text-emerald-600 font-bold uppercase tracking-wider block">Syllabus Units</span>
+                          <span className="text-[11px] text-emerald-600 font-bold uppercase tracking-wider block">Syllabus Units</span>
                           <div className="text-2xl font-black text-emerald-900">{unitsLoggedCount} Units</div>
-                          <span className="text-[9px] text-emerald-600 font-semibold block">Across all batches</span>
+                          <span className="text-[11px] text-emerald-600 font-semibold block">Across all batches</span>
                         </div>
                       </div>
 
@@ -22604,7 +22690,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                               <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider">
                                 Academic Portion Coverage
                               </h3>
-                              <span className="text-[10px] text-slate-400 font-semibold">
+                              <span className="text-[11px] text-slate-400 font-semibold">
                                 {filteredLogs.length} matching period record{filteredLogs.length === 1 ? "" : "s"}
                               </span>
                             </div>
@@ -22632,7 +22718,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           <div className="overflow-x-auto">
                             <Table className="w-full text-left text-xs border-collapse">
                               <TableHeader>
-                                <TableRow className="bg-slate-50 border-b border-slate-200 text-slate-500 font-extrabold uppercase text-[10px] tracking-wider">
+                                <TableRow className="bg-slate-50 border-b border-slate-200 text-slate-500 font-extrabold uppercase text-[11px] tracking-wider">
                                   <TableHead className="p-3 w-12 text-center">#</TableHead>
                                   <TableHead className="p-3">Date &amp; Slot</TableHead>
                                   <TableHead className="p-3">Class Group</TableHead>
@@ -22655,13 +22741,13 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                       <TableCell className="p-3 text-center font-bold text-slate-400 text-[11px]">{rowNum}</TableCell>
                                       <TableCell className="p-3 whitespace-nowrap">
                                         <div className="font-extrabold text-slate-900">{log.date}</div>
-                                        <div className="text-[10px] text-slate-500 font-semibold">{log.period_slot}</div>
+                                        <div className="text-[11px] text-slate-500 font-semibold">{log.period_slot}</div>
                                       </TableCell>
                                       <TableCell className="p-3 font-bold text-slate-700 whitespace-nowrap">
                                         {log.class_group}
                                       </TableCell>
                                       <TableCell className="p-3 text-center whitespace-nowrap">
-                                        <span className="px-2 py-0.5 rounded-full text-[9.5px] font-black uppercase border bg-sky-50 text-sky-700 border-sky-200">
+                                        <span className="px-2 py-0.5 rounded-full text-[11px] font-black uppercase border bg-sky-50 text-sky-700 border-sky-200">
                                           {formatSemesterChip(logSemester)}
                                         </span>
                                       </TableCell>
@@ -22670,10 +22756,10 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                       </TableCell>
                                       <TableCell className="p-3 whitespace-nowrap">
                                         <div className="font-bold text-slate-800">{log.mentor_name || mentorObj?.name || log.mentor_id}</div>
-                                        <div className="text-[10px] text-slate-400 font-mono">{log.mentor_id}</div>
+                                        <div className="text-[11px] text-slate-400 font-mono">{log.mentor_id}</div>
                                       </TableCell>
                                       <TableCell className="p-3 whitespace-nowrap">
-                                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-amber-50 text-amber-700 border border-amber-200">
+                                        <span className="px-2 py-0.5 rounded-full text-[11px] font-black uppercase bg-amber-50 text-amber-700 border border-amber-200">
                                           {log.unit || "Unit 1"}
                                         </span>
                                       </TableCell>
@@ -22686,7 +22772,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                         {(() => {
                                           const isNotDelivered = (log.status || "").toLowerCase().includes("not") || (log.status || "").toLowerCase().includes("missed");
                                           return (
-                                            <span className={`px-2.5 py-0.5 rounded-full text-[9.5px] font-black uppercase border ${isNotDelivered
+                                            <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase border ${isNotDelivered
                                               ? "bg-rose-100 text-rose-800 border-rose-200"
                                               : "bg-emerald-50 text-emerald-700 border-emerald-200"
                                               }`}>
@@ -22695,7 +22781,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                           );
                                         })()}
                                       </TableCell>
-                                      <TableCell className="p-3 max-w-xs text-slate-500 italic text-[10.5px]">
+                                      <TableCell className="p-3 max-w-xs text-slate-500 italic text-[11px]">
                                         {log.comments ? `"${log.comments}"` : "—"}
                                       </TableCell>
                                     </TableRow>
@@ -23074,7 +23160,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                 {/* Academic week and date range are exclusive filter modes. */}
                 <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3 items-end">
                   <div className="space-y-1.5">
-                    <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Period Filter</label>
+                    <label className="text-[11px] text-slate-500 font-extrabold uppercase tracking-wider block">Period Filter</label>
                     <select
                       aria-label="Period Filter"
                       value={camTrackerFilterMode}
@@ -23087,7 +23173,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   </div>
                   {/* Department */}
                   <div className="space-y-1.5">
-                    <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Course</label>
+                    <label className="text-[11px] text-slate-500 font-extrabold uppercase tracking-wider block">Course</label>
                     <select
                       aria-label="Course"
                       value={activeBaseDept}
@@ -23106,7 +23192,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   </div>
                   {/* 2. Semester */}
                   <div className="space-y-1.5">
-                    <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Semester</label>
+                    <label className="text-[11px] text-slate-500 font-extrabold uppercase tracking-wider block">Semester</label>
                     <select
                       aria-label="Semester"
                       value={activeSemester}
@@ -23124,7 +23210,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   {/* Section — hidden when no sections for this course+semester */}
                   {trackerAvailableSections.length > 0 && (
                     <div className="space-y-1.5">
-                      <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Section</label>
+                      <label className="text-[11px] text-slate-500 font-extrabold uppercase tracking-wider block">Section</label>
                       <select
                         aria-label="Section"
                         value={activeSection}
@@ -23139,7 +23225,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   )}
                   {/* 3. Subject */}
                   <div className="space-y-1.5">
-                    <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Skill Subject</label>
+                    <label className="text-[11px] text-slate-500 font-extrabold uppercase tracking-wider block">Skill Subject</label>
                     <select
                       aria-label="Skill Subject"
                       value={activeSubject}
@@ -23155,7 +23241,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   </div>
                   {/* Academic week filter */}
                   <div className="space-y-1.5">
-                    <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Academic Week</label>
+                    <label className="text-[11px] text-slate-500 font-extrabold uppercase tracking-wider block">Academic Week</label>
                     <select
                       aria-label="Academic Week"
                       value={camTrackerFilterMode === "week" ? (activeWeek ?? "") : ""}
@@ -23171,7 +23257,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   </div>
                   {/* Date range filter */}
                   <div className="space-y-1.5">
-                    <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Updated From</label>
+                    <label className="text-[11px] text-slate-500 font-extrabold uppercase tracking-wider block">Updated From</label>
                     <input
                       type="date"
                       aria-label="Updated From Date"
@@ -23183,7 +23269,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Updated To</label>
+                    <label className="text-[11px] text-slate-500 font-extrabold uppercase tracking-wider block">Updated To</label>
                     <input
                       type="date"
                       aria-label="Updated To Date"
@@ -23195,7 +23281,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     />
                   </div>
                 </div>
-                <p className="px-1 text-[10px] text-slate-500">
+                <p className="px-1 text-[11px] text-slate-500">
                   {camTrackerFilterMode === "week"
                     ? "Academic Week filters all tracker data and exports. Date fields are paused."
                     : "Updated Date Range filters all tracker data and exports. Academic Week is paused."}
@@ -23246,21 +23332,21 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         {/* Card 1: Cohort Enrollment */}
                         <div className="p-4.5 rounded-2xl bg-gradient-to-br from-amber-50/60 via-white to-slate-50 border border-amber-200/80 shadow-xs flex flex-col justify-between">
                           <div className="flex items-center justify-between">
-                            <span className="text-[10px] font-black uppercase tracking-wider text-slate-500">Enrolled Students</span>
+                            <span className="text-[11px] font-black uppercase tracking-wider text-slate-500">Enrolled Students</span>
                             <div className="h-7 w-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center">
                               <Users className="h-4 w-4" />
                             </div>
                           </div>
                           <div className="mt-2">
                             <div className="text-2xl font-black text-slate-800">{totalCount}</div>
-                            <div className="text-[10px] text-amber-500 font-bold mt-0.5">{activeBaseDept}{activeSection ? ` • Sec ${activeSection}` : ""} • {activeSemester}</div>
+                            <div className="text-[11px] text-amber-500 font-bold mt-0.5">{activeBaseDept}{activeSection ? ` • Sec ${activeSection}` : ""} • {activeSemester}</div>
                           </div>
                         </div>
 
                         {/* Card 2: Submission Rate */}
                         <div className="p-4.5 rounded-2xl bg-gradient-to-br from-blue-50/80 via-white to-slate-50 border border-blue-100/80 shadow-xs flex flex-col justify-between">
                           <div className="flex items-center justify-between">
-                            <span className="text-[10px] font-black uppercase tracking-wider text-slate-500">Submission Rate</span>
+                            <span className="text-[11px] font-black uppercase tracking-wider text-slate-500">Submission Rate</span>
                             <div className="h-7 w-7 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center">
                               <TrendingUp className="h-4 w-4" />
                             </div>
@@ -23268,7 +23354,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           <div className="mt-2 space-y-1">
                             <div className="flex items-baseline justify-between">
                               <span className="text-2xl font-black text-slate-800">{submissionPercent}%</span>
-                              <span className="text-[10px] font-bold text-slate-400">{submittedCount}/{totalCount} submitted</span>
+                              <span className="text-[11px] font-bold text-slate-400">{submittedCount}/{totalCount} submitted</span>
                             </div>
                             <div className="w-full bg-blue-100/60 rounded-full h-1.5 overflow-hidden">
                               <div className="bg-blue-600 h-full rounded-full transition-all duration-500" style={{ width: `${submissionPercent}%` }} />
@@ -23279,7 +23365,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         {/* Card 3: Evaluation Progress */}
                         <div className="p-4.5 rounded-2xl bg-gradient-to-br from-emerald-50/80 via-white to-slate-50 border border-emerald-100/80 shadow-xs flex flex-col justify-between">
                           <div className="flex items-center justify-between">
-                            <span className="text-[10px] font-black uppercase tracking-wider text-slate-500">Grading Progress</span>
+                            <span className="text-[11px] font-black uppercase tracking-wider text-slate-500">Grading Progress</span>
                             <div className="h-7 w-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
                               <CheckCircle2 className="h-4 w-4" />
                             </div>
@@ -23287,7 +23373,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           <div className="mt-2 space-y-1">
                             <div className="flex items-baseline justify-between">
                               <span className="text-2xl font-black text-slate-800">{gradingPercent}%</span>
-                              <span className="text-[10px] font-bold text-slate-400">{gradedCount}/{submittedCount || 1} evaluated</span>
+                              <span className="text-[11px] font-bold text-slate-400">{gradedCount}/{submittedCount || 1} evaluated</span>
                             </div>
                             <div className="w-full bg-emerald-100/60 rounded-full h-1.5 overflow-hidden">
                               <div className="bg-emerald-600 h-full rounded-full transition-all duration-500" style={{ width: `${gradingPercent}%` }} />
@@ -23298,14 +23384,14 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         {/* Card 4: Cohort Average Score */}
                         <div className="p-4.5 rounded-2xl bg-gradient-to-br from-amber-500/80 via-white to-slate-50 border border-amber-200/80 shadow-xs flex flex-col justify-between">
                           <div className="flex items-center justify-between">
-                            <span className="text-[10px] font-black uppercase tracking-wider text-slate-500">Average Performance</span>
+                            <span className="text-[11px] font-black uppercase tracking-wider text-slate-500">Average Performance</span>
                             <div className="h-7 w-7 rounded-lg bg-amber-50 text-amber-800 flex items-center justify-center">
                               <Award className="h-4 w-4" />
                             </div>
                           </div>
                           <div className="mt-2">
                             <div className="text-2xl font-black text-slate-800">{avgMarks} <span className="text-xs font-bold text-slate-400">/ 10</span></div>
-                            <div className="text-[10px] text-amber-700 font-bold mt-0.5">{gradedScores.length} scored submissions</div>
+                            <div className="text-[11px] text-amber-700 font-bold mt-0.5">{gradedScores.length} scored submissions</div>
                           </div>
                         </div>
                       </div>
@@ -23316,17 +23402,17 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           <div>
                             <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider flex items-center gap-2">
                               <span>Competency &amp; Skill Mastery Infographic</span>
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">{activePeriodLabel}</span>
+                              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">{activePeriodLabel}</span>
                             </h4>
-                            <p className="text-[10px] text-slate-400 font-medium">Distribution across evaluated student submissions</p>
+                            <p className="text-[11px] text-slate-400 font-medium">Distribution across evaluated student submissions</p>
                           </div>
                           {starStudents.length > 0 && (
                             <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="text-[10px] font-extrabold uppercase text-amber-600 flex items-center gap-1">
+                              <span className="text-[11px] font-extrabold uppercase text-amber-600 flex items-center gap-1">
                                 <Star className="h-3 w-3 fill-amber-400 text-amber-500" /> Top Performers:
                               </span>
                               {starStudents.map(st => (
-                                <span key={st.id} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 font-bold text-[10px]">
+                                <span key={st.id} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 font-bold text-[11px]">
                                   {st.name} ({st.score}/10)
                                 </span>
                               ))}
@@ -23351,23 +23437,23 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center pt-1">
                           <div className="p-2 rounded-xl bg-emerald-50/60 border border-emerald-100">
                             <div className="text-xs font-black text-emerald-800">{mastery}</div>
-                            <div className="text-[9px] font-extrabold uppercase tracking-wider text-emerald-700">Mastery (9-10)</div>
+                            <div className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">Mastery (9-10)</div>
                           </div>
                           <div className="p-2 rounded-xl bg-amber-50/60 border border-amber-200">
                             <div className="text-xs font-black text-amber-800">{proficient}</div>
-                            <div className="text-[9px] font-extrabold uppercase tracking-wider text-amber-700">Proficient (7-8)</div>
+                            <div className="text-[11px] font-extrabold uppercase tracking-wider text-amber-700">Proficient (7-8)</div>
                           </div>
                           <div className="p-2 rounded-xl bg-amber-50/60 border border-amber-100">
                             <div className="text-xs font-black text-amber-800">{developing}</div>
-                            <div className="text-[9px] font-extrabold uppercase tracking-wider text-amber-700">Developing (5-6)</div>
+                            <div className="text-[11px] font-extrabold uppercase tracking-wider text-amber-700">Developing (5-6)</div>
                           </div>
                           <div className="p-2 rounded-xl bg-rose-50/60 border border-rose-100">
                             <div className="text-xs font-black text-rose-800">{needsSupport}</div>
-                            <div className="text-[9px] font-extrabold uppercase tracking-wider text-rose-700">Needs Support (0-4)</div>
+                            <div className="text-[11px] font-extrabold uppercase tracking-wider text-rose-700">Needs Support (0-4)</div>
                           </div>
                           <div className="p-2 rounded-xl bg-slate-50 border border-slate-200">
                             <div className="text-xs font-black text-slate-700">{pendingSubmission}</div>
-                            <div className="text-[9px] font-extrabold uppercase tracking-wider text-slate-500">Pending Submission</div>
+                            <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Pending Submission</div>
                           </div>
                         </div>
                       </div>
@@ -23396,7 +23482,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         <h3 className="text-xs font-black text-slate-800 uppercase tracking-widest">
                           {isAllSubjects ? "All Subjects" : activeSubject} — Tasks ({activePeriodLabel})
                         </h3>
-                        <span className="ml-auto flex gap-2 text-[9px] font-bold">
+                        <span className="ml-auto flex gap-2 text-[11px] font-bold">
                           <span className="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700">{activeBaseDept}{activeSection ? ` - ${activeSection}` : ""}</span>
                           <span className="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800">{activeSemester}</span>
                         </span>
@@ -23408,17 +23494,17 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                             return (
                               <div key={t.id} className="bg-white/80 border border-amber-200 p-3 rounded-xl space-y-1">
                                 <div className="flex items-center justify-between gap-2">
-                                  <span className="text-[10px] font-black text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">Week {t.week_number}</span>
-                                  <span className="text-[9px] text-slate-400 font-mono">{t.updated_at ? String(t.updated_at).split("T")[0] : "—"}</span>
+                                  <span className="text-[11px] font-black text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">Week {t.week_number}</span>
+                                  <span className="text-[11px] text-slate-400 font-mono">{t.updated_at ? String(t.updated_at).split("T")[0] : "—"}</span>
                                 </div>
                                 <div className="text-xs font-extrabold text-slate-800">{t.task_name}</div>
                                 {t.task_pdf_url && (
                                   <a href={t.task_pdf_url} target="_blank" rel="noreferrer"
-                                    className="text-[10px] font-bold text-amber-500 hover:underline flex items-center gap-1">
+                                    className="text-[11px] font-bold text-amber-500 hover:underline flex items-center gap-1">
                                     <BookOpen className="h-3 w-3" /> Reference Doc
                                   </a>
                                 )}
-                                <div className="text-[10px] text-slate-500 font-semibold">By: {mentor?.name || "Faculty"}</div>
+                                <div className="text-[11px] text-slate-500 font-semibold">By: {mentor?.name || "Faculty"}</div>
                               </div>
                             );
                           })}
@@ -23506,44 +23592,44 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
 
                       {/* Marks Distribution Bar Chart */}
                       <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card">
-                        <h4 className="text-[10px] font-black text-slate-700 uppercase tracking-wider mb-1">
+                        <h4 className="text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1">
                           Marks Distribution
                         </h4>
-                        <p className="text-[9px] text-slate-400 font-medium mb-3">{camTrackerFromDate} → {camTrackerToDate} · {rangeEntries.filter(e => e.marks !== null).length} graded entries</p>
+                        <p className="text-[11px] text-slate-400 font-medium mb-3">{camTrackerFromDate} → {camTrackerToDate} · {rangeEntries.filter(e => e.marks !== null).length} graded entries</p>
                         <div className="space-y-2.5">
                           {buckets.map(b => (
                             <div key={b.label} className="flex items-center gap-2">
-                              <span className="text-[9px] font-bold text-slate-500 w-8 shrink-0">{b.label}</span>
+                              <span className="text-[11px] font-bold text-slate-500 w-8 shrink-0">{b.label}</span>
                               <div className="flex-1 bg-slate-100 rounded-full h-3 overflow-hidden">
                                 <div
                                   className="h-full rounded-full transition-all duration-700"
                                   style={{ width: `${Math.round((b.count / maxBucket) * 100)}%`, backgroundColor: b.color }}
                                 />
                               </div>
-                              <span className="text-[10px] font-black text-slate-700 w-4 shrink-0 text-right">{b.count}</span>
+                              <span className="text-[11px] font-black text-slate-700 w-4 shrink-0 text-right">{b.count}</span>
                             </div>
                           ))}
                         </div>
                         <div className="mt-3 pt-3 border-t border-slate-100 grid grid-cols-2 gap-2 text-center">
                           <div>
                             <div className="text-base font-black text-slate-800">{graded}</div>
-                            <div className="text-[8px] font-bold uppercase tracking-wider text-slate-400">Graded</div>
+                            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Graded</div>
                           </div>
                           <div>
                             <div className="text-base font-black text-slate-800">
                               {graded > 0 ? (rangeEntries.filter(e => e.marks !== null && e.marks !== undefined).reduce((s: number, e: any) => s + (e.marks ?? 0), 0) / graded).toFixed(1) : "—"}
                             </div>
-                            <div className="text-[8px] font-bold uppercase tracking-wider text-slate-400">Avg Marks</div>
+                            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Avg Marks</div>
                           </div>
                         </div>
                       </div>
 
                       {/* Submission + Grading Rate Donuts */}
                       <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card flex flex-col">
-                        <h4 className="text-[10px] font-black text-slate-700 uppercase tracking-wider mb-1">
+                        <h4 className="text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1">
                           Completion Rate
                         </h4>
-                        <p className="text-[9px] text-slate-400 font-medium mb-3">In selected date range</p>
+                        <p className="text-[11px] text-slate-400 font-medium mb-3">In selected date range</p>
                         <div className="flex flex-1 items-center justify-around">
                           {[
                             { label: "Submitted", value: submissionRate, count: submitted, color: chart.indigo, track: "#e0e7ff" },
@@ -23566,7 +23652,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                     {d.count}/{studentCount}
                                   </text>
                                 </svg>
-                                <span className="text-[9px] font-black text-slate-500 uppercase tracking-wider">{d.label}</span>
+                                <span className="text-[11px] font-black text-slate-500 uppercase tracking-wider">{d.label}</span>
                               </div>
                             );
                           })}
@@ -23575,12 +23661,12 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
 
                       {/* Week-over-Week Trend */}
                       <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card">
-                        <h4 className="text-[10px] font-black text-slate-700 uppercase tracking-wider mb-1">
+                        <h4 className="text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1">
                           Avg Marks — Week Trend
                         </h4>
-                        <p className="text-[9px] text-slate-400 font-medium mb-3">Weeks with data in selected range</p>
+                        <p className="text-[11px] text-slate-400 font-medium mb-3">Weeks with data in selected range</p>
                         {!hasAnyTrendData ? (
-                          <div className="h-20 flex items-center justify-center text-[10px] text-slate-400 italic">No graded data yet.</div>
+                          <div className="h-20 flex items-center justify-center text-[11px] text-slate-400 italic">No graded data yet.</div>
                         ) : (
                           <div className="overflow-x-auto">
                             <svg width={tW} height={tH + 20} viewBox={`0 0 ${tW} ${tH + 20}`} style={{ minWidth: "100%" }}>
@@ -23650,9 +23736,9 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                             </svg>
                           </div>
                         )}
-                        <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-[9px] text-slate-400 font-semibold">
+                        <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400 font-semibold">
                           <span>Week 1</span>
-                          <span className="text-[8px] text-amber-400 font-black">● {activePeriodLabel} selected</span>
+                          <span className="text-[11px] text-amber-400 font-black">● {activePeriodLabel} selected</span>
                           <span>Week 15</span>
                         </div>
                       </div>
@@ -23663,7 +23749,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                 {/* Submissions & Marks Audit Table */}
                 <div className="bg-white border border-slate-100 rounded-2xl p-6 shadow-card space-y-4">
                   <h3 className="text-xs font-black text-slate-800 uppercase tracking-widest border-b border-slate-100 pb-2">
-                    Submissions &amp; Evaluations Audit <span className="ml-2 text-[9px] font-bold normal-case tracking-normal text-slate-400">{activePeriodLabel}</span>
+                    Submissions &amp; Evaluations Audit <span className="ml-2 text-[11px] font-bold normal-case tracking-normal text-slate-400">{activePeriodLabel}</span>
                   </h3>
                   {(() => {
                     if (!activeBaseDept || !activeSemester || !activeSubject || (camTrackerFilterMode === "week" && activeWeek === null)) {
@@ -23695,7 +23781,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       <div className="overflow-x-auto rounded-xl border border-slate-200 shadow-sm bg-white scroll-touch">
                         <Table className="w-full border-collapse text-left text-xs min-w-[760px]">
                           <TableHeader>
-                            <TableRow className="bg-slate-50 border-b border-slate-200 text-slate-500 font-extrabold uppercase text-[9.5px] whitespace-nowrap">
+                            <TableRow className="bg-slate-50 border-b border-slate-200 text-slate-500 font-extrabold uppercase text-[11px] whitespace-nowrap">
                               <TableHead className="p-3 w-12 text-center border-r border-slate-100">#</TableHead>
                               <TableHead className="p-3 border-r border-slate-100 min-w-[180px]">Student Info</TableHead>
                               <TableHead className="p-3 border-r border-slate-100 w-[180px]">Submission Link</TableHead>
@@ -23725,8 +23811,8 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                   </TableCell>
                                   <TableCell className="p-3 border-r border-slate-100">
                                     <div className="font-bold text-slate-900 leading-tight">{student.name}</div>
-                                    <div className="text-[10px] text-amber-600 font-mono font-bold mt-0.5">{student.email || student.id}</div>
-                                    <div className="text-[9.5px] text-slate-400 font-mono">{student.classGroup || "—"} {student.register_number ? `• Reg: ${student.register_number}` : ""}</div>
+                                    <div className="text-[11px] text-amber-600 font-mono font-bold mt-0.5">{student.email || student.id}</div>
+                                    <div className="text-[11px] text-slate-400 font-mono">{student.classGroup || "—"} {student.register_number ? `• Reg: ${student.register_number}` : ""}</div>
                                   </TableCell>
                                   <TableCell className="p-3 border-r border-slate-100">
                                     {submissionUrl ? (
@@ -23741,14 +23827,14 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                         <span className="truncate">{submissionUrl}</span>
                                       </a>
                                     ) : (
-                                      <span className="text-[10px] text-slate-400 italic">No submission yet</span>
+                                      <span className="text-[11px] text-slate-400 italic">No submission yet</span>
                                     )}
                                   </TableCell>
                                   <TableCell className="p-3 font-semibold text-slate-600 border-r border-slate-100">
                                     {feedback ? (
                                       <p className="line-clamp-2 text-xs">{feedback}</p>
                                     ) : (
-                                      <span className="text-[10px] text-slate-300 italic">No feedback entered</span>
+                                      <span className="text-[11px] text-slate-300 italic">No feedback entered</span>
                                     )}
                                   </TableCell>
                                   <TableCell className="p-3 text-center">
@@ -23757,7 +23843,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                         {marks} / 10
                                       </span>
                                     ) : (
-                                      <span className="text-[10px] text-slate-400 font-bold bg-slate-50 border border-slate-200 px-2 py-0.5 rounded">Pending</span>
+                                      <span className="text-[11px] text-slate-400 font-bold bg-slate-50 border border-slate-200 px-2 py-0.5 rounded">Pending</span>
                                     )}
                                   </TableCell>
                                 </TableRow>
@@ -23942,7 +24028,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       </div>
                       <div>
                         <span className="text-xl font-extrabold text-slate-900 block leading-tight">{campusStudents.length}</span>
-                        <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Total Registered Students</span>
+                        <span className="text-[11px] text-slate-500 font-bold uppercase tracking-wider">Total Registered Students</span>
                       </div>
                     </div>
 
@@ -23952,7 +24038,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       </div>
                       <div>
                         <span className="text-xl font-extrabold text-slate-900 block leading-tight">{classGroupsCount}</span>
-                        <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Active Cohorts / Batches</span>
+                        <span className="text-[11px] text-slate-500 font-bold uppercase tracking-wider">Active Cohorts / Batches</span>
                       </div>
                     </div>
 
@@ -23962,7 +24048,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       </div>
                       <div>
                         <span className="text-xl font-extrabold text-slate-900 block leading-tight">{completeProfilesCount}</span>
-                        <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Detailed Profiles Mapped</span>
+                        <span className="text-[11px] text-slate-500 font-bold uppercase tracking-wider">Detailed Profiles Mapped</span>
                       </div>
                     </div>
                   </div>
@@ -23985,7 +24071,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                 <div className="flex items-center gap-2.5 flex-wrap">
                   {/* Course / Department Filter */}
                   <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5">
-                    <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Course:</span>
+                    <span className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider">Course:</span>
                     <select aria-label="Course filter"
                       value={studentDirDeptFilter}
                       onChange={(e) => {
@@ -24007,7 +24093,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
 
                   {/* Year Filter */}
                   <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5">
-                    <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Year:</span>
+                    <span className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider">Year:</span>
                     <select aria-label="Year filter"
                       value={studentYearFilter}
                       onChange={(e) => {
@@ -24041,7 +24127,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     if (secOpts.length === 0) return null;
                     return (
                       <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5">
-                        <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Section:</span>
+                        <span className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider">Section:</span>
                         <select aria-label="Section filter"
                           value={studentDirSecFilter}
                           onChange={(e) => setStudentDirSecFilter(e.target.value)}
@@ -24059,7 +24145,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   {/* Shift Filter */}
                   {isCampusShiftBased && (
                     <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5">
-                      <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Shift:</span>
+                      <span className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider">Shift:</span>
                       <select aria-label="Shift filter"
                         value={studentShiftFilter}
                         onChange={(e) => setStudentShiftFilter(e.target.value)}
@@ -24075,7 +24161,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
 
                   {/* Status Filter (Active / Graduated / All) */}
                   <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5">
-                    <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Status:</span>
+                    <span className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider">Status:</span>
                     <select aria-label="Student status filter"
                       value={studentStatusFilter}
                       onChange={(e) => setStudentStatusFilter(e.target.value as any)}
@@ -24292,7 +24378,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       <div className="overflow-x-auto rounded-xl border border-slate-200 shadow-xs">
                         <Table className="w-full border-collapse text-left text-xs font-semibold min-w-[2100px]">
                           <TableHeader>
-                            <TableRow className="bg-gradient-to-r from-slate-50 to-amber-50/30 border-b border-slate-200 text-slate-600 font-extrabold uppercase text-[9.5px] tracking-wider whitespace-nowrap">
+                            <TableRow className="bg-gradient-to-r from-slate-50 to-amber-50/30 border-b border-slate-200 text-slate-600 font-extrabold uppercase text-[11px] tracking-wider whitespace-nowrap">
                               <TableHead className="p-3 w-10 text-center">
                                 <input
                                   type="checkbox"
@@ -24379,21 +24465,21 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                           <div className="font-bold text-slate-800 flex items-center gap-1.5">
                                             <span>{st.department || "General"}</span>
                                             {String(st.status || "").toLowerCase() === "graduated" && (
-                                              <span className="px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-700 text-[9px] font-extrabold uppercase">
+                                              <span className="px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-extrabold uppercase">
                                                 Graduated
                                               </span>
                                             )}
                                           </div>
-                                          <div className="text-[10px] text-amber-500 font-semibold">{yearLabel}</div>
+                                          <div className="text-[11px] text-amber-500 font-semibold">{yearLabel}</div>
                                           {st.classGroup && (
-                                            <div className="text-[9.5px] text-slate-500 font-medium">{st.classGroup}</div>
+                                            <div className="text-[11px] text-slate-500 font-medium">{st.classGroup}</div>
                                           )}
                                           {incharge ? (
-                                            <div className="text-[9.5px] font-bold text-amber-700 mt-0.5">
+                                            <div className="text-[11px] font-bold text-amber-700 mt-0.5">
                                               Incharge: {incharge}
                                             </div>
                                           ) : (
-                                            <div className="text-[9.5px] text-slate-400 mt-0.5">
+                                            <div className="text-[11px] text-slate-400 mt-0.5">
                                               Incharge: Not Assigned
                                             </div>
                                           )}
@@ -24463,22 +24549,22 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                   <TableCell className="p-3">
                                     <div className="flex items-center gap-1.5">
                                       {st.linkedin_link && (
-                                        <a href={st.linkedin_link} target="_blank" rel="noreferrer" className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-600 hover:bg-blue-100 text-[9.5px] font-bold">LinkedIn</a>
+                                        <a href={st.linkedin_link} target="_blank" rel="noreferrer" className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-600 hover:bg-blue-100 text-[11px] font-bold">LinkedIn</a>
                                       )}
                                       {st.github_id && (
-                                        <a href={st.github_id.startsWith("http") ? st.github_id : `https://github.com/${st.github_id}`} target="_blank" rel="noreferrer" className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 hover:bg-slate-200 text-[9.5px] font-bold">GitHub</a>
+                                        <a href={st.github_id.startsWith("http") ? st.github_id : `https://github.com/${st.github_id}`} target="_blank" rel="noreferrer" className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 hover:bg-slate-200 text-[11px] font-bold">GitHub</a>
                                       )}
                                       {st.hackerrank_link && (
-                                        <a href={st.hackerrank_link} target="_blank" rel="noreferrer" className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-600 hover:bg-emerald-100 text-[9.5px] font-bold">HackerRank</a>
+                                        <a href={st.hackerrank_link} target="_blank" rel="noreferrer" className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-600 hover:bg-emerald-100 text-[11px] font-bold">HackerRank</a>
                                       )}
                                       {st.leetcode_link && (
-                                        <a href={st.leetcode_link} target="_blank" rel="noreferrer" className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-600 hover:bg-amber-100 text-[9.5px] font-bold">LeetCode</a>
+                                        <a href={st.leetcode_link} target="_blank" rel="noreferrer" className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-600 hover:bg-amber-100 text-[11px] font-bold">LeetCode</a>
                                       )}
                                       {st.figma_link && (
-                                        <a href={st.figma_link} target="_blank" rel="noreferrer" className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 hover:bg-amber-50 text-[9.5px] font-bold">Figma</a>
+                                        <a href={st.figma_link} target="_blank" rel="noreferrer" className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 hover:bg-amber-50 text-[11px] font-bold">Figma</a>
                                       )}
                                       {!st.linkedin_link && !st.github_id && !st.hackerrank_link && !st.leetcode_link && !st.figma_link && (
-                                        <span className="text-[10px] text-slate-300 italic">—</span>
+                                        <span className="text-[11px] text-slate-300 italic">—</span>
                                       )}
                                     </div>
                                   </TableCell>
@@ -24597,19 +24683,19 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                 {/* Top KPI Cards */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div className="p-4 bg-white border border-slate-100 rounded-2xl shadow-card">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-1">Total Campus Cohorts</span>
+                    <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 block mb-1">Total Campus Cohorts</span>
                     <span className="text-2xl font-black text-slate-800">{uniqueClasses.length}</span>
-                    <span className="text-[10px] font-semibold text-slate-500 block mt-1">{collegeStudents.length} total students enrolled</span>
+                    <span className="text-[11px] font-semibold text-slate-500 block mt-1">{collegeStudents.length} total students enrolled</span>
                   </div>
                   <div className="p-4 bg-white border border-slate-100 rounded-2xl shadow-card">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-1">Edit Access Enabled</span>
+                    <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 block mb-1">Edit Access Enabled</span>
                     <span className="text-2xl font-black text-emerald-600">{enabledClassesCount}</span>
-                    <span className="text-[10px] font-semibold text-emerald-600 block mt-1">Cohorts permitted to update profile</span>
+                    <span className="text-[11px] font-semibold text-emerald-600 block mt-1">Cohorts permitted to update profile</span>
                   </div>
                   <div className="p-4 bg-white border border-slate-100 rounded-2xl shadow-card">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-1">Edit Access Locked</span>
+                    <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 block mb-1">Edit Access Locked</span>
                     <span className="text-2xl font-black text-rose-600">{disabledClassesCount}</span>
-                    <span className="text-[10px] font-semibold text-rose-600 block mt-1">Cohorts restricted from editing</span>
+                    <span className="text-[11px] font-semibold text-rose-600 block mt-1">Cohorts restricted from editing</span>
                   </div>
                 </div>
 
@@ -24619,7 +24705,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     <h3 className="text-xs font-black text-slate-800 uppercase tracking-wider">
                       Cohort Access Permissions
                     </h3>
-                    <p className="text-[10px] text-slate-400 font-semibold mt-0.5">
+                    <p className="text-[11px] text-slate-400 font-semibold mt-0.5">
                       Toggle the switch for any cohort to immediately grant or revoke student profile self-edit permissions.
                     </p>
                   </div>
@@ -24645,14 +24731,14 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                             <div className="space-y-1">
                               <div className="flex items-center gap-1.5">
                                 <h4 className="text-xs font-bold text-slate-800">{cls}</h4>
-                                <span className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded-full ${isAllowed
+                                <span className={`text-[11px] font-extrabold px-1.5 py-0.5 rounded-full ${isAllowed
                                   ? "bg-emerald-100 text-emerald-800"
                                   : "bg-slate-100 text-slate-500"
                                   }`}>
                                   {isAllowed ? "Allowed" : "Locked"}
                                 </span>
                               </div>
-                              <span className="text-[9px] text-slate-400 font-semibold block">
+                              <span className="text-[11px] text-slate-400 font-semibold block">
                                 {enrolledCount} enrolled student{enrolledCount === 1 ? "" : "s"}
                               </span>
                             </div>
@@ -24683,30 +24769,30 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
               {/* Top Summary KPI Cards */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                 <div className="p-4 bg-white border border-slate-100 rounded-2xl shadow-card">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-1">Campus Events</span>
+                  <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 block mb-1">Campus Events</span>
                   <span className="text-2xl font-black text-slate-800">{filteredEvents.length}</span>
-                  <span className="text-[10px] font-semibold text-slate-400 block mt-1">Configured for this campus</span>
+                  <span className="text-[11px] font-semibold text-slate-400 block mt-1">Configured for this campus</span>
                 </div>
                 <div className="p-4 bg-white border border-slate-100 rounded-2xl shadow-card">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-1">Upcoming Fests</span>
+                  <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 block mb-1">Upcoming Fests</span>
                   <span className="text-2xl font-black text-amber-600">
                     {filteredEvents.filter(e => (e.status || "Upcoming") === "Upcoming").length}
                   </span>
-                  <span className="text-[10px] font-semibold text-amber-600 block mt-1">Yet to begin</span>
+                  <span className="text-[11px] font-semibold text-amber-600 block mt-1">Yet to begin</span>
                 </div>
                 <div className="p-4 bg-white border border-slate-100 rounded-2xl shadow-card">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-1">Live &amp; Ongoing</span>
+                  <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 block mb-1">Live &amp; Ongoing</span>
                   <span className="text-2xl font-black text-emerald-600">
                     {filteredEvents.filter(e => e.status === "Ongoing").length}
                   </span>
-                  <span className="text-[10px] font-semibold text-emerald-600 block mt-1">Running right now</span>
+                  <span className="text-[11px] font-semibold text-emerald-600 block mt-1">Running right now</span>
                 </div>
                 <div className="p-4 bg-white border border-slate-100 rounded-2xl shadow-card">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-1">Completed &amp; Memories</span>
+                  <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 block mb-1">Completed &amp; Memories</span>
                   <span className="text-2xl font-black text-amber-600">
                     {filteredEvents.filter(e => e.status === "Completed").length}
                   </span>
-                  <span className="text-[10px] font-semibold text-amber-600 block mt-1">Wrapped up with photos</span>
+                  <span className="text-[11px] font-semibold text-amber-600 block mt-1">Wrapped up with photos</span>
                 </div>
               </div>
 
@@ -24723,7 +24809,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   >
                     <Calendar className="h-4 w-4" />
                     <span>Campus Events &amp; Hackathons</span>
-                    <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-extrabold ${eventSubTab === "events" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"
+                    <span className={`text-[11px] px-1.5 py-0.2 rounded-full font-extrabold ${eventSubTab === "events" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"
                       }`}>
                       {filteredEvents.length}
                     </span>
@@ -24739,7 +24825,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   >
                     <Award className="h-4 w-4" />
                     <span>Achievements</span>
-                    <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-extrabold ${eventSubTab === "achievements" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"
+                    <span className={`text-[11px] px-1.5 py-0.2 rounded-full font-extrabold ${eventSubTab === "achievements" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"
                       }`}>
                       {achievementsList.length}
                     </span>
@@ -24757,7 +24843,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           <Calendar className="h-4 w-4 text-indigo-600" />
                           Campus Fests, Functions &amp; Event Console
                         </h3>
-                        <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-pink-50 text-indigo-600 border border-pink-100">
+                        <span className="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-pink-50 text-indigo-600 border border-pink-100">
                           {filteredEvents.length} Events on this Campus
                         </span>
                       </div>
@@ -24853,7 +24939,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         <button
                           type="button"
                           onClick={() => setEventViewMode("cards")}
-                          className={`flex-1 py-1 text-[10.5px] font-extrabold rounded-lg transition-all cursor-pointer ${eventViewMode === "cards" ? "bg-white text-zinc-900 shadow-xs" : "text-slate-500 hover:text-slate-800"
+                          className={`flex-1 py-1 text-[11px] font-extrabold rounded-lg transition-all cursor-pointer ${eventViewMode === "cards" ? "bg-white text-zinc-900 shadow-xs" : "text-slate-500 hover:text-slate-800"
                             }`}
                         >
                           Cards
@@ -24861,7 +24947,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         <button
                           type="button"
                           onClick={() => setEventViewMode("timeline")}
-                          className={`flex-1 py-1 text-[10.5px] font-extrabold rounded-lg transition-all cursor-pointer ${eventViewMode === "timeline" ? "bg-white text-zinc-900 shadow-xs" : "text-slate-500 hover:text-slate-800"
+                          className={`flex-1 py-1 text-[11px] font-extrabold rounded-lg transition-all cursor-pointer ${eventViewMode === "timeline" ? "bg-white text-zinc-900 shadow-xs" : "text-slate-500 hover:text-slate-800"
                             }`}
                         >
                           Timeline
@@ -24869,7 +24955,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         <button
                           type="button"
                           onClick={() => setEventViewMode("table")}
-                          className={`flex-1 py-1 text-[10.5px] font-extrabold rounded-lg transition-all cursor-pointer ${eventViewMode === "table" ? "bg-white text-zinc-900 shadow-xs" : "text-slate-500 hover:text-slate-800"
+                          className={`flex-1 py-1 text-[11px] font-extrabold rounded-lg transition-all cursor-pointer ${eventViewMode === "table" ? "bg-white text-zinc-900 shadow-xs" : "text-slate-500 hover:text-slate-800"
                             }`}
                         >
                           Table
@@ -24940,10 +25026,10 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                   <img src={eventPhotosList[0]} alt={ev.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-90" />
                                   <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-black/30" />
                                   <div className="absolute top-3 left-3 right-3 flex items-center justify-between">
-                                    <span className={`text-[9.5px] font-black uppercase px-2.5 py-1 rounded-lg backdrop-blur-md bg-white/90 text-slate-900 shadow-sm`}>
+                                    <span className={`text-[11px] font-black uppercase px-2.5 py-1 rounded-lg backdrop-blur-md bg-white/90 text-slate-900 shadow-sm`}>
                                       {ev.category || "Fest"}
                                     </span>
-                                    <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-black/60 text-white backdrop-blur-xs border border-white/20 flex items-center gap-1">
+                                    <span className="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-black/60 text-white backdrop-blur-xs border border-white/20 flex items-center gap-1">
                                       {eventPhotosList.length} Photos
                                     </span>
                                   </div>
@@ -24952,7 +25038,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                       <Calendar className="h-3.5 w-3.5 text-pink-400" />
                                       {ev.date}{ev.end_date ? ` → ${ev.end_date}` : ""}
                                     </span>
-                                    <span className={`text-[10px] font-black px-2 py-0.5 rounded-md ${daysDiff === 0 ? "bg-emerald-500 text-white animate-pulse" : "bg-white/20 text-white backdrop-blur-xs"
+                                    <span className={`text-[11px] font-black px-2 py-0.5 rounded-md ${daysDiff === 0 ? "bg-emerald-500 text-white animate-pulse" : "bg-white/20 text-white backdrop-blur-xs"
                                       }`}>
                                       {countdownText}
                                     </span>
@@ -24961,10 +25047,10 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                               ) : (
                                 <div className="h-20 bg-slate-900 dark:bg-slate-950 p-3.5 flex items-center justify-between relative overflow-hidden">
                                   <div className="absolute -right-4 -top-4 w-24 h-24 bg-white/10 rounded-full blur-xl pointer-events-none" />
-                                  <span className={`text-[9.5px] font-black uppercase px-2.5 py-1 rounded-lg backdrop-blur-md bg-white/90 text-slate-900 shadow-sm z-10`}>
+                                  <span className={`text-[11px] font-black uppercase px-2.5 py-1 rounded-lg backdrop-blur-md bg-white/90 text-slate-900 shadow-sm z-10`}>
                                     {ev.category || "Fest"}
                                   </span>
-                                  <span className={`text-[10px] font-black px-2 py-0.5 rounded-md z-10 ${daysDiff === 0 ? "bg-emerald-500 text-white animate-pulse" : "bg-white/20 text-white backdrop-blur-xs"
+                                  <span className={`text-[11px] font-black px-2 py-0.5 rounded-md z-10 ${daysDiff === 0 ? "bg-emerald-500 text-white animate-pulse" : "bg-white/20 text-white backdrop-blur-xs"
                                     }`}>
                                     {countdownText}
                                   </span>
@@ -24992,13 +25078,13 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                   )}
 
                                   {ev.coordinator && (
-                                    <div className="text-[10.5px] text-slate-600 font-medium flex items-center gap-1">
+                                    <div className="text-[11px] text-slate-600 font-medium flex items-center gap-1">
                                       <span className="font-bold text-slate-400">Lead:</span> {ev.coordinator}
                                     </div>
                                   )}
 
                                   {ev.chief_guest && (
-                                    <div className="text-[10.5px] text-amber-800 bg-amber-50/70 p-1.5 rounded-lg border border-amber-200/60 font-semibold">
+                                    <div className="text-[11px] text-amber-800 bg-amber-50/70 p-1.5 rounded-lg border border-amber-200/60 font-semibold">
                                       <span className="font-bold text-amber-500">Guest:</span> {ev.chief_guest}
                                     </div>
                                   )}
@@ -25027,7 +25113,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                       {eventPhotosList.length > 4 && (
                                         <div
                                           onClick={() => setSelectedPhotoLightbox({ src: eventPhotosList[4], title: ev.name })}
-                                          className="h-10 w-10 shrink-0 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-[10px] font-black text-slate-600 cursor-pointer"
+                                          className="h-10 w-10 shrink-0 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-[11px] font-black text-slate-600 cursor-pointer"
                                         >
                                           +{eventPhotosList.length - 4}
                                         </div>
@@ -25036,7 +25122,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                   )}
 
                                   {/* Quick Upload Event Moment / Photo */}
-                                  <div className="flex items-center justify-between gap-1 text-[10.5px]">
+                                  <div className="flex items-center justify-between gap-1 text-[11px]">
                                     <label className="text-amber-500 hover:text-amber-800 font-extrabold flex items-center gap-1 cursor-pointer">
                                       
                                       <span>Upload Moments</span>
@@ -25051,7 +25137,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                         className="hidden"
                                       />
                                     </label>
-                                    <span className="text-[10px] font-semibold text-slate-400">{ev.department || "All Depts"}</span>
+                                    <span className="text-[11px] font-semibold text-slate-400">{ev.department || "All Depts"}</span>
                                   </div>
 
                                   {/* Associated Student Achievements Section */}
@@ -25078,7 +25164,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                               setEventSubTab("achievements");
                                               setAchSearchQuery(ev.name);
                                             }}
-                                            className="inline-flex items-center gap-1 text-[10px] font-black text-amber-700 hover:text-zinc-900 bg-amber-50 hover:bg-amber-100 px-2 py-1 rounded-lg border border-amber-200 cursor-pointer transition-colors"
+                                            className="inline-flex items-center gap-1 text-[11px] font-black text-amber-700 hover:text-zinc-900 bg-amber-50 hover:bg-amber-100 px-2 py-1 rounded-lg border border-amber-200 cursor-pointer transition-colors"
                                             title="View recorded student accolades for this event"
                                           >
                                             <Sparkles className="h-3 w-3 text-amber-500" />
@@ -25098,7 +25184,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                   {!readOnly ? (
                                     <div className="flex items-center gap-1.5">
                                       {statusUpdatingId === ev.id ? (
-                                        <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10.5px] font-extrabold bg-slate-100 text-slate-600 border border-slate-200">
+                                        <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-extrabold bg-slate-100 text-slate-600 border border-slate-200">
                                           <Loader2 className="h-3 w-3 animate-spin text-amber-500 shrink-0" />
                                           <span>Updating...</span>
                                         </div>
@@ -25107,7 +25193,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                           disabled={statusUpdatingId === ev.id}
                                           value={ev.status || "Upcoming"}
                                           onChange={(e) => handleUpdateEventStatus(ev, e.target.value)}
-                                          className={`text-[10.5px] font-black rounded-lg px-2 py-1 cursor-pointer border transition-all ${ev.status === "Ongoing"
+                                          className={`text-[11px] font-black rounded-lg px-2 py-1 cursor-pointer border transition-all ${ev.status === "Ongoing"
                                               ? "bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100"
                                               : ev.status === "Completed"
                                                 ? "bg-slate-100 text-slate-800 border-slate-300 hover:bg-slate-200"
@@ -25132,7 +25218,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                           type="button"
                                           disabled={statusUpdatingId === ev.id}
                                           onClick={() => handleUpdateEventStatus(ev, "Completed")}
-                                          className="px-2 py-1 rounded-lg text-[10.5px] font-bold bg-white hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 border border-slate-200 hover:border-emerald-300 transition-all cursor-pointer flex items-center gap-1 shadow-2xs"
+                                          className="px-2 py-1 rounded-lg text-[11px] font-bold bg-white hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 border border-slate-200 hover:border-emerald-300 transition-all cursor-pointer flex items-center gap-1 shadow-2xs"
                                           title="Mark event as completed"
                                         >
                                           <Check className="h-3 w-3 text-emerald-600" />
@@ -25142,7 +25228,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                     </div>
                                   ) : (
                                     <span
-                                      className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold ${ev.status === "Ongoing"
+                                      className={`px-2 py-0.5 rounded-md text-[11px] font-extrabold ${ev.status === "Ongoing"
                                         ? "bg-emerald-100 text-emerald-800 border border-emerald-200"
                                         : ev.status === "Completed"
                                           ? "bg-slate-200 text-slate-700"
@@ -25203,7 +25289,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                             <div className="bg-slate-50/70 border border-slate-100 p-4 rounded-2xl space-y-2 hover:bg-white transition-all shadow-card">
                               <div className="flex items-center justify-between flex-wrap gap-2">
                                 <span className="text-xs font-mono font-black text-amber-500">{ev.date}{ev.end_date ? ` → ${ev.end_date}` : ""}</span>
-                                <span className="text-[10px] font-extrabold px-2 py-0.5 rounded bg-amber-100 text-amber-800 uppercase">{ev.category || "Fest"}</span>
+                                <span className="text-[11px] font-extrabold px-2 py-0.5 rounded bg-amber-100 text-amber-800 uppercase">{ev.category || "Fest"}</span>
                               </div>
                               <h4 className="text-sm font-extrabold text-slate-900">{ev.name}</h4>
                               {ev.venue && <p className="text-[11px] text-slate-500 font-semibold">{ev.venue}</p>}
@@ -25220,7 +25306,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     <div className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-x-auto">
                       <Table className="w-full text-left text-xs font-semibold">
                         <TableHeader>
-                          <TableRow className="bg-slate-50 border-b border-slate-200 text-slate-600 font-extrabold uppercase text-[9.5px] tracking-wider">
+                          <TableRow className="bg-slate-50 border-b border-slate-200 text-slate-600 font-extrabold uppercase text-[11px] tracking-wider">
                             <TableHead className="p-3">Event Title</TableHead>
                             <TableHead className="p-3">Dates</TableHead>
                             <TableHead className="p-3">Category</TableHead>
@@ -25249,7 +25335,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                         disabled={statusUpdatingId === ev.id}
                                         value={ev.status || "Upcoming"}
                                         onChange={(e) => handleUpdateEventStatus(ev, e.target.value)}
-                                        className="text-[10.5px] font-bold rounded-lg px-2 py-0.5 border border-slate-200 inset-shadow-well bg-sunken cursor-pointer"
+                                        className="text-[11px] font-bold rounded-lg px-2 py-0.5 border border-slate-200 inset-shadow-well bg-sunken cursor-pointer"
                                       >
                                         <option value="Upcoming">Upcoming</option>
                                         <option value="Ongoing">Ongoing</option>
@@ -25260,7 +25346,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                     )}
                                   </div>
                                 ) : (
-                                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700">{ev.status || "Upcoming"}</span>
+                                  <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-50 text-amber-700">{ev.status || "Upcoming"}</span>
                                 )}
                               </TableCell>
                               <TableCell className="p-3 text-slate-600">{ev.venue || "—"}</TableCell>
@@ -25408,29 +25494,29 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                               {/* Top Badges Row */}
                               <div className="flex items-center justify-between gap-1.5 flex-wrap">
                                 <div className="flex items-center gap-1.5 flex-wrap">
-                                  <span className="text-[10px] font-black px-2.5 py-0.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200">
+                                  <span className="text-[11px] font-black px-2.5 py-0.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200">
                                     {ach.badge || "Winner"}
                                   </span>
                                   {isTeam ? (
-                                    <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 flex items-center gap-1">
+                                    <span className="text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 flex items-center gap-1">
                                       <Users className="h-3 w-3" />
                                       <span>{ach.team_name ? `Team: ${ach.team_name}` : "Team Entry"}</span>
                                     </span>
                                   ) : (
-                                    <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200 flex items-center gap-1">
+                                    <span className="text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200 flex items-center gap-1">
                                       <User className="h-3 w-3" />
                                       <span>Individual</span>
                                     </span>
                                   )}
                                   {ach.achievement_level && (
-                                    <span className="text-[9.5px] font-bold px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 border border-sky-100">
+                                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 border border-sky-100">
                                       {ach.achievement_level}
                                     </span>
                                   )}
                                 </div>
 
                                 {ach.reward_prize && (
-                                  <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 shrink-0">
+                                  <span className="text-[11px] font-black px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 shrink-0">
                                     {ach.reward_prize}
                                   </span>
                                 )}
@@ -25464,12 +25550,12 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                               {/* Student Recipients Chips */}
                               {studentsArr.length > 0 && (
                                 <div className="space-y-1 pt-1">
-                                  <span className="text-[9.5px] font-extrabold text-slate-400 uppercase tracking-wider">
+                                  <span className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider">
                                     {isTeam ? `Team Members (${studentsArr.length})` : "Recipient"}
                                   </span>
                                   <div className="flex flex-wrap gap-1">
                                     {studentsArr.map((name, idx) => (
-                                      <span key={idx} className="text-[10px] font-bold bg-slate-100 text-slate-800 px-2 py-0.5 rounded-md border border-slate-200">
+                                      <span key={idx} className="text-[11px] font-bold bg-slate-100 text-slate-800 px-2 py-0.5 rounded-md border border-slate-200">
                                         {name}
                                       </span>
                                     ))}
@@ -25596,7 +25682,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   <form onSubmit={handleSaveRichEventSubmit} className="space-y-4 text-xs">
                     {/* Title */}
                     <div className="space-y-1">
-                      <label className="text-[10px] font-black text-slate-500 uppercase">Event Title *</label>
+                      <label className="text-[11px] font-black text-slate-500 uppercase">Event Title *</label>
                       <input
                         type="text"
                         required
@@ -25611,7 +25697,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     {/* Dates */}
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-slate-500 uppercase">Start Date *</label>
+                        <label className="text-[11px] font-bold text-slate-500 uppercase">Start Date *</label>
                         <input
                           type="date"
                           required
@@ -25622,7 +25708,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-slate-500 uppercase">End Date (Optional)</label>
+                        <label className="text-[11px] font-bold text-slate-500 uppercase">End Date (Optional)</label>
                         <input
                           type="date"
                           aria-label="End Date (Optional)"
@@ -25636,7 +25722,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     {/* Category & Status */}
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-slate-500 uppercase">Event Category</label>
+                        <label className="text-[11px] font-bold text-slate-500 uppercase">Event Category</label>
                         <select
                           aria-label="Event Category"
                           value={evFormCategory}
@@ -25655,7 +25741,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       </div>
 
                       <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-slate-500 uppercase">Event Status</label>
+                        <label className="text-[11px] font-bold text-slate-500 uppercase">Event Status</label>
                         <select
                           aria-label="Event Status"
                           value={evFormStatus}
@@ -25674,7 +25760,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     {/* Department & Audience */}
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-slate-500 uppercase">Department Scope</label>
+                        <label className="text-[11px] font-bold text-slate-500 uppercase">Department Scope</label>
                         <select
                           aria-label="Department Scope"
                           value={evFormDept}
@@ -25689,7 +25775,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       </div>
 
                       <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-slate-500 uppercase">Target Audience</label>
+                        <label className="text-[11px] font-bold text-slate-500 uppercase">Target Audience</label>
                         <select
                           aria-label="Target Audience"
                           value={evFormAudience}
@@ -25708,7 +25794,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     {/* Venue & Coordinator */}
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-slate-500 uppercase">Venue / Location</label>
+                        <label className="text-[11px] font-bold text-slate-500 uppercase">Venue / Location</label>
                         <input
                           type="text"
                           aria-label="Venue / Location"
@@ -25720,7 +25806,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       </div>
 
                       <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-slate-500 uppercase">Lead Coordinator</label>
+                        <label className="text-[11px] font-bold text-slate-500 uppercase">Lead Coordinator</label>
                         <input
                           type="text"
                           aria-label="Lead Coordinator"
@@ -25735,7 +25821,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     {/* Chief Guest & Registration Link */}
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-slate-500 uppercase">Chief Guest / Keynote Speaker</label>
+                        <label className="text-[11px] font-bold text-slate-500 uppercase">Chief Guest / Keynote Speaker</label>
                         <input
                           type="text"
                           aria-label="Chief Guest / Keynote Speaker"
@@ -25747,7 +25833,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       </div>
 
                       <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-slate-500 uppercase">Registration / Submission Link</label>
+                        <label className="text-[11px] font-bold text-slate-500 uppercase">Registration / Submission Link</label>
                         <input
                           type="url"
                           aria-label="Registration / Submission Link"
@@ -25761,7 +25847,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
 
                     {/* Agendas & Highlights */}
                     <div className="space-y-1">
-                      <label className="text-[10px] font-bold text-slate-500 uppercase">Agendas, Rules &amp; Highlights</label>
+                      <label className="text-[11px] font-bold text-slate-500 uppercase">Agendas, Rules &amp; Highlights</label>
                       <textarea
                         aria-label="Agendas, Rules & Highlights"
                         rows={3}
@@ -25776,11 +25862,11 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     <div className="space-y-2 pt-2 border-t border-slate-100">
                       <div className="flex items-center justify-between">
                         <div>
-                          <label className="text-[10px] font-black text-slate-700 uppercase flex items-center gap-1.5">
+                          <label className="text-[11px] font-black text-slate-700 uppercase flex items-center gap-1.5">
                             
                             <span>Event Moments &amp; Photo Gallery</span>
                           </label>
-                          <p className="text-[10px] text-slate-400">Upload photos taken during or at the end of the event/fest.</p>
+                          <p className="text-[11px] text-slate-400">Upload photos taken during or at the end of the event/fest.</p>
                         </div>
                         <label className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-extrabold cursor-pointer transition-all flex items-center gap-1">
                           <Upload className="h-3.5 w-3.5" />
@@ -25798,7 +25884,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                               <button
                                 type="button"
                                 onClick={() => handleRemoveEventPhoto(pIdx)}
-                                className="absolute top-1 right-1 h-5 w-5 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center opacity-90 hover:opacity-100 cursor-pointer shadow-xs"
+                                className="absolute top-1 right-1 h-5 w-5 rounded-full bg-rose-600 text-white text-[11px] font-bold flex items-center justify-center opacity-90 hover:opacity-100 cursor-pointer shadow-xs"
                                 title="Remove Photo"
                               >
                                 ✕
@@ -25860,7 +25946,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   <form onSubmit={handleSaveAchievementSubmit} className="space-y-4 text-xs">
                     {/* Participation Type: Individual vs Group/Team */}
                     <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-2">
-                      <label className="text-[10px] font-extrabold text-slate-700 uppercase tracking-wider block">
+                      <label className="text-[11px] font-extrabold text-slate-700 uppercase tracking-wider block">
                         Participation Type <span className="text-rose-500">*</span>
                       </label>
                       <div className="grid grid-cols-2 gap-2">
@@ -25890,7 +25976,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
 
                       {achFormParticipationType === "team" && (
                         <div className="pt-2 animate-fadeIn space-y-1">
-                          <label className="text-[10px] font-bold text-slate-600 uppercase">
+                          <label className="text-[11px] font-bold text-slate-600 uppercase">
                             Team / Group Name <span className="text-rose-500">*</span>
                           </label>
                           <input
@@ -25908,7 +25994,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     {/* Award Title & Project Topic */}
                     <div className="space-y-3">
                       <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-slate-500 uppercase">
+                        <label className="text-[11px] font-bold text-slate-500 uppercase">
                           Award / Honors Title <span className="text-rose-500">*</span>
                         </label>
                         <input
@@ -25923,7 +26009,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       </div>
 
                       <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-slate-500 uppercase">
+                        <label className="text-[11px] font-bold text-slate-500 uppercase">
                           Project / Research Paper / Topic Title
                         </label>
                         <input
@@ -25940,7 +26026,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     {/* Event Name & Organized By */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-slate-500 uppercase">
+                        <label className="text-[11px] font-bold text-slate-500 uppercase">
                           Event / Competition Name
                         </label>
                         <input
@@ -25954,7 +26040,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       </div>
 
                       <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-slate-500 uppercase">
+                        <label className="text-[11px] font-bold text-slate-500 uppercase">
                           Organized By / Host Organization
                         </label>
                         <input
@@ -25971,7 +26057,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     {/* Achievement Standing & Level */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-slate-500 uppercase">Standing / Position</label>
+                        <label className="text-[11px] font-bold text-slate-500 uppercase">Standing / Position</label>
                         <select
                           aria-label="Standing / Position"
                           value={achFormBadge}
@@ -25994,7 +26080,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       </div>
 
                       <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-slate-500 uppercase">Achievement Level</label>
+                        <label className="text-[11px] font-bold text-slate-500 uppercase">Achievement Level</label>
                         <select
                           aria-label="Achievement Level"
                           value={achFormLevel}
@@ -26013,7 +26099,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     {/* Category & Date */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-slate-500 uppercase">Category</label>
+                        <label className="text-[11px] font-bold text-slate-500 uppercase">Category</label>
                         <select
                           aria-label="Category"
                           value={isCustomAchCategory ? "custom" : achFormCategory}
@@ -26036,7 +26122,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       </div>
 
                       <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-slate-500 uppercase">Date Achieved</label>
+                        <label className="text-[11px] font-bold text-slate-500 uppercase">Date Achieved</label>
                         <input
                           type="date"
                           aria-label="Date Achieved"
@@ -26050,7 +26136,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     {/* Custom Category Input if selected */}
                     {isCustomAchCategory && (
                       <div className="space-y-1 animate-fadeIn">
-                        <label className="text-[10px] font-bold text-amber-500 uppercase">
+                        <label className="text-[11px] font-bold text-amber-500 uppercase">
                           Enter Custom Achievement Category
                         </label>
                         <input
@@ -26067,7 +26153,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     {/* Reward / Cash Prize & Proof Link */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-slate-500 uppercase">
+                        <label className="text-[11px] font-bold text-slate-500 uppercase">
                           Reward / Cash Prize / Trophy
                         </label>
                         <input
@@ -26081,7 +26167,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       </div>
 
                       <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-slate-500 uppercase">
+                        <label className="text-[11px] font-bold text-slate-500 uppercase">
                           Proof / Certificate / News Link
                         </label>
                         <input
@@ -26098,12 +26184,12 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     {/* Multi-Student Picker Section */}
                     <div className="space-y-2 pt-2 border-t border-slate-100">
                       <div className="flex items-center justify-between">
-                        <label className="text-[10px] font-bold text-slate-600 uppercase flex items-center gap-1.5">
+                        <label className="text-[11px] font-bold text-slate-600 uppercase flex items-center gap-1.5">
                           <Users className="h-3.5 w-3.5 text-amber-500" />
                           <span>{achFormParticipationType === "team" ? "Select Team Members" : "Select Student Recipient"}</span>
                           <span className="text-rose-500">*</span>
                         </label>
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">
+                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">
                           {achFormSelectedStudentIds.length} Selected
                         </span>
                       </div>
@@ -26121,7 +26207,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                 className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-amber-200 text-xs font-bold text-zinc-900 shadow-xs"
                               >
                                 <span>{displayName}</span>
-                                {reg && <span className="text-[10px] text-amber-400 font-mono">({reg})</span>}
+                                {reg && <span className="text-[11px] text-amber-400 font-mono">({reg})</span>}
                                 <button
                                   type="button"
                                   onClick={() => setAchFormSelectedStudentIds(prev => prev.filter(id => id !== sId))}
@@ -26194,12 +26280,12 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                   />
                                   <span className="text-xs text-slate-800">{st.name}</span>
                                   {(st.register_number || (st as any).roll_number) && (
-                                    <span className="text-[10px] text-slate-400 font-mono">
+                                    <span className="text-[11px] text-slate-400 font-mono">
                                       ({st.register_number || (st as any).roll_number})
                                     </span>
                                   )}
                                 </div>
-                                <span className="text-[10px] text-slate-400 font-semibold">
+                                <span className="text-[11px] text-slate-400 font-semibold">
                                   {st.department || "General"}
                                 </span>
                               </label>
@@ -26210,7 +26296,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
 
                     {/* Description */}
                     <div className="space-y-1">
-                      <label className="text-[10px] font-bold text-slate-500 uppercase">
+                      <label className="text-[11px] font-bold text-slate-500 uppercase">
                         Achievement Summary / Abstract
                       </label>
                       <textarea
@@ -26226,7 +26312,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     {/* Certificate & Ceremony Photos */}
                     <div className="space-y-2 pt-2 border-t border-slate-100">
                       <div className="flex items-center justify-between">
-                        <label className="text-[10px] font-bold text-slate-500 uppercase flex items-center gap-1.5">
+                        <label className="text-[11px] font-bold text-slate-500 uppercase flex items-center gap-1.5">
                           <Camera className="h-3.5 w-3.5 text-amber-500" />
                           <span>Award Certificates &amp; Felicitation Photos</span>
                         </label>
@@ -26251,7 +26337,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                               <button
                                 type="button"
                                 onClick={() => handleRemoveAchPhoto(pIdx)}
-                                className="absolute top-1 right-1 bg-rose-600 text-white rounded-full h-4 w-4 flex items-center justify-center text-[10px] font-bold opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                                className="absolute top-1 right-1 bg-rose-600 text-white rounded-full h-4 w-4 flex items-center justify-center text-[11px] font-bold opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
                               >
                                 ×
                               </button>
@@ -26337,25 +26423,25 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   {/* Key Info Cards Grid */}
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                     <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Event</span>
+                      <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Event</span>
                       <span className="text-xs font-bold text-slate-800 block truncate mt-0.5">
                         {viewingAchievement.event_name || "—"}
                       </span>
                     </div>
                     <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Organizer</span>
+                      <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Organizer</span>
                       <span className="text-xs font-bold text-slate-800 block truncate mt-0.5">
                         {viewingAchievement.organizer || "—"}
                       </span>
                     </div>
                     <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Date</span>
+                      <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Date</span>
                       <span className="text-xs font-bold text-slate-800 font-mono block mt-0.5">
                         {viewingAchievement.date_str || "—"}
                       </span>
                     </div>
                     <div className="p-3 bg-amber-50/60 rounded-xl border border-amber-200/60">
-                      <span className="text-[10px] font-bold text-amber-700 uppercase tracking-wider block">Reward / Prize</span>
+                      <span className="text-[11px] font-bold text-amber-700 uppercase tracking-wider block">Reward / Prize</span>
                       <span className="text-xs font-black text-amber-900 block truncate mt-0.5">
                         {viewingAchievement.reward_prize || "—"}
                       </span>
@@ -26365,7 +26451,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   {/* Summary / Description */}
                   {viewingAchievement.description && (
                     <div className="space-y-1 p-3 bg-slate-50/70 rounded-xl border border-slate-100">
-                      <span className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider block">
+                      <span className="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider block">
                         Summary / Abstract
                       </span>
                       <p className="text-xs text-slate-700 whitespace-pre-wrap leading-relaxed">
@@ -26376,7 +26462,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
 
                   {/* Student Recipients */}
                   <div className="space-y-2 p-3 bg-slate-50/70 rounded-xl border border-slate-100">
-                    <span className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                    <span className="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
                       <Users className="h-3.5 w-3.5 text-amber-500" />
                       <span>
                         {(viewingAchievement.participation_type === "team" || viewingAchievement.team_name) ? "Team Members" : "Recipient Student"}
@@ -26433,7 +26519,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     if (photosList.length === 0) return null;
                     return (
                       <div className="space-y-2">
-                        <span className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider block">
+                        <span className="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider block">
                           Ceremony Photos &amp; Certificates ({photosList.length})
                         </span>
                         <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
@@ -26498,12 +26584,12 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       <h2 className="text-base font-extrabold text-slate-900 leading-tight">
                         {isKAMView ? currentKAM?.name || "Key Account Manager" : currentCAM?.name || "Campus Manager"}
                       </h2>
-                      <p className="text-[10px] text-amber-600 font-bold uppercase tracking-wider mt-1">
+                      <p className="text-[11px] text-amber-600 font-bold uppercase tracking-wider mt-1">
                         {isKAMView ? "Key Account Manager (KAM) • Portfolio Lead" : "Campus Operations Manager (CM)"}
                       </p>
                     </div>
                     <div className="flex flex-wrap justify-center gap-1.5 pt-1">
-                      <span className="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-[10px] font-bold text-amber-900 flex items-center gap-1.5">
+                      <span className="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-900 flex items-center gap-1.5">
                         <MapPin className="w-3 h-3 text-amber-600 shrink-0" />
                         <span>{activeCollegeName}</span>
                       </span>
@@ -26536,31 +26622,31 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     <h3 className="text-xs font-black text-slate-400 uppercase tracking-widest mb-4">Campus &amp; Operations Jurisdiction</h3>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                       <div className="space-y-1 p-3.5 rounded-xl bg-slate-50 border border-slate-100">
-                        <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Assigned Campus</span>
+                        <span className="text-[11px] text-slate-400 font-bold uppercase tracking-wider block">Assigned Campus</span>
                         <span className="text-sm font-extrabold text-slate-800 block leading-snug">
                           {activeCollegeName}
                         </span>
-                        <span className="text-[10px] text-slate-500 font-semibold block">Campus Operations Administrator</span>
+                        <span className="text-[11px] text-slate-500 font-semibold block">Campus Operations Administrator</span>
                       </div>
 
                       <div className="space-y-1 p-3.5 rounded-xl bg-slate-50 border border-slate-100">
-                        <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Campus ID Reference</span>
+                        <span className="text-[11px] text-slate-400 font-bold uppercase tracking-wider block">Campus ID Reference</span>
                         <span className="text-sm font-extrabold text-slate-800 block">
                           {activeCollegeId || "Primary Campus"}
                         </span>
-                        <span className="text-[10px] text-slate-500 font-semibold block">{activeCollegeName || "Campus"} Ecosystem</span>
+                        <span className="text-[11px] text-slate-500 font-semibold block">{activeCollegeName || "Campus"} Ecosystem</span>
                       </div>
 
                       <div className="space-y-1 p-3.5 rounded-xl bg-slate-50 border border-slate-100">
-                        <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Active Academic Session</span>
+                        <span className="text-[11px] text-slate-400 font-bold uppercase tracking-wider block">Active Academic Session</span>
                         <span className="text-sm font-extrabold text-slate-800 block">{getCurrentAcademicYear()} (Odd/Even Sem Cycle)</span>
-                        <span className="text-[10px] text-slate-500 font-semibold block">Timetable Generation Period</span>
+                        <span className="text-[11px] text-slate-500 font-semibold block">Timetable Generation Period</span>
                       </div>
 
                       <div className="space-y-1 p-3.5 rounded-xl bg-slate-50 border border-slate-100">
-                        <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Role Authority Level</span>
+                        <span className="text-[11px] text-slate-400 font-bold uppercase tracking-wider block">Role Authority Level</span>
                         <span className="text-sm font-extrabold text-slate-800 block">Campus Operations Manager</span>
-                        <span className="text-[10px] text-slate-500 font-semibold block">SLA Compliance &amp; Space Coordinator</span>
+                        <span className="text-[11px] text-slate-500 font-semibold block">SLA Compliance &amp; Space Coordinator</span>
                       </div>
                     </div>
                   </div>
@@ -26582,25 +26668,25 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     <span className="text-2xl font-black text-slate-900 block">
                       {collegeMentors.length}
                     </span>
-                    <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider block mt-1">Campus Faculty</span>
+                    <span className="text-[11px] text-slate-500 font-bold uppercase tracking-wider block mt-1">Campus Faculty</span>
                   </div>
                   <div className="p-4 bg-slate-50 rounded-xl border border-slate-100">
                     <span className="text-2xl font-black text-slate-900 block">
                       {collegeStudents.length}
                     </span>
-                    <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider block mt-1">Active Students</span>
+                    <span className="text-[11px] text-slate-500 font-bold uppercase tracking-wider block mt-1">Active Students</span>
                   </div>
                   <div className="p-4 bg-slate-50 rounded-xl border border-slate-100">
                     <span className="text-2xl font-black text-slate-900 block">
                       {collegeCourses.length}
                     </span>
-                    <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider block mt-1">Active Courses</span>
+                    <span className="text-[11px] text-slate-500 font-bold uppercase tracking-wider block mt-1">Active Courses</span>
                   </div>
                   <div className="p-4 bg-slate-50 rounded-xl border border-slate-100">
                     <span className="text-2xl font-black text-slate-900 block">
                       {collegeSlots.length}
                     </span>
-                    <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider block mt-1">Timetable Slots</span>
+                    <span className="text-[11px] text-slate-500 font-bold uppercase tracking-wider block mt-1">Timetable Slots</span>
                   </div>
                 </div>
               </div>
@@ -26705,7 +26791,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
               <div className="space-y-1">
-                <label className="text-[10px] text-slate-400 uppercase tracking-wider block">Mentor ID</label>
+                <label className="text-[11px] text-slate-400 uppercase tracking-wider block">Mentor ID</label>
                 <input
                   type="text"
                   required
@@ -26719,7 +26805,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] text-slate-400 uppercase tracking-wider block">Initials / Avatar</label>
+                <label className="text-[11px] text-slate-400 uppercase tracking-wider block">Initials / Avatar</label>
                 <input
                   type="text"
                   aria-label="Initials / Avatar"
@@ -26732,7 +26818,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
             </div>
 
             <div className="space-y-1">
-              <label className="text-[10px] text-slate-400 uppercase tracking-wider block">Full Name</label>
+              <label className="text-[11px] text-slate-400 uppercase tracking-wider block">Full Name</label>
               <input
                 type="text"
                 required
@@ -26745,7 +26831,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
             </div>
 
             <div className="space-y-1">
-              <label className="text-[10px] text-slate-400 uppercase tracking-wider block">Email Address</label>
+              <label className="text-[11px] text-slate-400 uppercase tracking-wider block">Email Address</label>
               <input
                 type="email"
                 required
@@ -26758,7 +26844,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
             </div>
 
             <div className="space-y-1">
-              <label className="text-[10px] text-slate-400 uppercase tracking-wider block">Department / Program</label>
+              <label className="text-[11px] text-slate-400 uppercase tracking-wider block">Department / Program</label>
               <select
                 aria-label="Department / Program"
                 required
@@ -26776,7 +26862,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
             </div>
 
             <div className="space-y-1">
-              <label className="text-[10px] text-slate-400 uppercase tracking-wider block">Subject Group / Category</label>
+              <label className="text-[11px] text-slate-400 uppercase tracking-wider block">Subject Group / Category</label>
               <select
                 aria-label="Subject Group / Category"
                 required
@@ -26792,7 +26878,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
 
             {/* Subject Mapping Checklist */}
             <div className="space-y-1">
-              <label className="text-[10px] text-slate-400 uppercase tracking-wider block">Map Subjects to Mentor</label>
+              <label className="text-[11px] text-slate-400 uppercase tracking-wider block">Map Subjects to Mentor</label>
               <div className="relative mb-1.5">
                 <Search className="absolute left-2.5 top-1.5 h-3.5 w-3.5 text-slate-400" />
                 <input
@@ -26801,7 +26887,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   placeholder="Search subject catalog..."
                   value={mentorSubjectSearch}
                   onChange={(e) => setMentorSubjectSearch(e.target.value)}
-                  className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-lg pl-8 pr-3 py-1.5 text-[10px] focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 font-bold"
+                  className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-lg pl-8 pr-3 py-1.5 text-[11px] focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 font-bold"
                 />
               </div>
 
@@ -26865,7 +26951,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                             />
                             <div className="leading-tight">
                               <span className="font-bold text-slate-800">{s.name}</span>
-                              <span className="text-[9px] text-slate-400 block font-semibold">{s.department} • {s.semester}</span>
+                              <span className="text-[11px] text-slate-400 block font-semibold">{s.department} • {s.semester}</span>
                             </div>
                           </label>
                         );
@@ -26938,7 +27024,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
             <Input label="Target Date" type="date" required />
 
             <div className="space-y-1">
-              <label className="text-slate-500 text-[10px] uppercase font-bold block mb-1">Period Slot to Cover</label>
+              <label className="text-slate-500 text-[11px] uppercase font-bold block mb-1">Period Slot to Cover</label>
               <select aria-label="Period Slot to Cover" className="w-full p-2.5 border border-slate-200 rounded-xl bg-white text-xs cursor-pointer outline-none font-bold shadow-sm">
                 {slots.filter(s => mentors.find(m => m.id === s.mentorId)?.college_id === activeCollegeId).slice(0, 10).map(s => (
                   <option key={s.id} value={s.id}>{s.day} • {s.time} ({s.course})</option>
@@ -26947,7 +27033,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
             </div>
 
             <div className="space-y-1">
-              <label className="text-slate-500 text-[10px] uppercase font-bold block mb-1">Deploy Cover Instructor</label>
+              <label className="text-slate-500 text-[11px] uppercase font-bold block mb-1">Deploy Cover Instructor</label>
               <select aria-label="Deploy Cover Instructor" className="w-full p-2.5 border border-slate-200 rounded-xl bg-white text-xs cursor-pointer outline-none font-bold shadow-sm">
                 {collegeMentors.map(m => (
                   <option key={m.id} value={m.id}>{m.name}</option>
@@ -26986,7 +27072,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
               <h3 className="text-xs font-black text-slate-800 uppercase tracking-wider">
                 Correct Attendance Record
               </h3>
-              <p className="text-[10px] text-slate-400 font-bold mt-0.5">{correctingStudent.name} ({correctingStudent.id})</p>
+              <p className="text-[11px] text-slate-400 font-bold mt-0.5">{correctingStudent.name} ({correctingStudent.id})</p>
             </div>
             <button
               type="button"
@@ -27001,10 +27087,10 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
           <form onSubmit={handleSaveCorrection} className="space-y-4 text-xs font-semibold">
             {/* Check limit count */}
             {studentCorrectionCount >= 2 ? (
-              <div className="p-3.5 bg-rose-50 border border-rose-100 text-rose-800 text-[10.5px] rounded-xl font-bold flex flex-col gap-2.5 shadow-xs">
+              <div className="p-3.5 bg-rose-50 border border-rose-100 text-rose-800 text-[11px] rounded-xl font-bold flex flex-col gap-2.5 shadow-xs">
                 <div className="flex items-center gap-2 text-rose-700">
                   <AlertCircle className="h-4.5 w-4.5 text-rose-600 shrink-0" />
-                  <span className="font-extrabold uppercase tracking-wider text-[9px] bg-rose-100 border border-rose-200 px-2 py-0.5 rounded-md">Limit Reached</span>
+                  <span className="font-extrabold uppercase tracking-wider text-[11px] bg-rose-100 border border-rose-200 px-2 py-0.5 rounded-md">Limit Reached</span>
                 </div>
                 <p className="text-slate-800 font-extrabold text-xs">
                   Student has {studentCorrectionCount} corrections logged (limit 2 reached).
@@ -27014,14 +27100,14 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                 </p>
               </div>
             ) : (
-              <div className="p-2.5 bg-blue-50 border border-blue-100 text-blue-800 rounded-xl flex items-center gap-2 text-[10px]">
+              <div className="p-2.5 bg-blue-50 border border-blue-100 text-blue-800 rounded-xl flex items-center gap-2 text-[11px]">
                 <AlertCircle className="h-4 w-4 text-blue-500 shrink-0" />
                 <span>Student has {studentCorrectionCount}/2 corrections logged. Every correction is audited.</span>
               </div>
             )}
 
             <div className="space-y-1">
-              <label className="text-slate-500 text-[10px] uppercase font-bold block mb-1">Select Session to Correct</label>
+              <label className="text-slate-500 text-[11px] uppercase font-bold block mb-1">Select Session to Correct</label>
               {studentAttendanceLogs.length === 0 ? (
                 <div className="p-4 bg-slate-50 border border-slate-100 rounded-xl text-center text-slate-400 italic">
                   No attendance history records found for this student.
@@ -27062,7 +27148,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
               <div className="space-y-4 pt-1 animate-fadeIn">
                 {/* New Status Select buttons */}
                 <div className="space-y-1">
-                  <label className="text-slate-500 text-[10px] uppercase font-bold block mb-1">Select New Status</label>
+                  <label className="text-slate-500 text-[11px] uppercase font-bold block mb-1">Select New Status</label>
                   <div className="flex gap-2">
                     {[
                       { key: "present", label: "Present", color: "bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100", activeColor: "bg-emerald-500 border-emerald-600 text-white" },
@@ -27087,7 +27173,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
 
                 {/* Mandatory Reason */}
                 <div className="space-y-1">
-                  <label className="text-slate-500 text-[10px] uppercase font-bold block mb-1">Reason for Correction (Mandatory)</label>
+                  <label className="text-slate-500 text-[11px] uppercase font-bold block mb-1">Reason for Correction (Mandatory)</label>
                   <textarea
                     aria-label="Reason for Correction (Mandatory)"
                     required
@@ -27145,7 +27231,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
               <h3 className="text-sm font-black text-slate-800 uppercase tracking-wider">
                 Excel Timetable Import Preview
               </h3>
-              <p className="text-[10px] text-slate-400 font-bold mt-0.5">
+              <p className="text-[11px] text-slate-400 font-bold mt-0.5">
                 Cohort: {importPreview.targetClassGroup || viewerClassGroup} | Shift: {importPreview.targetShift === "shift_1" ? "Shift 1" : importPreview.targetShift === "shift_2" ? "Shift 2" : "General"}
               </p>
             </div>
@@ -27166,17 +27252,17 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
             {/* Summary box */}
             <div className="grid grid-cols-2 gap-3 shrink-0">
               <div className="p-3 bg-emerald-50 border border-emerald-100 rounded-xl flex flex-col gap-1 shadow-xs">
-                <span className="text-[10px] uppercase font-bold text-emerald-700 tracking-wider">Parsed Slots</span>
+                <span className="text-[11px] uppercase font-bold text-emerald-700 tracking-wider">Parsed Slots</span>
                 <span className="text-xl font-extrabold text-emerald-800">{importPreview.slots.length}</span>
-                <span className="text-[10px] text-emerald-600">Ready to import and publish</span>
+                <span className="text-[11px] text-emerald-600">Ready to import and publish</span>
               </div>
               <div className={`p-3 rounded-xl border flex flex-col gap-1 shadow-xs ${importPreview.warnings.length > 0 ? "bg-amber-50 border-amber-100" : "bg-slate-50 border-slate-100"
                 }`}>
-                <span className={`text-[10px] uppercase font-bold tracking-wider ${importPreview.warnings.length > 0 ? "text-amber-700" : "text-slate-500"
+                <span className={`text-[11px] uppercase font-bold tracking-wider ${importPreview.warnings.length > 0 ? "text-amber-700" : "text-slate-500"
                   }`}>Warnings & Clashes</span>
                 <span className={`text-xl font-extrabold ${importPreview.warnings.length > 0 ? "text-amber-800" : "text-slate-600"
                   }`}>{importPreview.warnings.length}</span>
-                <span className={`text-[10px] ${importPreview.warnings.length > 0 ? "text-amber-600" : "text-slate-400"
+                <span className={`text-[11px] ${importPreview.warnings.length > 0 ? "text-amber-600" : "text-slate-400"
                   }`}>Issues requiring your attention</span>
               </div>
             </div>
@@ -27184,20 +27270,20 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
             {/* Warnings List */}
             {importPreview.warnings.length > 0 && (
               <div className="space-y-2 border border-slate-100 rounded-xl p-4 bg-slate-50/50">
-                <h4 className="text-[10px] font-black text-slate-500 uppercase tracking-widest flex items-center gap-1.5 mb-2">
+                <h4 className="text-[11px] font-black text-slate-500 uppercase tracking-widest flex items-center gap-1.5 mb-2">
                   <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0" />
                   Validation Issues Log
                 </h4>
                 <div className="max-h-[25vh] overflow-y-auto space-y-2 divide-y divide-slate-100 pr-1">
                   {importPreview.warnings.map((w, idx) => (
                     <div key={idx} className="flex flex-col gap-1 pt-2 first:pt-0">
-                      <div className="flex items-center justify-between text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                      <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-400">
                         <span>{w.day} • {w.period}</span>
                         <span className={`px-1.5 py-0.5 rounded ${w.type === "clash" ? "bg-rose-100 text-rose-700" : "bg-amber-100 text-amber-800"
                           }`}>{w.type === "clash" ? "Clash" : "Format Error"}</span>
                       </div>
                       <p className="text-[11px] text-slate-700 font-extrabold leading-snug">{w.message}</p>
-                      <span className="text-[9px] font-mono text-slate-400">Cell Value: "{w.cell}"</span>
+                      <span className="text-[11px] font-mono text-slate-400">Cell Value: "{w.cell}"</span>
                     </div>
                   ))}
                 </div>
@@ -27209,7 +27295,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
               <AlertCircle className="h-4.5 w-4.5 text-blue-500 shrink-0 mt-0.5" />
               <div className="space-y-1">
                 <p className="font-extrabold text-[11px]">Replacing Old Timetable</p>
-                <p className="text-slate-500 text-[10.5px] font-medium leading-normal">
+                <p className="text-slate-500 text-[11px] font-medium leading-normal">
                   Committing this schedule will **permanently delete** all existing slots for "{viewerClassGroup}". Clashing slots listed above will still be saved to the timetable unless fixed, causing overlap flags on dashboards.
                 </p>
               </div>
@@ -27334,11 +27420,11 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
               <div>
                 <div className="flex justify-between items-center mb-1">
                   <div className="flex items-center gap-1.5">
-                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Course / Batch</label>
+                    <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">Course / Batch</label>
                     <CourseInfoButton course={selectedDept} collegeId={activeCollegeId} size="xs" />
                   </div>
                   {selectedCourseObj && (
-                    <span className="text-[9.5px] font-bold text-amber-500 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
+                    <span className="text-[11px] font-bold text-amber-500 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
                       {selectedCourseObj.shift_based === 1 ? "Shift Based Course" : `${courseYearsCount} Year Batch`}
                     </span>
                   )}
@@ -27372,7 +27458,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
               {/* Shift Selection: Automatically Derived from College / Department Settings */}
               {shiftOptions.length > 1 ? (
                 <div>
-                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">Shift Type</label>
+                  <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1">Shift Type</label>
                   <select
                     aria-label="Shift Type"
                     value={selectedShift}
@@ -27389,12 +27475,12 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
               ) : (
                 <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
                   <div>
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Shift Type</span>
+                    <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Shift Type</span>
                     <span className="font-extrabold text-slate-800 text-xs">
                       {shiftOptions[0] || "General"} {shiftOptions[0] === "Shift 1" ? "(Morning Shift)" : shiftOptions[0] === "Shift 2" ? "(Evening Shift)" : "(Full Day / General)"}
                     </span>
                   </div>
-                  <span className="text-[9px] font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200">
+                  <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200">
                     Auto-Configured
                   </span>
                 </div>
@@ -27402,7 +27488,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
 
               <div className={`grid gap-3 ${secOptions.length > 0 ? "grid-cols-2" : "grid-cols-1"}`}>
                 <div>
-                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">Academic Year</label>
+                  <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1">Academic Year</label>
                   <select
                     aria-label="Academic Year"
                     value={selectedYear}
@@ -27431,7 +27517,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
 
                 {secOptions.length > 0 && (
                   <div>
-                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">Section</label>
+                    <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1">Section</label>
                     <select
                       aria-label="Section"
                       value={selectedSection}
@@ -27448,7 +27534,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
               </div>
 
               <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200 text-[11px] text-zinc-900 font-semibold space-y-1">
-                <span className="text-[10px] font-bold text-amber-500 uppercase tracking-wider block">Generated Target Class (Year &amp; Section)</span>
+                <span className="text-[11px] font-bold text-amber-500 uppercase tracking-wider block">Generated Target Class (Year &amp; Section)</span>
                 <span className="font-extrabold text-slate-900 block text-xs tracking-tight">{composedClass}</span>
               </div>
             </div>
@@ -27492,7 +27578,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
               <h3 className="text-sm font-black text-slate-800 uppercase tracking-wider">
                 Excel Student Import Preview
               </h3>
-              <p className="text-[10px] text-slate-400 font-bold mt-0.5">
+              <p className="text-[11px] text-slate-400 font-bold mt-0.5">
                 Mapped {studentImportPreview.parsed.length} student records from spreadsheet
               </p>
             </div>
@@ -27513,23 +27599,23 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
             {/* Controls bar */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 shrink-0">
               <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl flex flex-col gap-1 shadow-xs">
-                <span className="text-[10px] uppercase font-bold text-amber-700 tracking-wider">Parsed Students</span>
+                <span className="text-[11px] uppercase font-bold text-amber-700 tracking-wider">Parsed Students</span>
                 <span className="text-xl font-extrabold text-amber-800">{studentImportPreview.parsed.length}</span>
                 <span className="text-xs font-semibold text-amber-500">Ready to save student records</span>
               </div>
 
               <div className={`p-3 rounded-xl border flex flex-col gap-1 shadow-xs ${studentImportPreview.warnings.length > 0 ? "bg-amber-50 border-amber-100" : "bg-slate-50 border-slate-100"
                 }`}>
-                <span className={`text-[10px] uppercase font-bold tracking-wider ${studentImportPreview.warnings.length > 0 ? "text-amber-700" : "text-slate-500"
+                <span className={`text-[11px] uppercase font-bold tracking-wider ${studentImportPreview.warnings.length > 0 ? "text-amber-700" : "text-slate-500"
                   }`}>Validation Warnings</span>
                 <span className={`text-xl font-extrabold ${studentImportPreview.warnings.length > 0 ? "text-amber-800" : "text-slate-600"
                   }`}>{studentImportPreview.warnings.length}</span>
-                <span className={`text-[10px] ${studentImportPreview.warnings.length > 0 ? "text-amber-600" : "text-slate-400"
+                <span className={`text-[11px] ${studentImportPreview.warnings.length > 0 ? "text-amber-600" : "text-slate-400"
                   }`}>Rows with missing names or roll numbers</span>
               </div>
 
               <div className="p-3 bg-white border border-slate-100 rounded-2xl flex flex-col justify-center gap-1.5 shadow-card sm:col-span-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500 tracking-wider block">Target Class Cohort</label>
+                <label className="text-[11px] uppercase font-bold text-slate-500 tracking-wider block">Target Class Cohort</label>
                 {(() => {
                   const allCourses = collegeCourses.length > 0 ? collegeCourses : coursesList;
                   const fromCourses = allCourses.map(c => c.name.trim()).filter(Boolean);
@@ -27629,7 +27715,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           </select>
                         )}
                       </div>
-                      <p className="text-[9px] text-amber-500 font-bold mt-0.5 truncate">→ {currentDept} • {currentYear}{currentSec ? ` • Sec ${currentSec}` : ""}</p>
+                      <p className="text-[11px] text-amber-500 font-bold mt-0.5 truncate">→ {currentDept} • {currentYear}{currentSec ? ` • Sec ${currentSec}` : ""}</p>
                     </div>
                   );
                 })()}
@@ -27639,7 +27725,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
             {/* Warnings List */}
             {studentImportPreview.warnings.length > 0 && (
               <div className="space-y-1.5 border border-amber-200 rounded-xl p-3.5 bg-amber-50/50">
-                <h4 className="text-[10px] font-black text-amber-800 uppercase tracking-widest flex items-center gap-1.5">
+                <h4 className="text-[11px] font-black text-amber-800 uppercase tracking-widest flex items-center gap-1.5">
                   <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0" />
                   Validation Warning Log ({studentImportPreview.warnings.length})
                 </h4>
@@ -27653,12 +27739,12 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
 
             {/* Parsed Preview Table */}
             <div className="space-y-2">
-              <h4 className="text-[10px] font-black text-slate-500 uppercase tracking-widest">
+              <h4 className="text-[11px] font-black text-slate-500 uppercase tracking-widest">
                 Mapped Student Records Preview
               </h4>
               <div className="overflow-x-auto rounded-xl border border-slate-200 shadow-xs max-h-[35vh]">
                 <Table containerClassName="overflow-visible" className="w-full border-collapse text-left text-xs font-semibold min-w-[850px]">
-                  <TableHeader className="sticky top-0 bg-slate-100 border-b border-slate-200 text-slate-600 font-extrabold uppercase text-[9px] tracking-wider z-10">
+                  <TableHeader className="sticky top-0 bg-slate-100 border-b border-slate-200 text-slate-600 font-extrabold uppercase text-[11px] tracking-wider z-10">
                     <TableRow>
                       <TableHead className="p-2.5">Roll No</TableHead>
                       <TableHead className="p-2.5">Name</TableHead>
@@ -27690,7 +27776,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         <TableCell className="p-2.5">{st.medium || "—"}</TableCell>
                         <TableCell className="p-2.5">{st.blood_group || "—"}</TableCell>
                         <TableCell className="p-2.5 font-mono text-[11px]">{st.phone || "—"}</TableCell>
-                        <TableCell className="p-2.5 text-[10px] text-slate-500 truncate max-w-[160px]">{st.email || "—"}</TableCell>
+                        <TableCell className="p-2.5 text-[11px] text-slate-500 truncate max-w-[160px]">{st.email || "—"}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -27769,7 +27855,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
               <div>
                 <h3 className="text-base font-extrabold text-slate-900 leading-snug">{selectedStudentForDetail.name}</h3>
                 <div className="flex items-center gap-2 mt-0.5">
-                  <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-700 uppercase">
+                  <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-700 uppercase">
                     Roll No: {selectedStudentForDetail.roll_number || selectedStudentForDetail.id}
                   </span>
                   <span className="text-xs font-semibold text-slate-500">{selectedStudentForDetail.classGroup}</span>
@@ -27790,16 +27876,16 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
           <div className="space-y-4 text-xs">
             {/* Assessment & Test Scores */}
             <div className="bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 p-4 rounded-xl space-y-2">
-              <h4 className="text-[10px] font-black text-amber-700 uppercase tracking-widest flex items-center gap-1.5">
+              <h4 className="text-[11px] font-black text-amber-700 uppercase tracking-widest flex items-center gap-1.5">
                 <Award className="h-3.5 w-3.5 text-amber-500" />
                 Assessment &amp; Skill Benchmark Scores
               </h4>
               <div className="grid grid-cols-2 gap-3 pt-1">
                 <div className="bg-white p-3 rounded-xl border border-amber-200 shadow-2xs space-y-1">
                   <div className="flex items-center justify-between">
-                    <span className="text-[9.5px] text-slate-400 font-bold uppercase block">Hire Score</span>
+                    <span className="text-[11px] text-slate-400 font-bold uppercase block">Hire Score</span>
                     {selectedStudentForDetail.hire_score && (
-                      <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-amber-50 text-amber-700">
+                      <span className="text-[11px] font-extrabold px-1.5 py-0.5 rounded bg-amber-50 text-amber-700">
                         {Number(selectedStudentForDetail.hire_score) >= 700 ? "Elite" : Number(selectedStudentForDetail.hire_score) >= 600 ? "Placement Ready" : "Developing"}
                       </span>
                     )}
@@ -27808,9 +27894,9 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                 </div>
                 <div className="bg-white p-3 rounded-xl border border-amber-200 shadow-2xs space-y-1">
                   <div className="flex items-center justify-between">
-                    <span className="text-[9.5px] text-slate-400 font-bold uppercase block">EFSET English Grade</span>
+                    <span className="text-[11px] text-slate-400 font-bold uppercase block">EFSET English Grade</span>
                     {selectedStudentForDetail.efset_score && (
-                      <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-amber-50 text-amber-800">
+                      <span className="text-[11px] font-extrabold px-1.5 py-0.5 rounded bg-amber-50 text-amber-800">
                         {selectedStudentForDetail.efset_score === "C2" ? "C2 Proficient" :
                           selectedStudentForDetail.efset_score === "C1" ? "C1 Advanced" :
                             selectedStudentForDetail.efset_score === "B2" ? "B2 Upper Intermediate" :
@@ -27829,27 +27915,27 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
 
             {/* Academic & Class Details */}
             <div className="bg-slate-50/70 border border-slate-100 p-4 rounded-xl space-y-3">
-              <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Academic Info &amp; Marks</h4>
+              <h4 className="text-[11px] font-black text-slate-400 uppercase tracking-widest">Academic Info &amp; Marks</h4>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div>
-                  <span className="text-[9.5px] text-slate-400 font-bold uppercase block">Department</span>
+                  <span className="text-[11px] text-slate-400 font-bold uppercase block">Department</span>
                   <span className="text-xs font-extrabold text-slate-800">{selectedStudentForDetail.department || "General"}</span>
                 </div>
                 <div>
-                  <span className="text-[9.5px] text-slate-400 font-bold uppercase block">Academic Group</span>
+                  <span className="text-[11px] text-slate-400 font-bold uppercase block">Academic Group</span>
                   <span className="text-xs font-extrabold text-slate-800">{selectedStudentForDetail.academic_group || "—"}</span>
                 </div>
                 <div>
-                  <span className="text-[9.5px] text-slate-400 font-bold uppercase block">Medium</span>
+                  <span className="text-[11px] text-slate-400 font-bold uppercase block">Medium</span>
                   <span className="text-xs font-extrabold text-slate-800">{selectedStudentForDetail.medium || "—"}</span>
                 </div>
                 <div>
-                  <span className="text-[9.5px] text-slate-400 font-bold uppercase block">Blood Group</span>
+                  <span className="text-[11px] text-slate-400 font-bold uppercase block">Blood Group</span>
                   <span className="text-xs font-extrabold text-rose-600">{selectedStudentForDetail.blood_group || "—"}</span>
                 </div>
 
                 <div className="col-span-2 sm:col-span-4 bg-amber-50/70 border border-amber-200 rounded-lg p-2.5 flex items-center justify-between">
-                  <span className="text-[10px] text-amber-800 font-bold uppercase tracking-wider block">Batch Incharge (Faculty Coordinator)</span>
+                  <span className="text-[11px] text-amber-800 font-bold uppercase tracking-wider block">Batch Incharge (Faculty Coordinator)</span>
                   <span className="text-xs font-black text-zinc-900">
                     {(() => {
                       const studentDept = (selectedStudentForDetail.department || "").trim().toLowerCase();
@@ -27872,19 +27958,19 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                 </div>
 
                 <div>
-                  <span className="text-[9.5px] text-slate-400 font-bold uppercase block">10th Mark (%)</span>
+                  <span className="text-[11px] text-slate-400 font-bold uppercase block">10th Mark (%)</span>
                   <span className="text-sm font-black text-amber-500">{(selectedStudentForDetail.tenth_mark !== null && selectedStudentForDetail.tenth_mark !== undefined && String(selectedStudentForDetail.tenth_mark).trim() !== "") ? `${selectedStudentForDetail.tenth_mark}%` : "—"}</span>
                 </div>
                 <div>
-                  <span className="text-[9.5px] text-slate-400 font-bold uppercase block">11th Mark (%)</span>
+                  <span className="text-[11px] text-slate-400 font-bold uppercase block">11th Mark (%)</span>
                   <span className="text-sm font-black text-amber-500">{(selectedStudentForDetail.eleventh_mark !== null && selectedStudentForDetail.eleventh_mark !== undefined && String(selectedStudentForDetail.eleventh_mark).trim() !== "") ? `${selectedStudentForDetail.eleventh_mark}%` : "—"}</span>
                 </div>
                 <div>
-                  <span className="text-[9.5px] text-slate-400 font-bold uppercase block">12th Mark (%)</span>
+                  <span className="text-[11px] text-slate-400 font-bold uppercase block">12th Mark (%)</span>
                   <span className="text-sm font-black text-amber-500">{(selectedStudentForDetail.twelfth_mark !== null && selectedStudentForDetail.twelfth_mark !== undefined && String(selectedStudentForDetail.twelfth_mark).trim() !== "") ? `${selectedStudentForDetail.twelfth_mark}%` : "—"}</span>
                 </div>
                 <div>
-                  <span className="text-[9.5px] text-slate-400 font-bold uppercase block">Date of Birth</span>
+                  <span className="text-[11px] text-slate-400 font-bold uppercase block">Date of Birth</span>
                   <span className="text-xs font-extrabold text-slate-800">{formatDisplayDob(selectedStudentForDetail.dob)}</span>
                 </div>
               </div>
@@ -27892,35 +27978,35 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
 
             {/* Family, Contact & Identity Details */}
             <div className="bg-slate-50/70 border border-slate-100 p-4 rounded-xl space-y-3">
-              <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Family, Contact Information &amp; Identity Cards</h4>
+              <h4 className="text-[11px] font-black text-slate-400 uppercase tracking-widest">Family, Contact Information &amp; Identity Cards</h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <span className="text-[9.5px] text-slate-400 font-bold uppercase block">Father Name</span>
+                  <span className="text-[11px] text-slate-400 font-bold uppercase block">Father Name</span>
                   <span className="text-xs font-bold text-slate-800">{selectedStudentForDetail.father_name || "—"}</span>
                 </div>
                 <div>
-                  <span className="text-[9.5px] text-slate-400 font-bold uppercase block">Mother Name</span>
+                  <span className="text-[11px] text-slate-400 font-bold uppercase block">Mother Name</span>
                   <span className="text-xs font-bold text-slate-800">{selectedStudentForDetail.mother_name || "—"}</span>
                 </div>
                 <div>
-                  <span className="text-[9.5px] text-slate-400 font-bold uppercase block">Student Email</span>
+                  <span className="text-[11px] text-slate-400 font-bold uppercase block">Student Email</span>
                   <span className="text-xs font-bold text-slate-800 truncate block">{selectedStudentForDetail.email}</span>
                 </div>
                 <div>
-                  <span className="text-[9.5px] text-slate-400 font-bold uppercase block">Student Phone Number</span>
+                  <span className="text-[11px] text-slate-400 font-bold uppercase block">Student Phone Number</span>
                   <span className="text-xs font-bold text-slate-800">{selectedStudentForDetail.phone || "—"}</span>
                 </div>
                 <div>
-                  <span className="text-[9.5px] text-slate-400 font-bold uppercase block">Parent Phone (WhatsApp Number)</span>
+                  <span className="text-[11px] text-slate-400 font-bold uppercase block">Parent Phone (WhatsApp Number)</span>
                   <span className="text-xs font-bold text-emerald-700">{selectedStudentForDetail.parent_phone || "—"}</span>
                 </div>
                 <div>
-                  <span className="text-[9.5px] text-slate-400 font-bold uppercase block">Aadhar Card Number</span>
+                  <span className="text-[11px] text-slate-400 font-bold uppercase block">Aadhar Card Number</span>
                   {/* ROLE_UI_AUDIT M1 (P0): masked by default — click the value to reveal */}
                   <RevealSensitiveId value={selectedStudentForDetail.aadhar_number} mask={maskSensitiveId} />
                 </div>
                 <div>
-                  <span className="text-[9.5px] text-slate-400 font-bold uppercase block">PAN Card Number</span>
+                  <span className="text-[11px] text-slate-400 font-bold uppercase block">PAN Card Number</span>
                   <RevealSensitiveId value={selectedStudentForDetail.pan_number} mask={maskPan} />
                 </div>
               </div>
@@ -27928,37 +28014,37 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
 
             {/* Portfolio & Coding Profiles */}
             <div className="bg-slate-50/70 border border-slate-100 p-4 rounded-xl space-y-3">
-              <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Social &amp; Development Profiles</h4>
+              <h4 className="text-[11px] font-black text-slate-400 uppercase tracking-widest">Social &amp; Development Profiles</h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                 <div className="flex items-center justify-between p-2 rounded-2xl bg-white border border-slate-100 shadow-card">
                   <span className="font-bold text-slate-600">LinkedIn Profile</span>
                   {selectedStudentForDetail.linkedin_link ? (
                     <a href={selectedStudentForDetail.linkedin_link} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline font-bold text-[11px]">View Link ↗</a>
-                  ) : <span className="text-slate-400 text-[10.5px]">Not mapped</span>}
+                  ) : <span className="text-slate-400 text-[11px]">Not mapped</span>}
                 </div>
                 <div className="flex items-center justify-between p-2 rounded-2xl bg-white border border-slate-100 shadow-card">
                   <span className="font-bold text-slate-600">GitHub Profile</span>
                   {selectedStudentForDetail.github_id ? (
                     <a href={selectedStudentForDetail.github_id.startsWith("http") ? selectedStudentForDetail.github_id : `https://github.com/${selectedStudentForDetail.github_id}`} target="_blank" rel="noreferrer" className="text-slate-800 hover:underline font-bold text-[11px]">View Link ↗</a>
-                  ) : <span className="text-slate-400 text-[10.5px]">Not mapped</span>}
+                  ) : <span className="text-slate-400 text-[11px]">Not mapped</span>}
                 </div>
                 <div className="flex items-center justify-between p-2 rounded-2xl bg-white border border-slate-100 shadow-card">
                   <span className="font-bold text-slate-600">HackerRank Profile</span>
                   {selectedStudentForDetail.hackerrank_link ? (
                     <a href={selectedStudentForDetail.hackerrank_link} target="_blank" rel="noreferrer" className="text-emerald-600 hover:underline font-bold text-[11px]">View Link ↗</a>
-                  ) : <span className="text-slate-400 text-[10.5px]">Not mapped</span>}
+                  ) : <span className="text-slate-400 text-[11px]">Not mapped</span>}
                 </div>
                 <div className="flex items-center justify-between p-2 rounded-2xl bg-white border border-slate-100 shadow-card">
                   <span className="font-bold text-slate-600">LeetCode Profile</span>
                   {selectedStudentForDetail.leetcode_link ? (
                     <a href={selectedStudentForDetail.leetcode_link} target="_blank" rel="noreferrer" className="text-amber-600 hover:underline font-bold text-[11px]">View Link ↗</a>
-                  ) : <span className="text-slate-400 text-[10.5px]">Not mapped</span>}
+                  ) : <span className="text-slate-400 text-[11px]">Not mapped</span>}
                 </div>
                 <div className="flex items-center justify-between p-2 rounded-2xl bg-white border border-slate-100 sm:col-span-2 shadow-card">
                   <span className="font-bold text-slate-600">Figma Profile</span>
                   {selectedStudentForDetail.figma_link ? (
                     <a href={selectedStudentForDetail.figma_link} target="_blank" rel="noreferrer" className="text-amber-700 hover:underline font-bold text-[11px]">View Link ↗</a>
-                  ) : <span className="text-slate-400 text-[10.5px]">Not mapped</span>}
+                  ) : <span className="text-slate-400 text-[11px]">Not mapped</span>}
                 </div>
               </div>
             </div>
@@ -28036,10 +28122,10 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
           <div className="flex-1 overflow-y-auto space-y-4 pr-1 text-xs font-semibold">
             {attendanceImportPreview.warnings.length > 0 && (
               <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl space-y-1 text-amber-800">
-                <span className="text-[10px] font-bold uppercase tracking-wider block text-amber-700">
+                <span className="text-[11px] font-bold uppercase tracking-wider block text-amber-700">
                   Validation Warnings ({attendanceImportPreview.warnings.length})
                 </span>
-                <div className="max-h-24 overflow-y-auto space-y-0.5 text-[10.5px]">
+                <div className="max-h-24 overflow-y-auto space-y-0.5 text-[11px]">
                   {attendanceImportPreview.warnings.map((w, i) => <p key={i}>• {w}</p>)}
                 </div>
               </div>
@@ -28055,7 +28141,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                 return (
                   <Table className="w-full border-collapse text-left text-xs min-w-[700px]">
                     <TableHeader>
-                      <TableRow className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase text-[9.5px]">
+                      <TableRow className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase text-[11px]">
                         <TableHead className="p-2.5 border-r border-slate-200">Roll No / ID</TableHead>
                         <TableHead className="p-2.5 border-r border-slate-200">Student Name</TableHead>
                         <TableHead className="p-2.5 border-r border-slate-200">Class</TableHead>
@@ -28081,7 +28167,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                               const val = item.dateMarks?.[dStr] || "not_marked";
                               return (
                                 <TableCell key={dStr} className="p-2.5 text-center border-r border-slate-100">
-                                  <span className={`px-2 py-0.5 rounded text-[10px] font-black uppercase ${val === "present"
+                                  <span className={`px-2 py-0.5 rounded text-[11px] font-black uppercase ${val === "present"
                                     ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                                     : val === "absent"
                                       ? "bg-rose-50 text-rose-700 border border-rose-200"
@@ -28101,7 +28187,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                               const val = item.periodMarks[pKey] || "present";
                               return (
                                 <TableCell key={pKey} className="p-2.5 text-center border-r border-slate-100">
-                                  <span className={`px-2 py-0.5 rounded text-[10px] font-black uppercase ${val === "present"
+                                  <span className={`px-2 py-0.5 rounded text-[11px] font-black uppercase ${val === "present"
                                     ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                                     : val === "absent"
                                       ? "bg-rose-50 text-rose-700 border border-rose-200"
@@ -28249,11 +28335,11 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   <div className="flex items-center gap-2 flex-wrap">
                     <h3 className="text-base font-black text-slate-800">{st.name}</h3>
                     {isLimitReached ? (
-                      <span className="px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-black uppercase tracking-wider">
+                      <span className="px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-black uppercase tracking-wider">
                         Limit Reached (2/2 Used)
                       </span>
                     ) : (
-                      <span className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold">
+                      <span className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 text-[11px] font-bold">
                         {correctionCount}/2 CM Corrections Used
                       </span>
                     )}
@@ -28263,32 +28349,32 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     <span>•</span>
                     <strong className="text-amber-500">{defaultDayName}, {formatDateToDMY(dStr)}</strong>
                     {dayOrder && (
-                      <span className="px-1.5 py-0.5 rounded font-black text-[9px] uppercase bg-amber-100 text-amber-800 border border-amber-200">
+                      <span className="px-1.5 py-0.5 rounded font-black text-[11px] uppercase bg-amber-100 text-amber-800 border border-amber-200">
                         {dayOrder} ({dayName})
                       </span>
                     )}
                     {isHoliday && (
-                      <span className="px-2 py-0.5 rounded font-bold text-[9.5px] uppercase bg-rose-50 text-rose-700 border border-rose-200">
+                      <span className="px-2 py-0.5 rounded font-bold text-[11px] uppercase bg-rose-50 text-rose-700 border border-rose-200">
                         Holiday
                       </span>
                     )}
                     {isEvent && (
-                      <span className="px-2 py-0.5 rounded font-bold text-[9.5px] uppercase bg-amber-50 text-amber-700 border border-amber-200">
+                      <span className="px-2 py-0.5 rounded font-bold text-[11px] uppercase bg-amber-50 text-amber-700 border border-amber-200">
                         Event
                       </span>
                     )}
                     {isExam && (
-                      <span className="px-2 py-0.5 rounded font-bold text-[9.5px] uppercase bg-amber-50 text-amber-800 border border-amber-200">
+                      <span className="px-2 py-0.5 rounded font-bold text-[11px] uppercase bg-amber-50 text-amber-800 border border-amber-200">
                         Exam Day
                       </span>
                     )}
                     {!isHoliday && !isEvent && !isExam && (
-                      <span className="px-2 py-0.5 rounded font-bold text-[9.5px] uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      <span className="px-2 py-0.5 rounded font-bold text-[11px] uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
                         Regular Class Day
                       </span>
                     )}
                     {remarks && (
-                      <span className="text-[10px] font-bold text-slate-500 italic">
+                      <span className="text-[11px] font-bold text-slate-500 italic">
                         ({remarks})
                       </span>
                     )}
@@ -28414,7 +28500,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                               {sess.course}
                             </h4>
                             <span
-                              className={`px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider ${sess.status === "present"
+                              className={`px-2 py-0.5 rounded text-[11px] font-black uppercase tracking-wider ${sess.status === "present"
                                 ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
                                 : sess.status === "absent"
                                   ? "bg-rose-100 text-rose-800 border border-rose-300"
@@ -28457,7 +28543,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                     reason: ""
                                   });
                                 }}
-                                className={`px-3 py-1.5 rounded-lg font-extrabold text-[10px] uppercase transition-all cursor-pointer ${sess.status === opt
+                                className={`px-3 py-1.5 rounded-lg font-extrabold text-[11px] uppercase transition-all cursor-pointer ${sess.status === opt
                                   ? opt === "present"
                                     ? "bg-emerald-600 text-white shadow-xs"
                                     : opt === "absent"
@@ -28481,10 +28567,10 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       {isBeingEdited && activePeriodChange && (
                         <div className="p-3 bg-white rounded-xl border-2 border-amber-200 shadow-card space-y-2 animate-fadeIn">
                           <div className="flex items-center justify-between">
-                            <span className="text-[10px] font-extrabold text-amber-700 uppercase tracking-wider">
+                            <span className="text-[11px] font-extrabold text-amber-700 uppercase tracking-wider">
                               Changing to: <strong className="uppercase underline">{activePeriodChange.newStatus}</strong> ({correctionCount}/2 used)
                             </span>
-                            <span className="text-[9.5px] text-rose-500 font-bold">* Reason Mandatory</span>
+                            <span className="text-[11px] text-rose-500 font-bold">* Reason Mandatory</span>
                           </div>
                           <input
                             type="text"
@@ -28662,7 +28748,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     <div className="font-extrabold text-xs flex items-center gap-1.5">
                       <Calendar className="h-3.5 w-3.5 text-rose-500" /> Active Range
                     </div>
-                    <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-1 font-mono">
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 font-mono">
                       {formatDateToDMY(attendanceStartDate)} → {formatDateToDMY(attendanceEndDate)}
                     </div>
                   </button>
@@ -28678,7 +28764,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     <div className="font-extrabold text-xs flex items-center gap-1.5">
                       <Layers className="h-3.5 w-3.5 text-rose-500" /> Entire Semester
                     </div>
-                    <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-1">
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
                       All historical &amp; current dates
                     </div>
                   </button>
@@ -28695,7 +28781,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   <span className="font-bold text-slate-600 dark:text-slate-400">Recorded Period Entries:</span>
                   <span className="font-black text-rose-600 dark:text-rose-400">{matchingAttendance.length} period entries</span>
                 </div>
-                <p className="text-[10px] text-slate-400 font-normal pt-1 border-t border-slate-200 dark:border-slate-700 leading-relaxed">
+                <p className="text-[11px] text-slate-400 font-normal pt-1 border-t border-slate-200 dark:border-slate-700 leading-relaxed">
                   Only the selected records will be wiped. Other departments and unselected batches remain completely unaffected.
                 </p>
               </div>
@@ -28810,7 +28896,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   <div className="p-4 bg-slate-50/90 border border-slate-100 rounded-xl space-y-3 shrink-0">
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
                       <div className="space-y-1">
-                        <label className="text-[10px] text-slate-500 uppercase tracking-wider block font-bold">Course / Department *</label>
+                        <label className="text-[11px] text-slate-500 uppercase tracking-wider block font-bold">Course / Department *</label>
                         <select
                           aria-label="Course / Department"
                           required
@@ -28827,7 +28913,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       </div>
 
                       <div className="space-y-1">
-                        <label className="text-[10px] text-slate-500 uppercase tracking-wider block font-bold">Target Campus</label>
+                        <label className="text-[11px] text-slate-500 uppercase tracking-wider block font-bold">Target Campus</label>
                         <select
                           aria-label="Target Campus"
                           disabled
@@ -28841,7 +28927,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       </div>
 
                       <div className="space-y-1">
-                        <label className="text-[10px] text-slate-500 uppercase tracking-wider block font-bold">Academic Year *</label>
+                        <label className="text-[11px] text-slate-500 uppercase tracking-wider block font-bold">Academic Year *</label>
                         <select
                           aria-label="Academic Year"
                           required
@@ -28865,7 +28951,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       </div>
 
                       <div className="space-y-1">
-                        <label className="text-[10px] text-slate-500 uppercase tracking-wider block font-bold">Target Semester *</label>
+                        <label className="text-[11px] text-slate-500 uppercase tracking-wider block font-bold">Target Semester *</label>
                         <select
                           aria-label="Target Semester"
                           required
@@ -28943,7 +29029,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         <h4 className="font-extrabold text-slate-900 text-xs uppercase tracking-wider">
                           Subject Entry Rows
                         </h4>
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-50 text-amber-700 border border-amber-200">
+                        <span className="px-2 py-0.5 rounded-full text-[11px] font-black bg-amber-50 text-amber-700 border border-amber-200">
                           {validSubjectsCount} {validSubjectsCount === 1 ? "Subject" : "Subjects"}
                         </span>
                       </div>
@@ -28967,7 +29053,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     </div>
 
                     {/* Column Header Bar (12 cols) */}
-                    <div className="grid grid-cols-12 gap-2.5 px-3 py-2 bg-slate-100/80 rounded-xl border border-slate-200 text-[10.5px] font-extrabold text-slate-600 uppercase tracking-wider items-center">
+                    <div className="grid grid-cols-12 gap-2.5 px-3 py-2 bg-slate-100/80 rounded-xl border border-slate-200 text-[11px] font-extrabold text-slate-600 uppercase tracking-wider items-center">
                       <div className="col-span-1 text-center font-mono">#</div>
                       <div className="col-span-4">Subject Name *</div>
                       <div className="col-span-3">Subject Group</div>
@@ -29104,7 +29190,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                 {/* Left Column: Form Fields */}
                 <div className="space-y-3">
                   <div className="space-y-1">
-                    <label className="text-[10px] text-slate-400 uppercase tracking-wider block font-bold">Subject Name *</label>
+                    <label className="text-[11px] text-slate-400 uppercase tracking-wider block font-bold">Subject Name *</label>
                     <input
                       type="text"
                       required
@@ -29118,7 +29204,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
 
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1">
-                      <label className="text-[10px] text-slate-400 uppercase tracking-wider block font-bold">Course Name</label>
+                      <label className="text-[11px] text-slate-400 uppercase tracking-wider block font-bold">Course Name</label>
                       <select
                         aria-label="Course Name"
                         required
@@ -29135,7 +29221,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     </div>
 
                     <div className="space-y-1">
-                      <label className="text-[10px] text-slate-400 uppercase tracking-wider block font-bold">Assigned Campus</label>
+                      <label className="text-[11px] text-slate-400 uppercase tracking-wider block font-bold">Assigned Campus</label>
                       <select
                         aria-label="Assigned Campus"
                         required
@@ -29152,7 +29238,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
 
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1">
-                      <label className="text-[10px] text-slate-400 uppercase tracking-wider block font-bold">Academic Year</label>
+                      <label className="text-[11px] text-slate-400 uppercase tracking-wider block font-bold">Academic Year</label>
                       <select
                         aria-label="Academic Year"
                         required
@@ -29176,7 +29262,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     </div>
 
                     <div className="space-y-1">
-                      <label className="text-[10px] text-slate-400 uppercase tracking-wider block font-bold">Semester</label>
+                      <label className="text-[11px] text-slate-400 uppercase tracking-wider block font-bold">Semester</label>
                       <select
                         aria-label="Semester"
                         required
@@ -29214,7 +29300,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
 
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1">
-                      <label className="text-[10px] text-slate-400 uppercase tracking-wider block font-bold">Subject Type / Domain</label>
+                      <label className="text-[11px] text-slate-400 uppercase tracking-wider block font-bold">Subject Type / Domain</label>
                       <select
                         aria-label="Subject Type / Domain"
                         required
@@ -29230,7 +29316,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     </div>
 
                     <div className="space-y-1">
-                      <label className="text-[10px] text-slate-400 uppercase tracking-wider block font-bold">Weekly Hours</label>
+                      <label className="text-[11px] text-slate-400 uppercase tracking-wider block font-bold">Weekly Hours</label>
                       <input
                         type="number"
                         required
@@ -29246,7 +29332,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-[10px] text-slate-400 uppercase tracking-wider block font-bold">Subject Group</label>
+                    <label className="text-[11px] text-slate-400 uppercase tracking-wider block font-bold">Subject Group</label>
                     <select
                       aria-label="Subject Group"
                       required
@@ -29269,7 +29355,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       <div className="flex flex-col items-center justify-center p-8 bg-slate-50 border border-dashed border-slate-200 rounded-xl h-full text-center">
                         <Users className="h-8 w-8 text-slate-300 mb-2" />
                         <span className="text-[11px] text-slate-400 font-bold">No Staff on this Campus</span>
-                        <span className="text-[9px] text-slate-400 mt-0.5">You can link staff to this subject later.</span>
+                        <span className="text-[11px] text-slate-400 mt-0.5">You can link staff to this subject later.</span>
                       </div>
                     );
                   }
@@ -29281,10 +29367,10 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   return (
                     <div className="flex flex-col h-full space-y-2">
                       <div className="flex justify-between items-center">
-                        <label className="text-[10px] text-slate-400 uppercase tracking-wider block font-bold">
+                        <label className="text-[11px] text-slate-400 uppercase tracking-wider block font-bold">
                           Assign Staff <span className="text-slate-300 font-normal normal-case">(optional)</span>
                         </label>
-                        <span className="text-[9px] font-black text-amber-500 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
+                        <span className="text-[11px] font-black text-amber-500 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
                           {subjectForm.mentorIds.length} Selected
                         </span>
                       </div>
@@ -29324,7 +29410,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                 />
                                 <div className="leading-tight flex-1">
                                   <div className="font-bold text-slate-800 text-[11px]">{m.name}</div>
-                                  <div className="text-[9px] text-slate-400 font-semibold">{m.mentor_group || m.subject_group || m.department || "General"}</div>
+                                  <div className="text-[11px] text-slate-400 font-semibold">{m.mentor_group || m.subject_group || m.department || "General"}</div>
                                 </div>
                               </label>
                             );
@@ -29437,7 +29523,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
           <div className="flex-1 overflow-y-auto border border-gray-200 dark:border-slate-800 rounded-xl">
             <Table className="w-full text-left text-xs">
               <TableHeader>
-                <TableRow className="bg-gray-50 dark:bg-slate-800/60 border-b border-gray-200 dark:border-slate-700 text-gray-500 dark:text-slate-400 font-extrabold uppercase text-[10px] tracking-wider">
+                <TableRow className="bg-gray-50 dark:bg-slate-800/60 border-b border-gray-200 dark:border-slate-700 text-gray-500 dark:text-slate-400 font-extrabold uppercase text-[11px] tracking-wider">
                   <TableHead className="p-3">#</TableHead>
                   <TableHead className="p-3">Faculty Name</TableHead>
                   <TableHead className="p-3">Email Address</TableHead>
@@ -29449,12 +29535,12 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
               <TableBody className="divide-y divide-gray-100 dark:divide-slate-800 bg-white dark:bg-slate-900 font-medium text-gray-800 dark:text-slate-200">
                 {facultyImportPreview.parsed.map((item, idx) => (
                   <TableRow key={idx} className="hover:bg-amber-50/20 dark:hover:bg-amber-500/5">
-                    <TableCell className="p-3 text-gray-400 font-mono text-[10px]">{idx + 1}</TableCell>
+                    <TableCell className="p-3 text-gray-400 font-mono text-[11px]">{idx + 1}</TableCell>
                     <TableCell className="p-3 font-bold text-gray-900 dark:text-white">{item.name || <span className="text-rose-500 italic">Missing</span>}</TableCell>
                     <TableCell className="p-3 font-mono text-[11px] text-slate-500 dark:text-slate-400">{item.email || <span className="text-rose-500 italic">Missing</span>}</TableCell>
-                    <TableCell className="p-3"><span className="px-2 py-0.5 rounded bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-slate-300 text-[10px] font-bold">{item.department}</span></TableCell>
+                    <TableCell className="p-3"><span className="px-2 py-0.5 rounded bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-slate-300 text-[11px] font-bold">{item.department}</span></TableCell>
                     {isCampusShiftBased && (
-                      <TableCell className="p-3"><span className="px-2 py-0.5 rounded bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 text-[10px] font-bold uppercase">{item.shift}</span></TableCell>
+                      <TableCell className="p-3"><span className="px-2 py-0.5 rounded bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 text-[11px] font-bold uppercase">{item.shift}</span></TableCell>
                     )}
                     <TableCell className="p-3 text-gray-500 dark:text-slate-400 max-w-[180px] truncate" title={item.subjects}>{item.subjects || "—"}</TableCell>
                   </TableRow>
@@ -29507,7 +29593,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                 <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider flex items-center gap-2">
                   Daily Day Order &amp; Schedule Configurator
                   {editingDailyId && (
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-50 text-amber-700 border border-amber-200 normal-case">
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wider bg-amber-50 text-amber-700 border border-amber-200 normal-case">
                       Editing {formatToIndianDate(dailyStartDateStr)}
                     </span>
                   )}
@@ -29541,7 +29627,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
             {/* Row 1: Date Range */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
-                <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Schedule From Date</label>
+                <label className="text-[11px] text-slate-500 font-extrabold uppercase tracking-wider block">Schedule From Date</label>
                 <input
                   type="date"
                   aria-label="Schedule From Date"
@@ -29552,7 +29638,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Schedule To Date</label>
+                <label className="text-[11px] text-slate-500 font-extrabold uppercase tracking-wider block">Schedule To Date</label>
                 <input
                   type="date"
                   aria-label="Schedule To Date"
@@ -29563,14 +29649,14 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                 />
               </div>
             </div>
-            <p className="text-[10px] text-slate-500">
+            <p className="text-[11px] text-slate-500">
               These dates define the schedule range to save. The Preview Week below only browses existing daily configurations.
             </p>
 
             {/* Row 2: Department + Day Type + Day Order + Session Mode */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
               <div className="space-y-1">
-                <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Department</label>
+                <label className="text-[11px] text-slate-500 font-extrabold uppercase tracking-wider block">Department</label>
                 <select
                   aria-label="Department"
                   value={dailyDeptScope}
@@ -29588,7 +29674,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Day Type</label>
+                <label className="text-[11px] text-slate-500 font-extrabold uppercase tracking-wider block">Day Type</label>
                 <select
                   id="daily-day-type-select"
                   aria-label="Day Type"
@@ -29617,7 +29703,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Day Order</label>
+                <label className="text-[11px] text-slate-500 font-extrabold uppercase tracking-wider block">Day Order</label>
                 <select
                   id="daily-day-order-select"
                   aria-label="Day Order"
@@ -29634,7 +29720,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Session Mode</label>
+                <label className="text-[11px] text-slate-500 font-extrabold uppercase tracking-wider block">Session Mode</label>
                 <select
                   aria-label="Session Mode"
                   value={dailySessionMode}
@@ -29650,7 +29736,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
 
             {/* Row 3: Notes */}
             <div className="space-y-1">
-              <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Notes</label>
+              <label className="text-[11px] text-slate-500 font-extrabold uppercase tracking-wider block">Notes</label>
               <input
                 type="text"
                 aria-label="Notes"
@@ -29663,24 +29749,48 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
 
             {showDailySavePreview && (
               <div className="p-3 rounded-xl border border-indigo-200 bg-indigo-50/60 space-y-2">
-                <p className="text-xs font-black text-indigo-900">Preview — {dailySavePreviewRows.length} date{dailySavePreviewRows.length === 1 ? "" : "s"} will be saved{cascadeSubsequentDays ? " and subsequent days cascade-recalculated" : ""}:</p>
-                <div className="space-y-1 max-h-44 overflow-y-auto">
-                  {dailySavePreviewRows.slice(0, 14).map(row => (
-                    <div key={row.date} className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-slate-700">
-                      <span className="font-black text-slate-900">{formatToIndianDate(row.date)}</span>
-                      <span>{row.oldValue} → <strong className="text-indigo-700">{dailySaveNewValue}</strong></span>
-                      {dailyDeptScope !== "All Departments" && <span className="px-1.5 py-0.5 rounded-md bg-indigo-100 text-indigo-700 border border-indigo-200 text-[10px] font-black">Dept: {dailyDeptScope}</span>}
+                {dailyServerPreviewRows && dailyServerPreviewRows.length > 0 ? (
+                  <>
+                    <p className="text-xs font-black text-indigo-900">Preview (exact server rows) — {dailyServerPreviewRows.filter((r: any) => r.changed).length} of {dailyServerPreviewRows.length} date{dailyServerPreviewRows.length === 1 ? "" : "s"} will change{cascadeSubsequentDays ? "; subsequent days cascade-recalculated" : ""}:</p>
+                    <div className="space-y-1 max-h-44 overflow-y-auto">
+                      {dailyServerPreviewRows.slice(0, 14).map((row: any) => (
+                        <div key={row.dateStr} className={`flex flex-wrap items-center gap-2 text-[11px] font-semibold ${row.changed ? "text-slate-700" : "text-slate-400"}`}>
+                          <span className="font-black text-slate-900">{formatToIndianDate(row.dateStr)}</span>
+                          <span>{row.isNew ? "Unconfigured" : `${row.oldDayType || "working"} / ${row.oldDayOrder || "None"}`} → <strong className="text-indigo-700">{row.dayType} / {row.dayOrder}</strong></span>
+                          {!row.inRange && <span className="px-1.5 py-0.5 rounded-md bg-violet-100 text-violet-700 border border-violet-200 text-[11px] font-black">Cascade</span>}
+                          {row.weekendSkipped && <span className="px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200 text-[11px] font-black">Weekend — skipped</span>}
+                          {row.pinnedHoliday && <span className="px-1.5 py-0.5 rounded-md bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-black">Holiday: {row.holidayTitle}</span>}
+                          {!row.changed && <span className="font-bold">No change</span>}
+                          {dailyDeptScope !== "All Departments" && row.inRange && <span className="px-1.5 py-0.5 rounded-md bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-black">Dept: {dailyDeptScope}</span>}
+                        </div>
+                      ))}
+                      {dailyServerPreviewRows.length > 14 && (
+                        <p className="text-[11px] font-bold text-slate-500">+ {dailyServerPreviewRows.length - 14} more dates…</p>
+                      )}
                     </div>
-                  ))}
-                  {dailySavePreviewRows.length > 14 && (
-                    <p className="text-[11px] font-bold text-slate-500">+ {dailySavePreviewRows.length - 14} more dates…</p>
-                  )}
-                </div>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-xs font-black text-indigo-900">{dailyServerPreviewLoading ? "Loading exact server preview…" : `Preview — ${dailySavePreviewRows.length} date${dailySavePreviewRows.length === 1 ? "" : "s"} will be saved${cascadeSubsequentDays ? " and subsequent days cascade-recalculated" : ""}:`}</p>
+                    <div className="space-y-1 max-h-44 overflow-y-auto">
+                      {dailySavePreviewRows.slice(0, 14).map(row => (
+                        <div key={row.date} className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-slate-700">
+                          <span className="font-black text-slate-900">{formatToIndianDate(row.date)}</span>
+                          <span>{row.oldValue} → <strong className="text-indigo-700">{dailySaveNewValue}</strong></span>
+                          {dailyDeptScope !== "All Departments" && <span className="px-1.5 py-0.5 rounded-md bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-black">Dept: {dailyDeptScope}</span>}
+                        </div>
+                      ))}
+                      {dailySavePreviewRows.length > 14 && (
+                        <p className="text-[11px] font-bold text-slate-500">+ {dailySavePreviewRows.length - 14} more dates…</p>
+                      )}
+                    </div>
+                  </>
+                )}
                 <div className="flex items-center gap-2 pt-1">
-                  <button type="submit" disabled={isDailySaving} className="min-h-[44px] px-4 py-2 rounded-xl text-xs font-extrabold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition-all cursor-pointer disabled:opacity-50">
+                  <button type="submit" disabled={isDailySaving || dailyServerPreviewLoading} className="min-h-[44px] px-4 py-2 rounded-xl text-xs font-extrabold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition-all cursor-pointer disabled:opacity-50">
                     {isDailySaving ? "Saving…" : "Confirm Save"}
                   </button>
-                  <button type="button" onClick={() => setShowDailySavePreview(false)} className="min-h-[44px] px-4 py-2 rounded-xl text-xs font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 transition-all cursor-pointer">
+                  <button type="button" onClick={() => { setShowDailySavePreview(false); setDailyServerPreviewRows(null); }} className="min-h-[44px] px-4 py-2 rounded-xl text-xs font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 transition-all cursor-pointer">
                     Back to Editing
                   </button>
                 </div>
@@ -29913,7 +30023,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                 <div className="overflow-x-auto max-h-[300px] overflow-y-auto">
                   <Table containerClassName="overflow-visible" className="w-full text-left text-xs border-collapse">
                     <TableHeader className="sticky top-0 bg-slate-100 z-10">
-                      <TableRow className="border-b border-slate-200 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                      <TableRow className="border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                         <TableHead className="w-10 p-3 text-center">
                           <input
                             type="checkbox"
@@ -29961,10 +30071,10 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                 </TableCell>
                                 <TableCell className="p-3 font-extrabold text-slate-700">
                                   <span>{formatToIndianDate(dStr)}</span>
-                                  <span className="text-[10px] text-slate-400 font-semibold block uppercase tracking-wider">{weekdayName}</span>
+                                  <span className="text-[11px] text-slate-400 font-semibold block uppercase tracking-wider">{weekdayName}</span>
                                 </TableCell>
                                 <TableCell className="p-3">
-                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-50 text-amber-700 border border-amber-200">
+                                  <span className="px-2 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wider bg-amber-50 text-amber-700 border border-amber-200">
                                     Unconfigured
                                   </span>
                                 </TableCell>
@@ -29997,7 +30107,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                               </TableCell>
                               <TableCell className="p-3 font-extrabold text-slate-900">
                                 <span>{formatToIndianDate(dStr)}</span>
-                                <span className="text-[10px] text-slate-500 font-bold block uppercase tracking-wider">{weekdayName}</span>
+                                <span className="text-[11px] text-slate-500 font-bold block uppercase tracking-wider">{weekdayName}</span>
                               </TableCell>
                               <TableCell className="p-3">
                                 <Badge
@@ -30010,7 +30120,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                       ? "default"
                                       : "success"
                                   }
-                                  className="text-[9.5px] uppercase font-extrabold"
+                                  className="text-[11px] uppercase font-extrabold"
                                 >
                                   {cfg.day_type ? cfg.day_type.replace("_", " ") : "Working"}
                                 </Badge>
@@ -30076,7 +30186,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                       ? "default"
                                       : "success"
                                   }
-                                  className="text-[9.5px] uppercase font-extrabold"
+                                  className="text-[11px] uppercase font-extrabold"
                                 >
                                   {cfg.day_type ? cfg.day_type.replace("_", " ") : "Working"}
                                 </Badge>
@@ -30232,7 +30342,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                 <CheckCircle2 className="h-3.5 w-3.5 text-amber-500 shrink-0" />
                 Clean Import Format Enabled:
               </p>
-              <p className="text-amber-700 text-[10.5px] leading-relaxed">
+              <p className="text-amber-700 text-[11px] leading-relaxed">
                 Headers include strictly <strong className="font-bold">Roll No, Name, Department, Class Group</strong>, followed by individual date columns. Summary columns (Total Days, %, etc.) are omitted for effortless bulk upload.
               </p>
             </div>

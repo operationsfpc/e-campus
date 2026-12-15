@@ -15,10 +15,24 @@ import React, {
 ───────────────────────────────────────────────────────── */
 type ToastType = "success" | "error" | "info" | "warning";
 
+interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
+
+interface ToastOptions {
+  /** Optional inline action (Undo, Retry, View…). The toast stays slightly longer. */
+  action?: ToastAction;
+  /** Override how long the toast lives. Defaults to TOAST_DURATION_MS. */
+  durationMs?: number;
+}
+
 interface Toast {
   id: number;
   message: string;
   type: ToastType;
+  action?: ToastAction;
+  durationMs?: number;
 }
 
 interface ConfirmOptions {
@@ -30,7 +44,7 @@ interface ConfirmOptions {
 }
 
 interface ToastContextValue {
-  toast: (message: string, type?: ToastType) => void;
+  toast: (message: string, type?: ToastType, options?: ToastOptions) => void;
   confirm: (options: ConfirmOptions) => Promise<boolean>;
   startLoading: (message?: string) => void;
   stopLoading: () => void;
@@ -136,9 +150,11 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  const toast = useCallback((message: string, type: ToastType = "info") => {
+  const toast = useCallback((message: string, type: ToastType = "info", options?: ToastOptions) => {
     const id = ++_nextId;
-    setToasts((prev) => [...prev, { id, message, type }].slice(-MAX_VISIBLE_TOASTS));
+    setToasts((prev) =>
+      [...prev, { id, message, type, action: options?.action, durationMs: options?.durationMs }].slice(-MAX_VISIBLE_TOASTS)
+    );
   }, []);
 
   // WF-P05: Global custom event listener so non-React helpers (exportToPrintablePDF, etc.)
@@ -173,7 +189,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     toasts.forEach((t) => {
       let entry = timers.get(t.id);
       if (!entry) {
-        entry = { timer: null, remaining: TOAST_DURATION_MS, startedAt: null };
+        entry = { timer: null, remaining: t.durationMs ?? TOAST_DURATION_MS, startedAt: null };
         timers.set(t.id, entry);
       }
       if (entry.timer) return;
@@ -336,6 +352,21 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           >
             {ICONS[t.type]}
             <span className="tt-msg">{t.message}</span>
+            {t.action && (
+              <button
+                type="button"
+                className="tt-action"
+                onClick={() => {
+                  try {
+                    t.action?.onClick();
+                  } finally {
+                    removeToast(t.id);
+                  }
+                }}
+              >
+                {t.action.label}
+              </button>
+            )}
             <button
               type="button"
               className="tt-close"
@@ -437,6 +468,24 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 
         .tt-icon { width: 1.125rem; height: 1.125rem; flex-shrink: 0; margin-top: .1rem; }
         .tt-msg  { flex: 1; }
+        .tt-action {
+          background: rgba(255,255,255,.16);
+          border: 1px solid currentColor;
+          color: inherit;
+          cursor: pointer;
+          font: inherit;
+          font-weight: 700;
+          font-size: .75rem;
+          letter-spacing: .02em;
+          padding: .25rem .55rem;
+          border-radius: .375rem;
+          white-space: nowrap;
+        }
+        .tt-action:hover { background: rgba(255,255,255,.28); }
+        .tt-action:focus-visible {
+          outline: 2px solid currentColor;
+          outline-offset: 2px;
+        }
         .tt-close {
           background: none; border: none; cursor: pointer;
           font-size: 1.1rem; line-height: 1;

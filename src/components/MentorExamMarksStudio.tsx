@@ -493,10 +493,16 @@ export const MentorExamMarksStudio: React.FC = () => {
         await queryClient.invalidateQueries({ queryKey: qk.examRoster(selectedExam.id) });
         await queryClient.invalidateQueries({ queryKey: ["exams"] });
       } else {
-        toast(data.message || "Failed to save marks", "error");
+        toast(data.message || "Failed to save marks", "error", {
+          action: { label: "Retry", onClick: () => { void handleSaveMarks(); } },
+          durationMs: 10000
+        });
       }
     } catch (err: any) {
-      toast("Error saving marks: " + err.message, "error");
+      toast("Error saving marks: " + err.message, "error", {
+        action: { label: "Retry", onClick: () => { void handleSaveMarks(); } },
+        durationMs: 10000
+      });
     } finally {
       setIsSavingMarks(false);
     }

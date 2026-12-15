@@ -1381,6 +1381,25 @@ const migrations: Migration[] = [
         CREATE INDEX IF NOT EXISTS idx_student_sem_history_college ON student_semester_history (college_id, promoted_at DESC);
       `).catch((err: any) => console.warn("[migrations] student_semester_history create:", err?.message || err));
     }
+  },
+  {
+    // Structured department for a campus day configuration (CM-workspace C-F11).
+    // Purely additive: rows written before this column exists keep working through
+    // the legacy "[Dept: X]" note prefix, which is still written alongside it.
+    name: "campus_daily_configs_department",
+    run: async (db) => {
+      const isPg = (db as any).isPostgres;
+      if (isPg) {
+        await db
+          .exec(`ALTER TABLE campus_daily_configs ADD COLUMN IF NOT EXISTS department VARCHAR(255)`)
+          .catch((err: any) => console.warn("[migrations] campus_daily_configs.department:", err?.message || err));
+      } else {
+        // SQLite has no ADD COLUMN IF NOT EXISTS — a replay throws "duplicate column" and is swallowed.
+        await db
+          .exec(`ALTER TABLE campus_daily_configs ADD COLUMN department VARCHAR(255)`)
+          .catch(() => {});
+      }
+    }
   }
 ];
 
