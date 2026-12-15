@@ -5,6 +5,7 @@ import { getDb, type QueryFailure } from "@/lib/db";
 import { requireRole, apiAuthErrorResponse } from "@/lib/api-auth";
 import { requireAuth, normalizeRole } from "@/lib/authGuard";
 import { formatRoleLabel, parseCohort } from "@/lib/utils";
+import { getCurrentTermSemesterForYear } from "@/lib/semesters";
 import { generateId } from "@/lib/id";
 import { getInstitutionDateStr } from "@/lib/localDate";
 import { dispatchSystemNotification } from "@/lib/notifications";
@@ -148,7 +149,10 @@ export async function PATCH(request: Request) {
             );
           } else if (targetRole === "student") {
             const year = new Date().getFullYear();
-            const semesterNumber = parseCohort(classGroup || "").semester || 1;
+            // Explicit semester in the picker wins; a year-only classGroup
+            // gets the semester running NOW for that year (never odd-invented).
+            const parsedCohort = parseCohort(classGroup || "");
+            const semesterNumber = parsedCohort.semester || getCurrentTermSemesterForYear(parsedCohort.year || 1);
             await tx.run(
               `INSERT INTO students (id, name, email, classGroup, department, college_id, batch_start_year, batch_end_year, semester, avatar, status, password_hash)
                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Active', ?)`,

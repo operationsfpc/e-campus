@@ -342,14 +342,51 @@ export function isSameYear(sYear?: string | number, targetYrStr?: string, sSem?:
   return false;
 }
 
+const SEMESTER_ROMAN: Record<string, number> = { i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7, viii: 8, ix: 9, x: 10 };
+
+/**
+ * Semester number ONLY when the value explicitly carries one ("Semester 2",
+ * "Sem IV", "sem-3"). Returns 0 otherwise — a year token ("II BCA",
+ * "Year 2") must never be read as a semester: in an even term II-year is
+ * Semester 4, not the odd Semester 3 this used to invent. Use this wherever
+ * a default or a match depends on knowing the cohort's actual semester.
+ */
+export function getExplicitSemesterNumber(value: unknown): number {
+  if (typeof value === "number") {
+    return Number.isFinite(value) && value >= 1 && value <= 12 ? Math.trunc(value) : 0;
+  }
+  const m = String(value ?? "").match(/sem(?:ester)?[\s\-_]*(\d{1,2}|viii|vii|vi|v|iv|iii|ii|i)(?![a-z\d])/i);
+  if (!m) return 0;
+  return parseInt(m[1], 10) || SEMESTER_ROMAN[m[1].toLowerCase()] || 0;
+}
+
+/**
+ * Lenient semester number for comparing stored semester strings: explicit
+ * "Sem N" tokens, bare digits ("4"), or a bare roman numeral ("IV").
+ * Returns 0 when the value carries no semester. Never infers from a year.
+ */
+export function toSemesterNumber(value: unknown): number {
+  const explicit = getExplicitSemesterNumber(value);
+  if (explicit) return explicit;
+  const raw = String(value ?? "").trim().toLowerCase();
+  if (/^\d{1,2}$/.test(raw)) return parseInt(raw, 10);
+  return SEMESTER_ROMAN[raw] || 0;
+}
+
+/** Canonical "Semester N" label for a semester number, or "" when unknown. */
+export function formatSemesterLabel(value: unknown): string {
+  const n = toSemesterNumber(value);
+  return n >= 1 ? `Semester ${n}` : "";
+}
+
 export function isSameSemester(sSem?: string, targetSemStr?: string): boolean {
   if (!sSem || !targetSemStr) return false;
+  const sNum = toSemesterNumber(sSem);
+  const tNum = toSemesterNumber(targetSemStr);
+  if (sNum && tNum) return sNum === tNum;
   const s = String(sSem).toLowerCase().replace(/[^a-z0-9]/g, "");
   const t = String(targetSemStr).toLowerCase().replace(/[^a-z0-9]/g, "");
-  if (s === t) return true;
-  const sNum = s.match(/\d+/)?.[0];
-  const tNum = t.match(/\d+/)?.[0];
-  return !!(sNum && tNum && sNum === tNum);
+  return s === t;
 }
 
 export function cn(...inputs: ClassValue[]) {
@@ -682,7 +719,9 @@ export interface ParsedCohort {
 
 export function parseCohort(classGroup?: string): ParsedCohort {
   if (!classGroup) {
-    return { raw: "", courseName: "", semester: 1, year: 1, section: "", canonicalName: "" };
+    // semester/year 0 = unknown. Defaulting to 1 silently filed every
+    // unparseable cohort under Semester 1.
+    return { raw: "", courseName: "", semester: 0, year: 0, section: "", canonicalName: "" };
   }
   const raw = classGroup.trim();
   const rawWithoutBatchYear = raw
@@ -715,29 +754,31 @@ export function parseCohort(classGroup?: string): ParsedCohort {
   else if (/shift[\s_]*2/i.test(raw)) shift = "shift_2";
   else if (/general/i.test(raw)) shift = "general";
 
-  let semester = 1;
+  // Semester is reported ONLY when the label carries an explicit "Sem N"
+  // token. A year token ("II BCA", "Year 2") fixes the year but NOT the
+  // semester: in an even term II-year is Semester 4, and the old code
+  // invented the odd semester (Sem 3) — the Kamaraj misfiling. Unknown
+  // semester is 0; callers needing a default must derive the current term.
+  let semester = 0;
+  let year = 0;
   const semMatch = raw.match(/sem(?:ester)?[\s\-_]*(\d+|[ivx]+)/i);
   if (semMatch) {
     const romanMap: Record<string, number> = { i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7, viii: 8 };
-    semester = parseInt(semMatch[1], 10) || romanMap[semMatch[1].toLowerCase()] || 1;
+    semester = parseInt(semMatch[1], 10) || romanMap[semMatch[1].toLowerCase()] || 0;
+    if (semester > 0) year = Math.ceil(semester / 2);
   } else {
     const yrMatch = raw.match(/(?:year|yr)[\s\-_]*(\d+|[ivx]+)/i) || raw.match(/(\d+)(?:st|nd|rd|th)\s*year/i);
-    if (yrMatch) {
+    const leadingMatch = raw.match(/^(iv|iii|ii|i)\s+/i);
+    const token = yrMatch?.[1] || leadingMatch?.[1];
+    if (token) {
       const romanMap: Record<string, number> = { i: 1, ii: 2, iii: 3, iv: 4 };
-      const y = parseInt(yrMatch[1], 10) || romanMap[yrMatch[1].toLowerCase()] || 1;
-      semester = y * 2 - 1;
-    } else if (/^III\s+/i.test(raw)) {
-      semester = 5;
-    } else if (/^II\s+/i.test(raw)) {
-      semester = 3;
-    } else if (/^IV\s+/i.test(raw)) {
-      semester = 7;
+      year = parseInt(token, 10) || romanMap[token.toLowerCase()] || 0;
     }
   }
 
-  const year = Math.max(1, Math.ceil(semester / 2));
   const shiftPart = shift === "shift_1" ? " - Shift 1" : shift === "shift_2" ? " - Shift 2" : "";
-  const canonicalName = `${courseName}${shiftPart} - Semester ${semester}`;
+  const termPart = semester > 0 ? ` - Semester ${semester}` : year > 0 ? ` - Year ${year}` : "";
+  const canonicalName = courseName ? `${courseName}${shiftPart}${termPart}` : "";
 
   return { raw, courseName, semester, year, section, shift, canonicalName };
 }
@@ -768,6 +809,10 @@ export function resolveStudentYearNumber(
   student?: { classGroup?: string | null; semester?: string | null } | null
 ): number | null {
   if (!student) return null;
+  // An explicit stored semester is the most direct source — prefer it over
+  // any year readable from the (possibly stale) classGroup label.
+  const explicitSemNum = toSemesterNumber(student.semester);
+  if (explicitSemNum > 0) return Math.ceil(explicitSemNum / 2);
   const cg = String(student.classGroup || "").trim();
   const hasExplicitTermInCg =
     /sem(?:ester)?[\s\-_]*(\d+|[ivx]+)/i.test(cg) ||
@@ -778,17 +823,8 @@ export function resolveStudentYearNumber(
     const parsed = parseCohort(cg);
     if (parsed.year > 0) return parsed.year;
   }
-  const semStr = String(student.semester || "").trim();
-  if (semStr) {
-    const numMatch = semStr.match(/(?:semester|sem)?\s*([1-8])/i);
-    if (numMatch) return Math.ceil(parseInt(numMatch[1], 10) / 2);
-    const romanMap: Record<string, number> = { i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7, viii: 8 };
-    const romanMatch = semStr.match(/\b(viii|vii|vi|iv|v|iii|ii|i)\b/i);
-    if (romanMatch && romanMap[romanMatch[1].toLowerCase()]) {
-      return Math.ceil(romanMap[romanMatch[1].toLowerCase()] / 2);
-    }
-  }
-  return cg ? parseCohort(cg).year : null;
+  const fallbackYear = cg ? parseCohort(cg).year : 0;
+  return fallbackYear > 0 ? fallbackYear : null;
 }
 
 /**
@@ -1498,14 +1534,17 @@ export function matchesStudentToClassGroup(
     isDeptSubjectMatch(sDept, tParsed.courseName || target, targetCourse?.code);
   if (!deptMatch) return false;
 
+  // Explicit-semester targets demand an exact semester match: a student
+  // whose semester is unknown (no stored semester, no "Sem N" in the
+  // classGroup) must not be filed into a specific semester by year alone —
+  // that is how Sem 3 and Sem 4 cohorts conflated into each other.
+  const sSemNum = toSemesterNumber(student.semester) || getExplicitSemesterNumber(sCg);
+  if (tParsed.semester > 0) {
+    return sSemNum === tParsed.semester;
+  }
   const sYr = resolveStudentYearNumber(student);
   if (tParsed.year > 0 && sYr !== null) {
-    if (sYr !== tParsed.year) return false;
-    const sSemNum = parseInt(String(student.semester || "").replace(/\D/g, "") || "0", 10);
-    if (sSemNum > 0 && /sem(?:ester)?/i.test(target) && sSemNum !== tParsed.semester) {
-      return false;
-    }
-    return true;
+    return sYr === tParsed.year;
   }
 
   return !tParsed.section;

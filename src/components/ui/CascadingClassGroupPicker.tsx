@@ -3,10 +3,12 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   buildCanonicalCohortGroup,
+  getExplicitSemesterNumber,
   matchCanonicalCourse,
   parseCohort,
   parseSections,
 } from "@/lib/utils";
+import { getCurrentSemesterForCourse, getCurrentTermSemesterForYear } from "@/lib/semesters";
 
 export interface CascadingClassGroupCourse {
   id: string;
@@ -16,6 +18,7 @@ export interface CascadingClassGroupCourse {
   years?: number | string | null;
   sections?: string | null;
   default_shift?: string | null;
+  start_date?: string | null;
 }
 
 export interface CascadingClassGroupPickerProps {
@@ -55,17 +58,41 @@ export const CascadingClassGroupPicker: React.FC<CascadingClassGroupPickerProps>
   disabled = false,
   showCollegeSelect = true,
 }) => {
-  const collegeCourses = useMemo(
-    () => courses.filter((c) => !c.college_id || c.college_id === collegeId),
-    [courses, collegeId]
-  );
+  // Once a campus is chosen its courses are strictly that campus's — courses
+  // with null college_id used to leak into every campus's list. A campus with
+  // only null-college courses falls through to the free-text fallback below.
+  const collegeCourses = useMemo(() => {
+    const scoped = courses.filter((c) => !collegeId || c.college_id === collegeId);
+    const seen = new Set<string>();
+    return scoped.filter((c) => {
+      if (seen.has(c.id)) return false;
+      seen.add(c.id);
+      return true;
+    });
+  }, [courses, collegeId]);
+
+  // Semester default: the classGroup's explicit semester when it carries one;
+  // otherwise the semester the selected course's start date says is running
+  // now; otherwise the current term's semester for the parsed year. Never a
+  // blind Semester 1 — that resurrected odd semesters for promoted cohorts.
+  const defaultSemesterFor = (cg: string, course?: CascadingClassGroupCourse | null) => {
+    const max = course ? (Number(course.years) || 3) * 2 : 12;
+    const explicit = getExplicitSemesterNumber(cg);
+    const fromCourse = course ? getCurrentSemesterForCourse(course) : null;
+    const sem = explicit || fromCourse || getCurrentTermSemesterForYear(parseCohort(cg).year || 1);
+    return Math.max(1, Math.min(max, sem));
+  };
 
   const [courseId, setCourseId] = useState<string>(() => {
     const parsed = parseCohort(classGroup);
     const matched = matchCanonicalCourse(department || parsed.courseName, collegeCourses);
     return matched?.id || "";
   });
-  const [semester, setSemester] = useState<number>(() => parseCohort(classGroup).semester || 1);
+  const [semester, setSemester] = useState<number>(() => {
+    const parsed = parseCohort(classGroup);
+    const matched = matchCanonicalCourse(department || parsed.courseName, collegeCourses);
+    return defaultSemesterFor(classGroup, matched);
+  });
   const [section, setSection] = useState<string>(() => parseCohort(classGroup).section || "");
 
   const emitRef = useRef({ onClassGroupChange, onDepartmentChange });
@@ -104,16 +131,40 @@ export const CascadingClassGroupPicker: React.FC<CascadingClassGroupPickerProps>
       return;
     }
     setCourseId("");
-    setSemester(1);
+    setSemester(getCurrentTermSemesterForYear(1));
     setSection("");
     emitRef.current.onClassGroupChange("");
+    // The previous campus's department must not survive the switch either.
+    emitRef.current.onDepartmentChange("");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [collegeId]);
+
+  // Courses often load async: once they arrive, derive the cascade from the
+  // host's classGroup/department once (previously the selects stayed blank).
+  const syncedClassGroupRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (courseId || !classGroup || collegeCourses.length === 0) return;
+    if (syncedClassGroupRef.current === classGroup) return;
+    syncedClassGroupRef.current = classGroup;
+    const parsed = parseCohort(classGroup);
+    const matched = matchCanonicalCourse(department || parsed.courseName, collegeCourses);
+    if (matched) {
+      setCourseId(matched.id);
+      setSemester(defaultSemesterFor(classGroup, matched));
+      setSection(parsed.section || "");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [collegeCourses, classGroup, courseId]);
 
   const handleCourseChange = (id: string) => {
     const course = collegeCourses.find((c) => c.id === id) || null;
     setCourseId(id);
-    const nextSem = course ? Math.min(semester, maxSemesterFor(course)) : semester;
+    // Editing an existing cohort keeps its explicit semester (clamped);
+    // a fresh pick defaults to the semester running now for that course.
+    const explicit = getExplicitSemesterNumber(classGroup);
+    const nextSem = course
+      ? Math.max(1, Math.min(maxSemesterFor(course), explicit || getCurrentSemesterForCourse(course) || getCurrentTermSemesterForYear(1)))
+      : semester;
     const nextSec = course && parseSections(course.sections).includes(section) ? section : "";
     setSemester(nextSem);
     setSection(nextSec);
@@ -237,6 +288,9 @@ export const CascadingClassGroupPicker: React.FC<CascadingClassGroupPickerProps>
             className={selectClass}
           >
             <option value="">No section</option>
+            {section && !sectionOptions.includes(section) && (
+              <option value={section}>Section {section}</option>
+            )}
             {sectionOptions.map((s) => (
               <option key={s} value={s}>
                 Section {s}

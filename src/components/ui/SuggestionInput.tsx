@@ -47,7 +47,18 @@ export const SuggestionInput: React.FC<SuggestionInputProps> = ({
 }) => {
   const autoId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const listId = `suggest-${autoId}`;
-  const unique = Array.from(new Set(suggestions.map((s) => s.trim()).filter(Boolean)));
+  // Dedupe case-insensitively (first spelling wins) so "Room 101"/"room 101"
+  // don't appear as two distinct suggestions.
+  const seenSuggestionKeys = new Set<string>();
+  const unique = suggestions
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .filter((s) => {
+      const key = s.toLowerCase();
+      if (seenSuggestionKeys.has(key)) return false;
+      seenSuggestionKeys.add(key);
+      return true;
+    });
 
   return (
     <div className={className}>

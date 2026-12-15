@@ -19,12 +19,23 @@ export const Select: React.FC<SelectProps> = ({
   error,
   className = "",
   id,
+  value,
   ...rest
 }) => {
   const selectId = id || label?.toLowerCase().replace(/\s+/g, "-");
-  const normalizedOptions: SelectOption[] = options.map((o) =>
-    typeof o === "string" ? { value: o, label: o } : o
-  );
+  const normalizedOptions: SelectOption[] = [];
+  const seenValues = new Set<string>();
+  for (const o of options) {
+    const opt = typeof o === "string" ? { value: o, label: o } : o;
+    if (seenValues.has(String(opt.value))) continue;
+    seenValues.add(String(opt.value));
+    normalizedOptions.push(opt);
+  }
+  // A controlled value that is not among the options must stay visible as
+  // itself — otherwise the browser shows the first option while state (and
+  // what gets submitted) silently keeps the out-of-list value.
+  const currentValue = value === undefined || value === null ? "" : String(value);
+  const valueMissing = currentValue !== "" && !seenValues.has(currentValue);
 
   return (
     <div className="space-y-1.5 w-full">
@@ -39,6 +50,7 @@ export const Select: React.FC<SelectProps> = ({
       <div className="relative w-full">
         <select
           id={selectId}
+          value={value}
           {...rest}
           className={cn(
             "w-full appearance-none bg-white dark:bg-[var(--surface-well)] border border-slate-200/90 dark:border-slate-800 rounded-2xl pl-3.5 pr-9 py-2 h-9 text-xs",
@@ -50,6 +62,14 @@ export const Select: React.FC<SelectProps> = ({
             className
           )}
         >
+          {valueMissing && (
+            <option
+              value={currentValue}
+              className="bg-white dark:bg-[var(--surface-well)] text-slate-800 dark:text-slate-100 font-semibold"
+            >
+              {currentValue}
+            </option>
+          )}
           {normalizedOptions.map((opt) => (
             <option
               key={opt.value}
