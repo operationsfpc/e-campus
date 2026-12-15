@@ -58,7 +58,7 @@ import {
   AreaChart, Area, CartesianGrid, ReferenceLine
 } from "recharts";
 import dynamic from "next/dynamic";
-import { getSubjectsForDepartment, getDeptFromClassGroup, isSubjectNameMatch, isCohortMatching, isCohortMatch, normalizeClassGroup, isDeptSubjectMatch, isTimeSlotMatch, isMentorInProgram, calculateShiftSchedule, parseTimeToMinutes, getCollegeStartAndEndTime, resolveClassGroupDetailsFromState, parseDbDate, parseRoomsList, parseDateToYMD, formatDisplayDob, evaluateDailyStudentAttendance, isExamDate, isSkillSubject, isAcademicSubject, isSameSemester, mapDayOrderToDayName, matchCanonicalCourse, parseCohort, expandCoursesWithSections, parseCourseSectionLabel, getAvailableSectionsForCourse, resolveCourseRoomForCohort, formatCourseRoomsSummary, resolveCourseInchargeForCohort, formatCourseInchargeSummary, resolveRecordSection, resolveStudentYearNumber } from "../lib/utils";
+import { getSubjectsForDepartment, getDeptFromClassGroup, isSubjectNameMatch, isCohortMatching, isCohortMatch, normalizeClassGroup, isDeptSubjectMatch, isTimeSlotMatch, isMentorInProgram, calculateShiftSchedule, parseTimeToMinutes, getCollegeStartAndEndTime, resolveClassGroupDetailsFromState, parseDbDate, parseRoomsList, parseDateToYMD, formatDisplayDob, evaluateDailyStudentAttendance, isExamDate, isSkillSubject, isAcademicSubject, isSameSemester, mapDayOrderToDayName, matchCanonicalCourse, parseCohort, expandCoursesWithSections, parseCourseSectionLabel, getAvailableSectionsForCourse, resolveCourseRoomForCohort, formatCourseRoomsSummary, resolveCourseInchargeForCohort, formatCourseInchargeSummary, resolveRecordSection, resolveStudentYearNumber, parseSections } from "../lib/utils";
 import { ECAMPUS_LOGO_BASE64 } from "../lib/brandLogoBase64";
 import { isSuperAdminSession } from "@/lib/superadmin";
 import { parseSubjectInput } from "@/lib/subjectParser";
@@ -9355,7 +9355,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
       : [yearOverride || templateYear || "Year 1"];
 
     const batchConfiguredSections = matchedCourse?.sections
-      ? String(matchedCourse.sections).split(/[,;/]+/).map(s => s.trim().toUpperCase()).filter(Boolean)
+      ? parseSections(matchedCourse.sections)
       : [];
     const fallbackSections = getAvailableSectionsForCourse(matchedCourse || { name: resolvedDept }, collegeStudents);
     const allSectionList = Array.from(new Set([...batchConfiguredSections, ...fallbackSections])).sort();
@@ -16306,7 +16306,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                       })()}
                                       {registeredDept?.sections && registeredDept.sections.trim() && (
                                         <span className="inline-flex items-center gap-1">
-                                          {registeredDept.sections.split(/[,;/]+/).map((sec: string) => sec.trim().toUpperCase()).filter(Boolean).map((sec: string) => (
+                                          {parseSections(registeredDept.sections).map((sec: string) => (
                                             <span key={sec} className="text-[11px] px-1.5 py-0.5 border rounded font-bold uppercase bg-emerald-50 border-emerald-200 text-emerald-700">
                                               {deptName} - {sec}
                                             </span>
@@ -19135,7 +19135,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                             studentAttSemFilter !== "all" ? studentAttSemFilter : undefined
                           )
                         : Array.from(new Set([
-                            ...collegeCourses.flatMap(c => String(c.sections || "").split(/[,;/]+/).map(s => s.trim().toUpperCase()).filter(Boolean)),
+                            ...collegeCourses.flatMap(c => parseSections(c.sections)),
                             ...collegeStudents.map(s => resolveRecordSection(s)).filter(Boolean)
                           ])).sort();
                       if (secOpts.length === 0) return null;
@@ -23897,7 +23897,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         }
                         const matchedC = matchCanonicalCourse(targetCourseName, collegeCourses.length > 0 ? collegeCourses : coursesList);
                         const batchSecs = matchedC?.sections
-                          ? String(matchedC.sections).split(/[,;/]+/).map(s => s.trim().toUpperCase()).filter(Boolean)
+                          ? parseSections(matchedC.sections)
                           : getAvailableSectionsForCourse(matchedC || { name: targetCourseName }, collegeStudents);
                         if (studentDirSecFilter !== "all" && batchSecs.includes(studentDirSecFilter)) {
                           setTemplateSection(studentDirSecFilter);
@@ -24121,7 +24121,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           studentYearFilter !== "all" ? studentYearFilter : undefined
                         )
                       : Array.from(new Set([
-                          ...collegeCourses.flatMap(c => String(c.sections || "").split(/[,;/]+/).map(s => s.trim().toUpperCase()).filter(Boolean)),
+                          ...collegeCourses.flatMap(c => parseSections(c.sections)),
                           ...collegeStudents.map(s => resolveRecordSection(s)).filter(Boolean)
                         ])).sort();
                     if (secOpts.length === 0) return null;
@@ -27365,7 +27365,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
         const selectedShift = shiftOptions.includes(templateShift) ? templateShift : (shiftOptions[0] || "General");
 
         const batchConfiguredSections = selectedCourseObj?.sections
-          ? String(selectedCourseObj.sections).split(/[,;/]+/).map(s => s.trim().toUpperCase()).filter(Boolean)
+          ? parseSections(selectedCourseObj.sections)
           : [];
         const studentYearSections = getAvailableSectionsForCourse(
           selectedCourseObj || { name: selectedDept },
@@ -27445,7 +27445,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       setTemplateShift(newShifts[0] || "General");
                     }
                     const nextSecs = newCourse?.sections
-                      ? String(newCourse.sections).split(/[,;/]+/).map(s => s.trim().toUpperCase()).filter(Boolean)
+                      ? parseSections(newCourse.sections)
                       : getAvailableSectionsForCourse(newCourse || { name: newDept }, collegeStudents, "Year 1");
                     setTemplateSection(nextSecs[0] || "");
                   }}
@@ -27498,7 +27498,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       if (yr === "all") return;
                       const secsForYr = selectedCourseObj?.sections
                         ? Array.from(new Set([
-                            ...String(selectedCourseObj.sections).split(/[,;/]+/).map(s => s.trim().toUpperCase()).filter(Boolean),
+                            ...parseSections(selectedCourseObj.sections),
                             ...getAvailableSectionsForCourse(selectedCourseObj, collegeStudents, yr)
                           ])).sort()
                         : getAvailableSectionsForCourse(selectedCourseObj || { name: selectedDept }, collegeStudents, yr);
@@ -27631,7 +27631,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   const maxYrs = Math.max(1, Number(activeCourseObj?.years) || 3);
                   const yearOptions = Array.from({ length: maxYrs }, (_, i) => `Year ${i + 1}`);
                   const secOptions = activeCourseObj?.sections
-                    ? String(activeCourseObj.sections).split(/[,;/]+/).map(s => s.trim().toUpperCase()).filter(Boolean)
+                    ? parseSections(activeCourseObj.sections)
                     : [];
 
                   const shiftOptions: string[] = getAvailableShiftsForCourse(currentDept);
@@ -27670,7 +27670,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     const newMaxYrs = Math.max(1, Number(newCourse?.years) || 3);
                     const yrNum = Math.min(newMaxYrs, Math.max(1, parseInt(currentYear.replace(/\D/g, "") || "1", 10)));
                     const newSecs = newCourse?.sections
-                      ? String(newCourse.sections).split(/[,;/]+/).map(s => s.trim().toUpperCase()).filter(Boolean)
+                      ? parseSections(newCourse.sections)
                       : [];
                     updateCohort(newDept, newShift, `Year ${yrNum}`, newSecs[0] || "");
                   };

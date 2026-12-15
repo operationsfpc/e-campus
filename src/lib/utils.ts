@@ -807,6 +807,69 @@ export function buildCanonicalCohortGroup(opts: {
   return cleanSec ? `${base} - ${cleanSec}` : base;
 }
 
+/**
+ * Canonical parsing for a course's `sections` storage string (comma/semicolon/slash
+ * separated, e.g. "A,B"). Trims, uppercases, drops empties, dedupes preserving order.
+ * Single source of truth — replaces ad-hoc `split(/[,;/]+/)` chains app-wide.
+ * Lenient by design: legacy tokens (e.g. containing spaces) round-trip unchanged;
+ * strictness for newly entered tokens lives in the SectionListEditor.
+ */
+export function parseSections(raw?: string | null): string[] {
+  if (!raw) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const part of String(raw).split(/[,;/]+/)) {
+    const token = part.trim().toUpperCase();
+    if (token && !seen.has(token)) {
+      seen.add(token);
+      out.push(token);
+    }
+  }
+  return out;
+}
+
+/** Serializes section tokens back to the canonical storage string ("A,B"). */
+export function serializeSections(sections?: string[] | null): string {
+  return parseSections((sections || []).join(",")).join(",");
+}
+
+/** Rule for newly entered section tokens in editors (display/load stay lenient). */
+export function isValidSectionToken(token: string): boolean {
+  return /^[A-Z0-9][A-Z0-9&-]{0,3}$/.test(token);
+}
+
+/**
+ * Hard validation for a batch start/end year pair in course forms. Returns an error
+ * message, or null when valid. Empty values count as "not set yet" (fine while
+ * typing); callers decide required-ness.
+ */
+export function batchYearsError(startYear?: string | null, endYear?: string | null): string | null {
+  const s = String(startYear ?? "").trim();
+  const e = String(endYear ?? "").trim();
+  if (s && !/^\d{4}$/.test(s)) return "Batch start year must be a 4-digit year (e.g. 2026).";
+  if (e && !/^\d{4}$/.test(e)) return "Batch end year must be a 4-digit year (e.g. 2029).";
+  if (s && e) {
+    const sn = Number(s);
+    const en = Number(e);
+    if (sn < 2000 || sn > 2100) return "Batch start year looks out of range (2000–2100).";
+    if (en < 2000 || en > 2100) return "Batch end year looks out of range (2000–2100).";
+    if (en < sn) return "Batch end year cannot be earlier than the start year.";
+  }
+  return null;
+}
+
+/** Soft cross-check: end year vs start + course duration − 1. Warning only, never blocks. */
+export function batchYearsWarning(startYear?: string | null, endYear?: string | null, years?: number | null): string | null {
+  const s = String(startYear ?? "").trim();
+  const e = String(endYear ?? "").trim();
+  if (!/^\d{4}$/.test(s) || !/^\d{4}$/.test(e) || !years || years < 1) return null;
+  if (batchYearsError(s, e)) return null;
+  const expected = Number(s) + years - 1;
+  return Number(e) === expected
+    ? null
+    : `A ${years}-year course starting in ${s} would normally end in ${expected} (entered: ${e}).`;
+}
+
 export function getDeptFromClassGroup(classGroup?: string): string {
   if (!classGroup) return "";
   const lower = classGroup.toLowerCase().trim();
@@ -2198,13 +2261,7 @@ export function expandCoursesWithSections(
     const nameLower = name.toLowerCase();
 
     const sectionSet = new Set<string>();
-    if (c.sections) {
-      String(c.sections)
-        .split(/[,;/]+/)
-        .map(s => s.trim().toUpperCase())
-        .filter(Boolean)
-        .forEach(s => sectionSet.add(s));
-    }
+    parseSections(c.sections).forEach(s => sectionSet.add(s));
 
     let hasUnsectionedStudent = false;
     for (const st of students || []) {
@@ -2290,13 +2347,7 @@ export function getAvailableSectionsForCourse(
     return [];
   }
 
-  if (course?.sections) {
-    String(course.sections)
-      .split(/[,;/]+/)
-      .map(s => s.trim().toUpperCase())
-      .filter(Boolean)
-      .forEach(s => secSet.add(s));
-  }
+  parseSections(course?.sections).forEach(s => secSet.add(s));
 
   return Array.from(secSet).sort();
 }

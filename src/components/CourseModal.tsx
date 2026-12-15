@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { X, Layers, AlertCircle, Loader2, ShieldAlert, CalendarDays } from "lucide-react";
 import { useApp, Department } from "@/context/AppContext";
-import { parseCourseJsonMap } from "@/lib/utils";
+import { parseCourseJsonMap, parseSections, serializeSections } from "@/lib/utils";
 import { Dialog } from "@/components/ui/dialog";
 
 type SemesterScheduleRow = {
@@ -301,7 +301,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
 
   const sectionList = useMemo(() => {
     return Array.from(new Set(
-      (form.sections || "").split(/[,;/]+/).map(s => s.trim().toUpperCase()).filter(Boolean)
+      parseSections(form.sections)
     ));
   }, [form.sections]);
 
@@ -504,7 +504,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
         description: form.description?.trim() || "",
         default_shift: form.default_shift || "general",
         shift_based: isShiftSplit ? 1 : 0,
-        sections: form.sections.split(/[,;/]+/).map(s => s.trim().toUpperCase()).filter(Boolean).join(","),
+        sections: serializeSections(parseSections(form.sections)),
         incharge_mentor_id: form.incharge_mentor_id || null,
         incharge_mentor_name: form.incharge_mentor_name || null,
         semester_schedules: semesterSchedules,
