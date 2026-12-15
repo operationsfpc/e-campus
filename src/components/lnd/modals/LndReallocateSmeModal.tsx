@@ -459,7 +459,8 @@ export default function LndReallocateSmeModal({
       </div>
 
       {/* ── HISTORY DRAWER / TAB ── */}
-      {showHistory ? (
+      <div className="flex-1 overflow-y-auto overscroll-contain scroll-touch">
+        {showHistory ? (
         <div className="flex-1 overflow-y-auto p-6 space-y-4">
           <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
             <h4 className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-2">
@@ -1005,6 +1006,7 @@ export default function LndReallocateSmeModal({
           </div>
         </div>
       )}
+      </div>
 
       {/* ── FOOTER ACTIONS ── */}
       <div className="px-6 py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/80 flex items-center justify-between gap-3 shrink-0">

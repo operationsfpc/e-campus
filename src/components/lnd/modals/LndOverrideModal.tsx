@@ -99,16 +99,17 @@ export default function LndOverrideModal({
             <X className="h-5 w-5" />
           </button>
   
-          <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
-            <div className="p-1.5 rounded-lg bg-indigo-600/10 text-indigo-600">
-              <Settings className="h-4.5 w-4.5" />
+          <div className="overflow-y-auto max-h-[88dvh] overscroll-contain scroll-touch pr-2">
+            <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+              <div className="p-1.5 rounded-lg bg-indigo-600/10 text-indigo-600">
+                <Settings className="h-4.5 w-4.5" />
+              </div>
+              <h3 className="text-sm font-black uppercase text-slate-900 dark:text-white tracking-wider">
+                {editSession.id ? "Manual Override L&D Session Session" : "Schedule New L&D Session Session"}
+              </h3>
             </div>
-            <h3 className="text-sm font-black uppercase text-slate-900 dark:text-white tracking-wider">
-              {editSession.id ? "Manual Override L&D Session Session" : "Schedule New L&D Session Session"}
-            </h3>
-          </div>
-  
-          <form onSubmit={editSession.id ? handleSaveEdit : async (e) => {
+   
+            <form onSubmit={editSession.id ? handleSaveEdit : async (e) => {
             e.preventDefault();
             try {
               const selectedSme = smes.find(s => s.id === editSession.smeId);
@@ -252,6 +253,7 @@ export default function LndOverrideModal({
             </div>
   
           </form>
+          </div>
   
       </Dialog>
   );
