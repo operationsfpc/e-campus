@@ -50,6 +50,7 @@ import { DeviceManagementModal } from "@/components/admin/security/DeviceManagem
 export const UsersTab: React.FC = () => {
   const {
     colleges,
+    departmentsList,
     mentors,
     students,
     subjectGroups,
@@ -871,6 +872,7 @@ export const UsersTab: React.FC = () => {
         onMappingClassGroupChange={setMappingClassGroup}
         onSubmit={handleApproveSignupSubmit}
         colleges={colleges}
+        courses={departmentsList}
         subjectGroups={subjectGroups}
         mentors={mentors}
         students={students}

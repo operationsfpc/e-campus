@@ -16,6 +16,7 @@ export interface LndOverrideModalProps {
   setEditSession: (v: any) => void;
   showConfirm: (options: { title?: string; message: string; confirmLabel?: string; danger?: boolean }) => Promise<boolean>;
   smes: any[];
+  mentorGroups?: string[];
   toast: (m: string, k?: any) => void;
   onReallocateSme?: (session: any) => void;
 }
@@ -30,6 +31,7 @@ export default function LndOverrideModal({
   setEditSession,
   showConfirm,
   smes,
+  mentorGroups = [],
   toast,
   onReallocateSme
 }: LndOverrideModalProps) {
@@ -111,16 +113,17 @@ export default function LndOverrideModal({
             />
   
             {/* Mentor Group Area */}
-            <div className="space-y-1">
-              <label className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Mentor Group</label>
-              <input
-                type="text"
-                aria-label="Mentor Group"
-                value={editSession.subject}
-                onChange={(e) => setEditSession({ ...editSession, subject: e.target.value })}
-                className="w-full px-3 py-2 text-xs font-bold border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-600/30 focus:border-indigo-600"
-              />
-            </div>
+            <Select
+              label="Mentor Group"
+              value={editSession.subject}
+              onChange={(e) => setEditSession({ ...editSession, subject: e.target.value })}
+              options={[
+                ...(editSession.subject && !mentorGroups.includes(editSession.subject)
+                  ? [{ value: editSession.subject, label: editSession.subject }]
+                  : []),
+                ...mentorGroups.map(name => ({ value: name, label: name }))
+              ]}
+            />
   
             {/* Assigned SME */}
             <Select

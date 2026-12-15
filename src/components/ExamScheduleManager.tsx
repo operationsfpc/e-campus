@@ -49,6 +49,7 @@ import { BulkRangeDeleteModal } from "@/components/ui/BulkRangeDeleteModal";
 import { useApp } from "@/context/AppContext";
 import { useToast } from "@/context/ToastContext";
 import { Dialog } from "@/components/ui/dialog";
+import { SuggestionInput } from "@/components/ui/SuggestionInput";
 import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from "@/components/ui/table";
 import { Pagination } from "@/components/ui/Pagination";
 import {
@@ -2023,14 +2024,18 @@ export const ExamScheduleManager: React.FC<{
                       <label className="block text-[10.5px] font-extrabold text-slate-700 uppercase tracking-wider">
                         Exam Title <span className="text-rose-500">*</span>
                       </label>
-                      <input
-                        type="text"
+                      <SuggestionInput
                         required
-                        aria-label="Exam Title"
+                        ariaLabel="Exam Title"
                         placeholder="e.g. CIA 1, CIA 2, Model Exam, Semester End"
                         value={batchExamName}
-                        onChange={(e) => setBatchExamName(e.target.value)}
-                        className="w-full px-3.5 py-2.5 border border-slate-200 inset-shadow-well rounded-xl bg-sunken focus:bg-white text-xs font-bold text-slate-900 outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/80"
+                        onChange={setBatchExamName}
+                        suggestions={[
+                          ...PRESET_EXAM_SUGGESTIONS,
+                          ...((campusMarksList || []) as any[]).map((m: any) => m.exam_type).filter(Boolean),
+                        ]}
+                        trimOnBlur
+                        inputClassName="w-full px-3.5 py-2.5 border border-slate-200 inset-shadow-well rounded-xl bg-sunken focus:bg-white text-xs font-bold text-slate-900 outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/80"
                       />
                       <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                         {PRESET_EXAM_SUGGESTIONS.map((preset) => (

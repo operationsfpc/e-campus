@@ -33,6 +33,9 @@ import {
   calculateShiftSchedule,
   generateCampusCode,
   generateCodeFromName,
+  parseRoomsList,
+  parseSections,
+  serializeSections,
   ShiftParams,
   ShiftBreak
 } from "@/lib/utils";
@@ -41,6 +44,8 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { LoadingButton } from "@/components/ui/LoadingButton";
+import { SectionListEditor } from "@/components/ui/SectionListEditor";
+import { RoomInput } from "@/components/ui/RoomInput";
 
 export interface CampusWizardDialogProps {
   open: boolean;
@@ -125,6 +130,7 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
     start_year: string;
     end_year: string;
     description: string;
+    sections?: string[];
   }>({
     name: "",
     years: 3,
@@ -469,7 +475,8 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
       end_date: c.end_date || "",
       start_year: c.start_year || "",
       end_year: c.end_year || "",
-      description: c.description || ""
+      description: c.description || "",
+      sections: parseSections(c.sections)
     });
     setCourseFieldErrors({});
   };
@@ -700,6 +707,7 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
             start_year: course.start_year || new Date().getFullYear().toString(),
             end_year: course.end_year || (new Date().getFullYear() + (Number(course.years) || 3)).toString(),
             default_room: course.default_room || course.room || null,
+            sections: serializeSections(Array.isArray(course.sections) ? course.sections : parseSections(course.sections)),
             default_shift: course.default_shift || (campusForm.has_shifts === 1 ? "shift_1" : "general")
           });
           if (!courseRes.success) {
@@ -1350,27 +1358,34 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
 
                   {/* Single Room Input */}
                   <div className="space-y-1">
-                    <label className={`text-[9.5px] uppercase font-bold block transition-colors ${courseFieldErrors.room ? "text-red-500" : "text-gray-400"}`}>
+                    <label className={`text-[11px] uppercase font-bold block transition-colors ${courseFieldErrors.room ? "text-red-500" : "text-gray-400"}`}>
                       Room / Classroom *
                     </label>
-                    <Input
-                      aria-label="Room / Classroom"
-                      aria-invalid={Boolean(courseFieldErrors.room)}
-                      type="text"
+                    <RoomInput
+                      ariaLabel="Room / Classroom"
                       required
+                      invalid={Boolean(courseFieldErrors.room)}
                       placeholder="e.g. Room 101, Computer Lab 2, Hall A"
                       value={wizardCourseForm.room}
-                      onChange={e => {
-                        setWizardCourseForm({ ...wizardCourseForm, room: e.target.value });
-                        if (e.target.value.trim()) setCourseFieldErrors(prev => ({ ...prev, room: false }));
+                      onChange={v => {
+                        setWizardCourseForm(prev => ({ ...prev, room: v }));
+                        if (v.trim()) setCourseFieldErrors(prev => ({ ...prev, room: false }));
                       }}
-                      className={`w-full rounded-xl px-3 py-2 font-bold text-xs focus:outline-none focus:ring-2 transition-all ${
-                        courseFieldErrors.room
-                          ? "border-2 border-red-400 bg-red-50 focus:ring-red-200"
-                          : "bg-white border border-gray-200 focus:ring-amber-500/30 focus:border-amber-500"
-                      }`}
+                      suggestions={parseRoomsList(campusForm.rooms)}
                     />
-                    {courseFieldErrors.room && <p role="alert" className="text-[9px] text-red-500 font-bold mt-0.5">Room / Classroom is required</p>}
+                    {courseFieldErrors.room && <p role="alert" className="text-[11px] text-red-500 font-bold mt-0.5">Room / Classroom is required</p>}
+                  </div>
+
+                  {/* Sections */}
+                  <div className="space-y-1">
+                    <label className="text-[11px] text-gray-400 uppercase font-bold block">
+                      Sections <span className="normal-case font-semibold text-slate-400">(Optional — add each section code)</span>
+                    </label>
+                    <SectionListEditor
+                      value={wizardCourseForm.sections || []}
+                      onChange={(next) => setWizardCourseForm(prev => ({ ...prev, sections: next }))}
+                      ariaLabel="Sections"
+                    />
                   </div>
 
                   {/* Default Shift */}

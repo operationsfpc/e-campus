@@ -10,6 +10,9 @@ export interface RoomInputProps {
   placeholder?: string;
   ariaLabel?: string;
   disabled?: boolean;
+  required?: boolean;
+  invalid?: boolean;
+  inputClassName?: string;
 }
 
 /**
@@ -23,6 +26,9 @@ export const RoomInput: React.FC<RoomInputProps> = ({
   placeholder = "e.g. Room 101, Lab 3, Hall A",
   ariaLabel,
   disabled = false,
+  required = false,
+  invalid = false,
+  inputClassName,
 }) => (
   <SuggestionInput
     value={value}
@@ -31,6 +37,9 @@ export const RoomInput: React.FC<RoomInputProps> = ({
     placeholder={placeholder}
     ariaLabel={ariaLabel}
     disabled={disabled}
+    required={required}
+    invalid={invalid}
+    inputClassName={inputClassName}
     trimOnBlur
   />
 );

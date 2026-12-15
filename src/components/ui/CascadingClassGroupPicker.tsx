@@ -126,6 +126,7 @@ export const CascadingClassGroupPicker: React.FC<CascadingClassGroupPickerProps>
         <input
           type="text"
           aria-label="Class Group"
+          required
           disabled={disabled}
           value={classGroup}
           onChange={(e) => onClassGroupChange(e.target.value)}
@@ -169,6 +170,7 @@ export const CascadingClassGroupPicker: React.FC<CascadingClassGroupPickerProps>
           <label className={labelClass}>Course / Department</label>
           <select
             aria-label="Course or Department"
+            required
             disabled={disabled || !collegeId}
             value={courseId}
             onChange={(e) => handleCourseChange(e.target.value)}

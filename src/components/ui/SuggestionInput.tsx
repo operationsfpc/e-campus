@@ -15,10 +15,16 @@ export interface SuggestionInputProps {
   inputClassName?: string;
   /** Trim surrounding whitespace when the field loses focus. */
   trimOnBlur?: boolean;
+  /** Applies the standard rose error styling + aria-invalid. */
+  invalid?: boolean;
 }
 
-const DEFAULT_INPUT_CLASS =
-  "w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3.5 py-1.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-slate-800 dark:text-slate-200 text-xs";
+const defaultInputClass = (invalid: boolean) =>
+  `w-full bg-sunken inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3.5 py-1.5 font-bold focus:outline-none focus:ring-1 text-slate-800 dark:text-slate-200 text-xs ${
+    invalid
+      ? "border-2 border-rose-400 bg-rose-50 focus:ring-rose-200"
+      : "border border-slate-200 focus:ring-amber-500/80 focus:border-amber-500"
+  }`;
 
 /**
  * Text input with a native suggestion list (datalist). Free text stays allowed
@@ -37,6 +43,7 @@ export const SuggestionInput: React.FC<SuggestionInputProps> = ({
   className,
   inputClassName,
   trimOnBlur = false,
+  invalid = false,
 }) => {
   const autoId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const listId = `suggest-${autoId}`;
@@ -56,7 +63,8 @@ export const SuggestionInput: React.FC<SuggestionInputProps> = ({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onBlur={trimOnBlur ? (e) => onChange(e.target.value.trim()) : undefined}
-        className={inputClassName || DEFAULT_INPUT_CLASS}
+        aria-invalid={invalid || undefined}
+        className={inputClassName || defaultInputClass(invalid)}
       />
       {unique.length > 0 && (
         <datalist id={listId}>

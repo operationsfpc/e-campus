@@ -57,6 +57,9 @@ export const MentorDialog: React.FC<MentorDialogProps> = ({
     ? form.subjects.split("\n").map(s => s.trim()).filter(Boolean)
     : [];
 
+  const trimmedId = form.id.trim();
+  const idInvalid = !editing && trimmedId.length > 0 && !/^[A-Za-z0-9_-]+$/.test(trimmedId);
+
   const filteredSubjects = (subjectsList || []).filter(s => {
     const matchesSearch =
       s.name.toLowerCase().includes(subjectSearch.toLowerCase()) ||
@@ -103,17 +106,29 @@ export const MentorDialog: React.FC<MentorDialogProps> = ({
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
           <div className="space-y-1">
-            <label className="text-[10px] text-gray-400 uppercase tracking-wider block">Mentor ID</label>
+            <label className="text-[11px] text-gray-400 uppercase tracking-wider block">Mentor ID</label>
             <Input
               aria-label="Mentor ID"
               type="text"
               required
+              pattern="^[A-Za-z0-9_-]+$"
+              maxLength={32}
+              aria-invalid={idInvalid}
               placeholder="e.g. m35"
               disabled={editing}
               value={form.id}
               onChange={e => onFormChange({ ...form, id: e.target.value })}
-              className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 disabled:bg-gray-100 disabled:text-gray-400"
+              className={`w-full bg-gray-50 rounded-xl px-3.5 py-2.5 font-bold focus:outline-none focus:ring-1 disabled:bg-gray-100 disabled:text-gray-400 ${
+                idInvalid
+                  ? "border-2 border-rose-400 focus:ring-rose-200"
+                  : "border border-gray-200 focus:ring-amber-500/80 focus:border-amber-500"
+              }`}
             />
+            {idInvalid && (
+              <p role="alert" className="text-[11px] font-bold text-rose-600">
+                Use only letters, numbers, hyphens or underscores — no spaces.
+              </p>
+            )}
           </div>
 
           <div className="space-y-1">

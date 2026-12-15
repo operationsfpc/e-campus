@@ -1498,6 +1498,7 @@ export function LndAllocationDashboard() {
             setEditSession={setEditSession}
             showConfirm={showConfirm}
             smes={smes}
+            mentorGroups={mentorGroups}
             toast={toast}
             onReallocateSme={(session) => {
               setEditSession(null);

@@ -42,6 +42,8 @@ import { Pagination } from "./ui/Pagination";
 import { ActionMenu } from "./ui/ActionMenu";
 import { Combobox } from "./ui/combobox";
 import { Dialog } from "@/components/ui/dialog";
+import { RoomInput } from "@/components/ui/RoomInput";
+import { SuggestionInput } from "@/components/ui/SuggestionInput";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import {
@@ -12194,6 +12196,14 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
       toast("Event Title and Start Date are required.", "error");
       return;
     }
+    if (evFormEndDate && evFormEndDate < evFormDate) {
+      toast("Event End Date cannot be before the Start Date.", "error");
+      return;
+    }
+    if ((isCustomCategory || evFormCategory === "custom") && !evFormCustomCategory.trim()) {
+      toast("Please enter a custom category name, or pick a standard category.", "error");
+      return;
+    }
 
     const finalCategory = (isCustomCategory || evFormCategory === "custom")
       ? (evFormCustomCategory.trim() || "Campus Fest")
@@ -12439,8 +12449,13 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
       return;
     }
 
+    if ((isCustomAchCategory || achFormCategory === "custom") && !achFormCustomCategory.trim()) {
+      toast("Please enter a custom category name, or pick a standard category.", "error");
+      return;
+    }
+
     const finalCategory = (isCustomAchCategory || achFormCategory === "custom")
-      ? (achFormCustomCategory.trim() || "Student Achievement")
+      ? achFormCustomCategory.trim()
       : achFormCategory;
 
     const selectedStudentObjects = (students || []).filter(s => achFormSelectedStudentIds.includes(s.id));
@@ -25712,10 +25727,15 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         <input
                           type="date"
                           aria-label="End Date (Optional)"
+                          min={evFormDate || undefined}
+                          aria-invalid={Boolean(evFormEndDate && evFormDate && evFormEndDate < evFormDate)}
                           value={evFormEndDate}
                           onChange={e => setEvFormEndDate(e.target.value)}
                           className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl bg-sunken/50 font-bold text-slate-800 outline-none"
                         />
+                        {evFormEndDate && evFormDate && evFormEndDate < evFormDate && (
+                          <p role="alert" className="text-[11px] font-bold text-rose-600">End Date cannot be before the Start Date.</p>
+                        )}
                       </div>
                     </div>
 
@@ -25795,25 +25815,26 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-1">
                         <label className="text-[11px] font-bold text-slate-500 uppercase">Venue / Location</label>
-                        <input
-                          type="text"
-                          aria-label="Venue / Location"
+                        <RoomInput
+                          ariaLabel="Venue / Location"
                           placeholder="e.g. Innovation Labs / Tech Arena"
                           value={evFormVenue}
-                          onChange={e => setEvFormVenue(e.target.value)}
-                          className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl bg-sunken/50 font-bold text-slate-800 outline-none"
+                          onChange={setEvFormVenue}
+                          suggestions={(() => { const ac = colleges.find(c => c.id === activeCollegeId); return ac?.rooms ? parseRoomsList(ac.rooms) : []; })()}
+                          inputClassName="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl bg-sunken/50 font-bold text-slate-800 outline-none text-xs"
                         />
                       </div>
 
                       <div className="space-y-1">
                         <label className="text-[11px] font-bold text-slate-500 uppercase">Lead Coordinator</label>
-                        <input
-                          type="text"
-                          aria-label="Lead Coordinator"
+                        <SuggestionInput
+                          ariaLabel="Lead Coordinator"
                           placeholder="e.g. Prof. Vignesh (HOD-CSE)"
                           value={evFormCoordinator}
-                          onChange={e => setEvFormCoordinator(e.target.value)}
-                          className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl bg-sunken/50 font-bold text-slate-800 outline-none"
+                          onChange={setEvFormCoordinator}
+                          suggestions={(mentors || []).map(m => m.name).filter(Boolean)}
+                          trimOnBlur
+                          inputClassName="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl bg-sunken/50 font-bold text-slate-800 outline-none text-xs"
                         />
                       </div>
                     </div>

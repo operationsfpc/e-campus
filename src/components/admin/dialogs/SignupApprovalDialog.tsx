@@ -3,6 +3,7 @@
 import React from "react";
 import { Dialog } from "@/components/ui/dialog";
 import { Select } from "@/components/ui/select";
+import { CascadingClassGroupPicker } from "@/components/ui/CascadingClassGroupPicker";
 import { Input } from "@/components/ui/input";
 import { LoadingButton } from "@/components/ui/LoadingButton";
 import { College } from "@/context/AppContext";
@@ -23,6 +24,8 @@ export interface SignupApprovalDialogProps {
   onMappingDeptChange: (dept: string) => void;
   mappingClassGroup: string;
   onMappingClassGroupChange: (group: string) => void;
+  /** Courses for the cascading class-group picker. When empty the dialog keeps free-text class entry. */
+  courses?: Array<{ id: string; name: string; college_id?: string | null; years?: number | string | null; sections?: string | null; default_shift?: string | null }>;
   onSubmit: (e: React.FormEvent) => void;
   colleges: College[];
   subjectGroups: Array<{ id: string; name: string }>;
@@ -50,6 +53,7 @@ export const SignupApprovalDialog: React.FC<SignupApprovalDialogProps> = ({
   onMappingDeptChange,
   mappingClassGroup,
   onMappingClassGroupChange,
+  courses = [],
   onSubmit,
   colleges,
   subjectGroups,
@@ -212,9 +216,9 @@ export const SignupApprovalDialog: React.FC<SignupApprovalDialogProps> = ({
               </div>
             )}
 
-            {(approvingRole === "mentor" || approvingRole === "student") && (
+            {(approvingRole === "mentor" || (approvingRole === "student" && courses.length === 0)) && (
               <div className="space-y-1">
-                <label className="text-[10px] text-gray-400 uppercase tracking-wider block font-bold">Department / Group</label>
+                <label className="text-[11px] text-gray-400 uppercase tracking-wider block font-bold">Department / Group</label>
                 <Select
                   aria-label="Department / Group"
                   required
@@ -232,14 +236,28 @@ export const SignupApprovalDialog: React.FC<SignupApprovalDialogProps> = ({
               </div>
             )}
 
-            {approvingRole === "student" && (
+            {approvingRole === "student" && courses.length > 0 && (
+              <CascadingClassGroupPicker
+                colleges={colleges}
+                courses={courses}
+                collegeId={mappingCollegeId}
+                onCollegeChange={onMappingCollegeIdChange}
+                department={mappingDept}
+                onDepartmentChange={onMappingDeptChange}
+                classGroup={mappingClassGroup}
+                onClassGroupChange={onMappingClassGroupChange}
+                showCollegeSelect={false}
+              />
+            )}
+
+            {approvingRole === "student" && courses.length === 0 && (
               <div className="space-y-1">
-                <label className="text-[10px] text-gray-400 uppercase tracking-wider block font-bold">Class Group</label>
+                <label className="text-[11px] text-gray-400 uppercase tracking-wider block font-bold">Class Group</label>
                 <Input
                   aria-label="Class Group"
                   type="text"
                   required
-                  placeholder="e.g. CS-A"
+                  placeholder="e.g. BCA - Semester 2 - A"
                   value={mappingClassGroup}
                   onChange={(e) => onMappingClassGroupChange(e.target.value)}
                   className="w-full bg-white border border-gray-200 rounded-xl px-3.5 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
