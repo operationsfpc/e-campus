@@ -4150,7 +4150,20 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
 
     const defaultSems = ALL_SEMESTERS;
     const finalSemOptions = semesterOptions.length > 0 ? semesterOptions : defaultSems;
-    const activeSem = trackerSem && finalSemOptions.includes(trackerSem) ? trackerSem : finalSemOptions[0] || "Semester 1";
+    const preferredActiveSem = finalSemOptions.find(semOpt => {
+      const semNumOpt = parseInt(semOpt.replace(/\D/g, "") || "0", 10);
+      return students.some(s => {
+        if (String(s.status || "Active").toLowerCase() === "graduated") return false;
+        if (s.college_id && currentMentor?.college_id && s.college_id !== currentMentor.college_id) return false;
+        const sDept = (s.department || "").trim().toLowerCase();
+        const cLower = activeDept.trim().toLowerCase();
+        const inDept = sDept === cLower || (selectedCourseObj && matchCanonicalCourse(s.department || "", [selectedCourseObj]) !== null);
+        if (!inDept) return false;
+        const stSemNum = parseInt(String(s.semester || "").replace(/\D/g, "") || "0", 10) || parseCohort(s.classGroup || "").semester;
+        return semNumOpt > 0 && stSemNum === semNumOpt;
+      });
+    });
+    const activeSem = trackerSem && finalSemOptions.includes(trackerSem) ? trackerSem : (preferredActiveSem || finalSemOptions[0] || "Semester 2");
 
     return students.filter(s => {
       if (String(s.status || "Active").toLowerCase() === "graduated") return false;
@@ -4178,15 +4191,18 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
 
       const semLower = activeSem.trim().toLowerCase();
       const semNum = semLower.match(/\d+/)?.[0];
+      const targetSemNum = semNum ? parseInt(semNum, 10) : 0;
       const stYearNum = resolveStudentYearNumber(s);
       const sSemNum = parseInt(String(s.semester || "").replace(/\D/g, "") || "0", 10);
       const parsedCohort = parseCohort(sClass);
+      const hasExplicitClassSem = /sem(?:ester)?[\s\-_]*(\d+|[ivx]+)/i.test(sClass);
+      const effectiveStudentSemNum = sSemNum || (hasExplicitClassSem ? parsedCohort.semester : 0);
 
       const semMatches =
-        (semNum && sSemNum > 0 && sSemNum === parseInt(semNum, 10)) ||
-        (s.semester || "").trim().toLowerCase() === semLower ||
-        Boolean(semNum && sClass.toLowerCase().includes(`semester ${semNum}`)) ||
-        Boolean(semNum && parsedCohort.year > 0 && stYearNum === Math.ceil(parseInt(semNum, 10) / 2));
+        effectiveStudentSemNum > 0 && targetSemNum > 0
+          ? effectiveStudentSemNum === targetSemNum
+          : (s.semester || "").trim().toLowerCase() === semLower ||
+            Boolean(targetSemNum && parsedCohort.year > 0 && stYearNum === Math.ceil(targetSemNum / 2));
       if (!semMatches) return false;
 
       const availableSecs = getAvailableSectionsForCourse(selectedCourseObj || { name: activeDept }, students.filter(st => !currentMentor?.college_id || !st.college_id || st.college_id === currentMentor.college_id), activeSem);
@@ -8334,9 +8350,22 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
 
           const defaultSems = ALL_SEMESTERS;
           const finalSemOptions = semesterOptions.length > 0 ? semesterOptions : defaultSems;
+          const preferredActiveSem = finalSemOptions.find(semOpt => {
+            const semNumOpt = parseInt(semOpt.replace(/\D/g, "") || "0", 10);
+            return students.some(s => {
+              if (String(s.status || "Active").toLowerCase() === "graduated") return false;
+              if (s.college_id && currentMentor?.college_id && s.college_id !== currentMentor.college_id) return false;
+              const sDept = (s.department || "").trim().toLowerCase();
+              const cLower = activeDept.trim().toLowerCase();
+              const inDept = sDept === cLower || (selectedCourseObj && matchCanonicalCourse(s.department || "", [selectedCourseObj]) !== null);
+              if (!inDept) return false;
+              const stSemNum = parseInt(String(s.semester || "").replace(/\D/g, "") || "0", 10) || parseCohort(s.classGroup || "").semester;
+              return semNumOpt > 0 && stSemNum === semNumOpt;
+            });
+          });
           const activeSem = trackerSem && finalSemOptions.includes(trackerSem)
             ? trackerSem
-            : finalSemOptions[0] || "Semester 1";
+            : (preferredActiveSem || finalSemOptions[0] || "Semester 2");
 
           const subjectObjs = subjectsList.filter(s => {
             if (s.college_id && currentMentor?.college_id && s.college_id !== currentMentor.college_id) return false;
@@ -9998,9 +10027,22 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                   });
 
                   const finalSemOptions = semesterOptions.length > 0 ? semesterOptions : standardSemesters;
+                  const preferredWeeklySem = finalSemOptions.find(semOpt => {
+                    const semNumOpt = parseInt(semOpt.replace(/\D/g, "") || "0", 10);
+                    return students.some(s => {
+                      if (String(s.status || "Active").toLowerCase() === "graduated") return false;
+                      if (s.college_id && currentMentor?.college_id && s.college_id !== currentMentor.college_id) return false;
+                      const sDept = (s.department || "").trim().toLowerCase();
+                      const cLower = activeWeeklyDept.trim().toLowerCase();
+                      const inDept = sDept === cLower || (weeklyCourse && matchCanonicalCourse(s.department || "", [weeklyCourse]) !== null);
+                      if (!inDept) return false;
+                      const stSemNum = parseInt(String(s.semester || "").replace(/\D/g, "") || "0", 10) || parseCohort(s.classGroup || "").semester;
+                      return semNumOpt > 0 && stSemNum === semNumOpt;
+                    });
+                  });
                   const activeWeeklySem = (acadWeeklySem && finalSemOptions.includes(acadWeeklySem))
                     ? acadWeeklySem
-                    : finalSemOptions[0] || "Semester 1";
+                    : (preferredWeeklySem || finalSemOptions[0] || "Semester 2");
 
                   // Filter academic subjects (theory/practical)
                   const subjectObjs = subjectsList.filter(s => {

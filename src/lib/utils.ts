@@ -267,7 +267,19 @@ export function isCohortMatch(c1?: string, c2?: string): boolean {
   };
 
   if (b1 && b2 && (b1 === b2 || b1.includes(b2) || b2.includes(b1) || isDeptMatch(c1, c2))) {
-    // Check semester / year compatibility
+    const extractExplicitSem = (s: string): number => {
+      const m = s.match(/sem(?:ester)?[\s\-_]*(\d+|[ivx]+)/i);
+      if (!m) return 0;
+      const romanMap: Record<string, number> = { i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7, viii: 8, ix: 9, x: 10 };
+      return parseInt(m[1], 10) || romanMap[m[1].toLowerCase()] || 0;
+    };
+    const sem1 = extractExplicitSem(c1);
+    const sem2 = extractExplicitSem(c2);
+    if (sem1 > 0 && sem2 > 0) {
+      return sem1 === sem2;
+    }
+
+    // Check semester / year compatibility when at least one side has no explicit semester
     const extractYear = (s: string): number => {
       const lower = s.toLowerCase();
       if (lower.startsWith("iii ") || lower.includes("year 3") || lower.includes("3rd year") || lower.includes("sem 5") || lower.includes("sem 6") || lower.includes("semester 5") || lower.includes("semester 6") || lower.includes("sem v") || lower.includes("sem vi")) return 3;
@@ -1210,10 +1222,15 @@ export function resolveClassGroupDetailsFromState(
   }
 
   if (!resolvedDept) {
+    const cgWords = cleanCG.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(/\s+/).filter(Boolean);
     const codes = Array.from(new Set(coursesList.map((c: any) => c.code).filter(Boolean)));
     for (const code of codes) {
       const codeNorm = normalize(code);
-      if (cgNorm && codeNorm && cgNorm.includes(codeNorm)) {
+      if (!codeNorm) continue;
+      const matchesCode = codeNorm.length <= 4
+        ? cgWords.includes(codeNorm) || cgNorm === codeNorm
+        : Boolean(cgNorm && cgNorm.includes(codeNorm));
+      if (matchesCode) {
         const matched = coursesList.find((c: any) => c.code === code);
         if (matched) {
           resolvedDept = matched.name;
@@ -1223,17 +1240,30 @@ export function resolveClassGroupDetailsFromState(
     }
   }
 
+  if (!resolvedDept && allCourseNames.length > 0) {
+    const basePart = cleanCG
+      .replace(/^(?:iv|iii|ii|i)\s+/i, "")
+      .split(/\s*[-–]\s*(?:sem(?:ester)?|shift|sec(?:tion)?|year|yr)\b/i)[0]
+      .replace(/\s*\(\s*\d{4}.*?\)\s*/g, "")
+      .trim();
+    const viaCanonical = matchCanonicalCourse(basePart || cleanCG, coursesList);
+    if (viaCanonical?.name) {
+      resolvedDept = viaCanonical.name;
+    }
+  }
+
   if (!resolvedDept) {
+    const cgTokens = cleanCG.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(/\s+/).filter(Boolean);
     for (const deptName of allCourseNames) {
       const abbreviation = deptName
-        .replace(/with|and|for/gi, "")
+        .replace(/\b(?:with|and|for|of|in|the)\b/gi, "")
         .split(/\s+/)
         .map((w: string) => w.replace(/[^a-zA-Z]/g, "")[0])
         .filter(Boolean)
         .join("")
         .toLowerCase();
 
-      if (abbreviation && cgNorm && cgNorm.includes(abbreviation)) {
+      if (abbreviation && abbreviation.length >= 2 && cgTokens.includes(abbreviation)) {
         resolvedDept = deptName;
         break;
       }
@@ -1327,6 +1357,8 @@ export function resolveClassGroupDetailsFromState(
   const secMatch = cleanCG.match(/(?:sec(?:tion)?|sec)\s*([a-zA-Z0-9]+)/i);
   if (secMatch) {
     resolvedSection = secMatch[1].toUpperCase();
+  } else {
+    resolvedSection = (parseCohort(cleanCG).section || "").toUpperCase();
   }
 
   let resolvedShift = "";
@@ -1490,37 +1522,53 @@ export function matchCanonicalCourse(deptOrCode?: string, courses: any[] = []): 
   if (!raw) return null;
 
   const norm = (s: string) => (s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
-  const cleanNorm = norm(raw);
+  const cleanCohortPrefix = (s: string) =>
+    (s || "")
+      .replace(/^(?:iv|iii|ii|i)\s+/i, "")
+      .split(/\s*[-–]\s*(?:sem(?:ester)?|shift|sec(?:tion)?|year|yr)\b/i)[0]
+      .replace(/\s*\(\s*\d{4}.*?\)\s*/g, "")
+      .trim();
+  const strippedCohortRaw = cleanCohortPrefix(raw);
+  const cleanNorm = norm(strippedCohortRaw || raw);
   if (!cleanNorm) return null;
+
+  const tokenize = (s: string) =>
+    (s || "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+  const rawTokens = tokenize(strippedCohortRaw || raw);
 
   // 1. Exact normalized match by name
   for (const c of courses) {
-    if (c.name && norm(c.name) === cleanNorm) return c;
+    if (c.name && (norm(c.name) === cleanNorm || norm(c.name) === norm(raw))) return c;
   }
 
   // 2. Exact normalized match by code (e.g. "CSE", "IT", "ECE")
   for (const c of courses) {
-    if (c.code && norm(c.code) === cleanNorm) return c;
+    if (c.code && (norm(c.code) === cleanNorm || norm(c.code) === norm(raw))) return c;
   }
 
   // Common aliases mapping
   const aliasMap: Record<string, string[]> = {
-    cse: ["computer science", "cs", "comp sci", "cse", "computer science and engineering"],
+    cse: ["computer science and engineering", "computer science", "comp sci", "cse"],
     it: ["information technology", "infotech", "it"],
-    ece: ["electronics and communication", "ece", "electronics & communication", "electronics and communication engineering"],
-    eee: ["electrical and electronics", "eee", "electrical & electronics", "electrical and electronics engineering"],
-    mech: ["mechanical", "mech", "mechanical engineering"],
-    civil: ["civil", "ce", "civil engineering"],
-    aids: ["artificial intelligence and data science", "ai & ds", "ai and data science", "aids", "ai ds", "artificial intelligence"],
+    ece: ["electronics and communication engineering", "electronics and communication", "electronics & communication", "ece"],
+    eee: ["electrical and electronics engineering", "electrical and electronics", "electrical & electronics", "eee"],
+    mech: ["mechanical engineering", "mechanical", "mech"],
+    civil: ["civil engineering", "civil", "ce"],
+    aids: ["artificial intelligence and data science", "ai & ds", "ai and data science", "aids", "ai ds"],
     ai: ["artificial intelligence"],
-    csbs: ["computer science and business systems", "csbs", "computer science and business"],
+    csbs: ["computer science and business systems", "computer science and business", "csbs"],
     cyber: ["cyber security", "cyber"],
     bca: ["bachelor of computer applications", "bca", "computer applications"],
     mca: ["master of computer applications", "mca"],
     bba: ["bachelor of business administration", "bba", "business administration"],
     mba: ["master of business administration", "mba"],
     biotech: ["biotechnology", "biotech"],
-    biomed: ["biomedical", "bme", "biomedical engineering"]
+    biomed: ["biomedical engineering", "biomedical", "bme"]
   };
 
   // Helper to strip degree prefix
@@ -1531,11 +1579,11 @@ export function matchCanonicalCourse(deptOrCode?: string, courses: any[] = []): 
       .replace(/[^a-z0-9]/g, "");
   };
 
-  const strippedRaw = stripDegree(raw);
-  if (strippedRaw && strippedRaw.length >= 2) {
+  const strippedRaw = stripDegree(strippedCohortRaw || raw);
+  if (strippedRaw && strippedRaw.length >= 4) {
     for (const c of courses) {
       const strippedC = stripDegree(c.name || "");
-      if (strippedC && (strippedC === strippedRaw || strippedC.includes(strippedRaw) || strippedRaw.includes(strippedC))) {
+      if (strippedC && strippedC.length >= 4 && (strippedC === strippedRaw || strippedC.includes(strippedRaw) || strippedRaw.includes(strippedC))) {
         return c;
       }
     }
@@ -1544,27 +1592,45 @@ export function matchCanonicalCourse(deptOrCode?: string, courses: any[] = []): 
   // 3. Match code or initialism
   for (const c of courses) {
     const cCode = c.code ? norm(c.code) : "";
-    if (cCode && (cleanNorm === cCode || cleanNorm.includes(cCode) || cCode.includes(cleanNorm))) {
+    if (cCode && (cleanNorm === cCode || (cCode.length >= 3 && cleanNorm.length >= 3 && (cleanNorm.includes(cCode) || cCode.includes(cleanNorm))))) {
       return c;
     }
 
-    const words = (c.name || "").replace(/with|and|for|of|in|the/gi, " ").split(/[\s\-–&/]+/).filter(Boolean);
+    const words = (c.name || "").replace(/\b(?:with|and|for|of|in|the)\b/gi, " ").split(/[\s\-–&/]+/).filter(Boolean);
     const initialism = words.map((w: string) => w[0]?.toLowerCase()).join("");
-    if (initialism && initialism.length >= 2) {
-      if (cleanNorm === initialism || cleanNorm.endsWith(initialism) || initialism.endsWith(cleanNorm)) {
+    if (initialism && initialism.length >= 3) {
+      if (cleanNorm === initialism || (strippedRaw && strippedRaw === initialism)) {
         return c;
       }
     }
   }
 
-  // 4. Check alias map
+  // 4. Check alias map using word-boundary tokens for short aliases (never match "it" inside "digital" or "with")
+  const phraseMatches = (tokens: string[], packedNorm: string, term: string): boolean => {
+    const termNorm = norm(term);
+    if (!termNorm) return false;
+    const termTokens = tokenize(term);
+    if (termTokens.length === 1 && termNorm.length <= 4) {
+      return tokens.includes(termTokens[0]);
+    }
+    return packedNorm === termNorm || (termNorm.length >= 5 && packedNorm.includes(termNorm));
+  };
+
   for (const [key, aliases] of Object.entries(aliasMap)) {
-    const rawMatches = cleanNorm === key || aliases.some(a => cleanNorm === norm(a) || cleanNorm.includes(norm(a)));
+    const rawMatches =
+      phraseMatches(rawTokens, cleanNorm, key) ||
+      aliases.some(a => phraseMatches(rawTokens, cleanNorm, a));
     if (rawMatches) {
       for (const c of courses) {
-        const cNorm = norm(c.name || "");
+        const cName = c.name || "";
+        const cNorm = norm(cName);
+        const cTokens = tokenize(cName);
         const codeNorm = norm(c.code || "");
-        if (codeNorm === key || cNorm.includes(key) || aliases.some(a => cNorm.includes(norm(a)))) {
+        if (
+          codeNorm === key ||
+          phraseMatches(cTokens, cNorm, key) ||
+          aliases.some(a => phraseMatches(cTokens, cNorm, a))
+        ) {
           return c;
         }
       }
@@ -1574,7 +1640,7 @@ export function matchCanonicalCourse(deptOrCode?: string, courses: any[] = []): 
   // 5. Substring containment if sufficiently specific
   for (const c of courses) {
     const cNorm = norm(c.name || "");
-    if (cNorm.length >= 4 && cleanNorm.length >= 4) {
+    if (cNorm.length >= 5 && cleanNorm.length >= 5) {
       if (cNorm.includes(cleanNorm) || cleanNorm.includes(cNorm)) {
         return c;
       }

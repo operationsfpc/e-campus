@@ -21726,9 +21726,18 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
             });
 
             const finalSemesters = acadSemesters.length > 0 ? acadSemesters : standardSemesters;
+            const defaultAcadSem = finalSemesters.find(s => {
+              const semNumOpt = parseInt(s.replace(/\D/g, "") || "0", 10);
+              return activeCollegeStudents.some(st => {
+                const inCourse = matchesCourseName(st.department || st.classGroup || "", activeBaseDept, selectedCourseObj?.code);
+                if (!inCourse) return false;
+                const stSemNum = parseInt(String(st.semester || "").replace(/\D/g, "") || "0", 10) || parseCohort(st.classGroup || "").semester;
+                return semNumOpt > 0 && stSemNum === semNumOpt;
+              });
+            }) || finalSemesters[0] || "Semester 2";
             const activeSemester = (camAcadWeeklySem && finalSemesters.includes(camAcadWeeklySem))
               ? camAcadWeeklySem
-              : finalSemesters[0] || "Semester 1";
+              : defaultAcadSem;
 
             const allDeptSemSubjects = subjectsList.filter(
               s => matchesCollege(s.college_id) &&
@@ -21769,11 +21778,15 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                 (s.classGroup && s.classGroup.toLowerCase().includes(aDept));
               if (!deptMatch) return false;
 
+              const sSemNum = parseInt((s.semester || "").replace(/\D/g, "") || "0", 10);
+              const hasExplicitClassSem = /sem(?:ester)?[\s\-_]*(\d+|[ivx]+)/i.test(s.classGroup || "");
+              const effectiveStudentSemNum = sSemNum || (hasExplicitClassSem ? parseCohort(s.classGroup).semester : 0);
+              if (effectiveStudentSemNum > 0 && selectedSemNum > 0) {
+                return effectiveStudentSemNum === selectedSemNum;
+              }
+
               const stYr = resolveStudentYearNumber(s);
               if (stYr !== null && stYr === selectedYear) return true;
-              const sSemNum = parseInt((s.semester || "").replace(/\D/g, "") || "0", 10);
-              if (sSemNum === selectedSemNum) return true;
-              if (parseCohort(s.classGroup).semester === selectedSemNum) return true;
 
               return false;
             });
@@ -21792,8 +21805,9 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                 t.class_group.toLowerCase().includes(aDept) ||
                 (tParsed.courseName && aDept.includes(tParsed.courseName.toLowerCase()));
               if (!deptMatch) return false;
-              if (tParsed.year && tParsed.year !== selectedYear) return false;
-              if (tParsed.semester && Math.ceil(tParsed.semester / 2) !== selectedYear) return false;
+              const hasExplicitTaskSem = /sem(?:ester)?[\s\-_]*(\d+|[ivx]+)/i.test(t.class_group || "");
+              if (hasExplicitTaskSem && selectedSemNum > 0 && tParsed.semester !== selectedSemNum) return false;
+              if (!hasExplicitTaskSem && tParsed.year && tParsed.year !== selectedYear) return false;
               return true;
             }).sort((a, b) => (a.week_number || 0) - (b.week_number || 0));
             const currentWeeklyTask = matchingTasks.find(t => {
@@ -24289,8 +24303,9 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       : null;
                     const matchDept = studentDirDeptFilter === "all" ||
                       normDept(s.department) === filterNorm ||
-                      (sGlobalCourse && activeFilterCourse ? sGlobalCourse.id === activeFilterCourse.id : false) ||
-                      sCanonicalCourse !== null ||
+                      (sGlobalCourse && activeFilterCourse
+                        ? sGlobalCourse.id === activeFilterCourse.id
+                        : sCanonicalCourse !== null) ||
                       normDept(getDeptFromClassGroup(s.classGroup || "")) === filterNorm;
 
                     const stYearNum = resolveStudentYearNumber(s);
