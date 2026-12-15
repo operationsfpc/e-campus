@@ -54,7 +54,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/context/ToastContext";
 import { useApp } from "@/context/AppContext";
-import { getCollegePeriodTimeSlots, isCohortMatching, isSkillSubject, parseCohort, parseTimeToMinutes, isTimeSlotMatch } from "@/lib/utils";
+import { getCollegePeriodTimeSlots, isCohortMatching, isSkillSubject, parseCohort, parseTimeToMinutes, isTimeSlotMatch, getExplicitSemesterNumber, toSemesterNumber } from "@/lib/utils";
 import { isWeeklyPlanInSmeScope, type ResolvedSmeScope } from "@/lib/smeScope";
 import { Pagination } from "@/components/ui/Pagination";
 import {
@@ -832,12 +832,15 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
       });
     }
 
-    // 3. Fallback to assignedSubjects ONLY when mentor has no slots or saved plans for selected class(es)
+    // 3. Fallback to assignedSubjects ONLY when mentor has no slots or saved plans for selected class(es).
+    // Semester tokens are compared as NUMBERS (roman "IV" and digit "4" are
+    // the same semester); the old string compare never matched across
+    // formats, and the final unfiltered tier then leaked every subject in.
     if (seen.size === 0) {
       const targetSemNums = new Set(
         validTargets
-          .map(c => c.toLowerCase().match(/sem(?:ester)?\s*([0-9ivx]+)/i)?.[1] || "")
-          .filter(Boolean)
+          .map(c => getExplicitSemesterNumber(c))
+          .filter(n => n > 0)
       );
       assignedSubjects.forEach(subName => {
         if (targetSemNums.size === 0) {
@@ -845,16 +848,11 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
           return;
         }
         const subObj = subjectsList.find(s => s.name.toLowerCase().trim() === subName.toLowerCase().trim());
-        const subSem = subObj?.semester?.toLowerCase().match(/sem(?:ester)?\s*([0-9ivx]+)/i)?.[1] || "";
-        if (!subSem || targetSemNums.has(subSem)) {
+        const subSemNum = toSemesterNumber(subObj?.semester);
+        if (!subSemNum || targetSemNums.has(subSemNum)) {
           addSubject(subName);
         }
       });
-    }
-
-    if (seen.size === 0) {
-      assignedSubjects.forEach(addSubject);
-      plans.forEach(p => addSubject(p.subject));
     }
 
     return Array.from(seen.values());
@@ -3784,6 +3782,13 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
   // Filters
   const [selectedCollege, setSelectedCollege] = useState<string>(collegeId || "all");
   const [selectedWeek, setSelectedWeek] = useState<string>("all");
+
+  // Keep the campus scope in sync when the parent's collegeId prop changes
+  // (previously the viewer kept showing the previous campus's queue).
+  useEffect(() => {
+    setSelectedCollege(collegeId || "all");
+    setSelectedWeek("all");
+  }, [collegeId]);
   const [searchQuery, setSearchQuery] = useState<string>("");
 
   // Review queue: the status filter is the tab itself, so there is one source of truth.
@@ -3907,10 +3912,11 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
       if (role === "sme" && smeScope?.hasScope && !isWeeklyPlanInSmeScope(p, smeScope)) {
         return false;
       }
-      if (allowedCollegeIds && allowedCollegeIds.length > 0 && !allowedCollegeIds.includes(p.college_id)) {
+      const planCollegeId = String(p.college_id || "").toLowerCase();
+      if (allowedCollegeIds && allowedCollegeIds.length > 0 && !allowedCollegeIds.some(id => String(id).toLowerCase() === planCollegeId)) {
         return false;
       }
-      if (selectedCollege !== "all" && p.college_id !== selectedCollege) {
+      if (selectedCollege !== "all" && planCollegeId !== String(selectedCollege).toLowerCase()) {
         return false;
       }
       if (selectedWeek !== "all" && String(p.week_number) !== selectedWeek) {
@@ -4551,11 +4557,13 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
               <select
                 aria-label="Campus / College"
                 value={selectedCollege}
-                onChange={e => setSelectedCollege(e.target.value)}
+                onChange={e => { setSelectedCollege(e.target.value); setSelectedWeek("all"); }}
                 className="w-auto min-w-[190px] px-2.5 py-1.5 bg-sunken dark:bg-[var(--surface-well)] border border-slate-200 dark:border-slate-800 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
               >
                 <option value="all">All Campuses</option>
-                {allColleges.map(c => (
+                {allColleges
+                  .filter(c => !allowedCollegeIds || allowedCollegeIds.length === 0 || allowedCollegeIds.some(id => String(id).toLowerCase() === String(c.id).toLowerCase()))
+                  .map(c => (
                   <option key={c.id} value={c.id}>
                     {c.name}
                   </option>

@@ -75,10 +75,12 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
   const [activeCategory, setActiveCategory] = useState<LogCategory>("achievement");
   const [isStudentDirectoryOpen, setIsStudentDirectoryOpen] = useState<boolean>(false);
 
-  // Auto-select first class group if available
+  // "" means "All Batches" (the first option) and is a valid selection —
+  // the old auto-select treated it as unset and immediately overwrote the
+  // user's "All" choice with the first batch. Only clear stale values.
   useEffect(() => {
-    if (!selectedClassGroup && mentorClassGroups.length > 0) {
-      setSelectedClassGroup(mentorClassGroups[0]);
+    if (selectedClassGroup && !mentorClassGroups.includes(selectedClassGroup)) {
+      setSelectedClassGroup("");
     }
   }, [mentorClassGroups, selectedClassGroup]);
 

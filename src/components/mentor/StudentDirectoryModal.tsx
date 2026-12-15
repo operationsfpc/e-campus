@@ -119,6 +119,12 @@ export const StudentDirectoryModal: React.FC<StudentDirectoryModalProps> = ({
     }
   }, [filteredStudents, selectedStudentId, initialSelectedStudentId]);
 
+  // The attendance-date filter belongs to the previous student — reset it
+  // whenever the selected student changes, or the new student shows empty.
+  useEffect(() => {
+    setSelectedAttendanceDate("all");
+  }, [selectedStudentId]);
+
   // Fetch live 360 profile whenever selectedStudentId changes
   const fetchStudentProfile = async (sId: string) => {
     if (!sId) return;

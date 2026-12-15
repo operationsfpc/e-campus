@@ -33,6 +33,8 @@ import {
   isSkillRecordInSmeScope,
   type ResolvedSmeScope
 } from "@/lib/smeScope";
+import { formatSemesterLabel } from "@/lib/utils";
+import { getCurrentTermSemesterForYear } from "@/lib/semesters";
 import {
   BULK_TASK_TEMPLATE_COLUMNS,
   BULK_TASK_TEMPLATE_HEADERS,
@@ -117,7 +119,7 @@ export const MentorTaskAssignmentStudio: React.FC<MentorTaskAssignmentStudioProp
   const [selectedCollege, setSelectedCollege] = useState<string>(currentCollegeId || "all");
   const [selectedMentorId, setSelectedMentorId] = useState<string>("");
   const [selectedSubject, setSelectedSubject] = useState<string>("");
-  const [selectedSemester, setSelectedSemester] = useState<string>("Semester 1");
+  const [selectedSemester, setSelectedSemester] = useState<string>(`Semester ${getCurrentTermSemesterForYear(1)}`);
   const [topicName, setTopicName] = useState<string>("");
   const [taskGivenDate, setTaskGivenDate] = useState<string>(new Date().toISOString().slice(0, 10));
   const [weekNumber, setWeekNumber] = useState<number>(1);
@@ -206,6 +208,14 @@ export const MentorTaskAssignmentStudio: React.FC<MentorTaskAssignmentStudioProp
     if (!selectedMentor?.college_id) return "";
     return colleges.find(c => c.id === selectedMentor.college_id)?.name || "";
   }, [selectedMentor, colleges]);
+
+  // Choosing a subject carries its own semester (a Sem 4 subject must not be
+  // submitted as Semester 1 just because that was the initial state).
+  const applySubjectSemester = (subjectName: string) => {
+    const subj = skillSubjects.find(s => s.name.toLowerCase() === subjectName.toLowerCase());
+    const label = subj ? formatSemesterLabel(subj.semester) : "";
+    if (label) setSelectedSemester(label);
+  };
 
   // Filtered Subject Options (prioritize mentor's assigned subjects if available)
   const availableSubjects = useMemo(() => {
@@ -527,7 +537,13 @@ export const MentorTaskAssignmentStudio: React.FC<MentorTaskAssignmentStudioProp
             <select
               aria-label="Campus / College Scope"
               value={selectedCollege}
-              onChange={e => setSelectedCollege(e.target.value)}
+              onChange={e => {
+                setSelectedCollege(e.target.value);
+                // Mentor/subject belong to the previous campus scope.
+                setSelectedMentorId("");
+                setSelectedSubject("");
+                setSelectedSemester(`Semester ${getCurrentTermSemesterForYear(1)}`);
+              }}
               className="p-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-800 dark:text-slate-200 outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 cursor-pointer"
             >
               <option value="all">All Campuses</option>
@@ -574,7 +590,10 @@ export const MentorTaskAssignmentStudio: React.FC<MentorTaskAssignmentStudioProp
                   const m = mentors.find(x => x.id === e.target.value);
                   if (m?.subjects) {
                     const firstSubj = m.subjects.split(",")[0]?.trim();
-                    if (firstSubj) setSelectedSubject(firstSubj);
+                    if (firstSubj) {
+                      setSelectedSubject(firstSubj);
+                      applySubjectSemester(firstSubj);
+                    }
                   }
                 }}
                 required
@@ -616,7 +635,7 @@ export const MentorTaskAssignmentStudio: React.FC<MentorTaskAssignmentStudioProp
               <select
                 aria-label="Skill Course Name"
                 value={selectedSubject}
-                onChange={e => setSelectedSubject(e.target.value)}
+                onChange={e => { setSelectedSubject(e.target.value); applySubjectSemester(e.target.value); }}
                 required
                 className="w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 cursor-pointer"
               >

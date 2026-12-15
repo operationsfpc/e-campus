@@ -8,9 +8,10 @@ import type { Course, SemesterDateConfig, Student } from "@/context/AppContext";
 import {
   buildCanonicalCohortGroup,
   getAvailableSectionsForCourse,
+  getExplicitSemesterNumber,
   matchCanonicalCourse,
-  parseCohort,
   resolveRecordSection,
+  toSemesterNumber,
 } from "@/lib/utils";
 
 interface StudentPromotionModalProps {
@@ -27,12 +28,10 @@ interface StudentPromotionModalProps {
 }
 
 function getStudentSemesterNum(student: Student): number {
-  const m = String(student.semester || "").match(/(\d+)/);
-  if (m) {
-    const n = parseInt(m[1], 10);
-    if (n >= 1 && n <= 10) return n;
-  }
-  return parseCohort(student.classGroup).semester || 1;
+  // Only an explicitly known semester qualifies a student for a promotion
+  // batch; unknown (0) is excluded everywhere rather than filed as Sem 1.
+  const explicit = toSemesterNumber(student.semester) || getExplicitSemesterNumber(student.classGroup);
+  return explicit >= 1 && explicit <= 10 ? explicit : 0;
 }
 
 export const StudentPromotionModal: React.FC<StudentPromotionModalProps> = ({

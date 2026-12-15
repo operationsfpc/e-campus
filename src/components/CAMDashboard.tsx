@@ -26,7 +26,7 @@ import { cmMobileTabs, cmMoreTabIds, cmMoreTabs, cmNavGroups } from "@/lib/cmNav
 import { isAwaitingCm, isAnyPendingCmRequest, isNeedsCmAllocation, isInCmQueue, isAwaitingCmCapacity, isLateAttendanceRequest } from "@/lib/requestStatus";
 import { getCurrentAcademicYear } from "@/lib/academicYear";
 import { stableDocRef } from "@/lib/report-export";
-import { ALL_SEMESTERS } from "@/lib/semesters";
+import { ALL_SEMESTERS, getSemestersForCourse, getCurrentSemesterForCourse, getCurrentTermSemesterForYear } from "@/lib/semesters";
 import { generateId } from "@/lib/id";
 // gsap is loaded on demand (see loadGsap) so it is not part of the dashboard's initial bundle.
 let gsapPromise: Promise<typeof import("gsap")["gsap"]> | null = null;
@@ -60,7 +60,7 @@ import {
   AreaChart, Area, CartesianGrid, ReferenceLine
 } from "recharts";
 import dynamic from "next/dynamic";
-import { getSubjectsForDepartment, getDeptFromClassGroup, isSubjectNameMatch, isCohortMatching, isCohortMatch, normalizeClassGroup, isDeptSubjectMatch, isTimeSlotMatch, isMentorInProgram, calculateShiftSchedule, parseTimeToMinutes, getCollegeStartAndEndTime, resolveClassGroupDetailsFromState, parseDbDate, parseRoomsList, parseDateToYMD, formatDisplayDob, evaluateDailyStudentAttendance, isExamDate, isSkillSubject, isAcademicSubject, isSameSemester, mapDayOrderToDayName, matchCanonicalCourse, parseCohort, expandCoursesWithSections, parseCourseSectionLabel, getAvailableSectionsForCourse, resolveCourseRoomForCohort, formatCourseRoomsSummary, resolveCourseInchargeForCohort, formatCourseInchargeSummary, resolveRecordSection, resolveStudentYearNumber, parseSections } from "../lib/utils";
+import { getSubjectsForDepartment, getDeptFromClassGroup, isSubjectNameMatch, isCohortMatching, isCohortMatch, normalizeClassGroup, isDeptSubjectMatch, isTimeSlotMatch, isMentorInProgram, calculateShiftSchedule, parseTimeToMinutes, getCollegeStartAndEndTime, resolveClassGroupDetailsFromState, parseDbDate, parseRoomsList, parseDateToYMD, formatDisplayDob, evaluateDailyStudentAttendance, isExamDate, isSkillSubject, isAcademicSubject, isSameSemester, mapDayOrderToDayName, matchCanonicalCourse, parseCohort, expandCoursesWithSections, parseCourseSectionLabel, getAvailableSectionsForCourse, resolveCourseRoomForCohort, formatCourseRoomsSummary, resolveCourseInchargeForCohort, formatCourseInchargeSummary, resolveRecordSection, resolveStudentYearNumber, parseSections, getExplicitSemesterNumber, toSemesterNumber, formatSemesterLabel } from "../lib/utils";
 import { ECAMPUS_LOGO_BASE64 } from "../lib/brandLogoBase64";
 import { isSuperAdminSession } from "@/lib/superadmin";
 import { parseSubjectInput } from "@/lib/subjectParser";
@@ -194,37 +194,56 @@ const formatSemesterChip = (semester: string): string => {
 };
 
 /**
- * Canonical "Semester N" for a class group ("III BCA" -> Semester 5,
- * "SEM VII" -> Semester 7). Empty string when the label carries no semester
- * or year clue, so unresolved cohorts are never filed under a real semester.
+ * Canonical "Semester N" for a class group — ONLY when the label carries an
+ * explicit semester token ("SEM VII" -> Semester 7). A year clue ("III BCA")
+ * must never be mapped to the odd semester: in an even term III-year is
+ * Semester 6, not 5. Returns "" when no explicit semester is present so
+ * unresolved cohorts are never filed under a real semester.
  */
 const getSemesterFromClassGroup = (cg: string): string => {
-  const raw = (cg || "").trim();
-  const toSem = (token: string): number =>
-    /^\d/.test(token) ? parseInt(token, 10) : ROMAN_TO_SEMESTER[token.toLowerCase()] || 0;
-
-  const explicitSem = raw.match(/sem(?:ester)?[\s\-_]*(\d{1,2}|viii|vii|vi|v|iv|iii|ii|i)(?![a-z\d])/i);
-  if (explicitSem) {
-    const n = toSem(explicitSem[1]);
-    if (n >= 1 && n <= 8) return `Semester ${n}`;
-  }
-
-  const yearWord =
-    raw.match(/(?:year|yr)[\s\-_]*(iv|iii|ii|vi|v|i|\d{1,2})(?![a-z\d])/i) ||
-    raw.match(/(\d)(?:st|nd|rd|th)[\s\-_]*year/i);
-  if (yearWord) {
-    const n = toSem(yearWord[1]);
-    if (n >= 1 && n <= 4) return `Semester ${n * 2 - 1}`;
-  }
-
-  const leadingYear = raw.match(/^(iv|iii|ii|vi|v|i)[\s\-_]+[a-z]/i);
-  if (leadingYear) {
-    const n = ROMAN_TO_SEMESTER[leadingYear[1].toLowerCase()] || 0;
-    if (n >= 1 && n <= 4) return `Semester ${n * 2 - 1}`;
-  }
-
-  return "";
+  const n = getExplicitSemesterNumber(cg);
+  return n >= 1 && n <= 8 ? `Semester ${n}` : "";
 };
+
+/**
+ * Single source of truth for achievement filter + form values. The insights
+ * filters used to hardcode different strings ("Winner", "National Level")
+ * than the form writes ("1st Place / Winner", "International Level"), so
+ * filtered views came back empty for correctly-saved records.
+ */
+const STANDARD_ACH_CATEGORIES = [
+  "Hackathon & Competitions",
+  "Technical Symposium & Paper Presentation",
+  "Sports Meet & Athletics",
+  "Cultural Fest & Performing Arts",
+  "Professional Certifications & MOOC",
+  "Academic Merit & University Rank",
+  "Open Source & Research Publication",
+  "Entrepreneurship & Startup Pitch",
+];
+
+const ACH_BADGE_OPTIONS = [
+  { value: "1st Place / Winner", label: "1st Place / Winner" },
+  { value: "1st Runner Up", label: "1st Runner Up (2nd Place)" },
+  { value: "2nd Runner Up", label: "2nd Runner Up (3rd Place)" },
+  { value: "Gold Medal", label: "Gold Medalist" },
+  { value: "Silver Medal", label: "Silver Medalist" },
+  { value: "Bronze Medal", label: "Bronze Medalist" },
+  { value: "Best Innovation", label: "Best Innovation Award" },
+  { value: "Special Jury Mention", label: "Special Jury Mention" },
+  { value: "Finalist", label: "Grand Finalist" },
+  { value: "Paper Published", label: "Research Paper Published" },
+  { value: "Patent Granted", label: "Patent Granted / Filed" },
+  { value: "Certified", label: "Professional Certified" },
+];
+
+const ACH_LEVEL_OPTIONS = [
+  { value: "College / Intra-Campus", label: "College / Intra-Campus Level" },
+  { value: "Zonal / University", label: "Zonal / University Level" },
+  { value: "State Level", label: "State Level" },
+  { value: "National Level", label: "National Level" },
+  { value: "International Level", label: "International Level" },
+];
 
 const formatYearWiseRooms = (defaultRoomStr?: string) => formatCourseRoomsSummary(defaultRoomStr);
 
@@ -2936,8 +2955,14 @@ export const CAMCampusInsightPanel: React.FC<{
       const q = (deferredSearchQuery || "").toLowerCase().trim();
       return campusAchievements.filter((ach: any) => {
         if (achCategoryFilter !== "all" && ach.category !== achCategoryFilter) return false;
-        if (achBadgeFilter !== "all" && ach.badge !== achBadgeFilter) return false;
-        if (achLevelFilter !== "all" && ach.achievement_level !== achLevelFilter) return false;
+        // Badge/level tolerate legacy spellings ("Winner", "International")
+        // against the form's canonical values via substring either way.
+        const badgeHay = String(ach.badge || "").toLowerCase();
+        const badgeNeedle = achBadgeFilter.toLowerCase();
+        if (achBadgeFilter !== "all" && !(badgeHay === badgeNeedle || badgeHay.includes(badgeNeedle) || badgeNeedle.includes(badgeHay))) return false;
+        const levelHay = String(ach.achievement_level || "").toLowerCase();
+        const levelNeedle = achLevelFilter.toLowerCase();
+        if (achLevelFilter !== "all" && !(levelHay === levelNeedle || levelHay.includes(levelNeedle) || levelNeedle.includes(levelHay))) return false;
         if (achMonthFilter !== "all" && ach.date_str) {
           if (!ach.date_str.startsWith(achMonthFilter)) return false;
         }
@@ -4149,14 +4174,9 @@ export const CAMCampusInsightPanel: React.FC<{
                     className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--surface-well)] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
                   >
                     <option value="all">All Categories</option>
-                    <option value="Hackathon & Competitions">Hackathon & Competitions</option>
-                    <option value="Research & Paper Publication">Research & Publications</option>
-                    <option value="Certifications & Badges">Certifications & Badges</option>
-                    <option value="Coding Contest & LeetCode">Coding Contests</option>
-                    <option value="Innovation & Project Expo">Innovation & Expo</option>
-                    <option value="Sports & Culturals">Sports & Culturals</option>
-                    <option value="Academic & CGPA Honors">Academic Honors</option>
-                    <option value="Other Honors">Other Honors</option>
+                    {STANDARD_ACH_CATEGORIES.map(cat => (
+                      <option key={cat} value={cat}>{cat}</option>
+                    ))}
                   </select>
 
                   <select aria-label="Achievement badge filter"
@@ -4165,15 +4185,9 @@ export const CAMCampusInsightPanel: React.FC<{
                     className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--surface-well)] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
                   >
                     <option value="all">All Standings</option>
-                    <option value="Winner">Winner / 1st Place</option>
-                    <option value="1st Runner Up">1st Runner Up</option>
-                    <option value="2nd Runner Up">2nd Runner Up</option>
-                    <option value="Top Performer">Top Performer</option>
-                    <option value="Finalist">Finalist</option>
-                    <option value="Published">Published Author</option>
-                    <option value="Certified">Certified</option>
-                    <option value="Special Mention">Special Mention</option>
-                    <option value="Participation">Participation</option>
+                    {ACH_BADGE_OPTIONS.map(o => (
+                      <option key={o.value} value={o.value}>{o.label}</option>
+                    ))}
                   </select>
 
                   <select aria-label="Achievement level filter"
@@ -4182,12 +4196,9 @@ export const CAMCampusInsightPanel: React.FC<{
                     className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--surface-well)] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
                   >
                     <option value="all">All Levels</option>
-                    <option value="International">International</option>
-                    <option value="National Level">National Level</option>
-                    <option value="State Level">State Level</option>
-                    <option value="Inter-College">Inter-College</option>
-                    <option value="Intra-College">Intra-College</option>
-                    <option value="Department">Department</option>
+                    {ACH_LEVEL_OPTIONS.map(o => (
+                      <option key={o.value} value={o.value}>{o.label}</option>
+                    ))}
                   </select>
 
                   <button
@@ -9314,7 +9325,9 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
   const yearToDefaultSemester = (yrVal?: string): string => {
     const yrNum = parseInt(String(yrVal || "1").replace(/\D/g, "") || "1", 10);
     const clamped = yrNum >= 1 && yrNum <= 4 ? yrNum : 1;
-    return `Semester ${(clamped - 1) * 2 + 1}`;
+    // Current-term semester for that year (even term Dec–May → Year 2 is
+    // Semester 4), never the year's first/odd semester.
+    return `Semester ${getCurrentTermSemesterForYear(clamped)}`;
   };
 
   // Download Student Excel Template based on Batch Creation (Course, Shift, Year & Section)
@@ -10827,15 +10840,23 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
   const dbCourseNames = useMemo(() => {
     const fromCourses = collegeCourses.map(c => c.name.trim()).filter(Boolean);
     const fromStudents = collegeStudents.map(s => s.department?.trim()).filter(Boolean) as string[];
-    const set = new Set<string>();
-    fromCourses.forEach(name => set.add(name));
+    // Dedupe case-insensitively so casing variants of one department don't
+    // appear as separate filter options (matched names use the course name).
+    const seenKeys = new Set<string>();
+    const names: string[] = [];
+    const addName = (name: string) => {
+      const key = name.trim().toLowerCase();
+      if (!key || seenKeys.has(key)) return;
+      seenKeys.add(key);
+      names.push(name.trim());
+    };
+    fromCourses.forEach(addName);
     fromStudents.forEach(name => {
       const matched = matchCanonicalCourse(name, collegeCourses);
-      if (!matched) {
-        set.add(name);
-      }
+      if (matched) addName(matched.name);
+      else addName(name);
     });
-    return Array.from(set).sort();
+    return names.sort();
   }, [collegeCourses, collegeStudents]);
 
   const dbYearOptions = useMemo(() => {
@@ -11593,7 +11614,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
         isDeptSubjectMatch(s.department, studentDeptFilter);
       const targetAttYr = studentAttSemFilter === "all" ? 0 : (parseInt(studentAttSemFilter.replace(/\D/g, "") || "0", 10) || 0);
       const stAttYr = resolveStudentYearNumber(s) || 0;
-      const matchesSem = studentAttSemFilter === "all" || (/Year/i.test(studentAttSemFilter) ? (targetAttYr > 0 && stAttYr === targetAttYr) : (isSameSemester(s.semester, studentAttSemFilter) || `Semester ${parseCohort(s.classGroup).semester}` === studentAttSemFilter));
+      const matchesSem = studentAttSemFilter === "all" || (/Year/i.test(studentAttSemFilter) ? (targetAttYr > 0 && stAttYr === targetAttYr) : (isSameSemester(s.semester, studentAttSemFilter) || (getExplicitSemesterNumber(s.classGroup || "") > 0 && getExplicitSemesterNumber(s.classGroup || "") === toSemesterNumber(studentAttSemFilter))));
       const stSec = resolveRecordSection(s);
       const matchesSec = studentSecFilter === "all" || stSec === studentSecFilter;
       return matchesSearch && matchesDept && matchesSem && matchesSec;
@@ -11812,13 +11833,13 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
           const c = s.department || getCourseFromClassGroup(s.classGroup || "");
           return c === course || (c ? isSubjectNameMatch(c, course) : false);
         })
-        .map(s => s.semester),
+        .map(s => formatSemesterLabel(s.semester)),
       ...collegeStudents
         .filter(st => {
           const c = st.department || getCourseFromClassGroup(st.classGroup || "");
           return c === course || (c ? isSubjectNameMatch(c, course) : false);
         })
-        .map(st => st.semester)
+        .map(st => formatSemesterLabel(st.semester))
     ])).filter((s): s is string => Boolean(s));
 
     const preferredSem = sems.find(s => s === "Semester 2" || s === "Semester 4" || s === "Semester 6") || sems[0] || "Semester 2";
@@ -11852,40 +11873,15 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
   const handleViewerShiftChange = (sh: "shift_1" | "shift_2" | "general") => {
     setViewerShift(sh);
     const matched = findMatchingBatch(selectedCohortCourse, selectedCohortSem, sh, selectedCohortSection);
-    if (matched) {
-      setViewerClassGroup(matched);
-    }
+    // No batch for the new shift: clear rather than display the stale one.
+    setViewerClassGroup(matched || "");
   };
 
-  // Helper to auto calculate semester based on current year/month and course start_date
+  // Helper to auto calculate semester based on current year/month and course start_date.
+  // No usable start_date → the current term's semester for Year 1 (e.g.
+  // Semester 2 in Dec–May), never a blind Semester 1.
   const calculateSemesterForCourse = (courseObj: any): string => {
-    if (!courseObj || !courseObj.start_date) return "Semester 1";
-    try {
-      const startDate = new Date(courseObj.start_date);
-      const startYear = startDate.getFullYear();
-      const currentDate = new Date();
-      const currentYear = currentDate.getFullYear();
-      const currentMonth = currentDate.getMonth() + 1; // 1-12
-
-      let yearIndex = currentYear - startYear;
-      if (currentMonth < 6) {
-        yearIndex = yearIndex - 1;
-      }
-      yearIndex = Math.max(0, yearIndex);
-
-      // Odd semester runs June (6) to November (11)
-      // Even semester runs December (12) to May (5)
-      const isOddMonth = currentMonth >= 6 && currentMonth <= 11;
-      const semNum = isOddMonth ? (2 * yearIndex + 1) : (2 * yearIndex + 2);
-
-      const totalYears = courseObj.years || 3;
-      const maxSem = totalYears * 2;
-      const finalSemNum = Math.min(maxSem, Math.max(1, semNum));
-      return `Semester ${finalSemNum}`;
-    } catch (e) {
-      console.error("Error auto calculating semester:", e);
-      return "Semester 1";
-    }
+    return `Semester ${getCurrentSemesterForCourse(courseObj) ?? getCurrentTermSemesterForYear(1)}`;
   };
 
   // Controlled single-run initialization of generator values when campus/data loads
@@ -12283,16 +12279,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
   };
 
   // --- STUDENT ACHIEVEMENTS HELPERS & CRUD ---
-  const standardAchCategories = [
-    "Hackathon & Competitions",
-    "Technical Symposium & Paper Presentation",
-    "Sports Meet & Athletics",
-    "Cultural Fest & Performing Arts",
-    "Professional Certifications & MOOC",
-    "Academic Merit & University Rank",
-    "Open Source & Research Publication",
-    "Entrepreneurship & Startup Pitch"
-  ];
+  const standardAchCategories = STANDARD_ACH_CATEGORIES;
 
   const allAchCategories = useMemo(() => {
     const set = new Set(standardAchCategories);
@@ -12772,7 +12759,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
     id: "",
     name: "",
     department: "",
-    semester: "Semester 1",
+    semester: `Semester ${getCurrentTermSemesterForYear(1)}`,
     type: "SKILL",
     college_id: activeCollegeId,
     year: "Year 1",
@@ -12978,7 +12965,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
         id: sub.id,
         name: sub.name,
         department: sub.department || defaultDept || "",
-        semester: sub.semester || "Semester 1",
+        semester: formatSemesterLabel(sub.semester) || `Semester ${getCurrentTermSemesterForYear(parseInt(String(sub.year || defaultYear || "Year 1").replace(/\D/g, ""), 10) || 1)}`,
         type: normalizeSubjectType(sub.type),
         college_id: activeCollegeId,
         year: sub.year || defaultYear || "Year 1",
@@ -12989,10 +12976,8 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
       });
       setLockDeptAndYear(false);
     } else {
-      let defaultSem = "Semester 1";
-      if (defaultYear === "Year 2") defaultSem = "Semester 3";
-      else if (defaultYear === "Year 3") defaultSem = "Semester 5";
-      else if (defaultYear === "Year 4") defaultSem = "Semester 7";
+      const defaultYearNum = parseInt(String(defaultYear || "Year 1").replace(/\D/g, ""), 10) || 1;
+      const defaultSem = `Semester ${getCurrentTermSemesterForYear(defaultYearNum)}`;
 
       setEditingSubject(null);
       setSubjectModalTab("bulk");
@@ -17300,7 +17285,10 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
               return slot?.department || getCourseFromClassGroup(cg);
             }).filter(Boolean);
             const collegeCourseNames = collegeCourses.map(c => c.name).filter(Boolean);
-            const cohortCourses = Array.from(new Set([...collegeCourseNames, ...batchCourses]));
+            const cohortCourses = Array.from(new Set([
+              ...collegeCourseNames,
+              ...batchCourses.map(n => matchCanonicalCourse(n, collegeCourses)?.name || n),
+            ]));
 
             const slotSemesters = collegeSlots
               .filter(s => {
@@ -17321,8 +17309,14 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
             const currentCourseObj = collegeCourses.find(c => c.name === selectedCohortCourse);
             const totalSemesters = currentCourseObj?.years ? Math.min(Number(currentCourseObj.years) * 2, 8) : 6;
             const defaultSemesters = Array.from({ length: totalSemesters }, (_, i) => `Semester ${i + 1}`);
-            const cohortSemesters = Array.from(new Set([...slotSemesters, ...studentSemesters, ...defaultSemesters]))
-              .filter((s): s is string => Boolean(s))
+            // Normalize raw stored semester strings ("Sem 2", "2") to the
+            // canonical label before dedupe — otherwise the same semester
+            // appears twice and a raw-format selection breaks exact lookups.
+            const normalizedRawSemesters = [...slotSemesters, ...studentSemesters]
+              .map(s => formatSemesterLabel(s))
+              .filter(Boolean);
+            const cohortSemesters = Array.from(new Set([...normalizedRawSemesters, ...defaultSemesters]))
+              .filter((s): s is string => Boolean(s) && toSemesterNumber(s) >= 1 && toSemesterNumber(s) <= totalSemesters)
               .sort((a, b) => {
                 const numA = parseInt(a.replace(/\D/g, ""), 10) || 0;
                 const numB = parseInt(b.replace(/\D/g, ""), 10) || 0;
@@ -18092,7 +18086,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                               onChange={e => handleGenSemesterChange(e.target.value)}
                               className="w-full p-2.5 border border-slate-200 rounded-xl bg-white text-xs font-semibold focus:ring-1 focus:ring-amber-500 outline-none shadow-sm cursor-pointer"
                             >
-                              {ALL_SEMESTERS.map(s => (
+                              {getSemestersForCourse(collegeCourses.find(c => c.name === genSelectedCourse)?.years).map(s => (
                                 <option key={s} value={s}>{s}</option>
                               ))}
                             </select>
@@ -19498,7 +19492,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     const matchesDept = dateModalDeptFilter === "all" || r.student.department === dateModalDeptFilter;
                     const targetModalYr = dateModalSemFilter === "all" ? 0 : (parseInt(dateModalSemFilter.replace(/\D/g, "") || "0", 10) || 0);
                     const stModalYr = resolveStudentYearNumber(r.student) || 0;
-                    const matchesSem = dateModalSemFilter === "all" || (/Year/i.test(dateModalSemFilter) ? (targetModalYr > 0 && stModalYr === targetModalYr) : (isSameSemester(r.student.semester, dateModalSemFilter) || `Semester ${parseCohort(r.student.classGroup).semester}` === dateModalSemFilter));
+                    const matchesSem = dateModalSemFilter === "all" || (/Year/i.test(dateModalSemFilter) ? (targetModalYr > 0 && stModalYr === targetModalYr) : (isSameSemester(r.student.semester, dateModalSemFilter) || (getExplicitSemesterNumber(r.student.classGroup || "") > 0 && getExplicitSemesterNumber(r.student.classGroup || "") === toSemesterNumber(dateModalSemFilter))));
                     const stSec = resolveRecordSection(r.student);
                     const matchesSec = dateModalSecFilter === "all" || stSec === dateModalSecFilter;
                     return matchesDept && matchesSem && matchesSec;
@@ -21717,7 +21711,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
               ...standardSemesters,
               ...subjectsList
                 .filter(s => matchesCollege(s.college_id) && matchesCourseName(s.department || "", activeBaseDept, selectedCourseObj?.code))
-                .map(s => s.semester)
+                .map(s => formatSemesterLabel(s.semester))
                 .filter(Boolean)
             ])).sort((a, b) => {
               const na = parseInt((a || "").replace(/\D/g, "") || "0");
@@ -21726,23 +21720,30 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
             });
 
             const finalSemesters = acadSemesters.length > 0 ? acadSemesters : standardSemesters;
-            const defaultAcadSem = finalSemesters.find(s => {
-              const semNumOpt = parseInt(s.replace(/\D/g, "") || "0", 10);
-              return activeCollegeStudents.some(st => {
-                const inCourse = matchesCourseName(st.department || st.classGroup || "", activeBaseDept, selectedCourseObj?.code);
-                if (!inCourse) return false;
-                const stSemNum = parseInt(String(st.semester || "").replace(/\D/g, "") || "0", 10) || parseCohort(st.classGroup || "").semester;
-                return semNumOpt > 0 && stSemNum === semNumOpt;
-              });
-            }) || finalSemesters[0] || "Semester 2";
-            const activeSemester = (camAcadWeeklySem && finalSemesters.includes(camAcadWeeklySem))
-              ? camAcadWeeklySem
-              : defaultAcadSem;
+            // Default to the semester with the most enrolled students in this
+            // course (ties → the semester running now), using only explicit
+            // semester numbers — never Semester 1 by fallback.
+            const acadStudentSemCounts = new Map<number, number>();
+            activeCollegeStudents.forEach(st => {
+              if (!matchesCourseName(st.department || st.classGroup || "", activeBaseDept, selectedCourseObj?.code)) return;
+              const n = toSemesterNumber(st.semester) || getExplicitSemesterNumber(st.classGroup || "");
+              if (n > 0) acadStudentSemCounts.set(n, (acadStudentSemCounts.get(n) || 0) + 1);
+            });
+            const acadMaxCount = Math.max(0, ...acadStudentSemCounts.values());
+            const acadTiedSems = finalSemesters.filter(s => acadMaxCount > 0 && acadStudentSemCounts.get(toSemesterNumber(s)) === acadMaxCount);
+            const acadCurrentSemNum = getCurrentSemesterForCourse(selectedCourseObj) ?? getCurrentTermSemesterForYear(1);
+            const defaultAcadSem = acadTiedSems.find(s => toSemesterNumber(s) === acadCurrentSemNum)
+              || acadTiedSems[0]
+              || finalSemesters.find(s => toSemesterNumber(s) === acadCurrentSemNum)
+              || finalSemesters[0]
+              || `Semester ${acadCurrentSemNum}`;
+            const storedAcadSem = camAcadWeeklySem ? finalSemesters.find(s => isSameSemester(camAcadWeeklySem, s)) : undefined;
+            const activeSemester = storedAcadSem || defaultAcadSem;
 
             const allDeptSemSubjects = subjectsList.filter(
               s => matchesCollege(s.college_id) &&
                 matchesCourseName(s.department || "", activeBaseDept, selectedCourseObj?.code) &&
-                (s.semester?.trim().toLowerCase() === activeSemester.trim().toLowerCase() || !s.semester) &&
+                (isSameSemester(s.semester, activeSemester) || !s.semester) &&
                 isAcademicSubject(s)
             );
             const acadSubjectObjs = allDeptSemSubjects.length > 0
@@ -22269,7 +22270,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     ...campusLogs.map(l => getSemesterFromClassGroup(l.class_group || "")),
                     ...(subjectsList || [])
                       .filter(s => !activeCollegeId || activeCollegeId === "all" || !s.college_id || s.college_id === activeCollegeId)
-                      .map(s => getSemesterFromClassGroup(s.semester || ""))
+                      .map(s => formatSemesterLabel(s.semester || ""))
                   ].filter(Boolean))).sort((a, b) => getSemesterNumber(a) - getSemesterNumber(b));
 
                   const availableFaculty = collegeMentors.sort((a, b) => a.name.localeCompare(b.name));
@@ -22361,7 +22362,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     availableSubjects = availableSubjects.filter(subName => {
                       const subObj = subjectsList.find(s => s.name.toLowerCase().trim() === subName.toLowerCase().trim());
                       if (subObj && subObj.semester) {
-                        return subObj.semester.toLowerCase().trim() === camAcadSemFilter.toLowerCase().trim();
+                        return isSameSemester(subObj.semester, camAcadSemFilter);
                       }
                       return true;
                     });
@@ -22402,7 +22403,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       const logSem = getSemesterFromClassGroup(log.class_group || "");
                       const filterSemNum = getSemesterNumber(camAcadSemFilter);
                       const logParsed = parseCohort(log.class_group || "");
-                      const matchesExplicitSem = logSem.toLowerCase() === camAcadSemFilter.toLowerCase();
+                      const matchesExplicitSem = toSemesterNumber(logSem) > 0 && toSemesterNumber(logSem) === filterSemNum;
                       const matchesYearOfSem = !logParsed.semester && logParsed.year > 0 && filterSemNum > 0 && logParsed.year === Math.ceil(filterSemNum / 2);
                       if (!matchesExplicitSem && !matchesYearOfSem) return false;
                     }
@@ -22536,6 +22537,12 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                             onChange={val => {
                               setCamAcadDeptFilter(val);
                               setCamAcadSecFilter("all");
+                              // Semester/subject/unit options are course-scoped;
+                              // stale values would silently empty the log list.
+                              setCamAcadSemFilter("all");
+                              setCamAcadSubjectFilter("all");
+                              setCamAcadUnitFilter("all");
+                              setCamAcadCohortFilter("all");
                               setCamAcadPage(1);
                             }}
                             options={[
@@ -22571,6 +22578,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                             value={camAcadSemFilter}
                             onChange={val => {
                               setCamAcadSemFilter(val);
+                              setCamAcadSubjectFilter("all");
                               setCamAcadPage(1);
                             }}
                             options={[
@@ -22901,10 +22909,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   isDeptSubjectMatch(s.department || s.mentor_group, activeBaseDept, selectedCourseObj?.code) ||
                   (s.mentor_group && matchesCourseName(s.mentor_group, activeBaseDept, selectedCourseObj?.code))
                 ))
-                .map(s => {
-                  const num = (s.semester || "").replace(/\D/g, "");
-                  return num ? `Semester ${num}` : s.semester;
-                })
+                .map(s => formatSemesterLabel(s.semester))
                 .filter(Boolean)
             ])).sort((a, b) => {
               const na = parseInt((a || "").replace(/\D/g, "") || "0");
@@ -22913,16 +22918,28 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
             });
 
             const finalSemesters = trackerSemesters.length > 0 ? trackerSemesters : standardSemesters;
-            const defaultActiveSem = finalSemesters.find(s => {
-              return collegeStudents.some(st => {
-                const matchesCourse = matchesCourseName(st.department || st.classGroup || "", activeBaseDept, selectedCourseObj?.code);
-                return matchesCourse && isSameSemester(st.semester, s);
-              });
-            }) || finalSemesters[0] || "Semester 2";
+            // Default to the semester with the most enrolled students here,
+            // counting explicit stored semesters AND explicit classGroup
+            // semester tokens (the old probe ignored classGroup entirely and
+            // fell back to Semester 1 whenever st.semester was empty).
+            const trackerStudentSemCounts = new Map<number, number>();
+            collegeStudents.forEach(st => {
+              const matchesCourse = matchesCourseName(st.department || st.classGroup || "", activeBaseDept, selectedCourseObj?.code);
+              if (!matchesCourse) return;
+              const n = toSemesterNumber(st.semester) || getExplicitSemesterNumber(st.classGroup || "");
+              if (n > 0) trackerStudentSemCounts.set(n, (trackerStudentSemCounts.get(n) || 0) + 1);
+            });
+            const trackerMaxCount = Math.max(0, ...trackerStudentSemCounts.values());
+            const trackerTiedSems = finalSemesters.filter(s => trackerMaxCount > 0 && trackerStudentSemCounts.get(toSemesterNumber(s)) === trackerMaxCount);
+            const trackerCurrentSemNum = getCurrentSemesterForCourse(selectedCourseObj) ?? getCurrentTermSemesterForYear(1);
+            const defaultActiveSem = trackerTiedSems.find(s => toSemesterNumber(s) === trackerCurrentSemNum)
+              || trackerTiedSems[0]
+              || finalSemesters.find(s => toSemesterNumber(s) === trackerCurrentSemNum)
+              || finalSemesters[0]
+              || `Semester ${trackerCurrentSemNum}`;
 
-            const activeSemester = (camTrackerSemester && finalSemesters.includes(camTrackerSemester))
-              ? camTrackerSemester
-              : defaultActiveSem;
+            const storedTrackerSem = camTrackerSemester ? finalSemesters.find(s => isSameSemester(camTrackerSemester, s)) : undefined;
+            const activeSemester = storedTrackerSem || defaultActiveSem;
 
             // Section: derive available sections for selected course + semester
             const trackerActiveSemNum = parseInt((activeSemester || "").replace(/\D/g, "") || "0", 10);
@@ -26117,18 +26134,9 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           onChange={e => setAchFormBadge(e.target.value)}
                           className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl bg-sunken/50 font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600"
                         >
-                          <option value="1st Place / Winner">1st Place / Winner</option>
-                          <option value="1st Runner Up">1st Runner Up (2nd Place)</option>
-                          <option value="2nd Runner Up">2nd Runner Up (3rd Place)</option>
-                          <option value="Gold Medal">Gold Medalist</option>
-                          <option value="Silver Medal">Silver Medalist</option>
-                          <option value="Bronze Medal">Bronze Medalist</option>
-                          <option value="Best Innovation">Best Innovation Award</option>
-                          <option value="Special Jury Mention">Special Jury Mention</option>
-                          <option value="Finalist">Grand Finalist</option>
-                          <option value="Paper Published">Research Paper Published</option>
-                          <option value="Patent Granted">Patent Granted / Filed</option>
-                          <option value="Certified">Professional Certified</option>
+                          {ACH_BADGE_OPTIONS.map(o => (
+                            <option key={o.value} value={o.value}>{o.label}</option>
+                          ))}
                         </select>
                       </div>
 
@@ -26140,11 +26148,9 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           onChange={e => setAchFormLevel(e.target.value)}
                           className="w-full p-2.5 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl bg-sunken/50 font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600"
                         >
-                          <option value="College / Intra-Campus">College / Intra-Campus Level</option>
-                          <option value="Zonal / University">Zonal / University Level</option>
-                          <option value="State Level">State Level</option>
-                          <option value="National Level">National Level</option>
-                          <option value="International Level">International Level</option>
+                          {ACH_LEVEL_OPTIONS.map(o => (
+                            <option key={o.value} value={o.value}>{o.label}</option>
+                          ))}
                         </select>
                       </div>
                     </div>
@@ -28990,18 +28996,22 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           value={subjectForm.year}
                           onChange={(e) => {
                             const newYear = e.target.value;
-                            let newSem = "Semester 1";
-                            if (newYear === "Year 2") newSem = "Semester 3";
-                            else if (newYear === "Year 3") newSem = "Semester 5";
-                            else if (newYear === "Year 4") newSem = "Semester 7";
-                            setSubjectForm({ ...subjectForm, year: newYear, semester: newSem });
+                            const yNum = parseInt(newYear.replace(/\D/g, ""), 10) || 1;
+                            const pair = [2 * yNum - 1, 2 * yNum];
+                            const curSem = toSemesterNumber(subjectForm.semester);
+                            const nextSem = pair.includes(curSem) ? curSem : getCurrentTermSemesterForYear(yNum);
+                            setSubjectForm({ ...subjectForm, year: newYear, semester: `Semester ${nextSem}` });
                           }}
                           className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer text-slate-800 disabled:opacity-60"
                         >
-                          <option value="Year 1">Year 1</option>
-                          <option value="Year 2">Year 2</option>
-                          <option value="Year 3">Year 3</option>
-                          <option value="Year 4">Year 4</option>
+                          {(() => {
+                            const courseYears = Number((collegeCourses || []).find((c: any) => c.name?.trim().toLowerCase() === String(subjectForm.department || "").trim().toLowerCase())?.years) || 4;
+                            const curYearNum = parseInt(String(subjectForm.year || "").replace(/\D/g, ""), 10) || 1;
+                            const maxYear = Math.max(courseYears, curYearNum);
+                            return Array.from({ length: maxYear }, (_, i) => i + 1).map(y => (
+                              <option key={y} value={`Year ${y}`}>Year {y}</option>
+                            ));
+                          })()}
                         </select>
                       </div>
 
@@ -29301,18 +29311,22 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         value={subjectForm.year}
                         onChange={(e) => {
                           const newYear = e.target.value;
-                          let newSem = "Semester 1";
-                          if (newYear === "Year 2") newSem = "Semester 3";
-                          else if (newYear === "Year 3") newSem = "Semester 5";
-                          else if (newYear === "Year 4") newSem = "Semester 7";
-                          setSubjectForm({ ...subjectForm, year: newYear, semester: newSem });
+                          const yNum = parseInt(newYear.replace(/\D/g, ""), 10) || 1;
+                          const pair = [2 * yNum - 1, 2 * yNum];
+                          const curSem = toSemesterNumber(subjectForm.semester);
+                          const nextSem = pair.includes(curSem) ? curSem : getCurrentTermSemesterForYear(yNum);
+                          setSubjectForm({ ...subjectForm, year: newYear, semester: `Semester ${nextSem}` });
                         }}
                         className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer text-slate-800 disabled:opacity-60 disabled:cursor-not-allowed"
                       >
-                        <option value="Year 1">Year 1</option>
-                        <option value="Year 2">Year 2</option>
-                        <option value="Year 3">Year 3</option>
-                        <option value="Year 4">Year 4</option>
+                        {(() => {
+                          const courseYears = Number((collegeCourses || []).find((c: any) => c.name?.trim().toLowerCase() === String(subjectForm.department || "").trim().toLowerCase())?.years) || 4;
+                          const curYearNum = parseInt(String(subjectForm.year || "").replace(/\D/g, ""), 10) || 1;
+                          const maxYear = Math.max(courseYears, curYearNum);
+                          return Array.from({ length: maxYear }, (_, i) => i + 1).map(y => (
+                            <option key={y} value={`Year ${y}`}>Year {y}</option>
+                          ));
+                        })()}
                       </select>
                     </div>
 
@@ -29722,7 +29736,9 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   {dailyDeptScope !== "All Departments" && !(departmentsList || []).some(d => d.name === dailyDeptScope) && (
                     <option value={dailyDeptScope}>{dailyDeptScope}</option>
                   )}
-                  {(departmentsList || []).map(d => (
+                  {(departmentsList || [])
+                    .filter(d => !activeCollegeId || activeCollegeId === "all" || !d.college_id || d.college_id === activeCollegeId)
+                    .map(d => (
                     <option key={d.id || d.name} value={d.name}>{d.name}</option>
                   ))}
                 </select>

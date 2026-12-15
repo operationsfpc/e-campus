@@ -10,7 +10,7 @@ import { apiFetch } from "@/lib/apiFetch";
 import { announceDataChanged } from "@/lib/dataSync";
 import { getLocalDateStr, getInstitutionDateStr, getInstitutionDateStrOffset } from "@/lib/localDate";
 import { getServerNow, getServerDateStr, isPastServerDeadline } from "@/lib/serverTime";
-import { ALL_SEMESTERS, DEFAULT_SEMESTERS, getSemestersForCourse } from "@/lib/semesters";
+import { ALL_SEMESTERS, DEFAULT_SEMESTERS, getSemestersForCourse, getCurrentSemesterForCourse, getCurrentTermSemesterForYear } from "@/lib/semesters";
 import { qk } from "@/lib/queryKeys";
 import { prefetchRoleTab } from "@/lib/prefetch";
 import { isAwaitingCm, isAnyPendingCmRequest, isLateAttendanceRequest } from "@/lib/requestStatus";
@@ -93,7 +93,7 @@ const MentorWeeklyPlanStudio = dynamic(() => import("./WeeklyPlanStudio").then(m
 const SkillTrackerPanel = dynamic(() => import("./SkillTrackerPanel").then(m => m.SkillTrackerPanel), { ssr: false });
 
 import { CourseInfoButton } from "./CourseInfoModal";
-import { formatDate, formatTimeLabel, isSubjectNameMatch, resolveClassGroupDetailsFromState, parseDbDate, isCohortMatching, isCohortMatch, parseCohort, getDeptFromClassGroup, evaluateDailyStudentAttendance, isExamDate, isSkillSubject, isAcademicSubject, calculateWeekOffsetForDate, isSlotOverlappingExamWindow, parseTimeToMinutes, mapDayOrderToDayName, isTimeSlotMatch, doesMentorMatchIncharge, resolveRecordSection, resolveStudentYearNumber, getAvailableSectionsForCourse, matchCanonicalCourse } from "@/lib/utils";
+import { formatDate, formatTimeLabel, isSubjectNameMatch, resolveClassGroupDetailsFromState, parseDbDate, isCohortMatching, isCohortMatch, parseCohort, getDeptFromClassGroup, evaluateDailyStudentAttendance, isExamDate, isSkillSubject, isAcademicSubject, calculateWeekOffsetForDate, isSlotOverlappingExamWindow, parseTimeToMinutes, mapDayOrderToDayName, isTimeSlotMatch, doesMentorMatchIncharge, resolveRecordSection, resolveStudentYearNumber, getAvailableSectionsForCourse, matchCanonicalCourse, formatSemesterLabel, toSemesterNumber, getExplicitSemesterNumber, isSameSemester } from "@/lib/utils";
 import { Pagination } from "@/components/ui/Pagination";
 import { TabErrorBoundary } from "@/components/ui/TabErrorBoundary";
 import { TabPageLoader } from "@/components/TabPageLoader";
@@ -4144,7 +4144,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
           const code = (selectedCourseObj?.code || "").toLowerCase().trim();
           return sDept === act || sMg === act || (code && sDept === code) || sDept.startsWith(act) || act.startsWith(sDept);
         })
-        .map(s => s.semester)
+        .map(s => formatSemesterLabel(s.semester))
         .filter(Boolean)
     ])).sort((a, b) => parseInt((a || "").replace(/\D/g, "") || "0") - parseInt((b || "").replace(/\D/g, "") || "0"));
 
@@ -4163,7 +4163,8 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
         return semNumOpt > 0 && stSemNum === semNumOpt;
       });
     });
-    const activeSem = trackerSem && finalSemOptions.includes(trackerSem) ? trackerSem : (preferredActiveSem || finalSemOptions[0] || "Semester 2");
+    const storedTrackerSem = trackerSem ? finalSemOptions.find(s => isSameSemester(trackerSem, s)) : undefined;
+    const activeSem = storedTrackerSem || preferredActiveSem || finalSemOptions.find(s => toSemesterNumber(s) === (getCurrentSemesterForCourse(selectedCourseObj) ?? getCurrentTermSemesterForYear(1))) || finalSemOptions[0] || `Semester ${getCurrentTermSemesterForYear(1)}`;
 
     return students.filter(s => {
       if (String(s.status || "Active").toLowerCase() === "graduated") return false;
@@ -4270,8 +4271,13 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
       const mg = (s.mentor_group || "").toLowerCase().trim();
       const act = activeDept.toLowerCase().trim();
       return d === act || mg === act || (d.length > 2 && act.includes(d)) || (act.length > 2 && d.includes(act));
-    }).map(s => s.semester).filter(Boolean))).sort((a, b) => parseInt((a || "").replace(/\D/g, "") || "0") - parseInt((b || "").replace(/\D/g, "") || "0"));
-    const activeSem = trackerSem || (semOpts.length > 0 ? semOpts[0] : "Semester 1");
+    }).map(s => formatSemesterLabel(s.semester)).filter(Boolean))).sort((a, b) => parseInt((a || "").replace(/\D/g, "") || "0") - parseInt((b || "").replace(/\D/g, "") || "0"));
+    // Mirror the main tracker's resolution: validated stored semester, else
+    // the semester the classStudents actually belong to, else current term —
+    // never a bare Semester 1 (this memo previously duplicated the bug).
+    const statsClassSemNum = classStudents.map(st => toSemesterNumber(st.semester) || getExplicitSemesterNumber(st.classGroup || "")).find(n => n > 0);
+    const storedStatsSem = trackerSem ? semOpts.find(s => isSameSemester(trackerSem, s)) : undefined;
+    const activeSem = storedStatsSem || (statsClassSemNum ? `Semester ${statsClassSemNum}` : undefined) || semOpts.find(s => toSemesterNumber(s) === getCurrentTermSemesterForYear(1)) || semOpts[0] || `Semester ${getCurrentTermSemesterForYear(1)}`;
     const activeClassGroup = `${activeDept} - ${activeSem}`;
 
     const subjectObjs = subjectsList.filter(s => {
@@ -8340,7 +8346,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                 const code = (selectedCourseObj?.code || "").toLowerCase().trim();
                 return d === act || mg === act || (code && d === code) || d.startsWith(act) || act.startsWith(d);
               })
-              .map(s => s.semester)
+              .map(s => formatSemesterLabel(s.semester))
               .filter(Boolean)
           ])).sort((a, b) => {
             const na = parseInt((a || "").replace(/\D/g, "") || "0");
@@ -8363,9 +8369,8 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
               return semNumOpt > 0 && stSemNum === semNumOpt;
             });
           });
-          const activeSem = trackerSem && finalSemOptions.includes(trackerSem)
-            ? trackerSem
-            : (preferredActiveSem || finalSemOptions[0] || "Semester 2");
+          const storedTrackerSem = trackerSem ? finalSemOptions.find(s => isSameSemester(trackerSem, s)) : undefined;
+          const activeSem = storedTrackerSem || preferredActiveSem || finalSemOptions.find(s => toSemesterNumber(s) === (getCurrentSemesterForCourse(selectedCourseObj) ?? getCurrentTermSemesterForYear(1))) || finalSemOptions[0] || `Semester ${getCurrentTermSemesterForYear(1)}`;
 
           const subjectObjs = subjectsList.filter(s => {
             if (s.college_id && currentMentor?.college_id && s.college_id !== currentMentor.college_id) return false;
@@ -9455,7 +9460,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
               if (defaultSlot) {
                 setAcadFormPeriodSlot(defaultSlot.time);
                 setAcadFormClassGroup(defaultSlot.classGroup || "");
-                setAcadFormSubject(defaultSlot.course || availableAcadSubjects[0] || "Academic Course");
+                setAcadFormSubject(defaultSlot.course || availableAcadSubjects[0] || "");
               } else {
                 setAcadFormPeriodSlot("");
                 setAcadFormClassGroup("");
@@ -9534,7 +9539,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
               if (matchedSlot) {
                 setAcadFormPeriodSlot(matchedSlot.time);
                 setAcadFormClassGroup(matchedSlot.classGroup || "");
-                setAcadFormSubject(matchedSlot.course || availableAcadSubjects[0] || "Academic Course");
+                setAcadFormSubject(matchedSlot.course || availableAcadSubjects[0] || "");
               } else {
                 setAcadFormPeriodSlot(val);
               }
@@ -10018,7 +10023,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                         const act = activeWeeklyDept.toLowerCase().trim();
                         return d === act || mg === act || (d.length > 2 && act.includes(d)) || (act.length > 2 && d.includes(act));
                       })
-                      .map(s => s.semester)
+                      .map(s => formatSemesterLabel(s.semester))
                       .filter(Boolean)
                   ])).sort((a, b) => {
                     const na = parseInt((a || "").replace(/\D/g, "") || "0");
@@ -10040,9 +10045,8 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                       return semNumOpt > 0 && stSemNum === semNumOpt;
                     });
                   });
-                  const activeWeeklySem = (acadWeeklySem && finalSemOptions.includes(acadWeeklySem))
-                    ? acadWeeklySem
-                    : (preferredWeeklySem || finalSemOptions[0] || "Semester 2");
+                  const storedWeeklySem = acadWeeklySem ? finalSemOptions.find(s => isSameSemester(acadWeeklySem, s)) : undefined;
+                  const activeWeeklySem = storedWeeklySem || preferredWeeklySem || finalSemOptions.find(s => toSemesterNumber(s) === (getCurrentSemesterForCourse(weeklyCourse) ?? getCurrentTermSemesterForYear(1))) || finalSemOptions[0] || `Semester ${getCurrentTermSemesterForYear(1)}`;
 
                   // Filter academic subjects (theory/practical)
                   const subjectObjs = subjectsList.filter(s => {

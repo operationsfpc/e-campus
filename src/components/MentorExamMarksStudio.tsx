@@ -245,6 +245,8 @@ export const MentorExamMarksStudio: React.FC = () => {
   const selectExamForGrading = async (exam: ExamItem) => {
     seededRosterExamRef.current = null;
     setMarksState({});
+    // A cohort filter from the previous exam may not exist in this roster.
+    setCohortFilter("all");
     setSelectedExam(exam);
     setSelectedExamId(exam.id);
     setGlobalMaxMarks(exam.max_marks || 50);

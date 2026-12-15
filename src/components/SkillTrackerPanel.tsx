@@ -49,6 +49,7 @@ import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from "@
 import { apiFetch } from "@/lib/apiFetch";
 import { qk } from "@/lib/queryKeys";
 import { isSkillRecordInSmeScope, type ResolvedSmeScope } from "@/lib/smeScope";
+import { formatSemesterLabel, isSameSemester } from "@/lib/utils";
 
 /* ─────────────────────────────────────────────────────────────────────────
    Mentor Skill Development Tracker — shared panel (mentor / sme / cm roles)
@@ -393,7 +394,10 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
   const availableSemesters = useMemo(() => {
     const semSet = new Set<string>();
     rows.forEach(r => {
-      if (r.semester) semSet.add(r.semester);
+      // Normalize to canonical labels so "Sem 2" and "Semester 2" rows
+      // don't produce duplicate options that never match each other.
+      const label = formatSemesterLabel(r.semester);
+      if (label) semSet.add(label);
     });
     if (semSet.size === 0) {
       return Array.from({ length: 8 }, (_, i) => `Semester ${i + 1}`);
@@ -415,7 +419,7 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
       })
       .filter(r => {
         if (subjectFilter !== "all" && r.subject !== subjectFilter) return false;
-        if (semesterFilter !== "all" && r.semester !== semesterFilter) return false;
+        if (semesterFilter !== "all" && !isSameSemester(r.semester || undefined, semesterFilter)) return false;
         if (r.weeks.length === 0) return false;
         return true;
       });
@@ -842,6 +846,7 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
               onChange={e => setWeekFilter(e.target.value)}
               className="w-full p-2 bg-sunken dark:bg-[var(--surface-well)] border border-slate-200 dark:border-slate-800 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
             >
+              <option value="all">All Weeks</option>
               {Array.from({ length: 15 }, (_, i) => i + 1).map(w => (
                 <option key={w} value={String(w)}>Week {w}</option>
               ))}
