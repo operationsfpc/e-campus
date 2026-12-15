@@ -636,6 +636,20 @@ a,
   }
 }
 
+/* ─── Desktop type floor: keep all body/header ink readable on large screens.
+     Status pills & counters that size by their own square (h-2/h-3/min-w-*)
+     are excluded so they keep their compact dimensions. */
+@media (min-width: 768px) {
+  .text-\[6px\]:not([class*="h-2"]):not([class*="h-3"]):not([class*="min-w-"]),
+  .text-\[7px\]:not([class*="h-2"]):not([class*="h-3"]):not([class*="min-w-"]),
+  .text-\[8px\]:not([class*="h-2"]):not([class*="h-3"]):not([class*="min-w-"]),
+  .text-\[9px\]:not([class*="h-2"]):not([class*="h-3"]):not([class*="min-w-"]),
+  .text-\[10px\]:not([class*="h-2"]):not([class*="h-3"]):not([class*="min-w-"]),
+  .text-\[10\.5px\]:not([class*="h-2"]):not([class*="h-3"]):not([class*="min-w-"]) {
+    font-size: 11px;
+  }
+}
+
 /* ─── Safe-area inset for phones with notches / home bar ─────── */
 .mobile-bottom-nav,
 .safe-area-bottom {

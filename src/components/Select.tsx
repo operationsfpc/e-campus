@@ -9,8 +9,14 @@ export interface SelectOption {
 
 export interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
   label?: string;
-  options: (SelectOption | string)[];
+  /** Option list (options-based API). When omitted, `<option>` children are rendered instead. */
+  options?: (SelectOption | string)[];
   error?: string;
+  className?: string;
+  id?: string;
+  value?: string | number;
+  /** Extra classes applied to the outer wrapper (used by legacy ui/select callers). */
+  containerClassName?: string;
 }
 
 export const Select: React.FC<SelectProps> = ({
@@ -20,25 +26,30 @@ export const Select: React.FC<SelectProps> = ({
   className = "",
   id,
   value,
+  containerClassName,
+  children,
   ...rest
 }) => {
   const selectId = id || label?.toLowerCase().replace(/\s+/g, "-");
   const normalizedOptions: SelectOption[] = [];
   const seenValues = new Set<string>();
-  for (const o of options) {
-    const opt = typeof o === "string" ? { value: o, label: o } : o;
-    if (seenValues.has(String(opt.value))) continue;
-    seenValues.add(String(opt.value));
-    normalizedOptions.push(opt);
+  const hasOptions = options.length > 0;
+  if (hasOptions) {
+    for (const o of options) {
+      const opt = typeof o === "string" ? { value: o, label: o } : o;
+      if (seenValues.has(String(opt.value))) continue;
+      seenValues.add(String(opt.value));
+      normalizedOptions.push(opt);
+    }
   }
   // A controlled value that is not among the options must stay visible as
   // itself — otherwise the browser shows the first option while state (and
   // what gets submitted) silently keeps the out-of-list value.
   const currentValue = value === undefined || value === null ? "" : String(value);
-  const valueMissing = currentValue !== "" && !seenValues.has(currentValue);
+  const valueMissing = hasOptions && currentValue !== "" && !seenValues.has(currentValue);
 
   return (
-    <div className="space-y-1.5 w-full">
+    <div className={cn("space-y-1.5 w-full", containerClassName)}>
       {label && (
         <label
           htmlFor={selectId}
@@ -62,23 +73,29 @@ export const Select: React.FC<SelectProps> = ({
             className
           )}
         >
-          {valueMissing && (
-            <option
-              value={currentValue}
-              className="bg-white dark:bg-[var(--surface-well)] text-slate-800 dark:text-slate-100 font-semibold"
-            >
-              {currentValue}
-            </option>
+          {hasOptions ? (
+            <>
+              {valueMissing && (
+                <option
+                  value={currentValue}
+                  className="bg-white dark:bg-[var(--surface-well)] text-slate-800 dark:text-slate-100 font-semibold"
+                >
+                  {currentValue}
+                </option>
+              )}
+              {normalizedOptions.map((opt) => (
+                <option
+                  key={opt.value}
+                  value={opt.value}
+                  className="bg-white dark:bg-[var(--surface-well)] text-slate-800 dark:text-slate-100 font-semibold"
+                >
+                  {opt.label}
+                </option>
+              ))}
+            </>
+          ) : (
+            children
           )}
-          {normalizedOptions.map((opt) => (
-            <option
-              key={opt.value}
-              value={opt.value}
-              className="bg-white dark:bg-[var(--surface-well)] text-slate-800 dark:text-slate-100 font-semibold"
-            >
-              {opt.label}
-            </option>
-          ))}
         </select>
         <ChevronDown
           className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -91,5 +108,4 @@ export const Select: React.FC<SelectProps> = ({
     </div>
   );
 };
-
 export default Select;
