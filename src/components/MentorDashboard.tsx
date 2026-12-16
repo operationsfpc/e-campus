@@ -2348,10 +2348,6 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
     }
 
     handleCellClick(todayEntry.day, todayEntry.dateStr, todayEntry.formatted, target.slot.time);
-    // The roster modal only mounts inside the attendance tab, so switch there first.
-    // Without this, a started period sets isAttendanceStudioOpen while still on Home and
-    // the studio never renders, so the click appears to do nothing.
-    setActiveTab("attendance");
     // A started period is markable now, so skip the chooser and open the roster.
     // A future period keeps the chooser, which explains why marking is locked.
     if (startedTarget) setIsAttendanceStudioOpen(true);
@@ -3896,9 +3892,10 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
           />
         )}
 
-        {/* Tab: Student Attendance — Daily Feed View */}
-        {activeTab === "attendance" && currentMentor && (
+        {/* Attendance tab content + the globally-mounted period/roster modals */}
+        {currentMentor && (
           <AttendanceStudio
+            activeTab={activeTab}
             attCalendarClassFilter={attCalendarClassFilter}
             attCalendarMonth={attCalendarMonth}
             attendanceFilterStatus={attendanceFilterStatus}

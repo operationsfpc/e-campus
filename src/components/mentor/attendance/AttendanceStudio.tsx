@@ -14,6 +14,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { AlertCircle, AlertTriangle, ArrowRight, BellRing, Calendar, CalendarCheck2, CalendarRange, Check, CheckCircle, ChevronLeft, ChevronRight, ClipboardList, Clock, ExternalLink, Filter, Loader2, Lock, MapPin, RefreshCw, Save, Search, Send, Unlock, X } from "lucide-react";
 
 export interface AttendanceStudioProps {
+  activeTab: any;
   attCalendarClassFilter: any;
   attCalendarMonth: any;
   attendanceFilterStatus: any;
@@ -84,6 +85,7 @@ export interface AttendanceStudioProps {
 }
 
 export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
+  activeTab,
   attCalendarClassFilter,
   attCalendarMonth,
   attendanceFilterStatus,
@@ -158,7 +160,9 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
   if (!currentMentor) return null;
   return (
     <>
-        {(() => {
+        {/* Attendance tab page content — only on the attendance tab. The period-action and
+            roster modals below stay mounted globally so Home/Timetable clicks can open them. */}
+        {activeTab === "attendance" && (() => {
           const markedSessions = memoizedMarkedSessions;
 
           // Unique months from all sessions
