@@ -2,7 +2,7 @@
 
 import { chart } from "@/lib/chartPalette";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
@@ -75,6 +75,7 @@ export function OversightHub() {
     subjectsList,
     academicTracker,
     studentTracker,
+    reloadAcademicTracker,
     resolveApproval,
     updateCampusIssueStatus,
     deleteCampusIssue
@@ -82,6 +83,14 @@ export function OversightHub() {
   const { toast } = useToast();
 
   const [activeTab, setActiveTab] = useState<"approvals" | "tickets" | "analytics">("approvals");
+
+  // The academic-tracker slice is left off the login bundle (multi-megabyte, never
+  // first paint). The analytics tab's syllabus chart is the surface that renders it.
+  useEffect(() => {
+    if (activeTab !== "analytics") return;
+    if (academicTracker.length === 0) void reloadAcademicTracker();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab]);
   const [campusFilter, setCampusFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [moduleFilter, setModuleFilter] = useState<string>("all");

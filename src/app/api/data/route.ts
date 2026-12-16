@@ -108,6 +108,41 @@ function sliceSection(sql: string): string {
   return sql.match(/FROM\s+([a-zA-Z0-9_"]+)/i)?.[1] || "unknown";
 }
 
+/** Response key that carries each queryDefs slice (a few are renamed on the wire). */
+const SLICE_RESPONSE_KEYS: Record<string, string> = {
+  mentors: "mentors", slots: "slots", requests: "requests", approvedHandovers: "approvedHandovers",
+  auditLogs: "auditLogs", subjects: "subjects", courses: "departments", students: "students",
+  studentAttendance: "studentAttendance", leaveRequests: "leaveRequests", colleges: "colleges",
+  holidays: "holidays", weeklyTasks: "weeklyTasks", studentTracker: "studentTracker",
+  smes: "smes", demoSessions: "demoSessions", subjectGroups: "subjectGroups", demoRules: "demoRules",
+  signupRequests: "signupRequests", demoSwapRequests: "demoSwapRequests", kamTasks: "kamTasks",
+  campusIssues: "campusIssues", academicYears: "academicYears", academicEvents: "academicEvents",
+  studentInterviews: "interviews", interviewEvaluations: "interviewEvaluations", approvals: "approvals",
+  leaveBalances: "leaveBalances", departments: "departments", academicTracker: "academicTracker",
+  weeklyAcademicTasks: "weeklyAcademicTasks", studentAcademicTracker: "studentAcademicTracker",
+  smeAvailability: "smeAvailability", campusManagers: "campusManagers", kamUsers: "kamUsers",
+  facultyLeaves: "facultyLeaves", systemSettings: "systemSettings", demoReallocations: "demoReallocations",
+  smeLeaves: "smeLeaves", semesterDates: "semesterDates"
+};
+
+/** Envelope fields that are not slices and must survive an `only=` prune. */
+const ENVELOPE_KEYS = new Set(["success", "partial", "failedSections", "truncatedSections", "studentAttendanceFormat", "attendanceLimit"]);
+
+/**
+ * `only=` means "give me exactly these slices". Deleting the rest from the body (rather
+ * than sending empty arrays) is what lets the client keep the state it already holds —
+ * an unguarded `data.X || []` on the client would otherwise clear every other list.
+ */
+function pruneBodyToSlices<T extends Record<string, any>>(body: T, onlyNames: string[]): T {
+  if (!onlyNames.length) return body;
+  const keep = new Set(onlyNames.map((name) => SLICE_RESPONSE_KEYS[name] || name));
+  for (const key of Object.keys(body)) {
+    if (ENVELOPE_KEYS.has(key)) continue;
+    if (!keep.has(key)) delete (body as any)[key];
+  }
+  return body;
+}
+
 const globalForDataFetch = globalThis as unknown as {
   __fpDataBundleInFlight?: Map<string, Promise<any>>;
 };
@@ -545,12 +580,38 @@ async function computeDataBundlePayload(request: Request, auth: NonNullable<Awai
     // the slowest queries in this bundle and rarely change under someone else's hand.
     // `light=1` turns them into no-ops and leaves their keys out of the response so
     // the client keeps what it already has.
+    //
+    // `skip` / `only` generalize the same idea so a caller can name the slices it is
+    // about to render: `only=academicTracker` downloads one slice instead of the whole
+    // bundle, and `skip=studentAcademicTracker,academicTracker` leaves the two multi-
+    // megabyte tracker slices off the login payload (they are tab-scoped data, never
+    // first paint — measured at 4.5 MB of a 5.8 MB bundle for a college-scoped mentor).
+    const SLICE_NAMES = [
+      "mentors", "slots", "requests", "approvedHandovers", "auditLogs", "subjects",
+      "courses", "students", "studentAttendance", "leaveRequests", "colleges",
+      "notifications", "announcements", "holidays", "loginHistory", "users",
+      "weeklyTasks", "studentTracker", "smes", "demoSessions", "subjectGroups", "demoRules",
+      "signupRequests", "demoSwapRequests", "kamTasks", "campusIssues", "academicYears", "academicEvents",
+      "studentInterviews", "interviewEvaluations", "approvals", "leaveBalances",
+      "departments", "academicTracker", "weeklyAcademicTasks", "studentAcademicTracker",
+      "smeAvailability", "campusManagers", "kamUsers", "facultyLeaves", "systemSettings",
+      "demoReallocations", "smeLeaves", "semesterDates"
+    ];
     const LIGHT_SKIPPABLE = [16, 17, 28, 29, 31, 33, 34, 35];
     const light = searchParams.get("light") === "1";
-    if (light) {
-      for (const i of LIGHT_SKIPPABLE) {
-        if (queryDefs[i]) queryDefs[i] = { sql: "SELECT 1 WHERE 1=0", params: [] };
-      }
+    const parseList = (v: string | null) => (v || "").split(",").map((s) => s.trim()).filter(Boolean);
+    const skipNames = new Set(parseList(searchParams.get("skip")));
+    const onlyNames = parseList(searchParams.get("only"));
+    if (onlyNames.length) {
+      const keep = new Set(onlyNames);
+      for (const name of SLICE_NAMES) if (!keep.has(name)) skipNames.add(name);
+    }
+    // Slices whose keys must be left out of the response so the client keeps what it has.
+    const omittedSlices = new Set(skipNames);
+    if (light) for (const i of LIGHT_SKIPPABLE) omittedSlices.add(SLICE_NAMES[i]);
+    for (const name of skipNames) {
+      const i = SLICE_NAMES.indexOf(name);
+      if (i >= 0 && queryDefs[i]) queryDefs[i] = { sql: "SELECT 1 WHERE 1=0", params: [] };
     }
 
     const failedSlices: QueryFailure[] = [];
@@ -623,20 +684,30 @@ async function computeDataBundlePayload(request: Request, auth: NonNullable<Awai
     let filteredStudentAcademicTracker = studentAcademicTracker || [];
 
     if (collegeId && !isStudent) {
-      const mentorIds = new Set(filteredMentors.map((m: any) => m.id));
+      // These filters narrow a slice against the students/mentors slices. When a request
+      // asks for one slice with `only=`, those dependency slices are no-ops and their
+      // sets are empty — filtering then would erase the slice it came to fetch. Each
+      // narrowing therefore runs only when the slice it depends on was actually read.
+      const hasMentorScope = !omittedSlices.has("mentors");
+      const hasStudentScope = !omittedSlices.has("students");
+      const mentorIds = hasMentorScope ? new Set(filteredMentors.map((m: any) => m.id)) : new Set<string>();
       if (userId) mentorIds.add(userId);
-      const studentIds = new Set(filteredStudents.map((s: any) => s.id));
-      const studentEmails = new Set(filteredStudents.map((s: any) => s.email?.toLowerCase().trim()).filter(Boolean));
-      const studentCohortNames = new Set(filteredStudents.map((s: any) => s.classGroup?.toLowerCase().trim()).filter(Boolean));
+      const studentIds = hasStudentScope ? new Set(filteredStudents.map((s: any) => s.id)) : new Set<string>();
+      const studentEmails = hasStudentScope ? new Set(filteredStudents.map((s: any) => s.email?.toLowerCase().trim()).filter(Boolean)) : new Set<string>();
+      const studentCohortNames = hasStudentScope ? new Set(filteredStudents.map((s: any) => s.classGroup?.toLowerCase().trim()).filter(Boolean)) : new Set<string>();
 
-      filteredStudentAttendance = filteredStudentAttendance.filter((sa: any) => studentIds.has(sa.studentId));
-      filteredLeaveRequests = leaveRequests.filter((lr: any) => studentIds.has(lr.studentId) || studentCohortNames.has(lr.classGroup?.toLowerCase().trim()) || !lr.studentId);
-      filteredWeeklyTasks = weeklyTasks.filter((t: any) => mentorIds.has(t.mentor_id) || studentCohortNames.has(t.class_group?.toLowerCase().trim()) || (t.mentor_id && t.mentor_id === userId));
-      filteredStudentTracker = studentTracker.filter((e: any) => studentIds.has(e.student_id) || (e.graded_by && e.graded_by === userId));
-      filteredWeeklyAcademicTasks = (weeklyAcademicTasks || []).filter((t: any) => mentorIds.has(t.mentor_id) || studentCohortNames.has(t.class_group?.toLowerCase().trim()) || (t.mentor_id && t.mentor_id === userId));
-      filteredStudentAcademicTracker = (studentAcademicTracker || []).filter((e: any) => studentIds.has(e.student_id) || studentEmails.has(e.student_email?.toLowerCase().trim()) || (e.graded_by && e.graded_by === userId));
-      filteredRequests = requests.filter((r: any) => mentorIds.has(r.requestorId) || mentorIds.has(r.targetStaffId));
-      filteredApprovedHandovers = approvedHandovers.filter((h: any) => mentorIds.has(h.originalMentorId) || mentorIds.has(h.coverStaffId));
+      if (hasStudentScope) {
+        filteredStudentAttendance = filteredStudentAttendance.filter((sa: any) => studentIds.has(sa.studentId));
+        filteredLeaveRequests = leaveRequests.filter((lr: any) => studentIds.has(lr.studentId) || studentCohortNames.has(lr.classGroup?.toLowerCase().trim()) || !lr.studentId);
+        filteredWeeklyTasks = weeklyTasks.filter((t: any) => mentorIds.has(t.mentor_id) || studentCohortNames.has(t.class_group?.toLowerCase().trim()) || (t.mentor_id && t.mentor_id === userId));
+        filteredStudentTracker = studentTracker.filter((e: any) => studentIds.has(e.student_id) || (e.graded_by && e.graded_by === userId));
+        filteredWeeklyAcademicTasks = (weeklyAcademicTasks || []).filter((t: any) => mentorIds.has(t.mentor_id) || studentCohortNames.has(t.class_group?.toLowerCase().trim()) || (t.mentor_id && t.mentor_id === userId));
+        filteredStudentAcademicTracker = (studentAcademicTracker || []).filter((e: any) => studentIds.has(e.student_id) || studentEmails.has(e.student_email?.toLowerCase().trim()) || (e.graded_by && e.graded_by === userId));
+      }
+      if (hasMentorScope) {
+        filteredRequests = requests.filter((r: any) => mentorIds.has(r.requestorId) || mentorIds.has(r.targetStaffId));
+        filteredApprovedHandovers = approvedHandovers.filter((h: any) => mentorIds.has(h.originalMentorId) || mentorIds.has(h.coverStaffId));
+      }
     }
 
     // A capped slice that comes back exactly full had more rows behind it that were not
@@ -675,7 +746,7 @@ async function computeDataBundlePayload(request: Request, auth: NonNullable<Awai
       headers: {
         "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate"
       },
-      body: {
+      body: pruneBodyToSlices({
         success: true,
         partial: failedSlices.length > 0,
         failedSections: failedSlices.map((f) => sliceSection(f.sql)),
@@ -723,10 +794,10 @@ async function computeDataBundlePayload(request: Request, auth: NonNullable<Awai
         holidays: filteredHolidays,
         loginHistory,
         users,
-        weeklyTasks: light ? undefined : filteredWeeklyTasks,
-        studentTracker: light ? undefined : filteredStudentTracker,
-        weeklyAcademicTasks: light ? undefined : filteredWeeklyAcademicTasks,
-        studentAcademicTracker: light ? undefined : filteredStudentAcademicTracker,
+        weeklyTasks: omittedSlices.has("weeklyTasks") ? undefined : filteredWeeklyTasks,
+        studentTracker: omittedSlices.has("studentTracker") ? undefined : filteredStudentTracker,
+        weeklyAcademicTasks: omittedSlices.has("weeklyAcademicTasks") ? undefined : filteredWeeklyAcademicTasks,
+        studentAcademicTracker: omittedSlices.has("studentAcademicTracker") ? undefined : filteredStudentAcademicTracker,
         smes: stripSecrets(smes),
         demoSessions,
         subjectGroups,
@@ -738,11 +809,11 @@ async function computeDataBundlePayload(request: Request, auth: NonNullable<Awai
         campusIssues,
         academicYears: academicYears.map((ay: any) => typeof ay === "string" ? ay : ay.year || ay.year_name || ay.name || String(ay)),
         academicEvents,
-        interviews: light ? undefined : studentInterviews || [],
-        interviewEvaluations: light ? undefined : interviewEvaluations || [],
+        interviews: omittedSlices.has("studentInterviews") ? undefined : studentInterviews || [],
+        interviewEvaluations: omittedSlices.has("interviewEvaluations") ? undefined : interviewEvaluations || [],
         approvals: approvals || [],
-        leaveBalances: light ? undefined : leaveBalances || [],
-        academicTracker: light ? undefined : academicTracker || [],
+        leaveBalances: omittedSlices.has("leaveBalances") ? undefined : leaveBalances || [],
+        academicTracker: omittedSlices.has("academicTracker") ? undefined : academicTracker || [],
         smeAvailability: smeAvailability || [],
         campusManagers: stripSecrets(campusManagers || []),
         kamUsers: stripSecrets(kamUsers || []),
@@ -750,7 +821,7 @@ async function computeDataBundlePayload(request: Request, auth: NonNullable<Awai
         smeLeaves: smeLeaves || [],
         semesterDates: semesterDates || [],
         systemSettings
-      }
+      }, onlyNames),
     };
 }
 

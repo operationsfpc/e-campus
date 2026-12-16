@@ -597,9 +597,14 @@ interface AppContextProps {
   updateCourse: (course: Course) => Promise<{ success: boolean; message: string }>;
   deleteDepartment: (id: string) => Promise<{ success: boolean; message: string; deletedCounts?: { slots: number; students: number; mentors: number; subjects: number } }>;
   deleteCourse: (id: string) => Promise<{ success: boolean; message: string; deletedCounts?: { slots: number; students: number; mentors: number; subjects: number } }>;
-  refreshData: (silent?: boolean, scope?: { role: Role; userId: string }, opts?: { light?: boolean }) => Promise<any>;
+  refreshData: (silent?: boolean, scope?: { role: Role; userId: string }, opts?: { light?: boolean; skipHeavy?: boolean }) => Promise<any>;
   /** Invalidate a change domain and notify every open tab/role to re-read. */
   notifyDataChanged: (domain: string) => void;
+  /** Re-read one heavy slice on demand (`only=`), so a tab never re-downloads the bundle. */
+  reloadStudentTracker: () => Promise<void>;
+  reloadStudentAcademicTracker: () => Promise<void>;
+  reloadWeeklyAcademicTasks: () => Promise<void>;
+  reloadAcademicTracker: () => Promise<void>;
   refreshAttendance: (collegeId?: string, options?: { limit?: number; days?: number; startDate?: string; endDate?: string; department?: string; semester?: string; section?: string }) => Promise<void>;
   refreshRequests: () => Promise<void>;
   students: Student[];
@@ -1009,19 +1014,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (seq !== refreshDataSeq.current) {
           return { mentors: [] as Mentor[], hr: [] as HRUser[], students: [] as Student[], smes: [] as any[] };
         }
-        setSlots(data.slots || []);
-        setRequests(data.requests || []);
-        setApprovedHandovers(data.approvedHandovers || []);
-        setAuditLogs(data.auditLogs || []);
-        setMentors(data.mentors || []);
-        setColleges(data.colleges || []);
-        setHrList(data.hr || []);
-        setSubjectsList(data.subjects || []);
-        setDepartmentsList(data.departments || []);
-        setStudents(data.students || []);
-        setStudentAttendance(parseAttendancePayload(data));
-        setLeaveRequests(data.leaveRequests || []);
-        setHolidays(data.holidays || []);
+        // Every setter is guarded on the key being present. A `skip=`/`only=` response
+        // leaves the slices it did not fetch out of the body entirely, and an unguarded
+        // `data.X || []` would then wipe state the client already holds.
+        if (data.slots !== undefined) setSlots(data.slots);
+        if (data.requests !== undefined) setRequests(data.requests);
+        if (data.approvedHandovers !== undefined) setApprovedHandovers(data.approvedHandovers);
+        if (data.auditLogs !== undefined) setAuditLogs(data.auditLogs);
+        if (data.mentors !== undefined) setMentors(data.mentors);
+        if (data.colleges !== undefined) setColleges(data.colleges);
+        if (data.hr !== undefined) setHrList(data.hr);
+        if (data.subjects !== undefined) setSubjectsList(data.subjects);
+        if (data.departments !== undefined) setDepartmentsList(data.departments);
+        if (data.students !== undefined) setStudents(data.students);
+        if (data.studentAttendance !== undefined) setStudentAttendance(parseAttendancePayload(data));
+        if (data.leaveRequests !== undefined) setLeaveRequests(data.leaveRequests);
+        if (data.holidays !== undefined) setHolidays(data.holidays);
         if (data.weeklyTasks !== undefined) setWeeklyTasks(data.weeklyTasks);
         if (data.studentTracker !== undefined) setStudentTracker(data.studentTracker);
         if (data.weeklyAcademicTasks !== undefined) setWeeklyAcademicTasks(data.weeklyAcademicTasks);
@@ -1029,13 +1037,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (data.academicTracker !== undefined) setAcademicTracker(data.academicTracker);
         if (data.interviews !== undefined) setInterviews(data.interviews);
         if (data.interviewEvaluations !== undefined) setInterviewEvaluations(data.interviewEvaluations);
-        setApprovals(data.approvals || []);
+        if (data.approvals !== undefined) setApprovals(data.approvals);
         if (data.leaveBalances !== undefined) setLeaveBalances(data.leaveBalances);
-        setSmes(data.smes || []);
-        setDemoSessions(data.demoSessions || []);
-        setSubjectGroups(data.subjectGroups || []);
-        setDemoRules(data.demoRules || []);
-        setSignupRequests(data.signupRequests || []);
+        if (data.smes !== undefined) setSmes(data.smes);
+        if (data.demoSessions !== undefined) setDemoSessions(data.demoSessions);
+        if (data.subjectGroups !== undefined) setSubjectGroups(data.subjectGroups);
+        if (data.demoRules !== undefined) setDemoRules(data.demoRules);
+        if (data.signupRequests !== undefined) setSignupRequests(data.signupRequests);
         if (data.smeAvailability) setSmeAvailability(data.smeAvailability);
         if (data.facultyLeaves) setFacultyLeaves(data.facultyLeaves);
         if (data.smeLeaves) setSmeLeaves(data.smeLeaves);
@@ -1199,7 +1207,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     try {
       const role = currentRole || currentUser?.role || "";
       const userId = currentUser?.reference_id || currentUser?.id || "";
-      const data = await fetchDataBundle(role, userId);
+      const data = await fetchDataBundle(role, userId, "academicTracker");
       if (sessionUserRef.current === sessionUser && data?.success && data.academicTracker !== undefined) {
         setAcademicTracker(data.academicTracker);
       }

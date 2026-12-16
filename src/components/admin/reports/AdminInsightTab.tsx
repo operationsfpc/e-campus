@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo } from "react";
 import dynamic from "next/dynamic";
 import { useApp } from "@/context/AppContext";
 import { useAdminCampusScope } from "@/components/admin/useAdminCampusScope";
@@ -45,9 +45,17 @@ export function AdminInsightTab({ subTab, title, subtitle, icon }: AdminInsightT
     approvedHandovers,
     studentAttendance,
     studentAcademicTracker,
+    reloadStudentAcademicTracker,
     isLoading
   } = useApp();
   const { colleges, collegeId, selectCollege } = useAdminCampusScope();
+
+  // This tab renders the student academic-tracker slice, which the login bundle leaves
+  // off (multi-megabyte, never first paint). Pull just that slice when the tab opens.
+  useEffect(() => {
+    if (studentAcademicTracker.length === 0) void reloadStudentAcademicTracker();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const activeCollege = colleges.find(c => c.id === collegeId);
   const activeCollegeName = activeCollege?.name || "";

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useCallback, useDeferredValue } from "react";
+import React, { useState, useMemo, useCallback, useDeferredValue, useEffect } from "react";
 import { useApp, Mentor, Slot, Holiday } from "@/context/AppContext";
 import { useToast } from "@/context/ToastContext";
 import { getLocalDateStr, getInstitutionDateStr, getInstitutionDateStrOffset } from "@/lib/localDate";
@@ -32,8 +32,20 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
   getMappedDayForDate,
   parseSlotStartTime,
 }) => {
-  const { slots, students, subjectsList, coursesList, weeklyAcademicTasks, studentAcademicTracker, academicTracker, saveAcademicTrackerEntry, deleteAcademicTrackerEntry, assignWeeklyAcademicTask, gradeStudentAcademicTask, bulkUploadAcademicMarks, deleteWeeklyAcademicTask, approvedHandovers, studentAttendance } = useApp();
+  const { slots, students, subjectsList, coursesList, weeklyAcademicTasks, studentAcademicTracker, academicTracker, saveAcademicTrackerEntry, deleteAcademicTrackerEntry, assignWeeklyAcademicTask, gradeStudentAcademicTask, bulkUploadAcademicMarks, deleteWeeklyAcademicTask, approvedHandovers, studentAttendance, reloadStudentAcademicTracker, reloadAcademicTracker } = useApp();
   const { toast, confirm: showConfirm } = useToast();
+
+  // This tab is the only surface that renders the academic-tracker slices, and the
+  // login bundle now leaves them off (they are multi-megabyte and never first paint).
+  // Fetch them here, scoped to just those slices, the first time the tab opens.
+  useEffect(() => {
+    if (studentAcademicTracker.length === 0 || academicTracker.length === 0) {
+      void reloadStudentAcademicTracker();
+      void reloadAcademicTracker();
+    }
+    // Runs once per mount: the guard above stops a refetch once the slices are populated.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const [deletingAcadWeeklyTask, setDeletingAcadWeeklyTask] = useState(false);
 

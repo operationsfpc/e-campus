@@ -8629,6 +8629,8 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
     academicTracker,
     weeklyAcademicTasks,
     studentAcademicTracker,
+    reloadStudentAcademicTracker,
+    reloadAcademicTracker,
     createMentor,
     bulkImportMentors,
     updateMentor,
@@ -8786,6 +8788,17 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
   const activeTab = resolvedPropTab || localActiveTab;
   useEffect(() => {
     if (activeTab === "profile" && window.location.pathname !== "/profile") window.location.replace("/profile");
+  }, [activeTab]);
+  // The academic-tracker slices are left off the login bundle (multi-megabyte, never
+  // first paint). The reports tab is the surface that renders them, so pull just those
+  // slices the first time it is opened.
+  useEffect(() => {
+    if (activeTab !== "reports") return;
+    if (studentAcademicTracker.length === 0 || academicTracker.length === 0) {
+      void reloadStudentAcademicTracker();
+      void reloadAcademicTracker();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTab]);
   const setActiveTab = onTabChange || setLocalActiveTab;
 

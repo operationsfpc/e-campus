@@ -135,12 +135,26 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
     weeklyAcademicTasks,
     studentAcademicTracker,
     academicTracker,
-    gradeStudentAcademicTask
+    gradeStudentAcademicTask,
+    reloadStudentAcademicTracker,
+    reloadAcademicTracker
   } = useApp();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
   const [localActiveTab, setLocalActiveTab] = useState<"dashboard" | "schedule" | "exams" | "materials" | "library" | "fees" | "profile" | "tracker" | "interviews" | "on_duty" | "more_menu">("dashboard");
+
+  // The academic-tracker slices are left off the login bundle (multi-megabyte, never
+  // first paint). This is the only student surface that renders them, so pull just
+  // those slices the first time the tracker tab is opened.
+  useEffect(() => {
+    if (localActiveTab !== "tracker") return;
+    if (studentAcademicTracker.length === 0 || academicTracker.length === 0) {
+      void reloadStudentAcademicTracker();
+      void reloadAcademicTracker();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [localActiveTab]);
 
   const studentTabAliases: Record<string, typeof localActiveTab> = {
     "home": "dashboard",
