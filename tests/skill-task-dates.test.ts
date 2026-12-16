@@ -239,4 +239,53 @@ describe("/api/student-tracker skill task Date From / Date To", () => {
     });
     expect(ok.status).toBe(200);
   });
+
+  it("handles native Date objects from PostgreSQL timestamp columns without throwing .trim()", async () => {
+    const pgLikeWindow = resolveSkillTaskWindow({
+      date_from: "2026-12-11",
+      date_to: "2026-12-21",
+      created_at: new Date("2026-12-11T03:18:01.180Z"),
+      updated_at: new Date("2026-12-16T00:25:50.521Z"),
+    });
+    expect(pgLikeWindow.dateFromStr).toBe("2026-12-11");
+    expect(pgLikeWindow.dateToStr).toBe("2026-12-21");
+
+    h.state.user = { id: "s1", role: "student", name: "Student One" };
+    h.state.assignedTask = {
+      id: "task_1796978881111_6d1fd07a",
+      task_name: "Week 2 Task",
+      date_from: "2020-01-01",
+      date_to: "2099-01-20",
+      created_at: new Date("2026-12-11T03:18:01.180Z"),
+      updated_at: new Date("2026-12-16T00:25:50.521Z"),
+    };
+    const res = await putJson({
+      action: "grade_entry",
+      studentId: "s1",
+      classGroup: "BCA - Semester 6",
+      subject: "RDBMS",
+      weekNumber: 2,
+      submissionUrl: "https://github.com/jebastinstarlin/smart-retail-rdbms/tree/main",
+    });
+    expect(res.status).toBe(200);
+
+    // Also verify legacy rows without date_from/date_to using native Date timestamps
+    h.state.assignedTask = {
+      id: "legacy_row",
+      task_name: "Week 1 Task",
+      date_from: null,
+      date_to: null,
+      created_at: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
+      updated_at: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
+    };
+    const legacyOk = await putJson({
+      action: "submit_entry",
+      studentId: "s1",
+      classGroup: "BCA - Semester 6",
+      subject: "RDBMS",
+      weekNumber: 1,
+      submissionUrl: "https://github.com/jebastinstarlin/smart-retail-rdbms",
+    });
+    expect(legacyOk.status).toBe(200);
+  });
 });

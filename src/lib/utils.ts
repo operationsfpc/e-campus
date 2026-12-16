@@ -563,9 +563,12 @@ export function formatDisplayDob(val?: string): string {
   return ymd || "—";
 }
 
-export function parseDbDate(dStr?: string): Date {
+export function parseDbDate(dStr?: string | Date | number | null): Date {
   if (!dStr) return new Date();
-  const trimmed = dStr.trim();
+  if (dStr instanceof Date) return Number.isNaN(dStr.getTime()) ? new Date() : dStr;
+  if (typeof dStr === "number") return new Date(dStr);
+  const trimmed = String(dStr).trim();
+  if (!trimmed) return new Date();
   if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
     const [y, m, d] = trimmed.split("-").map(Number);
     return new Date(y, m - 1, d);

@@ -7,13 +7,21 @@ import {
 import { parseDbDate } from "./utils";
 
 export interface SkillTaskDateLike {
-  date_from?: string | null;
-  date_to?: string | null;
-  created_at?: string | null;
-  updated_at?: string | null;
+  date_from?: string | Date | null;
+  date_to?: string | Date | null;
+  created_at?: string | Date | null;
+  updated_at?: string | Date | null;
 }
 
 const YMD_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+function coerceDateInput(value?: string | Date | null): string {
+  if (!value) return "";
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? "" : getInstitutionDateStr(value);
+  }
+  return typeof value === "string" ? value.trim() : "";
+}
 
 /** Validates YYYY-MM-DD syntax and real calendar existence (e.g. rejects 2026-02-30). */
 export function isValidYmdDate(value?: string | null): value is string {
@@ -47,8 +55,8 @@ export function getDefaultSkillTaskDateRange(task?: SkillTaskDateLike | null): {
       dateTo: getInstitutionDateStrOffset(7),
     };
   }
-  const rawFrom = task.date_from?.trim();
-  const rawTo = task.date_to?.trim();
+  const rawFrom = coerceDateInput(task.date_from);
+  const rawTo = coerceDateInput(task.date_to);
   const fallbackFrom =
     task.created_at || task.updated_at
       ? getInstitutionDateStr(parseDbDate(task.created_at || task.updated_at || undefined))
@@ -61,20 +69,22 @@ export function getDefaultSkillTaskDateRange(task?: SkillTaskDateLike | null): {
 /**
  * Resolves display dates and server-authoritative IST window bounds for a weekly skill task.
  * Legacy rows without date_from / date_to preserve the historical 7-day window from creation/update.
+ * Supports both ISO strings (JSON) and native Date objects (node-pg timestamp columns).
  */
 export function resolveSkillTaskWindow(task: SkillTaskDateLike) {
-  const rawFrom = task.date_from?.trim();
-  const rawTo = task.date_to?.trim();
+  const rawFrom = coerceDateInput(task.date_from);
+  const rawTo = coerceDateInput(task.date_to);
   const hasExplicitFrom = isValidYmdDate(rawFrom);
   const hasExplicitTo = isValidYmdDate(rawTo);
 
-  const fallbackTimestampStr = task.created_at || task.updated_at || undefined;
-  const fallbackAssignedDate = parseDbDate(fallbackTimestampStr);
+  const fallbackTimestamp = task.created_at || task.updated_at || undefined;
+  const fallbackAssignedDate =
+    hasExplicitFrom && hasExplicitTo ? parseDbDate(rawFrom) : parseDbDate(fallbackTimestamp);
   const dateFromStr = hasExplicitFrom
-    ? rawFrom!
+    ? rawFrom
     : getInstitutionDateStr(fallbackAssignedDate);
   const dateToStr = hasExplicitTo
-    ? rawTo!
+    ? rawTo
     : shiftDateStr(dateFromStr, 7);
 
   const startEpoch = hasExplicitFrom
@@ -84,7 +94,7 @@ export function resolveSkillTaskWindow(task: SkillTaskDateLike) {
   const deadlineEpoch = hasExplicitTo
     ? new Date(`${rawTo}T23:59:59.999+05:30`).getTime()
     : hasExplicitFrom
-      ? new Date(`${shiftDateStr(rawFrom!, 7)}T23:59:59.999+05:30`).getTime()
+      ? new Date(`${shiftDateStr(rawFrom, 7)}T23:59:59.999+05:30`).getTime()
       : parseDbDate(task.updated_at || task.created_at || undefined).getTime() +
         7 * 24 * 60 * 60 * 1000;
 
@@ -93,7 +103,7 @@ export function resolveSkillTaskWindow(task: SkillTaskDateLike) {
     hasExplicitTo,
     dateFromStr,
     dateToStr,
-    assignedDateObj: hasExplicitFrom ? parseDbDate(rawFrom!) : fallbackAssignedDate,
+    assignedDateObj: hasExplicitFrom ? parseDbDate(rawFrom) : fallbackAssignedDate,
     deadlineDateObj: hasExplicitTo || hasExplicitFrom ? parseDbDate(dateToStr) : new Date(deadlineEpoch),
     startEpoch,
     deadlineEpoch,

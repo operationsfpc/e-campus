@@ -954,10 +954,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // snapshot would land last, resurrecting deleted records on screen.
   const refreshDataSeq = useRef(0);
   const refreshDataInFlight = useRef<{ key: string; promise: Promise<any> } | null>(null);
-  const refreshDataImpl = async (silent: boolean = true, scope?: { role: Role; userId: string }, opts?: { light?: boolean }) => {
+  const refreshDataImpl = async (silent: boolean = true, scope?: { role: Role; userId: string }, opts?: { light?: boolean; skipHeavy?: boolean }) => {
     const sessionUser = sessionUserRef.current;
     if (!sessionUser || sessionUser.mustChangePassword) return;
-    const scopeKey = (scope ? `${scope.role}:${scope.userId}` : "auto") + (opts?.light ? ":light" : "");
+    const scopeKey = (scope ? `${scope.role}:${scope.userId}` : "auto") + (opts?.light ? ":light" : "") + (opts?.skipHeavy ? ":lean" : "");
     // Piggyback only on an identical scope — a scoped caller must not receive
     // an unscoped in-flight response.
     if (refreshDataInFlight.current?.key === scopeKey) {
@@ -993,7 +993,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
       }
 
-      const data = await apiFetch(`/api/data?role=${role}&userId=${encodeURIComponent(userId)}${opts?.light ? "&light=1" : ""}`);
+      const leanQuery = opts?.skipHeavy ? "&skip=studentAcademicTracker,academicTracker" : "";
+      const data = await apiFetch(`/api/data?role=${role}&userId=${encodeURIComponent(userId)}${opts?.light ? "&light=1" : ""}${leanQuery}`);
       if (sessionUserRef.current !== sessionUser) return;
       if (data.success) {
         // Some slices can fail while the rest load — name them, because "couldn't reach
@@ -1138,11 +1139,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // ── On-demand reloads for heavy slices (tracker / academic) ──
   // These are excluded from the initial /api/data bundle on background refreshes
-  // (light=1) and are loaded only when the tracker/academic tab is opened.
-  // A single private helper keeps the full-bundle /api/data GET count at one
+  // (light=1) and at login bootstrap (skip=), and are loaded only when the
+  // tracker/academic surface that renders them is mounted.
+  // `only=` asks for a single slice so refreshing one list never re-downloads the
+  // rest of the bundle. A single private helper keeps the /api/data GET count at one
   // (pinned by tests/login-data-wave.test.ts).
-  const fetchDataBundle = async (role: string, userId: string) => {
-    return apiFetch(`/api/data?role=${role}&userId=${encodeURIComponent(userId)}`);
+  const fetchDataBundle = async (role: string, userId: string, only?: string) => {
+    return apiFetch(`/api/data?role=${role}&userId=${encodeURIComponent(userId)}${only ? `&only=${encodeURIComponent(only)}` : ""}`);
   };
 
   const reloadStudentTracker = useCallback(async () => {
@@ -1151,7 +1154,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     try {
       const role = currentRole || currentUser?.role || "";
       const userId = currentUser?.reference_id || currentUser?.id || "";
-      const data = await fetchDataBundle(role, userId);
+      const data = await fetchDataBundle(role, userId, "studentTracker");
       if (sessionUserRef.current === sessionUser && data?.success && data.studentTracker !== undefined) {
         setStudentTracker(data.studentTracker);
       }
@@ -1166,7 +1169,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     try {
       const role = currentRole || currentUser?.role || "";
       const userId = currentUser?.reference_id || currentUser?.id || "";
-      const data = await fetchDataBundle(role, userId);
+      const data = await fetchDataBundle(role, userId, "studentAcademicTracker");
       if (sessionUserRef.current === sessionUser && data?.success && data.studentAcademicTracker !== undefined) {
         setStudentAcademicTracker(data.studentAcademicTracker);
       }
@@ -1181,7 +1184,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     try {
       const role = currentRole || currentUser?.role || "";
       const userId = currentUser?.reference_id || currentUser?.id || "";
-      const data = await fetchDataBundle(role, userId);
+      const data = await fetchDataBundle(role, userId, "weeklyAcademicTasks");
       if (sessionUserRef.current === sessionUser && data?.success && data.weeklyAcademicTasks !== undefined) {
         setWeeklyAcademicTasks(data.weeklyAcademicTasks);
       }
@@ -1359,7 +1362,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       loadRoleWorkspace(parsedRole, storedUserId, storedCollegeId);
 
       // 5. Silent background refresh of global database state
-      refreshData(true, { role: parsedRole, userId: storedUserId }).catch(() => {});
+      refreshData(true, { role: parsedRole, userId: storedUserId }, { skipHeavy: true }).catch(() => {});
     };
 
     initApp();
@@ -1505,7 +1508,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
 
     loadRoleWorkspace(role, sessionUserId, collegeId).catch(() => {});
-    refreshData(true, { role, userId: sessionUserId }).catch(() => {});
+    refreshData(true, { role, userId: sessionUserId }, { skipHeavy: true }).catch(() => {});
   };
 
   // ── High-speed instantaneous logout — wipes in-memory state without full reload ──
@@ -3421,11 +3424,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     marks?: number;
     gradedBy?: string;
   }) => {
+    const isStudentSubmit =
+      entryData.submissionUrl !== undefined &&
+      entryData.marks === undefined &&
+      entryData.vivaAssessment === undefined &&
+      entryData.gradedBy === undefined;
     try {
       const res = await fetch("/api/student-tracker", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "grade_entry", ...entryData })
+        body: JSON.stringify({
+          action: isStudentSubmit ? "submit_entry" : "grade_entry",
+          ...entryData,
+        })
       });
       const data = await res.json();
       if (data.success && data.entry) {
@@ -3444,7 +3455,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         broadcastDataChanged("studentTracker");
         return { success: true, entry: data.entry };
       }
-      return { success: false, message: data.message || "Failed to update grade." };
+      return {
+        success: false,
+        message: data.message || data.error || (isStudentSubmit ? "Failed to submit task." : "Failed to update grade."),
+      };
     } catch (e: any) {
       console.error("gradeStudentTask error:", e);
       return { success: false, message: e.message };

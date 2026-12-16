@@ -122,7 +122,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: false, message: "Invalid action." }, { status: 400 });
   } catch (error: any) {
     console.error("API POST student-tracker error:", error);
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    return NextResponse.json(
+      { success: false, message: error?.message || "Failed to save weekly task.", error: error?.message },
+      { status: 500 }
+    );
   }
 }
 
@@ -384,7 +387,10 @@ export async function PUT(request: Request) {
     return NextResponse.json({ success: false, message: "Invalid action." }, { status: 400 });
   } catch (error: any) {
     console.error("API PUT student-tracker error:", error);
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    return NextResponse.json(
+      { success: false, message: error?.message || "Failed to save submission.", error: error?.message },
+      { status: 500 }
+    );
   }
 }
 
@@ -445,6 +451,9 @@ export async function DELETE(request: Request) {
       // ignore rollback errors
     }
     console.error("API DELETE student-tracker error:", error);
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    return NextResponse.json(
+      { success: false, message: error?.message || "Failed to delete weekly task.", error: error?.message },
+      { status: 500 }
+    );
   }
 }
