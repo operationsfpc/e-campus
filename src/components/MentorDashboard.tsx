@@ -1378,8 +1378,9 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
   const slotsByIdMap = useMemo(() => new Map(slots.map(s => [s.id, s])), [slots]);
 
   // Filter slots for the current mentor (already declared above)
-  const myRequests = useMemo(() => requests.filter((r) => r.requestorId === currentMentor.id), [requests, currentMentor.id]);
-  const myCoverageRequests = useMemo(() => requests.filter((r) => r.targetStaffId === currentMentor.id && !isAwaitingCm(r.status)), [requests, currentMentor.id]);
+  const mentorId = currentMentor?.id || "";
+  const myRequests = useMemo(() => requests.filter((r) => r.requestorId === mentorId), [requests, mentorId]);
+  const myCoverageRequests = useMemo(() => requests.filter((r) => r.targetStaffId === mentorId && !isAwaitingCm(r.status)), [requests, mentorId]);
 
   // Timetable hours (own slots)
   const targetMinutes = useMemo(() => mySlots.reduce((acc, s) => acc + parseSlotMinutes(s.time), 0), [mySlots]);
@@ -2714,7 +2715,76 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
 
         {activeTab === "home" && (
           <>
-            {currentMentor && <MentorPunchWidget mentor={currentMentor} />}
+            {/* Loading state — shown while initial data fetch is in flight */}
+            {isDataLoading && (
+              <div className="space-y-6">
+                <div className="bg-white border border-slate-100 rounded-2xl p-6 shadow-card animate-pulse">
+                  <div className="flex items-center gap-3">
+                    <div className="h-9 w-9 rounded-xl bg-slate-200 flex items-center justify-center shrink-0" />
+                    <div>
+                      <div className="h-3 bg-slate-200 rounded w-1/3 mb-1" />
+                      <div className="h-2 bg-slate-200 rounded w-1/2 mb-3" />
+                      <div className="h-3 bg-slate-200 rounded w-full" />
+                    </div>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                  <div className="lg:col-span-2 space-y-6">
+                    <div className="bg-white border border-slate-100 rounded-xl p-6 shadow-card animate-pulse h-72">
+                      <div className="h-4 bg-slate-200 rounded w-full mb-3" />
+                      <div className="h-4 bg-slate-200 rounded w-1/2 mb-4" />
+                      <div className="space-y-3">
+                        <div className="h-10 bg-slate-200 rounded-lg" />
+                        <div className="h-10 bg-slate-200 rounded-lg" />
+                        <div className="h-10 bg-slate-200 rounded-lg" />
+                      </div>
+                    </div>
+                    <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card animate-pulse space-y-4">
+                      <div className="h-3 bg-slate-200 rounded w-1/3" />
+                      <div className="grid grid-cols-3 gap-3">
+                        {[1, 2, 3].map((i) => (
+                          <div key={i} className="h-16 bg-slate-200 rounded-2xl" />
+                        ))}
+                      </div>
+                    </div>
+                    <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card animate-pulse space-y-3">
+                      <div className="h-3 bg-slate-200 rounded w-1/4" />
+                      <div className="space-y-2">
+                        <div className="h-8 bg-slate-200 rounded-lg" />
+                        <div className="h-8 bg-slate-200 rounded-lg" />
+                      </div>
+                    </div>
+                    <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card animate-pulse space-y-3">
+                      <div className="h-3 bg-slate-200 rounded w-1/3" />
+                      <div className="space-y-2.5 max-h-[220px]">
+                        <div className="h-10 bg-slate-200 rounded-lg" />
+                        <div className="h-10 bg-slate-200 rounded-lg" />
+                        <div className="h-10 bg-slate-200 rounded-lg" />
+                      </div>
+                    </div>
+                  </div>
+                  <div className="space-y-3">
+                    <div className="h-20 bg-slate-200 rounded-xl" />
+                    <div className="h-20 bg-slate-200 rounded-xl" />
+                    <div className="h-20 bg-slate-200 rounded-xl" />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                  {[1, 2, 3, 4].map((i) => (
+                    <div key={i} className="bg-white p-4 rounded-2xl border border-slate-100 shadow-card animate-pulse flex items-center gap-3.5 h-16">
+                      <div className="h-10 w-10 rounded-xl bg-slate-200 flex-shrink-0" />
+                      <div>
+                        <div className="h-3 bg-slate-200 rounded w-1/3 mb-2" />
+                        <div className="h-3 bg-slate-200 rounded w-2/3" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            {!isDataLoading && (
+              <>
+                {currentMentor && <MentorPunchWidget mentor={currentMentor} />}
             {mentorAttentionCount > 0 && (
               <div role="status" className="flex flex-wrap items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3">
                 <span className="text-xs font-black text-amber-900">Needs your reply ({mentorAttentionCount}):</span>
@@ -3289,10 +3359,10 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                 </div>
               </div>
             </div>
-
           </>
         )}
-
+      </>
+    )}
         {activeTab === "timetable" && currentMentor && (
           <TimetableView
             dailyConfigsMap={dailyConfigsMap}
