@@ -101,7 +101,7 @@ describe("CRUD write guards", () => {
       ["/src/components/lnd/LndQueueTab.tsx", "resolvingSwapId"],
       ["/src/components/lnd/modals/LndSwapRequestsModal.tsx", "resolvingSwapId"],
       ["/src/components/SMEDashboard.tsx", "resolvingSwapId"],
-      ["/src/components/MentorDashboard.tsx", "resolvingDemoSwapId"],
+      ["/src/components/mentor/demo/DemoEvaluationStudio.tsx", "resolvingDemoSwapId"],
       ["/src/components/MentorDashboard.tsx", "resolvingHandoverReqId"],
       ["/src/components/mentor/tracker/SkillTrackerStudio.tsx", "deletingWeeklyTask"],
       ["/src/components/mentor/academic/AcademicTrackerStudio.tsx", "deletingAcadWeeklyTask"],
