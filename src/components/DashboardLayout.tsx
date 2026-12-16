@@ -946,7 +946,7 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
           {normalizeRoleValue(currentRole) !== "admin" && (
             <div className="hidden sm:flex items-center gap-2 border-l border-slate-200 pl-3">
               <span className="px-2.5 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-[10px] text-slate-700 dark:text-slate-300 font-bold uppercase tracking-wider block truncate border border-slate-200/60 dark:border-slate-700">
-                {normalizeRoleValue(currentRole) === "mentor" && "Faculty Workspace"}
+                {normalizeRoleValue(currentRole) === "mentor" && "Mentor Workspace"}
                 {normalizeRoleValue(currentRole) === "hr" && "HR Audit Portal"}
                 {normalizeRoleValue(currentRole) === "cm" && "CM Dashboard"}
                 {normalizeRoleValue(currentRole) === "kam" && "Key Account Manager"}

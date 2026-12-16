@@ -9,7 +9,8 @@ import { useToast } from "@/context/ToastContext";
 import { apiFetch } from "@/lib/apiFetch";
 import { qk } from "@/lib/queryKeys";
 import { getLocalDateStr } from "@/lib/localDate";
-import { getServerNow, getServerDateStr, isPastServerDeadline } from "@/lib/serverTime";
+import { getServerNow, getServerDateStr, getServerTimestamp, isPastServerDeadline } from "@/lib/serverTime";
+import { resolveSkillTaskWindow } from "@/lib/skillTaskDates";
 import { getExamTimeRange, getExamTimelineStatus } from "@/lib/examScheduleTime";
 import { resolveCourseInchargeForCohort } from "@/lib/utils";
 import { Dialog } from "@/components/ui/dialog";
@@ -1018,11 +1019,17 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
   // Cohort Weekly Tasks for Dashboard View
   const dashboardCohortTasks = useMemo(() => {
+    const nowMs = getServerTimestamp();
     return (weeklyTasks || []).filter(task => {
-      if (!matchesStudentTaskCohort(task.class_group) || !task.created_at) return false;
-      const ageDays = (new Date().getTime() - parseDbDate(task.created_at).getTime()) / (1000 * 3600 * 24);
+      if (!matchesStudentTaskCohort(task.class_group)) return false;
+      if (task.date_to) {
+        const win = resolveSkillTaskWindow(task);
+        return nowMs <= win.deadlineEpoch + 7 * 24 * 60 * 60 * 1000;
+      }
+      if (!task.created_at) return false;
+      const ageDays = (nowMs - parseDbDate(task.created_at).getTime()) / (1000 * 3600 * 24);
       return Number.isFinite(ageDays) && ageDays >= 0 && ageDays <= 14;
-    }).sort((a, b) => parseDbDate(b.created_at).getTime() - parseDbDate(a.created_at).getTime()).slice(0, 4);
+    }).sort((a, b) => resolveSkillTaskWindow(b).startEpoch - resolveSkillTaskWindow(a).startEpoch).slice(0, 4);
   }, [weeklyTasks, matchesStudentTaskCohort]);
 
   // Subjects with mentor-assigned weekly tasks or marked as skill subjects for this student's class group
@@ -1504,10 +1511,10 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   const loadingStudentInterviews = studentInterviewsQuery.isFetching;
   const recentPendingSkillTasks = weeklyTasks.filter(task => {
     if (!matchesStudentTaskCohort(task.class_group)) return false;
-    if (!task.created_at && !task.updated_at) return false;
-    const assignedAt = parseDbDate(task.created_at || task.updated_at);
-    const ageDays = (new Date().getTime() - assignedAt.getTime()) / (1000 * 3600 * 24);
-    if (!Number.isFinite(ageDays) || ageDays < 0 || ageDays > 7) return false;
+    if (!task.date_from && !task.date_to && !task.created_at && !task.updated_at) return false;
+    const win = resolveSkillTaskWindow(task);
+    const nowMs = getServerTimestamp();
+    if (nowMs > win.deadlineEpoch) return false;
     const entry = studentTracker.find(e => e.student_id === currentStudent?.id && e.week_number === task.week_number && e.subject.toLowerCase().trim() === task.subject.toLowerCase().trim());
     return !entry?.submission_url && (entry?.marks === null || entry?.marks === undefined);
   });
@@ -4999,8 +5006,14 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                       const isGraded = entry?.marks !== undefined && entry?.marks !== null;
                       const isSubmitted = !!currentUrl;
 
-                      const assignedDate = task ? parseDbDate(task.created_at || task.updated_at) : null;
-                      const isNewTask = task && !isSubmitted && !isGraded && assignedDate && ((new Date().getTime() - assignedDate.getTime()) / (1000 * 3600 * 24) <= 7);
+                      const taskWindow = task ? resolveSkillTaskWindow(task) : null;
+                      const isNewTask = Boolean(
+                        task &&
+                        taskWindow &&
+                        !isSubmitted &&
+                        !isGraded &&
+                        getServerTimestamp() <= taskWindow.deadlineEpoch
+                      );
 
                       return (
                         <div
@@ -5065,9 +5078,11 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
                           {task ? (
                             (() => {
-                              const taskAssignedDate = parseDbDate(task.created_at || task.updated_at);
-                              const deadlineDate = new Date(taskAssignedDate.getTime() + 7 * 24 * 60 * 60 * 1000);
-                              const isPastDeadline = isPastServerDeadline(deadlineDate);
+                              const resolvedWin = taskWindow || resolveSkillTaskWindow(task);
+                              const taskAssignedDate = resolvedWin.assignedDateObj;
+                              const deadlineDate = resolvedWin.deadlineDateObj;
+                              const isPastDeadline = isPastServerDeadline(resolvedWin.deadlineEpoch);
+                              const isUpcoming = resolvedWin.hasExplicitFrom && getServerTimestamp() < resolvedWin.startEpoch;
 
                               return (
                                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -5082,13 +5097,14 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
                                     <div className="flex flex-wrap items-center gap-4 text-xs">
                                       <div className="space-y-0.5">
-                                        <span className="text-[8px] text-slate-400 font-bold uppercase tracking-wider block">Assigned Date</span>
+                                        <span className="text-[8px] text-slate-400 font-bold uppercase tracking-wider block">Date From</span>
                                         <span className="font-semibold text-slate-700">{taskAssignedDate.toLocaleDateString()}</span>
                                       </div>
                                       <div className="space-y-0.5">
                                         <span className="text-[8px] text-slate-400 font-bold uppercase tracking-wider block">Due Date</span>
-                                        <span className={`font-semibold ${isPastDeadline ? "text-rose-600" : "text-amber-600"}`}>
+                                        <span className={`font-semibold ${isPastDeadline ? "text-rose-600" : isUpcoming ? "text-slate-600" : "text-amber-600"}`}>
                                           {deadlineDate.toLocaleDateString()}
+                                          {isPastDeadline ? " (Expired)" : isUpcoming ? " (Upcoming)" : ""}
                                         </span>
                                       </div>
                                     </div>

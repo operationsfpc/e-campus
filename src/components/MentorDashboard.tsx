@@ -9,7 +9,12 @@ import { useToast } from "@/context/ToastContext";
 import { apiFetch } from "@/lib/apiFetch";
 import { announceDataChanged } from "@/lib/dataSync";
 import { getLocalDateStr, getInstitutionDateStr, getInstitutionDateStrOffset } from "@/lib/localDate";
-import { getServerNow, getServerDateStr, isPastServerDeadline } from "@/lib/serverTime";
+import { getServerNow, getServerDateStr, getServerTimestamp, isPastServerDeadline } from "@/lib/serverTime";
+import {
+  countInclusiveTaskDays,
+  getDefaultSkillTaskDateRange,
+  resolveSkillTaskWindow,
+} from "@/lib/skillTaskDates";
 import { ALL_SEMESTERS, DEFAULT_SEMESTERS, getSemestersForCourse, getCurrentSemesterForCourse, getCurrentTermSemesterForYear } from "@/lib/semesters";
 import { qk } from "@/lib/queryKeys";
 import { prefetchRoleTab } from "@/lib/prefetch";
@@ -2227,6 +2232,8 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
   const [trackerTaskName, setTrackerTaskName] = useState("");
   const [trackerUploadType, setTrackerUploadType] = useState<"url" | "file">("url");
   const [trackerTaskPdf, setTrackerTaskPdf] = useState("");
+  const [trackerTaskDateFrom, setTrackerTaskDateFrom] = useState<string>(() => getLocalDateStr());
+  const [trackerTaskDateTo, setTrackerTaskDateTo] = useState<string>(() => getInstitutionDateStrOffset(7));
   const [editingTask, setEditingTask] = useState(false);
   const [trackerSearchTerm, setTrackerSearchTerm] = useState("");
   const deferredTrackerSearch = useDeferredValue(trackerSearchTerm);
@@ -8555,8 +8562,11 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                           <>
                             <button
                               onClick={() => {
+                                const { dateFrom, dateTo } = getDefaultSkillTaskDateRange(currentTask);
                                 setTrackerTaskName(currentTask.task_name || "");
                                 setTrackerTaskPdf(currentTask.task_pdf_url || "");
+                                setTrackerTaskDateFrom(dateFrom);
+                                setTrackerTaskDateTo(dateTo);
                                 setEditingTask(true);
                               }}
                               className="px-3.5 py-1.5 rounded-xl text-xs font-bold border border-slate-200 hover:bg-slate-50 text-slate-700 bg-white shadow-xs flex items-center gap-1.5 cursor-pointer transition-all shrink-0"
@@ -8599,8 +8609,11 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                         ) : (
                           <button
                             onClick={() => {
+                              const { dateFrom, dateTo } = getDefaultSkillTaskDateRange(null);
                               setTrackerTaskName("");
                               setTrackerTaskPdf("");
+                              setTrackerTaskDateFrom(dateFrom);
+                              setTrackerTaskDateTo(dateTo);
                               setEditingTask(true);
                             }}
                             className="btn-gradient px-4 py-2 rounded-xl text-xs font-bold text-white shadow-sm flex items-center gap-1.5 cursor-pointer transition-all shrink-0"
@@ -8640,19 +8653,21 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
 
                         <div className="flex flex-col md:items-end text-[10px] text-slate-500 font-medium gap-1 shrink-0 border-t md:border-t-0 pt-2 md:pt-0 border-slate-100">
                           {(() => {
-                            const assigned = parseDbDate(currentTask.created_at || currentTask.updated_at);
-                            const deadline = new Date(assigned.getTime() + 7 * 24 * 60 * 60 * 1000);
-                            const isExpired = isPastServerDeadline(deadline);
+                            const taskWindow = resolveSkillTaskWindow(currentTask);
+                            const nowMs = getServerTimestamp();
+                            const isUpcoming = taskWindow.hasExplicitFrom && nowMs < taskWindow.startEpoch;
+                            const isExpired = isPastServerDeadline(taskWindow.deadlineEpoch);
                             return (
                               <>
                                 <div className="flex items-center gap-1">
-                                  <span className="text-slate-400 font-semibold">Assigned Date:</span>
-                                  <span className="font-bold text-slate-700">{assigned.toLocaleDateString()} {assigned.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                                  <span className="text-slate-400 font-semibold">Date From:</span>
+                                  <span className="font-bold text-slate-700">{taskWindow.assignedDateObj.toLocaleDateString()}</span>
                                 </div>
                                 <div className="flex items-center gap-1">
-                                  <span className="text-slate-400 font-semibold">Submission Deadline:</span>
-                                  <span className={`font-extrabold ${isExpired ? "text-rose-600" : "text-emerald-600"}`}>
-                                    {deadline.toLocaleDateString()}{isExpired ? " (Expired)" : ""}
+                                  <span className="text-slate-400 font-semibold">Date To (Deadline):</span>
+                                  <span className={`font-extrabold ${isExpired ? "text-rose-600" : isUpcoming ? "text-amber-600" : "text-emerald-600"}`}>
+                                    {taskWindow.deadlineDateObj.toLocaleDateString()}
+                                    {isExpired ? " (Expired)" : isUpcoming ? " (Upcoming)" : ""}
                                   </span>
                                 </div>
                               </>
@@ -8665,8 +8680,11 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                         <p className="text-xs text-slate-500 font-medium">No task assigned for Week {trackerWeek} in {activeSubj} yet.</p>
                         <button
                           onClick={() => {
+                            const { dateFrom, dateTo } = getDefaultSkillTaskDateRange(null);
                             setTrackerTaskName("");
                             setTrackerTaskPdf("");
+                            setTrackerTaskDateFrom(dateFrom);
+                            setTrackerTaskDateTo(dateTo);
                             setEditingTask(true);
                           }}
                           className="px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white border border-white/10 text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-sm transition-all"
@@ -9063,17 +9081,27 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                                 toast("Task name is required.", "warning");
                                 return;
                               }
+                              if (!trackerTaskDateFrom || !trackerTaskDateTo) {
+                                toast("Please select both Date From and Date To.", "warning");
+                                return;
+                              }
+                              if (trackerTaskDateTo < trackerTaskDateFrom) {
+                                toast("Date To must be on or after Date From.", "warning");
+                                return;
+                              }
                               const res = await assignWeeklyTask({
                                 classGroup: activeClassGroup,
                                 subject: activeSubj,
                                 weekNumber: trackerWeek,
                                 taskName: trackerTaskName,
                                 taskPdfUrl: trackerTaskPdf || undefined,
+                                dateFrom: trackerTaskDateFrom,
+                                dateTo: trackerTaskDateTo,
                                 mentorId: currentMentor?.id || ""
                               });
                               if (res.success) {
                                 setEditingTask(false);
-                                toast("Task assigned successfully!", "success");
+                                toast(currentTask ? "Task updated successfully!" : "Task assigned successfully!", "success");
                               } else {
                                 toast(res.message || "Failed to save task.", "error");
                               }
@@ -9143,6 +9171,42 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                                 />
                               </div>
 
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div className="space-y-1.5">
+                                  <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wide block">
+                                    Date From *
+                                  </label>
+                                  <input
+                                    type="date"
+                                    required
+                                    value={trackerTaskDateFrom}
+                                    onChange={(e) => {
+                                      const nextFrom = e.target.value;
+                                      setTrackerTaskDateFrom(nextFrom);
+                                      if (nextFrom && trackerTaskDateTo && nextFrom > trackerTaskDateTo) {
+                                        setTrackerTaskDateTo(nextFrom);
+                                      }
+                                    }}
+                                    className="w-full text-xs font-bold px-3.5 py-2.5 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 bg-sunken text-slate-800 cursor-pointer"
+                                    aria-label="Date From"
+                                  />
+                                </div>
+                                <div className="space-y-1.5">
+                                  <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wide block">
+                                    Date To *
+                                  </label>
+                                  <input
+                                    type="date"
+                                    required
+                                    min={trackerTaskDateFrom || undefined}
+                                    value={trackerTaskDateTo}
+                                    onChange={(e) => setTrackerTaskDateTo(e.target.value)}
+                                    className="w-full text-xs font-bold px-3.5 py-2.5 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 bg-sunken text-slate-800 cursor-pointer"
+                                    aria-label="Date To"
+                                  />
+                                </div>
+                              </div>
+
                               <div className="space-y-2">
                                 <div className="flex gap-2">
                                   <button
@@ -9198,8 +9262,19 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                               </div>
                             </div>
 
-                            <div className="p-3 bg-slate-50 border border-slate-100 rounded-xl flex items-center justify-between text-[11px] text-slate-700 font-medium">
-                              <span>Deadline: <strong className="font-extrabold text-slate-900">1 Week from Assignment</strong></span>
+                            <div className="p-3 bg-slate-50 border border-slate-100 rounded-xl flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-700 font-medium">
+                              <span>
+                                Window:{" "}
+                                <strong className="font-extrabold text-slate-900">
+                                  {trackerTaskDateFrom || "—"} to {trackerTaskDateTo || "—"}
+                                </strong>
+                                {countInclusiveTaskDays(trackerTaskDateFrom, trackerTaskDateTo) > 0 && (
+                                  <span className="ml-1.5 text-slate-500">
+                                    ({countInclusiveTaskDays(trackerTaskDateFrom, trackerTaskDateTo)}{" "}
+                                    {countInclusiveTaskDays(trackerTaskDateFrom, trackerTaskDateTo) === 1 ? "day" : "days"})
+                                  </span>
+                                )}
+                              </span>
                               <span className="px-2 py-0.5 bg-slate-200/80 text-slate-700 font-bold rounded-lg uppercase tracking-wider text-[9px]">
                                 {trackerWeek % 2 === 0 ? "ASSESSMENT WEEK" : "REGULAR WEEK"}
                               </span>

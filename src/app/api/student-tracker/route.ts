@@ -5,6 +5,9 @@ import { getDb } from "@/lib/db";
 import { normalizeRole, requireAuth, Role } from "@/lib/authGuard";
 import { generateId } from "@/lib/id";
 import { dispatchSystemNotification } from "@/lib/notifications";
+import { ensureMigration } from "@/lib/migrations";
+import { getLocalDateStr, shiftDateStr } from "@/lib/localDate";
+import { isValidYmdDate, resolveSkillTaskWindow } from "@/lib/skillTaskDates";
 
 const TASK_ASSIGN_ROLES: Role[] = ["mentor", "admin"];
 
@@ -14,9 +17,10 @@ export async function POST(request: Request) {
   if (errorResponse) return errorResponse;
 
   try {
+    await ensureMigration("weekly_tasks_date_range").catch(() => {});
     const db = await getDb();
     const body = await request.json();
-    const { action, classGroup, subject, weekNumber, taskName, taskPdfUrl, mentorId } = body;
+    const { action, classGroup, subject, weekNumber, taskName, taskPdfUrl, mentorId, dateFrom, dateTo } = body;
 
     if (action === "assign_task") {
       if (!classGroup || !subject || weekNumber === undefined || !mentorId || !taskName) {
@@ -34,19 +38,48 @@ export async function POST(request: Request) {
         );
       }
 
+      const rawFrom = typeof dateFrom === "string" ? dateFrom.trim() : "";
+      const rawTo = typeof dateTo === "string" ? dateTo.trim() : "";
+      if (rawFrom && !isValidYmdDate(rawFrom)) {
+        return NextResponse.json(
+          { success: false, message: "Date From must be a valid YYYY-MM-DD calendar date." },
+          { status: 400 }
+        );
+      }
+      if (rawTo && !isValidYmdDate(rawTo)) {
+        return NextResponse.json(
+          { success: false, message: "Date To must be a valid YYYY-MM-DD calendar date." },
+          { status: 400 }
+        );
+      }
+      let resolvedDateFrom: string | null = null;
+      let resolvedDateTo: string | null = null;
+      if (rawFrom || rawTo) {
+        resolvedDateFrom = rawFrom || getLocalDateStr();
+        resolvedDateTo = rawTo || shiftDateStr(resolvedDateFrom, 7);
+        if (resolvedDateTo < resolvedDateFrom) {
+          return NextResponse.json(
+            { success: false, message: "Date To must be on or after Date From." },
+            { status: 400 }
+          );
+        }
+      }
+
       const id = generateId("task");
       
       const now = new Date().toISOString();
       // INSERT OR REPLACE in weekly_tasks
       await db.run(
-        `INSERT INTO weekly_tasks (id, class_group, subject, week_number, mentor_id, task_name, task_pdf_url, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        `INSERT INTO weekly_tasks (id, class_group, subject, week_number, mentor_id, task_name, task_pdf_url, date_from, date_to, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(class_group, subject, week_number) DO UPDATE SET
            task_name = excluded.task_name,
            task_pdf_url = excluded.task_pdf_url,
            mentor_id = excluded.mentor_id,
+           date_from = COALESCE(excluded.date_from, weekly_tasks.date_from),
+           date_to = COALESCE(excluded.date_to, weekly_tasks.date_to),
            updated_at = excluded.updated_at`,
-        [id, classGroup, subject, weekNumber, mentorId, taskName, taskPdfUrl || null, now]
+        [id, classGroup, subject, weekNumber, mentorId, taskName, taskPdfUrl || null, resolvedDateFrom, resolvedDateTo, now]
       );
 
       // Fetch the updated task
@@ -237,8 +270,9 @@ export async function PUT(request: Request) {
       // Authoritative Server-Side Deadline Enforcement:
       // Fetch the assigned task and verify against server clock in UTC / IST.
       // Changing the client / mobile device clock cannot bypass this check.
+      await ensureMigration("weekly_tasks_date_range").catch(() => {});
       const assignedTask = await db.get(
-        `SELECT id, task_name, created_at, updated_at 
+        `SELECT id, task_name, date_from, date_to, created_at, updated_at 
          FROM weekly_tasks 
          WHERE LOWER(TRIM(class_group)) = LOWER(TRIM(?)) 
            AND LOWER(TRIM(subject)) = LOWER(TRIM(?)) 
@@ -253,15 +287,26 @@ export async function PUT(request: Request) {
         );
       }
 
-      const taskBaseDate = new Date(assignedTask.updated_at || assignedTask.created_at || Date.now());
-      const deadlineEpoch = taskBaseDate.getTime() + 7 * 24 * 60 * 60 * 1000;
-      if (Date.now() > deadlineEpoch) {
+      const taskWindow = resolveSkillTaskWindow(assignedTask);
+      const nowEpoch = Date.now();
+      if (taskWindow.hasExplicitFrom && nowEpoch < taskWindow.startEpoch) {
+        return NextResponse.json(
+          {
+            success: false,
+            message: `Submission window opens on ${taskWindow.dateFromStr}.`,
+            serverTime: new Date(nowEpoch).toISOString(),
+            startDate: new Date(taskWindow.startEpoch).toISOString(),
+          },
+          { status: 403 }
+        );
+      }
+      if (nowEpoch > taskWindow.deadlineEpoch) {
         return NextResponse.json(
           { 
             success: false, 
             message: "Submission deadline has passed. Submissions are closed.",
-            serverTime: new Date().toISOString(),
-            deadline: new Date(deadlineEpoch).toISOString()
+            serverTime: new Date(nowEpoch).toISOString(),
+            deadline: new Date(taskWindow.deadlineEpoch).toISOString()
           },
           { status: 403 }
         );

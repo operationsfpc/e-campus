@@ -22,6 +22,7 @@ function applyDataMigrations(): Promise<void> {
     await ensureMigration("sme_leaves_table").catch(() => { });
     await ensureMigration("semester_date_configurations").catch(() => { });
     await ensureMigration("semester_date_configs_10_and_promotion_history").catch(() => { });
+    await ensureMigration("weekly_tasks_date_range").catch(() => { });
   })().catch((err) => {
     // Reset so the next request retries — don't permanently cache a failure.
     _migrationsApplied = null;

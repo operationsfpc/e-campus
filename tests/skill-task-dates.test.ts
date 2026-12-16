@@ -1,0 +1,242 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  countInclusiveTaskDays,
+  getDefaultSkillTaskDateRange,
+  isValidYmdDate,
+  resolveSkillTaskWindow,
+} from "../src/lib/skillTaskDates";
+
+const h = vi.hoisted(() => {
+  const writes: { sql: string; params: any[] }[] = [];
+  const state = {
+    user: { id: "m1", role: "mentor", name: "Mentor One" } as any,
+    existingSubmission: null as any,
+    assignedTask: null as any,
+    savedTask: null as any,
+  };
+
+  const makeDb = () => ({
+    get: async (sql: string) => {
+      if (sql.includes("FROM student_tracker")) return state.existingSubmission;
+      if (sql.includes("FROM weekly_tasks") && sql.includes("date_from")) return state.assignedTask;
+      if (sql.includes("FROM weekly_tasks")) return state.savedTask;
+      return null;
+    },
+    all: async () => [],
+    run: async (sql: string, ...params: any[]) => {
+      const flat = params.length === 1 && Array.isArray(params[0]) ? params[0] : params;
+      writes.push({ sql, params: flat });
+      return { changes: 1 };
+    },
+    exec: async () => {},
+  });
+
+  return { writes, state, makeDb };
+});
+
+vi.mock("@/lib/db", () => ({ getDb: async () => h.makeDb() }));
+vi.mock("@/lib/migrations", () => ({ ensureMigration: async () => {} }));
+vi.mock("@/lib/notifications", () => ({ dispatchSystemNotification: async () => {} }));
+vi.mock("@/lib/authGuard", () => ({
+  requireAuth: async () => ({ auth: { user: h.state.user }, errorResponse: null }),
+  normalizeRole: (r: string) => String(r || "").toLowerCase(),
+}));
+
+const { POST, PUT } = await import("../src/app/api/student-tracker/route");
+
+const postJson = (body: Record<string, unknown>) =>
+  POST(
+    new Request("http://localhost/api/student-tracker", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    })
+  );
+
+const putJson = (body: Record<string, unknown>) =>
+  PUT(
+    new Request("http://localhost/api/student-tracker", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    })
+  );
+
+describe("skillTaskDates helpers", () => {
+  it("validates calendar YYYY-MM-DD dates strictly", () => {
+    expect(isValidYmdDate("2026-12-16")).toBe(true);
+    expect(isValidYmdDate("2026-02-30")).toBe(false);
+    expect(isValidYmdDate("16-12-2026")).toBe(false);
+    expect(isValidYmdDate("")).toBe(false);
+  });
+
+  it("counts inclusive calendar days between Date From and Date To", () => {
+    expect(countInclusiveTaskDays("2026-12-16", "2026-12-16")).toBe(1);
+    expect(countInclusiveTaskDays("2026-12-16", "2026-12-23")).toBe(8);
+    expect(countInclusiveTaskDays("2026-12-23", "2026-12-16")).toBe(0);
+  });
+
+  it("prefills explicit date_from/date_to on edit and falls back to +7 days on legacy tasks", () => {
+    expect(
+      getDefaultSkillTaskDateRange({
+        date_from: "2026-12-10",
+        date_to: "2026-12-20",
+        created_at: "2026-12-01T10:00:00.000Z",
+      })
+    ).toEqual({ dateFrom: "2026-12-10", dateTo: "2026-12-20" });
+
+    expect(
+      getDefaultSkillTaskDateRange({
+        created_at: "2026-12-01T10:00:00.000Z",
+      })
+    ).toEqual({ dateFrom: "2026-12-01", dateTo: "2026-12-08" });
+  });
+
+  it("resolves explicit IST boundaries and preserves legacy +7d fallback", () => {
+    const explicit = resolveSkillTaskWindow({
+      date_from: "2026-12-16",
+      date_to: "2026-12-23",
+      created_at: "2026-12-01T00:00:00.000Z",
+    });
+    expect(explicit.hasExplicitFrom).toBe(true);
+    expect(explicit.hasExplicitTo).toBe(true);
+    expect(explicit.startEpoch).toBe(new Date("2026-12-16T00:00:00+05:30").getTime());
+    expect(explicit.deadlineEpoch).toBe(new Date("2026-12-23T23:59:59.999+05:30").getTime());
+
+    const legacy = resolveSkillTaskWindow({
+      created_at: "2026-12-01T12:00:00.000Z",
+      updated_at: "2026-12-01T12:00:00.000Z",
+    });
+    expect(legacy.hasExplicitFrom).toBe(false);
+    expect(legacy.hasExplicitTo).toBe(false);
+    expect(legacy.deadlineEpoch).toBe(
+      new Date("2026-12-01T12:00:00.000Z").getTime() + 7 * 24 * 60 * 60 * 1000
+    );
+  });
+});
+
+describe("/api/student-tracker skill task Date From / Date To", () => {
+  beforeEach(() => {
+    h.writes.length = 0;
+    h.state.user = { id: "m1", role: "mentor", name: "Mentor One" };
+    h.state.existingSubmission = null;
+    h.state.assignedTask = null;
+    h.state.savedTask = {
+      id: "task_1",
+      class_group: "II BCA - A",
+      subject: "SQL Lab",
+      week_number: 1,
+      mentor_id: "m1",
+      task_name: "Join Lab",
+      date_from: "2026-12-16",
+      date_to: "2026-12-23",
+    };
+  });
+
+  it("rejects invalid or inverted date ranges on assign_task", async () => {
+    const badDate = await postJson({
+      action: "assign_task",
+      classGroup: "II BCA - A",
+      subject: "SQL Lab",
+      weekNumber: 1,
+      mentorId: "m1",
+      taskName: "Join Lab",
+      dateFrom: "2026-02-30",
+      dateTo: "2026-03-05",
+    });
+    expect(badDate.status).toBe(400);
+
+    const inverted = await postJson({
+      action: "assign_task",
+      classGroup: "II BCA - A",
+      subject: "SQL Lab",
+      weekNumber: 1,
+      mentorId: "m1",
+      taskName: "Join Lab",
+      dateFrom: "2026-12-20",
+      dateTo: "2026-12-15",
+    });
+    expect(inverted.status).toBe(400);
+  });
+
+  it("persists date_from and date_to on assign_task / edit", async () => {
+    const res = await postJson({
+      action: "assign_task",
+      classGroup: "II BCA - A",
+      subject: "SQL Lab",
+      weekNumber: 1,
+      mentorId: "m1",
+      taskName: "Join Lab",
+      dateFrom: "2026-12-16",
+      dateTo: "2026-12-23",
+    });
+    expect(res.status).toBe(200);
+    const write = h.writes.find((w) => w.sql.includes("INSERT INTO weekly_tasks"));
+    expect(write).toBeTruthy();
+    expect(write!.sql).toContain("date_from");
+    expect(write!.sql).toContain("date_to");
+    expect(write!.params).toContain("2026-12-16");
+    expect(write!.params).toContain("2026-12-23");
+  });
+
+  it("enforces date_from and date_to submission window for students", async () => {
+    h.state.user = { id: "s1", role: "student", name: "Student One" };
+
+    // Future window -> rejected
+    h.state.assignedTask = {
+      id: "t1",
+      task_name: "Join Lab",
+      date_from: "2099-01-10",
+      date_to: "2099-01-20",
+      created_at: "2026-12-01T00:00:00.000Z",
+      updated_at: "2026-12-01T00:00:00.000Z",
+    };
+    const tooEarly = await putJson({
+      action: "submit_entry",
+      studentId: "s1",
+      classGroup: "II BCA - A",
+      subject: "SQL Lab",
+      weekNumber: 1,
+      submissionUrl: "https://example.com/work",
+    });
+    expect(tooEarly.status).toBe(403);
+
+    // Expired window -> rejected
+    h.state.assignedTask = {
+      id: "t1",
+      task_name: "Join Lab",
+      date_from: "2020-01-01",
+      date_to: "2020-01-05",
+      created_at: "2026-12-15T00:00:00.000Z",
+      updated_at: "2026-12-15T00:00:00.000Z",
+    };
+    const expired = await putJson({
+      action: "submit_entry",
+      studentId: "s1",
+      classGroup: "II BCA - A",
+      subject: "SQL Lab",
+      weekNumber: 1,
+      submissionUrl: "https://example.com/work",
+    });
+    expect(expired.status).toBe(403);
+
+    // Active window -> allowed (even though created_at was old!)
+    h.state.assignedTask = {
+      id: "t1",
+      task_name: "Join Lab",
+      date_from: "2020-01-01",
+      date_to: "2099-01-20",
+      created_at: "2020-01-01T00:00:00.000Z",
+      updated_at: "2020-01-01T00:00:00.000Z",
+    };
+    const ok = await putJson({
+      action: "submit_entry",
+      studentId: "s1",
+      classGroup: "II BCA - A",
+      subject: "SQL Lab",
+      weekNumber: 1,
+      submissionUrl: "https://example.com/work",
+    });
+    expect(ok.status).toBe(200);
+  });
+});

@@ -230,6 +230,8 @@ export interface WeeklyTask {
   mentor_id: string;
   task_name: string;
   task_pdf_url?: string;
+  date_from?: string | null;
+  date_to?: string | null;
   created_at?: string;
   updated_at?: string;
 }
@@ -646,7 +648,7 @@ interface AppContextProps {
   resolveApproval: (approvalId: string, status: "approved" | "rejected", remarks?: string) => Promise<{ success: boolean; message: string }>;
   addInterview: (interviewData: Partial<StudentInterview>) => Promise<{ success: boolean; interview?: StudentInterview; message?: string }>;
   deleteInterview: (id: string) => Promise<{ success: boolean; message?: string }>;
-  assignWeeklyTask: (taskData: { classGroup: string; subject: string; weekNumber: number; taskName: string; taskPdfUrl?: string; mentorId: string }) => Promise<{ success: boolean; task?: WeeklyTask; message?: string }>;
+  assignWeeklyTask: (taskData: { classGroup: string; subject: string; weekNumber: number; taskName: string; taskPdfUrl?: string; dateFrom?: string; dateTo?: string; mentorId: string }) => Promise<{ success: boolean; task?: WeeklyTask; message?: string }>;
   gradeStudentTask: (entryData: { studentId: string; classGroup: string; subject: string; weekNumber: number; submissionUrl?: string; vivaAssessment?: string; marks?: number; gradedBy?: string }) => Promise<{ success: boolean; entry?: StudentTrackerEntry; message?: string }>;
   deleteWeeklyTask: (classGroup: string, subject: string, weekNumber: number) => Promise<{ success: boolean; message?: string }>;
   weeklyAcademicTasks: WeeklyAcademicTask[];
@@ -3298,6 +3300,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     weekNumber: number;
     taskName: string;
     taskPdfUrl?: string;
+    dateFrom?: string;
+    dateTo?: string;
     mentorId: string;
   }) => {
     try {

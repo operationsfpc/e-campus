@@ -1419,6 +1419,19 @@ const migrations: Migration[] = [
           .catch(() => {});
       }
     }
+  },
+  {
+    name: "weekly_tasks_date_range",
+    run: async (db) => {
+      const isPg = (db as any).isPostgres;
+      if (isPg) {
+        await db.exec("ALTER TABLE weekly_tasks ADD COLUMN IF NOT EXISTS date_from TEXT").catch(() => {});
+        await db.exec("ALTER TABLE weekly_tasks ADD COLUMN IF NOT EXISTS date_to TEXT").catch(() => {});
+      } else {
+        await db.exec("ALTER TABLE weekly_tasks ADD COLUMN date_from TEXT").catch(() => {});
+        await db.exec("ALTER TABLE weekly_tasks ADD COLUMN date_to TEXT").catch(() => {});
+      }
+    }
   }
 ];
 
