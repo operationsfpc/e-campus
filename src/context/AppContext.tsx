@@ -1136,6 +1136,75 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, []);
 
+  // ── On-demand reloads for heavy slices (tracker / academic) ──
+  // These are excluded from the initial /api/data bundle on background refreshes
+  // (light=1) and are loaded only when the tracker/academic tab is opened.
+  // A single private helper keeps the full-bundle /api/data GET count at one
+  // (pinned by tests/login-data-wave.test.ts).
+  const fetchDataBundle = async (role: string, userId: string) => {
+    return apiFetch(`/api/data?role=${role}&userId=${encodeURIComponent(userId)}`);
+  };
+
+  const reloadStudentTracker = useCallback(async () => {
+    const sessionUser = sessionUserRef.current;
+    if (!sessionUser || sessionUser.mustChangePassword) return;
+    try {
+      const role = currentRole || currentUser?.role || "";
+      const userId = currentUser?.reference_id || currentUser?.id || "";
+      const data = await fetchDataBundle(role, userId);
+      if (sessionUserRef.current === sessionUser && data?.success && data.studentTracker !== undefined) {
+        setStudentTracker(data.studentTracker);
+      }
+    } catch (e) {
+      console.warn("Error reloading student tracker:", e);
+    }
+  }, [currentRole, currentUser]);
+
+  const reloadStudentAcademicTracker = useCallback(async () => {
+    const sessionUser = sessionUserRef.current;
+    if (!sessionUser || sessionUser.mustChangePassword) return;
+    try {
+      const role = currentRole || currentUser?.role || "";
+      const userId = currentUser?.reference_id || currentUser?.id || "";
+      const data = await fetchDataBundle(role, userId);
+      if (sessionUserRef.current === sessionUser && data?.success && data.studentAcademicTracker !== undefined) {
+        setStudentAcademicTracker(data.studentAcademicTracker);
+      }
+    } catch (e) {
+      console.warn("Error reloading student academic tracker:", e);
+    }
+  }, [currentRole, currentUser]);
+
+  const reloadWeeklyAcademicTasks = useCallback(async () => {
+    const sessionUser = sessionUserRef.current;
+    if (!sessionUser || sessionUser.mustChangePassword) return;
+    try {
+      const role = currentRole || currentUser?.role || "";
+      const userId = currentUser?.reference_id || currentUser?.id || "";
+      const data = await fetchDataBundle(role, userId);
+      if (sessionUserRef.current === sessionUser && data?.success && data.weeklyAcademicTasks !== undefined) {
+        setWeeklyAcademicTasks(data.weeklyAcademicTasks);
+      }
+    } catch (e) {
+      console.warn("Error reloading weekly academic tasks:", e);
+    }
+  }, [currentRole, currentUser]);
+
+  const reloadAcademicTracker = useCallback(async () => {
+    const sessionUser = sessionUserRef.current;
+    if (!sessionUser || sessionUser.mustChangePassword) return;
+    try {
+      const role = currentRole || currentUser?.role || "";
+      const userId = currentUser?.reference_id || currentUser?.id || "";
+      const data = await fetchDataBundle(role, userId);
+      if (sessionUserRef.current === sessionUser && data?.success && data.academicTracker !== undefined) {
+        setAcademicTracker(data.academicTracker);
+      }
+    } catch (e) {
+      console.warn("Error reloading academic tracker:", e);
+    }
+  }, [currentRole, currentUser]);
+
   const loadRoleWorkspace = useCallback(async (role: Role, userId: string, collegeId?: string) => {
     const sessionUser = sessionUserRef.current;
     if (!sessionUser || sessionUser.mustChangePassword) return;
@@ -2324,7 +2393,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         });
         const data = await res.json();
         if (data.success) {
-          await refreshData();
+          // Surgical: re-fetch only slots for the importing college instead of the
+          // full /api/data bundle.
+          const importCollegeId = currentCAM?.college_id || "";
+          if (importCollegeId) {
+            const slotsData = await apiFetch(`/api/slots?college_id=${encodeURIComponent(importCollegeId)}`);
+            if (slotsData?.success && Array.isArray(slotsData.slots)) setSlots(slotsData.slots);
+          }
           return { success: true, message: data.message, count: data.count };
         } else {
           return { success: false, message: data.message || "Import failed.", count: 0 };
@@ -4079,6 +4154,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     notifyDataChanged: broadcastDataChanged,
     refreshAttendance,
     refreshRequests,
+    reloadStudentTracker,
+    reloadStudentAcademicTracker,
+    reloadWeeklyAcademicTasks,
+    reloadAcademicTracker,
     students,
     updateStudent,
     deleteStudent,
@@ -4223,6 +4302,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     systemSettings,
     attendanceLockEnabled,
     loadRoleWorkspace,
+    reloadStudentTracker,
+    reloadStudentAcademicTracker,
+    reloadWeeklyAcademicTasks,
+    reloadAcademicTracker,
     currentUser,
     isAuthenticated,
     isSuperAdmin,

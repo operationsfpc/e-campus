@@ -49,12 +49,13 @@ describe("login data wave", () => {
     expect(workspace).not.toContain("/api/kam?id=");
   });
 
-  it("issues one full-bundle GET, and fires it once per login", () => {
+  it("issues one full-bundle GET at login, plus one shared helper for on-demand heavy-slice reloads", () => {
     // refreshAttendance also hits /api/data, but always with fields= — the unscoped call is the bundle.
     const bundleGets = ctx
       .split("\n")
       .filter((line) => line.includes("apiFetch(`/api/data?role=") && !line.includes("fields="));
-    expect(bundleGets.length, "second full-bundle /api/data fetch in the provider").toBe(1);
+    // 1 = login bootstrap (refreshDataImpl), 1 = shared fetchDataBundle helper for on-demand tracker/academic reloads.
+    expect(bundleGets.length, "full-bundle /api/data fetch lines in provider").toBe(2);
 
     const setRoleBody = region(ctx, "const setRole = (role: Role", "\n  };\n", "setRole");
     expect(setRoleBody.split("refreshData(").length - 1).toBe(1);

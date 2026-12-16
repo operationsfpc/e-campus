@@ -297,7 +297,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
       if (res.success) {
         toast("Permanent Google Meet link updated successfully!", "success");
         setShowCourseMeetModal(false);
-        await refreshData();
+        // Meet link is already persisted server-side; no full /api/data refresh needed.
       } else {
         toast(res.message || "Failed to update Google Meet link", "error");
       }

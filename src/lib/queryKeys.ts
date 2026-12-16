@@ -55,6 +55,11 @@ export const qk = {
   mentorNps: (college: string, month: string) => ["mentor-nps", college, month] as const,
   clientNps: (college: string) => ["client-nps", college] as const,
   achievements: (collegeId: string) => ["achievements", collegeId] as const,
+  colleges: () => ["colleges"] as const,
+  courses: (collegeId: string) => ["courses", collegeId] as const,
+  departments: (collegeId: string) => ["departments", collegeId] as const,
+  holidays: (collegeId: string) => ["holidays", collegeId] as const,
+  academicYears: () => ["academic-years"] as const,
 } as const;
 
 // Maps the coarse change domains broadcast by AppContext mutations to the
@@ -77,6 +82,10 @@ const DOMAIN_ROOTS: Record<string, string[]> = {
   holidays: ["holidays"],
   announcements: ["announcements"],
   events: ["events"],
+  colleges: ["colleges"],
+  courses: ["courses", "departments"],
+  departments: ["departments", "courses"],
+  academicYears: ["academic-years"],
 };
 
 export function queryRootsForDomain(domain: string): string[] {

@@ -47,6 +47,31 @@ const fetchFeeDashboard = async () => {
   return data?.success ? data : null;
 };
 
+const fetchColleges = async () => {
+  const data = await apiFetch<any>("/api/colleges");
+  return data?.success ? (data.colleges || []) : [];
+};
+
+const fetchCourses = (collegeId: string) => async () => {
+  const data = await apiFetch<any>(`/api/courses?college_id=${encodeURIComponent(collegeId)}`);
+  return data?.success && Array.isArray(data.courses) ? data.courses : [];
+};
+
+const fetchDepartments = (collegeId: string) => async () => {
+  const data = await apiFetch<any>(`/api/subjects?college_id=${encodeURIComponent(collegeId)}`);
+  return data?.success && Array.isArray(data.subjects) ? data.subjects : [];
+};
+
+const fetchHolidays = (collegeId: string) => async () => {
+  const data = await apiFetch<any>(`/api/holidays?college_id=${encodeURIComponent(collegeId)}`);
+  return data?.success && Array.isArray(data.holidays) ? data.holidays : [];
+};
+
+const fetchAcademicYears = async () => {
+  const data = await apiFetch<any>("/api/semester-dates");
+  return data?.success && Array.isArray(data.years) ? data.years : [];
+};
+
 const fetchDemoReallocations = async () => {
   const data = await apiFetch<any>("/api/demo-reallocations?status=all");
   return data?.success ? (data.requests || []) : [];
@@ -90,6 +115,15 @@ export function prefetchRoleData(
   role: string,
   scope: PrefetchScope
 ) {
+  // Reference data — stable across sessions, cached by React Query (60s staleTime)
+  warm(queryClient, qk.colleges(), fetchColleges);
+  if (scope.collegeId) {
+    warm(queryClient, qk.courses(scope.collegeId), fetchCourses(scope.collegeId));
+    warm(queryClient, qk.departments(scope.collegeId), fetchDepartments(scope.collegeId));
+    warm(queryClient, qk.holidays(scope.collegeId), fetchHolidays(scope.collegeId));
+  }
+  warm(queryClient, qk.academicYears(), fetchAcademicYears);
+
   if (role === "mentor" && scope.collegeId) {
     warm(queryClient, qk.exams(scope.collegeId), fetchMentorExams(scope.collegeId));
     warm(queryClient, qk.dailyConfigs(scope.collegeId), fetchMentorDailyConfigs(scope.collegeId));
