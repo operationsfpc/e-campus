@@ -2795,10 +2795,10 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
             )}
 
             {/*  Mentor Dashboard Widgets Area */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
               {/* Left: Today's Agenda (Col-span 2) */}
               <div className="lg:col-span-2 space-y-6 min-w-0">
-                <div className="bg-white border border-slate-100 rounded-xl p-6 shadow-card flex flex-col space-y-5 h-auto lg:h-full">
+                <div className="bg-white border border-slate-100 rounded-xl p-6 shadow-card flex flex-col space-y-5">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-100 pb-4 gap-4">
                     <div className="flex items-center gap-2">
                       <CalendarCheck2 className="h-5 w-5 text-amber-500 shrink-0" />
@@ -3309,7 +3309,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
 
 
             {/*  Dedicated Metrics Grid */}
-            <div className="mt-12 mb-20 grid grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
               {/* Card 1: Timetable Target */}
               <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-card flex items-center gap-3.5 hover:shadow-card-lg transition-all">
                 <div className="h-10 w-10 rounded-xl bg-zinc-100 flex items-center justify-center text-amber-500 shrink-0">
