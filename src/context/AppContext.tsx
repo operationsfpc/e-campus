@@ -1435,6 +1435,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // ── Set current role and user from DB data ─────────────────────────────────
   const setRole = (role: Role, userId?: string, extra?: { collegeId?: string; userEmail?: string; userName?: string; isSuperAdmin?: boolean; mustChangePassword?: boolean }) => {
     role = normalizeRoleValue(role);
+    // A role switch invalidates the previous session's per-slice bookkeeping; the new
+    // role's bundle and ensureSlices will refill what its tabs need. (Data rows are left
+    // alone here — setRole also runs on session restore, and wiping mid-load would flicker.)
+    ensuredSlicesRef.current.clear();
     setCurrentRoleState(role);
     const userEmail = (extra?.userEmail || currentUser?.email || (typeof window !== "undefined" ? localStorage.getItem("fp_user_email") : "") || "").toLowerCase().trim();
     const sessionUserId = userId || currentUser?.reference_id || currentUser?.id || (typeof window !== "undefined" ? localStorage.getItem("fp_user_id") : "") || "";
@@ -1566,6 +1570,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   // ── High-speed instantaneous logout — wipes in-memory state without full reload ──
+  // Wipe every data slice held in state. The provider never unmounts on an in-app logout,
+  // so without this the previous user's rows stay in memory and can flash into the next
+  // user's first paint for any slice the login bundle skips.
+  const resetSessionData = useCallback(() => {
+    setSlots([]); setRequests([]); setApprovedHandovers([]); setAuditLogs([]);
+    setMentors([]); setColleges([]); setHrList([]); setSubjectsList([]);
+    setDepartmentsList([]); setStudents([]); setStudentAttendance([]);
+    setLeaveRequests([]); setHolidays([]); setWeeklyTasks([]); setStudentTracker([]);
+    setWeeklyAcademicTasks([]); setStudentAcademicTracker([]); setAcademicTracker([]);
+    setInterviews([]); setInterviewEvaluations([]); setApprovals([]); setLeaveBalances([]);
+    setSmes([]); setDemoSessions([]); setSubjectGroups([]); setDemoRules([]);
+    setSignupRequests([]); setDemoSwapRequests([]); setDemoReallocations([]);
+    setKamTasks([]); setCampusIssues([]); setAcademicYears([]); setAcademicEvents([]);
+    setSemesterDates([]); setFacultyLeaves([]); setSmeAvailability([]); setSmeLeaves([]);
+  }, []);
+
   const logout = useCallback(() => {
     const currentUid = currentUser?.reference_id || currentUser?.id;
     if (currentUid) {
@@ -1610,8 +1630,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setCurrentRoleState("mentor");
     setIsLoading(false);
     setIsDataLoading(false);
+    // Forget which heavy slices the previous session had loaded, so the next login (same
+    // SPA session, no reload) re-fetches them for the new user instead of trusting stale
+    // bookkeeping. Also drop the rows themselves: the provider never unmounts on logout,
+    // so without this the previous user's dataset stays in memory and can flash into the
+    // next user's first paint for any slice the login bundle skips.
+    ensuredSlicesRef.current.clear();
+    resetSessionData();
     queryClient.clear();
-  }, [currentUser, queryClient]);
+  }, [currentUser, queryClient, resetSessionData]);
 
   // Listen for global 401 session expiry events intercepted from API requests
   useEffect(() => {

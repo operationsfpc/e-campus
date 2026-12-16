@@ -144,18 +144,6 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
   const [localActiveTab, setLocalActiveTab] = useState<"dashboard" | "schedule" | "exams" | "materials" | "library" | "fees" | "profile" | "tracker" | "interviews" | "on_duty" | "more_menu">("dashboard");
 
-  // The academic-tracker slices are left off the login bundle (multi-megabyte, never
-  // first paint). This is the only student surface that renders them, so pull just
-  // those slices the first time the tracker tab is opened.
-  useEffect(() => {
-    if (localActiveTab !== "tracker") return;
-    if (studentAcademicTracker.length === 0 || academicTracker.length === 0) {
-      void reloadStudentAcademicTracker();
-      void reloadAcademicTracker();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [localActiveTab]);
-
   const studentTabAliases: Record<string, typeof localActiveTab> = {
     "home": "dashboard",
     "overview": "dashboard",
@@ -190,6 +178,20 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   })();
   const activeTab = (resolvedPropTab || localActiveTab) as typeof localActiveTab;
   const setActiveTab = onTabChange || setLocalActiveTab;
+
+  // The academic-tracker slices are left off the login bundle (multi-megabyte, never
+  // first paint). This is the only student surface that renders them, so pull just those
+  // slices the first time the tracker tab is opened. Gate on the RESOLVED tab: in the
+  // routed flow activeTab comes from the URL, so localActiveTab never changes on its own.
+  useEffect(() => {
+    if (activeTab !== "tracker") return;
+    if (studentAcademicTracker.length === 0 || academicTracker.length === 0) {
+      void reloadStudentAcademicTracker();
+      void reloadAcademicTracker();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab]);
+
   const [examClockNow, setExamClockNow] = useState(() => getServerNow());
 
   useEffect(() => {
