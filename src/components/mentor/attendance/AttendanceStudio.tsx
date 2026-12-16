@@ -152,7 +152,7 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
   setSwapSubmitting,
   setTargetStaffId,
 }) => {
-  const { requests, approvedHandovers, currentMentor, weekDates, requestHandover, students, studentAttendance, markAttendance, refreshData, saveAcademicTrackerEntry, attendanceLockEnabled } = useApp();
+  const { requests, approvedHandovers, currentMentor, weekDates, requestHandover, students, studentAttendance, markAttendance, refreshData, refreshAttendance, saveAcademicTrackerEntry, attendanceLockEnabled } = useApp();
   const { toast, confirm: showConfirm } = useToast();
   void chart;
   if (!currentMentor) return null;
@@ -704,7 +704,7 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
                     <button
                       type="button"
                       onClick={async () => {
-                        await refreshData(true);
+                        await refreshAttendance();
                       }}
                       className="px-2.5 py-1.5 bg-white hover:bg-slate-50 text-slate-700 rounded-lg text-xs font-bold border border-amber-200 shadow-2xs cursor-pointer flex items-center gap-1.5 shrink-0"
                       title="Check latest CM approval status"

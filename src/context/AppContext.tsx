@@ -2168,7 +2168,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (data.slot) {
         setSlots(prev => [...prev, data.slot]);
       } else {
-        await refreshData();
+        const slotsData = await apiFetch(`/api/slots?mentorId=${encodeURIComponent(mentorId)}`);
+        if (slotsData?.success && Array.isArray(slotsData.slots)) setSlots(slotsData.slots);
       }
       return { success: true };
     } else {
