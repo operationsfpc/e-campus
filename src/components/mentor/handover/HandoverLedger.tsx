@@ -123,7 +123,7 @@ export const HandoverLedger: React.FC<HandoverLedgerProps> = ({
 
                     return (
                       <div className="overflow-x-auto border border-slate-200 rounded-xl shadow-xs scroll-touch">
-                        <table className="w-full border-collapse text-left text-xs min-w-[700px]">
+                        <table className="w-full border-collapse text-left text-xs">
                           <thead>
                             <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase text-[9.5px] whitespace-nowrap">
                               <th className="p-3">Month</th>
