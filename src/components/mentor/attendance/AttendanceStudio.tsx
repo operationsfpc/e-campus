@@ -652,17 +652,7 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
                 </div>
               )}
 
-              {isFuture ? (
-                <div className="p-4 bg-sky-50 border border-sky-200 rounded-xl text-center text-xs text-sky-900 space-y-2 mb-2">
-                  <Clock className="h-6 w-6 mx-auto text-sky-600" />
-                  <div>
-                    <p className="font-bold text-sm text-slate-900">Class Has Not Started Yet</p>
-                    <p className="text-slate-500 mt-1">
-                      Attendance cannot be marked in advance for future classes. Marking unlocks when this period begins ({formatTimeLabel(selectedCell.time)} on {selectedCell.dateFormatted}).
-                    </p>
-                  </div>
-                </div>
-              ) : isCellPendingCM ? (
+              {isCellPendingCM ? (
                 <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 space-y-3 mb-2">
                   <div className="flex items-center justify-between gap-2 border-b border-amber-200/80 pb-2">
                     <div className="flex items-center gap-2">
@@ -780,8 +770,21 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
                   <p className="text-slate-500">This class has been handed over to <strong>{approvedReq.coverStaffName}</strong>.</p>
                 </div>
               ) : modalTab === "attendance" ? (
-                /* Two Distinct Action Choices */
-                <div className="space-y-3">
+                <>
+                  {/* Future-period note: marking stays locked, but handover is still allowed */}
+                  {isFuture && (
+                    <div className="p-4 bg-sky-50 border border-sky-200 rounded-xl text-center text-xs text-sky-900 space-y-2 mb-2">
+                      <Clock className="h-6 w-6 mx-auto text-sky-600" />
+                      <div>
+                        <p className="font-bold text-sm text-slate-900">Class Has Not Started Yet</p>
+                        <p className="text-slate-500 mt-1">
+                          Attendance cannot be marked in advance for future classes. Marking unlocks when this period begins ({formatTimeLabel(selectedCell.time)} on {selectedCell.dateFormatted}).
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                  {/* Two Distinct Action Choices */}
+                  <div className="space-y-3">
                   {/* Choice 1: Mark Attendance */}
                   <button
                     type="button"
@@ -850,6 +853,7 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
                     </div>
                   </button>
                 </div>
+              </>
               ) : (
                 /* Handover Submission Form */
                 <form onSubmit={submitAction} className="flex-1 flex flex-col min-h-0 space-y-3 overflow-y-auto overscroll-contain">
