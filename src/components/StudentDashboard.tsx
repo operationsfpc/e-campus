@@ -715,17 +715,17 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   };
 
   const studentClassDetails = getStudentClassDetails(currentStudent?.classGroup);
-  const studentSubjects = subjectsList.filter(s => {
+  const studentSubjects = useMemo(() => subjectsList.filter(s => {
     if (s.college_id && currentStudent?.college_id && s.college_id !== currentStudent.college_id) return false;
     if (s.semester && studentClassDetails.sem && s.semester.toLowerCase().trim() !== studentClassDetails.sem.toLowerCase().trim()) return false;
     if (!studentClassDetails.course) return true;
     const sDept = (s.department || "").toLowerCase().trim();
     const cLower = studentClassDetails.course.toLowerCase().trim();
     return sDept === cLower || sDept.includes(cLower) || cLower.includes(sDept);
-  });
+  }), [subjectsList, currentStudent, studentClassDetails.sem, studentClassDetails.course]);
 
   // 1. Get all slots for student's class group — using robust fuzzy + cohort matching
-  const myClassSlots = slots.filter((s) => {
+  const myClassSlots = useMemo(() => slots.filter((s) => {
     if (!currentStudent) return false;
 
     // Check college_id if set on slot and student
@@ -767,7 +767,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
     }
 
     return false;
-  });
+  }), [slots, currentStudent, studentGroupNorm, coursesList, subjectsList, studentSubjects, studentClassDetails.sem]);
 
   // Authoritative Batch Incharge (Faculty Coordinator) designated for this student's course/department
   const studentBatchIncharge = useMemo(() => {

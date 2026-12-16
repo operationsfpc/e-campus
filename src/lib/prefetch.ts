@@ -42,11 +42,6 @@ const fetchAllWeeklyPlans = async () => {
   return data?.success && Array.isArray(data.plans) ? data.plans : [];
 };
 
-const fetchFeeDashboard = async () => {
-  const data = await apiFetch<any>("/api/fees?role=fee_manager");
-  return data?.success ? data : null;
-};
-
 const fetchColleges = async () => {
   const data = await apiFetch<any>("/api/colleges");
   return data?.success ? (data.colleges || []) : [];
@@ -154,21 +149,9 @@ export function prefetchRoleData(
     return;
   }
 
-  if (role === "fee_manager") {
-    warm(queryClient, qk.fees("dashboard", "all", "all", ""), fetchFeeDashboard);
-    return;
-  }
-
-  if (role === "admin") {
-    warm(queryClient, qk.adminUsers("all"), async () => {
-      const data = await apiFetch<any>("/api/users?limit=5000");
-      return (data?.users || []) as any[];
-    });
-    warm(queryClient, qk.adminKams(), async () => {
-      const data = await apiFetch<any>("/api/kam?all=1");
-      return (data?.kamUsers || []) as any[];
-    });
-  }
+  // fee_manager and admin intentionally warm nothing beyond /api/colleges here: their
+  // heavy lists (/api/fees, /api/users?limit=5000, /api/kam?all=1) are warmed on sidebar
+  // hover by prefetchRoleTab instead of being paid for on every login.
 }
 
 /** Hover warm-up for a sidebar item, before the tab is actually opened. */

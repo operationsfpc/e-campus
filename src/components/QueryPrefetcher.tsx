@@ -12,10 +12,12 @@ import { prefetchRoleData } from "@/lib/prefetch";
  */
 export function QueryPrefetcher() {
   const queryClient = useQueryClient();
-  const { currentRole, currentMentor, colleges } = useApp();
+  const { currentRole, currentMentor, currentCAM, currentStudent, colleges } = useApp();
 
   const role = normalizeRoleValue(currentRole);
-  const collegeId = currentMentor?.college_id || "";
+  // collegeId gates the reference-data prefetch. Mentor carries it on currentMentor; CM on
+  // currentCAM; student on currentStudent. Admin/KAM span many campuses so they stay unscoped.
+  const collegeId = currentMentor?.college_id || currentCAM?.college_id || currentStudent?.college_id || "";
   const mentorId = currentMentor?.id || "";
   const collegeIds = colleges.map((c: any) => c.id).filter(Boolean).join(",");
 
