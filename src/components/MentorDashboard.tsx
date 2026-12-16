@@ -114,9 +114,25 @@ import {
   mentorMoreSections,
   mentorTabLabel,
 } from "@/lib/mentorNav";
-import { MentorPunchWidget } from "./mentor/widgets/PunchWidget";
 
-/* ─── Mentor Study Materials Studio & Courseware Hub ─── */
+const formatPunchTime = (timeStr?: string | null) => {
+  if (!timeStr) return "—";
+  if (timeStr.includes("AM") || timeStr.includes("PM")) return timeStr;
+  const parts = timeStr.split(":");
+  if (parts.length >= 2) {
+    let hours = parseInt(parts[0], 10);
+    const mins = parts[1].slice(0, 2);
+    if (!isNaN(hours)) {
+      const ampm = hours >= 12 ? "PM" : "AM";
+      const displayHours = hours % 12 || 12;
+      return `${String(displayHours).padStart(2, "0")}:${mins} ${ampm}`;
+    }
+  }
+  return timeStr;
+};
+
+/* ─── Mentor Daily Attendance Punch Widget ─── */
+const MentorPunchWidget: React.FC<{ mentor: Mentor }> = ({ mentor }) => {
   const { toast, confirm: showConfirm } = useToast();
   const { requests, setRequests, refreshData, colleges, attendanceLockEnabled } = useApp();
   const queryClient = useQueryClient();
