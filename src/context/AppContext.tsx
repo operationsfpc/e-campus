@@ -220,6 +220,9 @@ export interface Holiday {
 }
 
 export type Role = "mentor" | "hr" | "cm" | "kam" | "admin" | "student" | "fee_manager" | "sme" | "L and D";
+
+/** Slices that are fetched on demand (ensureSlices) rather than shipped in the login bundle. */
+const LAZY_TRACKER_SLICES = ["studentTracker", "weeklyTasks", "weeklyAcademicTasks", "academicTracker", "studentAcademicTracker"];
 export type ShiftType = "shift_1" | "shift_2" | "general";
 
 export interface WeeklyTask {
@@ -952,6 +955,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     queryClient.invalidateQueries({
       predicate: (query) => roots.has(String(query.queryKey[0] ?? "")),
     });
+    // Lazily-loaded tracker slices are cached in ensuredSlicesRef. A write to any of them
+    // must drop the cache so the next tab open re-reads instead of showing stale rows.
+    if (LAZY_TRACKER_SLICES.includes(domain)) {
+      for (const slice of LAZY_TRACKER_SLICES) ensuredSlicesRef.current.delete(slice);
+    }
     announceDataChanged(domain);
   }, [queryClient]);
 

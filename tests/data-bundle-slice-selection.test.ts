@@ -116,4 +116,16 @@ describe("GET /api/data slice selection", () => {
     expect(body.academicTracker).toBeUndefined();
     expect(Array.isArray(body.mentors)).toBe(true);
   });
+
+  it("the mentor login lean skip drops all five tab-scoped slices", async () => {
+    // Mirrors MENTOR_LEAN_SLICES in AppContext: the mentor home tab reads none of these.
+    const body = await loadAs("mentor", "?skip=studentAcademicTracker,academicTracker,studentTracker,weeklyTasks,weeklyAcademicTasks");
+    for (const key of ["studentAcademicTracker", "academicTracker", "studentTracker", "weeklyTasks", "weeklyAcademicTasks"]) {
+      expect(body[key], `${key} still shipped at mentor login`).toBeUndefined();
+    }
+    // The home tab's own slices must still ship.
+    expect(Array.isArray(body.slots)).toBe(true);
+    expect(Array.isArray(body.students)).toBe(true);
+    expect(Array.isArray(body.mentors)).toBe(true);
+  });
 });
