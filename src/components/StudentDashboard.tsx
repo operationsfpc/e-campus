@@ -335,6 +335,9 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   const [submittingUrlMap, setSubmittingUrlMap] = useState<Record<number, boolean>>({});
   const [studentUploadType, setStudentUploadType] = useState<Record<number, "url" | "file">>({});
   const [submissionFileDrafts, setSubmissionFileDrafts] = useState<Record<string, File | undefined>>({});
+  // Academic marks submission draft + loading state per week
+  const [acadMarksDraft, setAcadMarksDraft] = useState<Record<number, { quiz?: number; assessment?: number; assignment?: number }>>({});
+  const [submittingAcadMarks, setSubmittingAcadMarks] = useState<Record<number, boolean>>({});
 
   // State for OPAC library search
   const [librarySearch, setLibrarySearch] = useState("");
@@ -4750,6 +4753,107 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                                   </div>
                                 </div>
                               </div>
+
+                                {/* Academic Marks Submission Form */}
+                                {task && !isEvaluated && !isSubmitted && (
+                                  <div className="mt-4 bg-white border border-slate-100 rounded-xl p-4 shadow-card space-y-3">
+                                    <span className="text-[9px] text-slate-400 font-extrabold uppercase tracking-wider block">
+                                      Enter Your Marks (0–10 each)
+                                    </span>
+                                    <form
+                                      onSubmit={async (e) => {
+                                        e.preventDefault();
+                                        const formData = new FormData(e.target as HTMLFormElement);
+                                        const quizVal = Number(formData.get("quizMarks")) || 0;
+                                        const assessmentVal = Number(formData.get("assessmentMarks")) || 0;
+                                        const assignmentVal = Number(formData.get("assignmentMarks")) || 0;
+
+                                        setSubmittingAcadMarks(prev => ({ ...prev, [wk]: true }));
+                                        const res = await gradeStudentAcademicTask({
+                                          studentEmail: (currentStudent?.email || "").toLowerCase().trim(),
+                                          studentId: (currentStudent?.id || "").toLowerCase().trim(),
+                                          classGroup: currentStudent?.classGroup || "",
+                                          subject: activeAcadSubjName,
+                                          weekNumber: wk,
+                                          quizMarks: quizVal,
+                                          assessmentMarks: assessmentVal,
+                                          assignmentMarks: assignmentVal
+                                        });
+                                        setSubmittingAcadMarks(prev => ({ ...prev, [wk]: false }));
+                                        if (!res.success) {
+                                          toast(res.message || "Failed to submit marks.", "error");
+                                        } else {
+                                          setAcadMarksDraft(prev => {
+                                            const next = { ...prev };
+                                            delete next[wk];
+                                            return next;
+                                          });
+                                          toast("Marks submitted successfully!", "success");
+                                        }
+                                      }}
+                                      className="grid grid-cols-1 sm:grid-cols-3 gap-3"
+                                    >
+                                      {/* Quiz Input */}
+                                      <div className="space-y-2">
+                                        <label className="text-[9px] font-black text-amber-800 uppercase block">Quiz</label>
+                                        <input
+                                          type="number"
+                                          name="quizMarks"
+                                          min={0}
+                                          max={10}
+                                          step={1}
+                                          defaultValue={acadMarksDraft[wk]?.quiz ?? qMarks ?? ""}
+                                          disabled={submittingAcadMarks[wk]}
+                                          required
+                                          className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-amber-500 bg-white"
+                                        />
+                                      </div>
+
+                                      {/* Assessment Input */}
+                                      <div className="space-y-2">
+                                        <label className="text-[9px] font-black text-amber-800 uppercase block">Assessment</label>
+                                        <input
+                                          type="number"
+                                          name="assessmentMarks"
+                                          min={0}
+                                          max={10}
+                                          step={1}
+                                          defaultValue={acadMarksDraft[wk]?.assessment ?? asMarks ?? ""}
+                                          disabled={submittingAcadMarks[wk]}
+                                          required
+                                          className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-amber-500 bg-white"
+                                        />
+                                      </div>
+
+                                      {/* Assignment Input */}
+                                      <div className="space-y-2">
+                                        <label className="text-[9px] font-black text-emerald-800 uppercase block">Assignment</label>
+                                        <input
+                                          type="number"
+                                          name="assignmentMarks"
+                                          min={0}
+                                          max={10}
+                                          step={1}
+                                          defaultValue={acadMarksDraft[wk]?.assignment ?? agMarks ?? ""}
+                                          disabled={submittingAcadMarks[wk]}
+                                          required
+                                          className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-amber-500 bg-white"
+                                        />
+                                      </div>
+
+                                      {/* Submit Button */}
+                                      <div className="col-span-3 flex items-end">
+                                        <button
+                                          type="submit"
+                                          disabled={submittingAcadMarks[wk]}
+                                          className="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 text-white border border-white/10 text-xs font-bold rounded-lg cursor-pointer transition-colors shadow-2xs disabled:opacity-50"
+                                        >
+                                          {submittingAcadMarks[wk] ? "Saving…" : "Submit Marks"}
+                                        </button>
+                                      </div>
+                                    </form>
+                                  </div>
+                                )}
 
                               {/* Faculty Feedback */}
                               {entry?.feedback && (
