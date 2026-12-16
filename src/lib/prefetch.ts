@@ -62,11 +62,6 @@ const fetchDepartments = (collegeId: string) => async () => {
   return data?.success && Array.isArray(data.subjects) ? data.subjects : [];
 };
 
-const fetchHolidays = (collegeId: string) => async () => {
-  const data = await apiFetch<any>(`/api/holidays?college_id=${encodeURIComponent(collegeId)}`);
-  return data?.success && Array.isArray(data.holidays) ? data.holidays : [];
-};
-
 const fetchAcademicYears = async () => {
   const data = await apiFetch<any>("/api/semester-dates");
   return data?.success && Array.isArray(data.years) ? data.years : [];
@@ -115,14 +110,18 @@ export function prefetchRoleData(
   role: string,
   scope: PrefetchScope
 ) {
-  // Reference data — stable across sessions, cached by React Query (60s staleTime)
+  const isAcademicConfigRole = ["admin", "cm", "kam"].includes(role);
+
+  // Reference data — stable across sessions, cached by React Query (60s staleTime).
+  // colleges GET is open to all authenticated roles; courses/subjects/semester-dates
+  // are academic-config endpoints restricted to admin/cm/kam. Other roles receive
+  // these same slices role-scoped through /api/data instead.
   warm(queryClient, qk.colleges(), fetchColleges);
-  if (scope.collegeId) {
+  if (isAcademicConfigRole && scope.collegeId) {
     warm(queryClient, qk.courses(scope.collegeId), fetchCourses(scope.collegeId));
     warm(queryClient, qk.departments(scope.collegeId), fetchDepartments(scope.collegeId));
-    warm(queryClient, qk.holidays(scope.collegeId), fetchHolidays(scope.collegeId));
+    warm(queryClient, qk.academicYears(), fetchAcademicYears);
   }
-  warm(queryClient, qk.academicYears(), fetchAcademicYears);
 
   if (role === "mentor" && scope.collegeId) {
     warm(queryClient, qk.exams(scope.collegeId), fetchMentorExams(scope.collegeId));
