@@ -114,25 +114,9 @@ import {
   mentorMoreSections,
   mentorTabLabel,
 } from "@/lib/mentorNav";
+import { MentorPunchWidget } from "./mentor/widgets/PunchWidget";
 
-const formatPunchTime = (timeStr?: string | null) => {
-  if (!timeStr) return "—";
-  if (timeStr.includes("AM") || timeStr.includes("PM")) return timeStr;
-  const parts = timeStr.split(":");
-  if (parts.length >= 2) {
-    let hours = parseInt(parts[0], 10);
-    const mins = parts[1].slice(0, 2);
-    if (!isNaN(hours)) {
-      const ampm = hours >= 12 ? "PM" : "AM";
-      const displayHours = hours % 12 || 12;
-      return `${String(displayHours).padStart(2, "0")}:${mins} ${ampm}`;
-    }
-  }
-  return timeStr;
-};
-
-/* ─── Mentor Daily Attendance Punch Widget ─── */
-const MentorPunchWidget: React.FC<{ mentor: Mentor }> = ({ mentor }) => {
+/* ─── Mentor Study Materials Studio & Courseware Hub ─── */
   const { toast, confirm: showConfirm } = useToast();
   const { requests, setRequests, refreshData, colleges, attendanceLockEnabled } = useApp();
   const queryClient = useQueryClient();
@@ -4375,24 +4359,24 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
         const MENTOR_SIDEBAR_SECTIONS = MENTOR_NAV_SECTIONS;
 
         return (
-          <aside className={`hidden md:flex shrink-0 flex-col justify-between sticky top-6 z-30 floating-sidebar transition-all duration-300 ${isCollapsed ? "w-20 p-3" : "w-64 p-5"}`}>
-            <div className="flex flex-col flex-1 min-h-0 overflow-y-auto pr-0.5">
+          <aside className={`hidden md:flex shrink-0 flex-col justify-between sticky top-6 z-30 floating-sidebar transition-all duration-300 ${isCollapsed ? "w-20 p-3" : "w-64 p-4"}`}>
+            <div className="flex flex-col flex-1 min-h-0 overflow-y-auto custom-scrollbar">
               {isCollapsed ? (
-                <button type="button" onClick={() => { setJumpQuery(""); setIsJumpOpen(true); }} aria-label="Jump to a section (Ctrl or Command K)" title="Jump to a section (Ctrl/\u2318K)" className="mb-2 mx-auto flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer"><Search className="h-4 w-4" /></button>
+                <button type="button" onClick={() => { setJumpQuery(""); setIsJumpOpen(true); }} aria-label="Jump to a section (Ctrl or Command K)" title="Jump to a section (Ctrl/\u2318K)" className="mb-3 mx-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/60 text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer transition-colors"><Search className="h-4 w-4" /></button>
               ) : (
-                <button type="button" onClick={() => { setJumpQuery(""); setIsJumpOpen(true); }} className="mb-2 flex w-full items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-bold text-slate-500 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer"><Search className="h-3.5 w-3.5 shrink-0" /> Jump to a section <kbd className="ml-auto rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-black">Ctrl K</kbd></button>
+                <button type="button" onClick={() => { setJumpQuery(""); setIsJumpOpen(true); }} className="mb-3 flex w-full shrink-0 items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/60 px-3 py-2 text-xs font-bold text-slate-500 dark:text-slate-300 hover:text-slate-900 hover:border-slate-300 dark:hover:text-white cursor-pointer transition-colors"><Search className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">Jump to a section</span> <kbd className="ml-auto shrink-0 rounded bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 px-1.5 py-0.5 text-[10px] font-black text-slate-500">Ctrl K</kbd></button>
               )}
-              <nav className={`sidebar-role-mentor py-1 space-y-2.5 ${isCollapsed ? "px-1" : "px-3"}`}>
+              <nav className={`sidebar-role-mentor py-1 space-y-2.5 ${isCollapsed ? "px-0.5" : "px-0"}`}>
                 {MENTOR_SIDEBAR_SECTIONS.map((section, sIdx) => (
                   <div key={section.title} className="space-y-0.5">
                     {!isCollapsed ? (
                       section.title === "My Development & Requests" ? (
-                        <button type="button" onClick={() => setIsDevOpen((v) => !v)} aria-expanded={isDevOpen} className="w-full flex items-center justify-between px-3 pb-1 pt-2 border-t border-slate-100/70 dark:border-slate-800/60 text-[9px] font-black uppercase tracking-wider text-amber-400 dark:text-amber-400 cursor-pointer">
+                        <button type="button" onClick={() => setIsDevOpen((v) => !v)} aria-expanded={isDevOpen} className="w-full flex items-center justify-between px-3 pb-1 pt-2.5 border-t border-slate-100/80 dark:border-slate-800/70 text-[10px] font-black uppercase tracking-wider text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300 cursor-pointer transition-colors">
                           <span>{section.title}</span>
                           <ChevronDown className={`h-3.5 w-3.5 transition-transform ${isDevOpen ? "rotate-180" : ""}`} />
                         </button>
                       ) : (
-                        <div className={`px-3 pb-1 text-[9px] font-black uppercase tracking-wider text-amber-400 dark:text-amber-400 ${sIdx > 0 ? "pt-2 border-t border-slate-100/70 dark:border-slate-800/60" : "pt-0.5"}`}>
+                        <div className={`px-3 pb-1 text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500 ${sIdx > 0 ? "pt-2.5 border-t border-slate-100/80 dark:border-slate-800/70" : "pt-0.5"}`}>
                           {section.title}
                         </div>
                       )
@@ -4419,9 +4403,9 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
               </nav>
             </div>
 
-            {/* User profile card & collapse button at bottom */}
-            <div className="border-t border-slate-100/85 dark:border-slate-800 pt-4 space-y-3 shrink-0">
-              <div className="flex justify-center pt-1">
+            {/* Collapse toggle at bottom */}
+            <div className="border-t border-slate-100/85 dark:border-slate-800 pt-3.5 shrink-0">
+              <div className="flex justify-center">
                 <button
                   type="button"
                   onClick={() => setIsCollapsed((prev) => {
@@ -4520,7 +4504,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
               <div className="space-y-6">
                 {MENTOR_MORE_SECTIONS.map((section) => (
                   <div key={section.title} className="space-y-2.5">
-                    <h3 className="text-[10px] font-black uppercase tracking-wider text-amber-400 dark:text-amber-400 px-1">{section.title}</h3>
+                    <h3 className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500 px-1">{section.title}</h3>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       {section.items.map((item) => {
                         const Icon = item.icon;

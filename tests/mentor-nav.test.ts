@@ -87,4 +87,12 @@ describe("Mentor navigation single-source model", () => {
     expect(dashboardLayoutSource).toContain('normalizeRoleValue(currentRole) === "mentor" && "Mentor Workspace"');
     expect(dashboardLayoutSource).not.toContain("Faculty Workspace");
   });
+
+  it("keeps Mentor sidebar section headers muted slate instead of remapped amber/mint accent", () => {
+    const navMatch = mentorDashboardSource.match(/<nav className=\{`sidebar-role-mentor[\s\S]*?<\/nav>/);
+    expect(navMatch, "desktop mentor sidebar nav found").toBeTruthy();
+    expect(navMatch![0]).not.toContain("text-amber-400");
+    expect(navMatch![0]).toContain("text-slate-400");
+    expect(navMatch![0]).not.toContain('"px-3"');
+  });
 });
