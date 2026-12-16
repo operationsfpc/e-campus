@@ -3309,7 +3309,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
 
 
             {/*  Dedicated Metrics Grid */}
-            <div className="mt-8 mb-10 grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="mt-12 mb-20 grid grid-cols-2 lg:grid-cols-4 gap-6">
               {/* Card 1: Timetable Target */}
               <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-card flex items-center gap-3.5 hover:shadow-card-lg transition-all">
                 <div className="h-10 w-10 rounded-xl bg-zinc-100 flex items-center justify-center text-amber-500 shrink-0">
