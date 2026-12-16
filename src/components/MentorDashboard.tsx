@@ -2782,9 +2782,9 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                 </div>
               </div>
             )}
-            {!isDataLoading && (
+            {!isDataLoading && currentMentor && (
               <>
-                {currentMentor && <MentorPunchWidget mentor={currentMentor} />}
+                <MentorPunchWidget mentor={currentMentor} />
             {mentorAttentionCount > 0 && (
               <div role="status" className="flex flex-wrap items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3">
                 <span className="text-xs font-black text-amber-900">Needs your reply ({mentorAttentionCount}):</span>
@@ -3360,6 +3360,20 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
               </div>
             </div>
           </>
+        )}
+        {!isDataLoading && !currentMentor && (
+          <div className="space-y-6">
+            <div className="bg-white border border-slate-100 rounded-2xl p-6 shadow-card animate-pulse">
+              <div className="flex items-center gap-3">
+                <div className="h-9 w-9 rounded-xl bg-slate-200 flex items-center justify-center shrink-0" />
+                <div>
+                  <div className="h-3 bg-slate-200 rounded w-full mb-3" />
+                  <div className="h-3 bg-slate-200 rounded w-full" />
+                </div>
+              </div>
+            </div>
+            <p className="text-center text-slate-500 text-xs">Loading mentor profile…</p>
+          </div>
         )}
       </>
     )}
