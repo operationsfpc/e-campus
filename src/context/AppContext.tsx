@@ -605,6 +605,8 @@ interface AppContextProps {
   reloadStudentAcademicTracker: () => Promise<void>;
   reloadWeeklyAcademicTasks: () => Promise<void>;
   reloadAcademicTracker: () => Promise<void>;
+  /** Fetch only the slices a tab renders that are not already held in state. */
+  ensureSlices: (names: string[]) => Promise<void>;
   refreshAttendance: (collegeId?: string, options?: { limit?: number; days?: number; startDate?: string; endDate?: string; department?: string; semester?: string; section?: string }) => Promise<void>;
   refreshRequests: () => Promise<void>;
   students: Student[];
@@ -958,6 +960,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // initApp, or import + refresh) could resolve out of order and the OLDER
   // snapshot would land last, resurrecting deleted records on screen.
   const refreshDataSeq = useRef(0);
+  // Slices already delivered to state this session, so a tab that opens later does not
+  // re-download what a full refresh (or an earlier ensureSlices) already brought in.
+  const ensuredSlicesRef = useRef<Set<string>>(new Set());
   const refreshDataInFlight = useRef<{ key: string; promise: Promise<any> } | null>(null);
   const refreshDataImpl = async (silent: boolean = true, scope?: { role: Role; userId: string }, opts?: { light?: boolean; skipHeavy?: boolean }) => {
     const sessionUser = sessionUserRef.current;
@@ -998,7 +1003,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
       }
 
-      const leanQuery = opts?.skipHeavy ? "&skip=studentAcademicTracker,academicTracker" : "";
+      // Login bootstrap: leave off the slices no first-paint view renders. A mentor's home
+      // tab reads none of the tracker/weekly slices — its sub-tabs pull them on open via
+      // ensureSlices — so they stay off the login payload entirely. Other roles keep the
+      // two multi-megabyte trackers off and load the rest as before.
+      const MENTOR_LEAN_SLICES = "studentAcademicTracker,academicTracker,studentTracker,weeklyTasks,weeklyAcademicTasks";
+      const HEAVY_LEAN_SLICES = "studentAcademicTracker,academicTracker";
+      const leanQuery = opts?.skipHeavy
+        ? `&skip=${role === "mentor" ? MENTOR_LEAN_SLICES : HEAVY_LEAN_SLICES}`
+        : "";
       const data = await apiFetch(`/api/data?role=${role}&userId=${encodeURIComponent(userId)}${opts?.light ? "&light=1" : ""}${leanQuery}`);
       if (sessionUserRef.current !== sessionUser) return;
       if (data.success) {
@@ -1056,6 +1069,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (data.academicEvents) setAcademicEvents(data.academicEvents);
         if (Array.isArray(data.semesterDates)) setSemesterDates(data.semesterDates);
         if (data.systemSettings) setSystemSettings(prev => ({ ...prev, ...data.systemSettings }));
+
+        // Remember which heavy slices this response actually carried, so a tab opened later
+        // does not re-fetch what the bundle (or an earlier ensureSlices) already delivered.
+        for (const sliceName of ["studentTracker", "weeklyTasks", "weeklyAcademicTasks", "academicTracker", "studentAcademicTracker"]) {
+          if ((data as any)[sliceName] !== undefined) ensuredSlicesRef.current.add(sliceName);
+        }
 
         return {
           mentors: data.mentors || [] as Mentor[],
@@ -1213,6 +1232,33 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
     } catch (e) {
       console.warn("Error reloading academic tracker:", e);
+    }
+  }, [currentRole, currentUser]);
+
+  // ── Per-tab slice demand ──
+  // A dashboard reports which slices its current tab renders; this fetches only the ones
+  // not already held, so opening a tab never re-downloads the whole bundle. Slices already
+  // ensured this session are remembered, so switching back and forth stays free.
+  const ensureSlices = useCallback(async (names: string[]) => {
+    const sessionUser = sessionUserRef.current;
+    if (!sessionUser || sessionUser.mustChangePassword) return;
+    const missing = names.filter((n) => !ensuredSlicesRef.current.has(n));
+    if (missing.length === 0) return;
+    missing.forEach((n) => ensuredSlicesRef.current.add(n));
+    try {
+      const role = currentRole || currentUser?.role || "";
+      const userId = currentUser?.reference_id || currentUser?.id || "";
+      const data = await fetchDataBundle(role, userId, missing.join(","));
+      if (sessionUserRef.current !== sessionUser || !data?.success) return;
+      if (data.studentTracker !== undefined) setStudentTracker(data.studentTracker);
+      if (data.weeklyTasks !== undefined) setWeeklyTasks(data.weeklyTasks);
+      if (data.weeklyAcademicTasks !== undefined) setWeeklyAcademicTasks(data.weeklyAcademicTasks);
+      if (data.academicTracker !== undefined) setAcademicTracker(data.academicTracker);
+      if (data.studentAcademicTracker !== undefined) setStudentAcademicTracker(data.studentAcademicTracker);
+    } catch (e) {
+      // Let a later tab open retry instead of caching a failed fetch as "loaded".
+      missing.forEach((n) => ensuredSlicesRef.current.delete(n));
+      console.warn("Error ensuring slices:", e);
     }
   }, [currentRole, currentUser]);
 
@@ -4180,6 +4226,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     reloadStudentAcademicTracker,
     reloadWeeklyAcademicTasks,
     reloadAcademicTracker,
+    ensureSlices,
     students,
     updateStudent,
     deleteStudent,
@@ -4328,6 +4375,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     reloadStudentAcademicTracker,
     reloadWeeklyAcademicTasks,
     reloadAcademicTracker,
+    ensureSlices,
     currentUser,
     isAuthenticated,
     isSuperAdmin,

@@ -148,6 +148,15 @@ export interface MentorDashboardProps {
   onTabChange?: (tab: "home" | "timetable" | "handovers" | "attendance" | "exams" | "profile" | "tracker" | "academic_tracker" | "materials" | "demo_evaluations" | "more_menu" | "leave_requests" | "interviews" | "weekly_plan" | "my_skill_tracker" | "student_log") => void;
 }
 
+/**
+ * Slices each mentor tab renders that the login bundle no longer carries. The home tab
+ * reads none of these; its sub-tabs pull exactly what they need when they become active.
+ */
+const MENTOR_TAB_SLICES: Record<string, string[]> = {
+  tracker: ["weeklyTasks", "studentTracker"],
+  academic_tracker: ["weeklyAcademicTasks", "studentAcademicTracker", "academicTracker"]
+};
+
 export const MentorDashboard: React.FC<MentorDashboardProps> = ({
   activeTab: propActiveTab,
   onTabChange
@@ -176,6 +185,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
     studentAttendance,
     markAttendance,
     refreshData,
+    ensureSlices,
     holidays,
     leaveRequests,
     weeklyTasks,
@@ -671,6 +681,13 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
     return MENTOR_TAB_IDS.includes(mapped) ? mapped : undefined;
   })();
   const activeTab = (resolvedPropTab || localActiveTab) as typeof localActiveTab;
+
+  // Per-tab data demand: the login bundle only carries what the home tab renders, so each
+  // tab that needs more pulls exactly those slices when it becomes active.
+  useEffect(() => {
+    const slices = MENTOR_TAB_SLICES[activeTab];
+    if (slices && slices.length) void ensureSlices(slices);
+  }, [activeTab, ensureSlices]);
 
   // useTransition: marks tab switches as non-urgent so the current UI stays
   // responsive while React prepares the new tab content in the background.
