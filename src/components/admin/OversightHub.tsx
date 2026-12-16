@@ -281,9 +281,10 @@ export function OversightHub() {
 
   // ── Infographics Data ────────────────────────────────────────────────────────────
   const handoverData = useMemo(() => {
+    const mentorCollege = new Map<string, string | undefined>(mentors.map((m) => [m.id, m.college_id]));
     const scopedRequests = scoped(
       requests as any[],
-      (r) => r.mentorObj?.college_id || mentors.find((m) => m.id === r.requestorId)?.college_id
+      (r) => r.mentorObj?.college_id || mentorCollege.get(r.requestorId)
     );
     const pending = scopedRequests.filter((r) => isAnyPendingCmRequest(r.status)).length;
     const approved = approvedHandovers.filter(
@@ -295,7 +296,7 @@ export function OversightHub() {
         Pending: (requests as any[]).filter(
           (r) =>
             (isAnyPendingCmRequest(r.status)) &&
-            mentors.find((m) => m.id === r.requestorId)?.college_id === c.id
+            mentorCollege.get(r.requestorId) === c.id
         ).length,
         Approved: (approvedHandovers as any[]).filter((h) => (h as any).college_id === c.id).length
       }))
@@ -343,9 +344,11 @@ export function OversightHub() {
 
   const workloadData = useMemo(() => {
     const scopedMentors = scoped(mentors as any[]);
+    const slotsPerMentor = new Map<string, number>();
+    for (const s of slots as any[]) slotsPerMentor.set(s.mentorId, (slotsPerMentor.get(s.mentorId) || 0) + 1);
     return scopedMentors
       .map((m) => {
-        const hours = slots.filter((s) => s.mentorId === m.id).length;
+        const hours = slotsPerMentor.get(m.id) || 0;
         return {
           name: m.name.length > 12 ? m.name.slice(0, 12) + "…" : m.name,
           hours,
