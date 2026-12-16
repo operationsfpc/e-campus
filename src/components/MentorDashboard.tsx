@@ -2714,7 +2714,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
 
 
         {activeTab === "home" && (
-          <>
+          <div className="space-y-6">
             {/* Loading state — shown while initial data fetch is in flight */}
             {isDataLoading && (
               <div className="space-y-6">
@@ -2797,7 +2797,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
             {/*  Mentor Dashboard Widgets Area */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               {/* Left: Today's Agenda (Col-span 2) */}
-              <div className="lg:col-span-2 space-y-6">
+              <div className="lg:col-span-2 space-y-6 min-w-0">
                 <div className="bg-white border border-slate-100 rounded-xl p-6 shadow-card flex flex-col space-y-5 h-auto lg:h-full">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-100 pb-4 gap-4">
                     <div className="flex items-center gap-2">
@@ -3375,7 +3375,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
             <p className="text-center text-slate-500 text-xs">Loading mentor profile…</p>
           </div>
         )}
-      </>
+      </div>
     )}
         {activeTab === "timetable" && currentMentor && (
           <TimetableView
