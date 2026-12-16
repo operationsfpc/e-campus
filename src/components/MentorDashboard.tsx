@@ -16,6 +16,8 @@ import {
   resolveSkillTaskWindow,
 } from "@/lib/skillTaskDates";
 import { ALL_SEMESTERS, DEFAULT_SEMESTERS, getSemestersForCourse, getCurrentSemesterForCourse, getCurrentTermSemesterForYear } from "@/lib/semesters";
+import { getShortSemLabel, getYearForClass } from "@/lib/mentor/semester";
+import { parseSlotStartTime, parseSlotStartTimeForDate, parseSlotEndTimeForDate } from "@/lib/mentor/attendance";
 import { qk } from "@/lib/queryKeys";
 import { prefetchRoleTab } from "@/lib/prefetch";
 import { isAwaitingCm, isAnyPendingCmRequest, isLateAttendanceRequest } from "@/lib/requestStatus";
@@ -1035,52 +1037,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
     return res;
   };
 
-  const getShortSemLabel = (semStr: string): string => {
-    if (!semStr) return "";
-    const s = semStr.toLowerCase();
-    if (s.includes("vi") || s.includes("6")) return "Sem VI";
-    if (s.includes("iv") || s.includes("4")) return "Sem IV";
-    if (s.includes("v") || s.includes("5")) return "Sem V";
-    if (s.includes("iii") || s.includes("3")) return "Sem III";
-    if (s.includes("ii") || s.includes("2")) return "Sem II";
-    if (s.includes("i") || s.includes("1")) return "Sem I";
-    return semStr;
-  };
 
-  const getYearForClass = (classGroup?: string) => {
-    if (!classGroup) return "";
-    const cg = classGroup.toLowerCase();
-
-    // 1. Check explicit semester numbers
-    if (cg.includes("sem vi") || cg.includes("sem 6") || cg.includes("semester vi") || cg.includes("semester 6")) return "3rd Year";
-    if (cg.includes("sem v") || cg.includes("sem 5") || cg.includes("semester v") || cg.includes("semester 5")) return "3rd Year";
-    if (cg.includes("sem iv") || cg.includes("sem 4") || cg.includes("semester iv") || cg.includes("semester 4")) return "2nd Year";
-    if (cg.includes("sem iii") || cg.includes("sem 3") || cg.includes("semester iii") || cg.includes("semester 3")) return "2nd Year";
-    if (cg.includes("sem ii") || cg.includes("sem 2") || cg.includes("semester ii") || cg.includes("semester 2")) return "1st Year";
-    if (cg.includes("sem i") || cg.includes("sem 1") || cg.includes("semester i") || cg.includes("semester 1")) return "1st Year";
-
-    // 2. Check by cohort year in parentheses (dynamic calculation)
-    const batchMatch = cg.match(/(20\d{2})\s*[-–]\s*(20\d{2})/);
-    if (batchMatch) {
-      const batchStart = parseInt(batchMatch[1], 10);
-      const batchEnd = parseInt(batchMatch[2], 10);
-      // Authoritative server-calibrated time (prevents mobile clock manipulation)
-    const now = getServerNow();
-      const academicYear = now.getMonth() >= 5 ? now.getFullYear() : now.getFullYear() - 1;
-      const yearLabels = ["1st Year", "2nd Year", "3rd Year", "4th Year"];
-      const maxYear = Math.max(1, batchEnd - batchStart);
-      const yearOfStudy = academicYear - batchStart + 1;
-      return yearLabels[Math.min(Math.max(yearOfStudy, 1), maxYear) - 1] ?? "";
-    }
-
-    // 3. Fallback to explicit year strings and Roman numeral prefixes (e.g. III BCA, II BCA)
-    if (cg.includes("3rd year") || cg.includes("3rdyr") || cg.includes("3rd yr") || cg.includes("3nd year") || cg.includes("3ndyr") || cg.startsWith("iii ") || cg.startsWith("iii-") || cg.includes(" iii ") || cg.endsWith(" iii")) return "3rd Year";
-    if (cg.includes("2nd year") || cg.includes("2ndyr") || cg.includes("2nd yr") || cg.startsWith("ii ") || cg.startsWith("ii-") || cg.includes(" ii ") || cg.endsWith(" ii")) return "2nd Year";
-    if (cg.includes("1st year") || cg.includes("1styr") || cg.includes("1st yr") || cg.includes("1nd year") || cg.includes("1ndyr") || cg.startsWith("i ") || cg.startsWith("i-") || cg.includes(" i ") || cg.endsWith(" i")) return "1st Year";
-    if (cg.includes("4th year") || cg.includes("4thyr") || cg.includes("4th yr") || cg.startsWith("iv ") || cg.startsWith("iv-") || cg.includes(" iv ") || cg.endsWith(" iv")) return "4th Year";
-
-    return "";
-  };
 
   const getClassGroupLabel = (classGroup?: string) => {
     if (!classGroup) return "";
@@ -1090,97 +1047,8 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
     return `${shortDept}${yearStr ? ` ${yearStr}` : ""}${calculatedSem ? ` (${calculatedSem})` : ""}`;
   };
 
-  // Parse the START time from a slot time string (e.g. "8.20 AM - 9.10 AM", "9.00 A.M to 10.00 A.M")
-  const parseSlotStartTime = (timeStr: string): Date | null => {
-    const match = timeStr.match(/(\d{1,2})[.:]\s*(\d{2})\s*(A\.?M\.?|P\.?M\.?)/i);
-    if (!match) return null;
-    let hours = parseInt(match[1], 10);
-    const minutes = parseInt(match[2], 10);
-    const period = match[3].replace(/\./g, "").toUpperCase();
-    if (period === "PM" && hours !== 12) hours += 12;
-    if (period === "AM" && hours === 12) hours = 0;
-    // Authoritative server-calibrated time (prevents mobile clock manipulation)
-    const now = getServerNow();
-    return new Date(now.getFullYear(), now.getMonth(), now.getDate(), hours, minutes, 0);
-  };
 
-  const parseSlotStartTimeForDate = (timeStr: string, dateStr: string): Date | null => {
-    const match = timeStr.match(/(\d{1,2})[.:]\s*(\d{2})\s*(A\.?M\.?|P\.?M\.?)/i);
-    if (!match) return null;
-    let hours = parseInt(match[1], 10);
-    const minutes = parseInt(match[2], 10);
-    const period = match[3].replace(/\./g, "").toUpperCase();
-    if (period === "PM" && hours !== 12) hours += 12;
-    if (period === "AM" && hours === 12) hours = 0;
 
-    let year = new Date().getFullYear();
-    let month = new Date().getMonth();
-    let day = new Date().getDate();
-
-    if (dateStr.includes("-")) {
-      const parts = dateStr.split("-");
-      if (parts.length === 3) {
-        year = parseInt(parts[0], 10);
-        month = parseInt(parts[1], 10) - 1;
-        day = parseInt(parts[2], 10);
-      }
-    } else {
-      const parts = dateStr.split(" ");
-      if (parts.length >= 2) {
-        day = parseInt(parts[0], 10);
-        const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-        const mName = parts[1].substring(0, 3);
-        const mIdx = monthNames.findIndex(m => m.toLowerCase() === mName.toLowerCase());
-        if (mIdx !== -1) month = mIdx;
-        if (parts.length >= 3) year = parseInt(parts[2], 10);
-      }
-    }
-
-    return new Date(year, month, day, hours, minutes, 0);
-  };
-
-  const parseSlotEndTimeForDate = (timeStr: string, dateStr: string): Date | null => {
-    const regex = /(\d{1,2})[.:]\s*(\d{2})\s*(A\.?M\.?|P\.?M\.?)?/gi;
-    const matches = Array.from(timeStr.matchAll(regex));
-    if (!matches || matches.length === 0) return null;
-
-    const targetMatch = matches.length >= 2 ? matches[1] : matches[0];
-    let hours = parseInt(targetMatch[1], 10);
-    const minutes = parseInt(targetMatch[2], 10);
-    const periodStr = targetMatch[3] || (matches.length >= 2 && matches[0][3] ? matches[0][3] : "");
-    const period = periodStr ? periodStr.replace(/\./g, "").toUpperCase() : "";
-    if (period === "PM" && hours !== 12) hours += 12;
-    if (period === "AM" && hours === 12) hours = 0;
-
-    let year = new Date().getFullYear();
-    let month = new Date().getMonth();
-    let day = new Date().getDate();
-
-    if (dateStr.includes("-")) {
-      const parts = dateStr.split("-");
-      if (parts.length === 3) {
-        year = parseInt(parts[0], 10);
-        month = parseInt(parts[1], 10) - 1;
-        day = parseInt(parts[2], 10);
-      }
-    } else {
-      const parts = dateStr.split(" ");
-      if (parts.length >= 2) {
-        day = parseInt(parts[0], 10);
-        const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-        const mName = parts[1].substring(0, 3);
-        const mIdx = monthNames.findIndex(m => m.toLowerCase() === mName.toLowerCase());
-        if (mIdx !== -1) month = mIdx;
-        if (parts.length >= 3) year = parseInt(parts[2], 10);
-      }
-    }
-
-    const parsedDate = new Date(year, month, day, hours, minutes, 0);
-    if (matches.length === 1) {
-      return new Date(parsedDate.getTime() + 55 * 60 * 1000);
-    }
-    return parsedDate;
-  };
 
   const checkAttendanceWindow = (dateStr: string, timeStr: string) => {
     // If Admin has disabled attendance mark lock, past periods remain open for marking
