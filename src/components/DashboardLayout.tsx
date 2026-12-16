@@ -58,12 +58,23 @@ import {
   Tag
 } from "lucide-react";
 
+// One shared AudioContext for the page lifetime: creating a new one per chime leaks, since
+// browsers cap concurrent contexts (~6 in Chrome) and repeated alerts could exhaust them.
+let sharedAudioCtx: AudioContext | null = null;
+function getSharedAudioContext(): AudioContext | null {
+  if (typeof window === "undefined") return null;
+  const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+  if (!AudioContextClass) return null;
+  if (!sharedAudioCtx || sharedAudioCtx.state === "closed") sharedAudioCtx = new AudioContextClass();
+  if (sharedAudioCtx.state === "suspended") void sharedAudioCtx.resume().catch(() => {});
+  return sharedAudioCtx;
+}
+
 function playNotificationChime() {
   if (typeof window === "undefined") return;
   try {
-    const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
-    if (!AudioContextClass) return;
-    const ctx = new AudioContextClass();
+    const ctx = getSharedAudioContext();
+    if (!ctx) return;
     const now = ctx.currentTime;
 
     const osc1 = ctx.createOscillator();
