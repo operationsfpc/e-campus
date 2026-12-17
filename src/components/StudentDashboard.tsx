@@ -12,7 +12,7 @@ import { getLocalDateStr } from "@/lib/localDate";
 import { getServerNow, getServerDateStr, getServerTimestamp, isPastServerDeadline } from "@/lib/serverTime";
 import { resolveSkillTaskWindow } from "@/lib/skillTaskDates";
 import { getExamTimeRange, getExamTimelineStatus } from "@/lib/examScheduleTime";
-import { resolveCourseInchargeForCohort } from "@/lib/utils";
+import { matchesStudentToClassGroup, resolveCourseInchargeForCohort } from "@/lib/utils";
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "./Button";
 import {
@@ -679,12 +679,9 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   const studentGroupNorm = normalizeClassGroup(currentStudent.classGroup);
   const matchesStudentTaskCohort = useCallback((taskGroup?: string) => {
     if (!taskGroup) return false;
-    if (currentStudent?.college_id === "Clg_KAMRAJ") {
-      return normalizeClassGroup(taskGroup) === studentGroupNorm;
-    }
-    return isCohortMatching(taskGroup, currentStudent?.classGroup, coursesList, subjectsList) ||
-      !!(currentStudent?.department && taskGroup.toLowerCase().includes(currentStudent.department.toLowerCase().trim()));
-  }, [currentStudent?.college_id, currentStudent?.classGroup, currentStudent?.department, studentGroupNorm, coursesList, subjectsList]);
+    if (normalizeClassGroup(taskGroup) === studentGroupNorm) return true;
+    return matchesStudentToClassGroup(currentStudent, taskGroup, coursesList, subjectsList);
+  }, [currentStudent, studentGroupNorm, coursesList, subjectsList]);
 
   // Helper to parse student's classGroup into clean components
   const getStudentClassDetails = (classGroup?: string) => {

@@ -12,17 +12,26 @@ const h = vi.hoisted(() => {
     user: { id: "m1", role: "mentor", name: "Mentor One" } as any,
     existingSubmission: null as any,
     assignedTask: null as any,
+    candidateTasks: null as any[] | null,
+    studentRow: null as any,
     savedTask: null as any,
   };
 
   const makeDb = () => ({
     get: async (sql: string) => {
       if (sql.includes("FROM student_tracker")) return state.existingSubmission;
+      if (sql.includes("FROM students")) return state.studentRow;
       if (sql.includes("FROM weekly_tasks") && sql.includes("date_from")) return state.assignedTask;
       if (sql.includes("FROM weekly_tasks")) return state.savedTask;
       return null;
     },
-    all: async () => [],
+    all: async (sql: string) => {
+      if (sql.includes("FROM weekly_tasks")) {
+        if (state.candidateTasks) return state.candidateTasks;
+        return state.assignedTask ? [state.assignedTask] : [];
+      }
+      return [];
+    },
     run: async (sql: string, ...params: any[]) => {
       const flat = params.length === 1 && Array.isArray(params[0]) ? params[0] : params;
       writes.push({ sql, params: flat });
@@ -121,6 +130,8 @@ describe("/api/student-tracker skill task Date From / Date To", () => {
     h.state.user = { id: "m1", role: "mentor", name: "Mentor One" };
     h.state.existingSubmission = null;
     h.state.assignedTask = null;
+    h.state.candidateTasks = null;
+    h.state.studentRow = null;
     h.state.savedTask = {
       id: "task_1",
       class_group: "II BCA - A",
@@ -185,6 +196,7 @@ describe("/api/student-tracker skill task Date From / Date To", () => {
     // Future window -> rejected
     h.state.assignedTask = {
       id: "t1",
+      class_group: "II BCA - A",
       task_name: "Join Lab",
       date_from: "2099-01-10",
       date_to: "2099-01-20",
@@ -204,6 +216,7 @@ describe("/api/student-tracker skill task Date From / Date To", () => {
     // Expired window -> rejected
     h.state.assignedTask = {
       id: "t1",
+      class_group: "II BCA - A",
       task_name: "Join Lab",
       date_from: "2020-01-01",
       date_to: "2020-01-05",
@@ -223,6 +236,7 @@ describe("/api/student-tracker skill task Date From / Date To", () => {
     // Active window -> allowed (even though created_at was old!)
     h.state.assignedTask = {
       id: "t1",
+      class_group: "II BCA - A",
       task_name: "Join Lab",
       date_from: "2020-01-01",
       date_to: "2099-01-20",
@@ -253,6 +267,7 @@ describe("/api/student-tracker skill task Date From / Date To", () => {
     h.state.user = { id: "s1", role: "student", name: "Student One" };
     h.state.assignedTask = {
       id: "task_1796978881111_6d1fd07a",
+      class_group: "BCA - Semester 6",
       task_name: "Week 2 Task",
       date_from: "2020-01-01",
       date_to: "2099-01-20",
@@ -272,6 +287,7 @@ describe("/api/student-tracker skill task Date From / Date To", () => {
     // Also verify legacy rows without date_from/date_to using native Date timestamps
     h.state.assignedTask = {
       id: "legacy_row",
+      class_group: "BCA - Semester 6",
       task_name: "Week 1 Task",
       date_from: null,
       date_to: null,
@@ -287,5 +303,64 @@ describe("/api/student-tracker skill task Date From / Date To", () => {
       submissionUrl: "https://github.com/jebastinstarlin/smart-retail-rdbms",
     });
     expect(legacyOk.status).toBe(200);
+  });
+
+  it("allows sectioned student to submit an all-sections parent task while isolating other sections", async () => {
+    h.state.user = { id: "s_sec_b", role: "student", name: "S.Yuvasri" };
+    h.state.studentRow = {
+      id: "s_sec_b",
+      college_id: "Clg_KAMRAJ",
+      department: "BCA",
+      semester: "Semester 4",
+      section: "B",
+      shift: "general",
+      classgroup: "BCA - Semester 4 - B",
+    };
+
+    // Parent task assigned without section suffix (e.g. "BCA - Semester 4") -> allowed for Sec B
+    h.state.candidateTasks = [
+      {
+        id: "task_ml_w2",
+        class_group: "BCA - Semester 4",
+        mentor_id: "m_ml",
+        task_name: "Logistic Regression",
+        date_from: "2020-01-01",
+        date_to: "2099-01-20",
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
+    ];
+    const parentMatchOk = await putJson({
+      action: "submit_entry",
+      studentId: "s_sec_b",
+      classGroup: "BCA - Semester 4 - B",
+      subject: "ML",
+      weekNumber: 2,
+      submissionUrl: "https://github.com/yuvasrisathishkumar7-hue/ML_SKILL_/tree/main/WEEK_2",
+    });
+    expect(parentMatchOk.status).toBe(200);
+
+    // Task assigned specifically to Section A must NOT match a Section B student
+    h.state.candidateTasks = [
+      {
+        id: "task_ml_w1_a",
+        class_group: "BCA - Semester 4 - A",
+        mentor_id: "m_ml",
+        task_name: "Linear Regression Sec A",
+        date_from: "2020-01-01",
+        date_to: "2099-01-20",
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
+    ];
+    const crossSectionRejected = await putJson({
+      action: "submit_entry",
+      studentId: "s_sec_b",
+      classGroup: "BCA - Semester 4 - B",
+      subject: "ML",
+      weekNumber: 1,
+      submissionUrl: "https://github.com/yuvasrisathishkumar7-hue/ML_SKILL_/tree/main/WEEK_1",
+    });
+    expect(crossSectionRejected.status).toBe(404);
   });
 });

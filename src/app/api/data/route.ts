@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { getDb, type QueryFailure } from "@/lib/db";
 import { ensureMigration } from "@/lib/migrations";
 import { normalizeRole, requireAuth } from "@/lib/authGuard";
+import { matchesStudentToClassGroup } from "@/lib/utils";
 import { getInstitutionDateStrOffset } from "@/lib/localDate";
 import { processMissedDemoSessions } from "@/lib/demoMissedCheck";
 import { processUpcomingDemoReminders } from "@/lib/demoReminderCheck";
@@ -497,12 +498,12 @@ async function computeDataBundlePayload(request: Request, auth: NonNullable<Awai
       { sql: "SELECT 1 WHERE 1=0", params: [] },
       { sql: "SELECT 1 WHERE 1=0", params: [] },
       {
-        sql: (isStudent && userId && collegeId) ? "SELECT * FROM weekly_tasks WHERE mentor_id IN (SELECT id FROM mentors WHERE college_id = ?) AND class_group IN (SELECT DISTINCT classGroup FROM students WHERE college_id = ? AND (id = ? OR email = ?)) ORDER BY week_number ASC LIMIT 1000"
-          : (isStudent && userId) ? "SELECT * FROM weekly_tasks WHERE class_group IN (SELECT DISTINCT classGroup FROM students WHERE id = ? OR email = ?) ORDER BY week_number ASC LIMIT 1000"
+        sql: (isStudent && userId && collegeId) ? "SELECT * FROM weekly_tasks WHERE mentor_id IN (SELECT id FROM mentors WHERE college_id = ?) OR class_group IN (SELECT DISTINCT classGroup FROM students WHERE college_id = ? AND (id = ? OR email = ?)) ORDER BY week_number ASC LIMIT 1000"
+          : (isStudent && userId) ? "SELECT * FROM weekly_tasks ORDER BY week_number ASC LIMIT 1000"
           : (collegeId && (isCM || isMentor)) ? "SELECT * FROM weekly_tasks WHERE mentor_id = ? OR mentor_id IN (SELECT id FROM mentors WHERE college_id = ?) OR class_group IN (SELECT DISTINCT classGroup FROM students WHERE college_id = ?) ORDER BY week_number ASC LIMIT 2500"
           : isKAM ? `SELECT * FROM weekly_tasks WHERE mentor_id IN (${kamMentors}) OR class_group IN (SELECT DISTINCT classGroup FROM students WHERE college_id IN ${kamInClause}) ORDER BY week_number ASC LIMIT 5000`
           : isAdmin ? "SELECT * FROM weekly_tasks ORDER BY week_number ASC LIMIT 5000" : "SELECT 1 WHERE 1=0",
-        params: (isStudent && userId && collegeId) ? [collegeId, collegeId, userId, userId] : (isStudent && userId) ? [userId, userId] : (collegeId && (isCM || isMentor)) ? [userId || "", collegeId, collegeId] : isKAM ? [...kamCollegeIds, ...kamCollegeIds] : []
+        params: (isStudent && userId && collegeId) ? [collegeId, collegeId, userId, userId] : (isStudent && userId) ? [] : (collegeId && (isCM || isMentor)) ? [userId || "", collegeId, collegeId] : isKAM ? [...kamCollegeIds, ...kamCollegeIds] : []
       },
       {
         sql: (isStudent && userId) ? "SELECT * FROM student_tracker WHERE student_id = ? OR student_id IN (SELECT id FROM students WHERE id = ? OR email = ?) ORDER BY updated_at DESC LIMIT 250"
@@ -707,6 +708,18 @@ async function computeDataBundlePayload(request: Request, auth: NonNullable<Awai
       if (hasMentorScope) {
         filteredRequests = requests.filter((r: any) => mentorIds.has(r.requestorId) || mentorIds.has(r.targetStaffId));
         filteredApprovedHandovers = approvedHandovers.filter((h: any) => mentorIds.has(h.originalMentorId) || mentorIds.has(h.coverStaffId));
+      }
+    }
+
+    if (isStudent && !omittedSlices.has("weeklyTasks") && !omittedSlices.has("students")) {
+      const selfEmail = String(auth.user.email || "").toLowerCase().trim();
+      const selfStudent = filteredStudents.find(
+        (s: any) => (userId && s.id === userId) || (selfEmail && String(s.email || "").toLowerCase().trim() === selfEmail)
+      );
+      if (selfStudent) {
+        filteredWeeklyTasks = weeklyTasks.filter((t: any) =>
+          matchesStudentToClassGroup(selfStudent, t.class_group, filteredCourses, filteredSubjects)
+        );
       }
     }
 

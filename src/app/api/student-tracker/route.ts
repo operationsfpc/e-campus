@@ -8,6 +8,7 @@ import { dispatchSystemNotification } from "@/lib/notifications";
 import { ensureMigration } from "@/lib/migrations";
 import { getLocalDateStr, shiftDateStr } from "@/lib/localDate";
 import { isValidYmdDate, resolveSkillTaskWindow } from "@/lib/skillTaskDates";
+import { isCohortMatching, matchesStudentToClassGroup } from "@/lib/utils";
 
 const TASK_ASSIGN_ROLES: Role[] = ["mentor", "admin"];
 
@@ -90,14 +91,26 @@ export async function POST(request: Request) {
 
       try {
         const mentorCampus = await db.get("SELECT college_id FROM mentors WHERE id = ?", [mentorId.trim()]).catch(() => null);
-        const studentRows = mentorCampus?.college_id
-          ? await db.all(
-              `SELECT id, email FROM students
-               WHERE LOWER(TRIM(COALESCE(classgroup, classGroup, ''))) = LOWER(TRIM(?)) AND college_id = ?`,
-              [classGroup.trim(), mentorCampus.college_id]
-            )
-          : [];
-        const studentIds = studentRows.map((s: any) => s.id || s.email).filter(Boolean);
+        const [studentRows, coursesRows, subjectsRows] = mentorCampus?.college_id
+          ? await Promise.all([
+              db.all(
+                `SELECT id, email, department, semester, section, shift, COALESCE(classgroup, classGroup, '') AS classgroup
+                 FROM students WHERE college_id = ?`,
+                [mentorCampus.college_id]
+              ).catch(() => []),
+              db.all("SELECT * FROM courses WHERE college_id = ? OR college_id IS NULL", [mentorCampus.college_id]).catch(() => []),
+              db.all("SELECT * FROM subjects WHERE college_id = ? OR college_id IS NULL", [mentorCampus.college_id]).catch(() => []),
+            ])
+          : [[], [], []];
+        const matchingStudents = (studentRows as any[]).filter((s) =>
+          matchesStudentToClassGroup(
+            { ...s, classGroup: s.classgroup },
+            classGroup.trim(),
+            coursesRows as any[],
+            subjectsRows as any[]
+          )
+        );
+        const studentIds = matchingStudents.map((s: any) => s.id || s.email).filter(Boolean);
         if (studentIds.length > 0) {
           await dispatchSystemNotification(db, {
             userIds: studentIds,
@@ -260,8 +273,9 @@ export async function PUT(request: Request) {
       }
 
       const existingSubmission = await db.get(
-        "SELECT submission_url FROM student_tracker WHERE student_id = ? AND class_group = ? AND subject = ? AND week_number = ?",
-        [studentId, classGroup, subject, weekNumber]
+        `SELECT submission_url FROM student_tracker
+         WHERE student_id = ? AND LOWER(TRIM(subject)) = LOWER(TRIM(?)) AND week_number = ?`,
+        [studentId, subject.trim(), weekNumber]
       );
       if (existingSubmission?.submission_url) {
         return NextResponse.json(
@@ -274,14 +288,47 @@ export async function PUT(request: Request) {
       // Fetch the assigned task and verify against server clock in UTC / IST.
       // Changing the client / mobile device clock cannot bypass this check.
       await ensureMigration("weekly_tasks_date_range").catch(() => {});
-      const assignedTask = await db.get(
-        `SELECT id, task_name, date_from, date_to, created_at, updated_at 
-         FROM weekly_tasks 
-         WHERE LOWER(TRIM(class_group)) = LOWER(TRIM(?)) 
-           AND LOWER(TRIM(subject)) = LOWER(TRIM(?)) 
-           AND week_number = ?`,
-        [classGroup.trim(), subject.trim(), weekNumber]
+      const studentRow = await db.get(
+        `SELECT id, college_id, department, semester, section, shift, COALESCE(classgroup, classGroup, '') AS classgroup
+         FROM students WHERE id = ?`,
+        [studentId]
+      ).catch(() => null);
+
+      const candidateTasks: any[] = await db.all(
+        studentRow?.college_id
+          ? `SELECT id, class_group, mentor_id, task_name, date_from, date_to, created_at, updated_at
+             FROM weekly_tasks
+             WHERE LOWER(TRIM(subject)) = LOWER(TRIM(?))
+               AND week_number = ?
+               AND mentor_id IN (SELECT id FROM mentors WHERE college_id = ?)`
+          : `SELECT id, class_group, mentor_id, task_name, date_from, date_to, created_at, updated_at
+             FROM weekly_tasks
+             WHERE LOWER(TRIM(subject)) = LOWER(TRIM(?))
+               AND week_number = ?`,
+        studentRow?.college_id
+          ? [subject.trim(), weekNumber, studentRow.college_id]
+          : [subject.trim(), weekNumber]
       );
+
+      const normCg = (v?: string | null) => String(v || "").toLowerCase().trim();
+      const targetCg = normCg(classGroup) || normCg(studentRow?.classgroup);
+      let assignedTask = candidateTasks.find((t) => normCg(t.class_group) === targetCg);
+
+      if (!assignedTask && candidateTasks.length > 0) {
+        const [coursesRows, subjectsRows] = studentRow?.college_id
+          ? await Promise.all([
+              db.all("SELECT * FROM courses WHERE college_id = ? OR college_id IS NULL", [studentRow.college_id]).catch(() => []),
+              db.all("SELECT * FROM subjects WHERE college_id = ? OR college_id IS NULL", [studentRow.college_id]).catch(() => []),
+            ])
+          : [[], []];
+        const studentShape = studentRow
+          ? { ...studentRow, classGroup: studentRow.classgroup || classGroup }
+          : { classGroup };
+        assignedTask = candidateTasks.find((t) =>
+          matchesStudentToClassGroup(studentShape, t.class_group, coursesRows as any[], subjectsRows as any[]) ||
+          (!studentRow && isCohortMatching(t.class_group, classGroup, coursesRows as any[], subjectsRows as any[]))
+        );
+      }
 
       if (!assignedTask) {
         return NextResponse.json(
@@ -354,18 +401,11 @@ export async function PUT(request: Request) {
       );
 
       try {
-        const studentCampus = await db.get("SELECT college_id FROM students WHERE id = ?", [studentId]).catch(() => null);
-        const task = studentCampus?.college_id
-          ? await db.get(
-              `SELECT mentor_id FROM weekly_tasks WHERE LOWER(TRIM(class_group)) = LOWER(TRIM(?))
-               AND LOWER(TRIM(subject)) = LOWER(TRIM(?)) AND week_number = ?
-               AND mentor_id IN (SELECT id FROM mentors WHERE college_id = ?)`,
-              [classGroup.trim(), subject.trim(), weekNumber, studentCampus.college_id]
-            )
-          : null;
-        if (task?.mentor_id) {
+        const collegeIdForNotif = studentRow?.college_id || (await db.get("SELECT college_id FROM students WHERE id = ?", [studentId]).catch(() => null))?.college_id;
+        const mentorIdForNotif = assignedTask?.mentor_id;
+        if (mentorIdForNotif && collegeIdForNotif) {
           await dispatchSystemNotification(db, {
-            userIds: [task.mentor_id],
+            userIds: [mentorIdForNotif],
             title: `Student Submission: ${subject}`,
             message: `A student submitted work for Week ${weekNumber} (${subject}, ${classGroup}).`,
             link: "/mentor/tracker",
@@ -373,7 +413,7 @@ export async function PUT(request: Request) {
             domain: "tracker",
             action: "submission_uploaded",
             dedupeKey: `task-submitted:${studentId}:${subject.toLowerCase()}:${weekNumber}`,
-            collegeId: studentCampus.college_id,
+            collegeId: collegeIdForNotif,
             payload: { studentId, classGroup, subject, weekNumber }
           });
         }
