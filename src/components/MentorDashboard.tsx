@@ -2962,7 +2962,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                               key={idx}
                               role="button"
                               tabIndex={0}
-                              aria-label={`Open attendance for ${getCanonicalSubjectName(item.slot.course)} at ${formatTimeLabel(item.slot.time)}`}
+                              aria-label={`Open attendance for ${item.slot.course} at ${formatTimeLabel(item.slot.time)}`}
                               onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && item.slot) { e.preventDefault(); handleCellClick(agendaDay, dateStr, dateFormatted || "", item.slot.time); } }}
                               onClick={() => {
                                 if (item.slot) {
@@ -2978,7 +2978,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                                 </div>
                                 <div className="flex-1 min-w-0">
                                   <div className="flex items-center gap-2 flex-wrap">
-                                    <h4 className="text-xs font-bold text-slate-800 line-clamp-1">{getCanonicalSubjectName(item.slot.course)}</h4>
+                                    <h4 className="text-xs font-bold text-slate-800 line-clamp-1">{item.slot.course}</h4>
                                     <span className={`px-1.5 py-0.5 rounded text-[8px] font-black uppercase shrink-0 ${isCovering
                                       ? "bg-amber-50 border border-amber-200 text-amber-700"
                                       : isHandedOver

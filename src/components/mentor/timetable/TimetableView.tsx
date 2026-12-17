@@ -522,7 +522,7 @@ export const TimetableView: React.FC<TimetableViewProps> = ({
                                     })()}
 
                                     <div className="font-extrabold text-[10.5px] text-gray-800 line-clamp-2 leading-tight mb-1" title={approvedReq?.course || slot.course}>
-                                      {getCanonicalSubjectName(approvedReq?.course || slot.course)}
+                                      {approvedReq?.course || slot.course}
                                     </div>
                                     <div className="flex items-center gap-1 text-[10px] text-gray-600">
                                       <MapPin className="h-2.5 w-2.5 shrink-0 text-gray-400" />
