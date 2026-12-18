@@ -5658,6 +5658,16 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                     </div>
 
                     <div className="space-y-1">
+                      <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Father&apos;s Name</span>
+                      <span className="text-xs font-extrabold text-slate-900 block">{(currentStudent as any).father_name || <span className="text-slate-400 italic">Not Added</span>}</span>
+                    </div>
+
+                    <div className="space-y-1">
+                      <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Mother&apos;s Name</span>
+                      <span className="text-xs font-extrabold text-slate-900 block">{(currentStudent as any).mother_name || <span className="text-slate-400 italic">Not Added</span>}</span>
+                    </div>
+
+                    <div className="space-y-1">
                       <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Blood Group</span>
                       {isEditingProfile ? (
                         <select aria-label="Blood Group"
