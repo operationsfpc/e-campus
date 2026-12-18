@@ -416,3 +416,92 @@ export function computeWeekWrap(groups: DayGroup[]): WeekWrap {
     totalRows
   };
 }
+
+/* ─── Week Date Mapping Utilities ─── */
+
+/**
+ * Derive the date range for a given week number from the plans themselves.
+ * Returns the min start_date and max end_date across all plans for that week,
+ * or null if no plans exist for that week.
+ */
+export function getWeekDateRangeFromPlans(
+  plans: Array<{ week_number: number; start_date?: string; end_date?: string }>
+): Map<number, { start: string; end: string }> {
+  const map = new Map<number, { start: string; end: string }>();
+  for (const p of plans) {
+    const w = Number(p.week_number);
+    if (!w || !p.start_date || !p.end_date) continue;
+    const existing = map.get(w);
+    if (!existing) {
+      map.set(w, { start: p.start_date, end: p.end_date });
+    } else {
+      if (p.start_date < existing.start) existing.start = p.start_date;
+      if (p.end_date > existing.end) existing.end = p.end_date;
+    }
+  }
+  return map;
+}
+
+/**
+ * Get the current week number based on today's date falling within a plan's date range.
+ * Returns null if no plan covers today.
+ */
+export function getCurrentWeekFromPlans(
+  plans: Array<{ week_number: number; start_date?: string; end_date?: string }>
+): number | null {
+  const today = new Date().toISOString().split("T")[0];
+  for (const p of plans) {
+    if (p.start_date && p.end_date && p.start_date <= today && p.end_date >= today) {
+      return Number(p.week_number);
+    }
+  }
+  return null;
+}
+
+/**
+ * Count plans per week number.
+ */
+export function getWeekCounts(
+  plans: Array<{ week_number: number }>
+): Map<number, number> {
+  const map = new Map<number, number>();
+  for (const p of plans) {
+    const w = Number(p.week_number);
+    if (w > 0) map.set(w, (map.get(w) || 0) + 1);
+  }
+  return map;
+}
+
+/**
+ * Get sorted unique week numbers from plans (data-driven, not hardcoded 1-16).
+ */
+export function getAvailableWeeks(
+  plans: Array<{ week_number: number }>
+): number[] {
+  const set = new Set<number>();
+  for (const p of plans) {
+    const w = Number(p.week_number);
+    if (w > 0) set.add(w);
+  }
+  return Array.from(set).sort((a, b) => a - b);
+}
+
+/**
+ * Format a date range for display in the week dropdown.
+ * e.g., "Dec 21-25" or "Dec 14 — Jan 3"
+ */
+export function formatWeekDateRange(start?: string, end?: string): string {
+  if (!start || !end) return "";
+  try {
+    const s = new Date(start + "T00:00:00");
+    const e = new Date(end + "T00:00:00");
+    const sMonth = s.toLocaleString("default", { month: "short" });
+    const eMonth = e.toLocaleString("default", { month: "short" });
+    if (sMonth === eMonth) {
+      return `${sMonth} ${s.getDate()}-${e.getDate()}`;
+    }
+    return `${sMonth} ${s.getDate()} — ${eMonth} ${e.getDate()}`;
+  } catch {
+    return `${start} to ${end}`;
+  }
+}
