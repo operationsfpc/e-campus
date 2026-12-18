@@ -82,6 +82,8 @@ import {
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Dialog } from "@/components/ui/dialog";
 import { PlanViewPopup } from "@/components/weekly-plan/PlanViewPopup";
+import { MentorPlanAccordion } from "@/components/weekly-plan/MentorPlanAccordion";
+import { WeekFilterDropdown, type WeekOption } from "@/components/weekly-plan/WeekFilterDropdown";
 
 const isExactSubjectMatch = (a?: string | null, b?: string | null): boolean => {
   const n1 = String(a || "").toLowerCase().replace(/\s+/g, " ").trim();
@@ -3841,6 +3843,9 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
   // Default to "all" so the CM/SME never sees an empty queue on first load.
   const [activeTab, setActiveTab] = useState<PlanQueueTab>("all");
 
+  // View mode: "table" (queue rows) or "accordion" (mentor-grouped with weeks inside)
+  const [viewMode, setViewMode] = useState<"table" | "accordion">("table");
+
   // SME Review / Verification State
   const [selectedPlanForReview, setSelectedPlanForReview] = useState<WeeklyPlanRecord | null>(null);
   const [feedbackInput, setFeedbackInput] = useState<string>("");
@@ -4608,7 +4613,7 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
           </p>
         )}
 
-        {/* ─── Scope filters (status lives in the tabs above) ─── */}
+        {/* ─── Scope filters + View toggle ─── */}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           {allColleges.length > 1 && (
             <div className="flex items-center gap-2">
@@ -4633,37 +4638,61 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
             </div>
           )}
 
-          <div className="flex items-center gap-2">
-            <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-              Week
-            </label>
-            <select
-              aria-label="Academic Week"
-              value={selectedWeek}
-              onChange={e => setSelectedWeek(e.target.value)}
-              className="w-auto min-w-[150px] px-2.5 py-1.5 bg-sunken dark:bg-[var(--surface-well)] border border-slate-200 dark:border-slate-800 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
+          {/* Week filter — clean dropdown with date ranges */}
+          <WeekFilterDropdown
+            weeks={availableWeeks.map(w => ({
+              weekNumber: w,
+              startDate: weekDateRanges.get(w)?.start,
+              endDate: weekDateRanges.get(w)?.end,
+              planCount: weekCounts.get(w) || 0,
+              isCurrent: w === currentWeek,
+            }))}
+            value={selectedWeek}
+            onChange={setSelectedWeek}
+          />
+
+          {/* View mode toggle */}
+          <div className="flex items-center gap-1 ml-auto">
+            <button
+              type="button"
+              onClick={() => setViewMode("table")}
+              className={`px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer ${
+                viewMode === "table"
+                  ? "bg-zinc-900 text-amber-400 shadow-xs"
+                  : "text-slate-500 hover:text-slate-700 hover:bg-slate-100"
+              }`}
             >
-              <option value="all">All Academic Weeks</option>
-              {availableWeeks.map(w => {
-                const dateRange = weekDateRanges.get(w);
-                const count = weekCounts.get(w) || 0;
-                const dateLabel = dateRange ? ` (${formatWeekDateRange(dateRange.start, dateRange.end)})` : "";
-                const countLabel = ` — ${count} plan${count === 1 ? "" : "s"}`;
-                const isCurrent = w === currentWeek;
-                return (
-                  <option key={w} value={String(w)}>
-                    Week {w}{dateLabel}{countLabel}{isCurrent ? " ← current" : ""}
-                  </option>
-                );
-              })}
-            </select>
+              Table
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("accordion")}
+              className={`px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer ${
+                viewMode === "accordion"
+                  ? "bg-zinc-900 text-amber-400 shadow-xs"
+                  : "text-slate-500 hover:text-slate-700 hover:bg-slate-100"
+              }`}
+            >
+              Accordion
+            </button>
           </div>
         </div>
         </div>
       </div>
 
-      {/* ─── Review queue ─── */}
-      <div className="bg-white border border-slate-100 rounded-2xl shadow-card overflow-hidden">
+      {/* ─── Accordion View (mentor-grouped with weeks inside) ─── */}
+      {viewMode === "accordion" && (
+        <div className="bg-white border border-slate-100 rounded-2xl shadow-card p-4 sm:p-5">
+          <MentorPlanAccordion
+            plans={scopePlans}
+            filterWeek={selectedWeek !== "all" ? Number(selectedWeek) : null}
+            onViewPlan={(plan) => setInspectingPlan(plan)}
+          />
+        </div>
+      )}
+
+      {/* ─── Review queue (Table view) ─── */}
+      <div className={`bg-white border border-slate-100 rounded-2xl shadow-card overflow-hidden ${viewMode === "accordion" ? "hidden" : ""}`}>
         <div className="overflow-x-auto">
           <Table className="w-full text-left border-collapse text-xs min-w-[900px]">
             <TableHeader>
