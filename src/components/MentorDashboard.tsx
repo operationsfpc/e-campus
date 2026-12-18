@@ -108,7 +108,7 @@ const MentorWeeklyPlanStudio = dynamic(() => import("./WeeklyPlanStudio").then(m
 const SkillTrackerPanel = dynamic(() => import("./SkillTrackerPanel").then(m => m.SkillTrackerPanel), { ssr: false });
 
 import { CourseInfoButton } from "./CourseInfoModal";
-import { formatDate, formatTimeLabel, isSubjectNameMatch, resolveClassGroupDetailsFromState, parseDbDate, isCohortMatching, isCohortMatch, parseCohort, getDeptFromClassGroup, evaluateDailyStudentAttendance, isExamDate, isSkillSubject, isAcademicSubject, calculateWeekOffsetForDate, isSlotOverlappingExamWindow, parseTimeToMinutes, mapDayOrderToDayName, isTimeSlotMatch, doesMentorMatchIncharge, resolveRecordSection, resolveStudentYearNumber, getAvailableSectionsForCourse, matchCanonicalCourse, formatSemesterLabel, toSemesterNumber, getExplicitSemesterNumber, isSameSemester } from "@/lib/utils";
+import { formatDate, formatTimeLabel, isSubjectNameMatch, resolveClassGroupDetailsFromState, parseDbDate, isCohortMatching, isCohortMatch, parseCohort, getDeptFromClassGroup, evaluateDailyStudentAttendance, isExamDate, isSkillSubject, isAcademicSubject, calculateWeekOffsetForDate, isSlotOverlappingExamWindow, parseTimeToMinutes, mapDayOrderToDayName, isTimeSlotMatch, doesMentorMatchIncharge, resolveRecordSection, resolveStudentYearNumber, getAvailableSectionsForCourse, matchCanonicalCourse, formatSemesterLabel, toSemesterNumber, getExplicitSemesterNumber, isSameSemester, matchesStudentToClassGroup } from "@/lib/utils";
 import { Pagination } from "@/components/ui/Pagination";
 import { TabErrorBoundary } from "@/components/ui/TabErrorBoundary";
 import { TabPageLoader } from "@/components/TabPageLoader";
@@ -2233,6 +2233,8 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
       const stSec = resolveRecordSection(s);
       if (slotSec && stSec !== slotSec) return false;
       if (isClassGroupMatch(s.classGroup, slot.classGroup)) return true;
+      // See memoizedSelectedCellStudents: Roman-prefix labels need the semester-field fallback.
+      if (matchesStudentToClassGroup(s, slot.classGroup, coursesList, subjectsList)) return true;
       if (!slot.classGroup && isClassGroupMatch(s.department, slot.department || "")) return true;
       return false;
     });
@@ -2425,6 +2427,11 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
       if (slotSec && studentSec !== slotSec) return false;
       // Primary: match by classGroup (most specific)
       if (isClassGroupMatch(student.classGroup, selectedCell.slot!.classGroup)) return true;
+      // Roman-prefix classGroup labels (e.g. "III BCA") carry no "Sem N" token, so
+      // isClassGroupMatch guesses a semester from the year and can mismatch the slot
+      // (Year 3 → "Sem V" vs an even "Semester 6" slot). The student's stored semester
+      // field is authoritative — match on course + real semester instead.
+      if (matchesStudentToClassGroup(student, selectedCell.slot!.classGroup, coursesList, subjectsList)) return true;
       // Secondary: match by department when slot has no classGroup set
       if (!selectedCell.slot!.classGroup && isClassGroupMatch(student.department, selectedCell.slot!.department || "")) return true;
       return false;
