@@ -28504,7 +28504,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   const mentorName = mentorObj?.name || (att.markedBy && att.markedBy.startsWith("mentor_") ? "Faculty Member" : att.markedBy) || "Faculty";
                   const courseName = matchedSlot?.course || (att as any).course || (att as any).subject || "Scheduled Subject";
                   const timeSlotStr = matchedSlot?.time || (att as any).timeSlot || "Scheduled Time";
-                  const markedTime = att.timestamp ? new Date(att.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : timeSlotStr;
+                  const markedTime = timeSlotStr;
 
                   sessions.push({
                     id: att.id || att.slotId,
@@ -28541,6 +28541,16 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   });
                 }
 
+                // Sort sessions strictly in chronological timetable period order
+                sessions.sort((a, b) => {
+                  const ma = parseTimeToMinutes(a.time || "");
+                  const mb = parseTimeToMinutes(b.time || "");
+                  const va = Number.isFinite(ma) && ma >= 0 ? ma : 9999;
+                  const vb = Number.isFinite(mb) && mb >= 0 ? mb : 9999;
+                  if (va !== vb) return va - vb;
+                  return (a.periodNum || 99) - (b.periodNum || 99);
+                });
+
                 if (sessions.length === 0) {
                   return (
                     <div className="p-8 text-center text-slate-400 bg-slate-50 rounded-xl border border-slate-100 italic">
@@ -28570,6 +28580,9 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       <div className="flex items-center justify-between gap-3 flex-wrap">
                         <div className="space-y-1">
                           <div className="flex items-center gap-2 flex-wrap">
+                            <span className="px-1.5 py-0.5 rounded bg-slate-200/80 text-slate-700 font-mono text-[10px] font-black">
+                              P{idx + 1}
+                            </span>
                             <h4 className="font-extrabold text-slate-900 text-sm">
                               {sess.course}
                             </h4>
