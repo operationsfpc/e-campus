@@ -108,7 +108,7 @@ const MentorWeeklyPlanStudio = dynamic(() => import("./WeeklyPlanStudio").then(m
 const SkillTrackerPanel = dynamic(() => import("./SkillTrackerPanel").then(m => m.SkillTrackerPanel), { ssr: false });
 
 import { CourseInfoButton } from "./CourseInfoModal";
-import { formatDate, formatTimeLabel, isSubjectNameMatch, resolveClassGroupDetailsFromState, parseDbDate, isCohortMatching, isCohortMatch, parseCohort, getDeptFromClassGroup, evaluateDailyStudentAttendance, isExamDate, isSkillSubject, isAcademicSubject, calculateWeekOffsetForDate, isSlotOverlappingExamWindow, parseTimeToMinutes, mapDayOrderToDayName, isTimeSlotMatch, doesMentorMatchIncharge, resolveRecordSection, resolveStudentYearNumber, getAvailableSectionsForCourse, matchCanonicalCourse, formatSemesterLabel, toSemesterNumber, getExplicitSemesterNumber, isSameSemester } from "@/lib/utils";
+import { formatDate, formatTimeLabel, isSubjectNameMatch, resolveClassGroupDetailsFromState, parseDbDate, isCohortMatching, isCohortMatch, parseCohort, getDeptFromClassGroup, evaluateDailyStudentAttendance, isExamDate, isSkillSubject, isAcademicSubject, calculateWeekOffsetForDate, isSlotOverlappingExamWindow, parseTimeToMinutes, mapDayOrderToDayName, isTimeSlotMatch, doesMentorMatchIncharge, resolveRecordSection, resolveStudentYearNumber, getAvailableSectionsForCourse, matchCanonicalCourse, formatSemesterLabel, toSemesterNumber, getExplicitSemesterNumber, isSameSemester, matchesStudentToClassGroup } from "@/lib/utils";
 import { Pagination } from "@/components/ui/Pagination";
 import { TabErrorBoundary } from "@/components/ui/TabErrorBoundary";
 import { TabPageLoader } from "@/components/TabPageLoader";
@@ -2233,6 +2233,8 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
       const stSec = resolveRecordSection(s);
       if (slotSec && stSec !== slotSec) return false;
       if (isClassGroupMatch(s.classGroup, slot.classGroup)) return true;
+      // See memoizedSelectedCellStudents: Roman-prefix labels need the semester-field fallback.
+      if (matchesStudentToClassGroup(s, slot.classGroup, coursesList, subjectsList)) return true;
       if (!slot.classGroup && isClassGroupMatch(s.department, slot.department || "")) return true;
       return false;
     });
@@ -2425,6 +2427,11 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
       if (slotSec && studentSec !== slotSec) return false;
       // Primary: match by classGroup (most specific)
       if (isClassGroupMatch(student.classGroup, selectedCell.slot!.classGroup)) return true;
+      // Roman-prefix classGroup labels (e.g. "III BCA") carry no "Sem N" token, so
+      // isClassGroupMatch guesses a semester from the year and can mismatch the slot
+      // (Year 3 → "Sem V" vs an even "Semester 6" slot). The student's stored semester
+      // field is authoritative — match on course + real semester instead.
+      if (matchesStudentToClassGroup(student, selectedCell.slot!.classGroup, coursesList, subjectsList)) return true;
       // Secondary: match by department when slot has no classGroup set
       if (!selectedCell.slot!.classGroup && isClassGroupMatch(student.department, selectedCell.slot!.department || "")) return true;
       return false;
@@ -2962,7 +2969,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                               key={idx}
                               role="button"
                               tabIndex={0}
-                              aria-label={`Open attendance for ${getCanonicalSubjectName(item.slot.course)} at ${formatTimeLabel(item.slot.time)}`}
+                              aria-label={`Open attendance for ${item.slot.course} at ${formatTimeLabel(item.slot.time)}`}
                               onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && item.slot) { e.preventDefault(); handleCellClick(agendaDay, dateStr, dateFormatted || "", item.slot.time); } }}
                               onClick={() => {
                                 if (item.slot) {
@@ -2978,7 +2985,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                                 </div>
                                 <div className="flex-1 min-w-0">
                                   <div className="flex items-center gap-2 flex-wrap">
-                                    <h4 className="text-xs font-bold text-slate-800 line-clamp-1">{getCanonicalSubjectName(item.slot.course)}</h4>
+                                    <h4 className="text-xs font-bold text-slate-800 line-clamp-1">{item.slot.course}</h4>
                                     <span className={`px-1.5 py-0.5 rounded text-[8px] font-black uppercase shrink-0 ${isCovering
                                       ? "bg-amber-50 border border-amber-200 text-amber-700"
                                       : isHandedOver

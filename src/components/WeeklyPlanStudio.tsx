@@ -68,6 +68,11 @@ import {
   isoDateWeekday,
   planQueueBucket,
   sortPlansForQueue,
+  getWeekDateRangeFromPlans,
+  getCurrentWeekFromPlans,
+  getWeekCounts,
+  getAvailableWeeks,
+  formatWeekDateRange,
   type DailySessionTask,
   type DayGroup,
   type PlanQueueBucket,
@@ -76,6 +81,9 @@ import {
 } from "@/lib/weeklyPlanSchedule";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Dialog } from "@/components/ui/dialog";
+import { PlanViewPopup } from "@/components/weekly-plan/PlanViewPopup";
+import { MentorPlanAccordion } from "@/components/weekly-plan/MentorPlanAccordion";
+import { WeekFilterDropdown, type WeekOption } from "@/components/weekly-plan/WeekFilterDropdown";
 
 const isExactSubjectMatch = (a?: string | null, b?: string | null): boolean => {
   const n1 = String(a || "").toLowerCase().replace(/\s+/g, " ").trim();
@@ -626,6 +634,8 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
   const [planUpdatedAt, setPlanUpdatedAt] = useState<string>("");
   const [archiveFilterScope, setArchiveFilterScope] = useState<"current" | "all">("current");
   const [archiveSearch, setArchiveSearch] = useState<string>("");
+  /** Plan view popup — quick-view a plan without loading it into the full editor */
+  const [viewPopupPlan, setViewPopupPlan] = useState<WeeklyPlanRecord | null>(null);
 
   // Dynamically resolve college working days and period slots from system configuration
   const activeCollege = useMemo(() => colleges.find(c => c.id === collegeId), [colleges, collegeId]);
@@ -3286,14 +3296,14 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
                       <TableCell className="py-2.5 px-3 text-right">
                         <button
                           type="button"
-                          onClick={() => handleOpenFromArchive(p)}
+                          onClick={() => setViewPopupPlan(p)}
                           className={`px-3 py-1 rounded-lg text-xs font-black transition-all cursor-pointer ${
                             isCurrent
                               ? "bg-zinc-900 text-amber-400 border border-amber-500 shadow-2xs font-black"
                               : "bg-slate-100 hover:bg-amber-50 hover:text-amber-700 text-slate-700"
                           }`}
                         >
-                          {p.status === "Verified" ? "Read Plan" : "Read / Edit"}
+                          View Plan
                         </button>
                       </TableCell>
                     </TableRow>
@@ -3340,6 +3350,44 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
           </div>
         </div>
       )}
+
+      {/* ─── Plan View Popup (quick-view without loading into editor) ─── */}
+      <PlanViewPopup
+        open={!!viewPopupPlan}
+        onClose={() => setViewPopupPlan(null)}
+        plan={viewPopupPlan}
+        planRef={viewPopupPlan ? mentorPlanRefs.get(viewPopupPlan.id) || viewPopupPlan.id : undefined}
+        onEdit={(p) => {
+          setViewPopupPlan(null);
+          handleOpenFromArchive(p);
+        }}
+        onExport={async (p) => {
+          try {
+            const XLSX = await import("xlsx");
+            const pTasks = parseSessionPlan(p.session_plan);
+            const rows = pTasks.map((t: DailySessionTask, i: number) => ({
+              "#": `P${i + 1}`,
+              "Week": `Week ${p.week_number}`,
+              "Date": t.date || "",
+              "Day Order": t.dayOrder || "",
+              "Period Slot": t.periodSlot || "",
+              "Topic Planned": t.topic || "",
+              "Description": t.objectives || "",
+              "Teaching Mode": t.teachingMode || "",
+              "Material Link": t.materialUrl || "",
+              "SME Status": p.status,
+            }));
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.json_to_sheet(rows);
+            XLSX.utils.book_append_sheet(wb, ws, "Weekly Plan");
+            const safeSubject = p.subject.replace(/[^a-zA-Z0-9]/g, "_");
+            XLSX.writeFile(wb, `Plan_Week${p.week_number}_${safeSubject}.xlsx`);
+            toast("Plan exported.", "success");
+          } catch (e: any) {
+            toast("Export failed: " + e.message, "error");
+          }
+        }}
+      />
     </div>
   );
 };
@@ -3792,7 +3840,11 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
   const [searchQuery, setSearchQuery] = useState<string>("");
 
   // Review queue: the status filter is the tab itself, so there is one source of truth.
-  const [activeTab, setActiveTab] = useState<PlanQueueTab>("pending");
+  // Default to "all" so the CM/SME never sees an empty queue on first load.
+  const [activeTab, setActiveTab] = useState<PlanQueueTab>("all");
+
+  // View mode: "table" (queue rows) or "accordion" (mentor-grouped with weeks inside)
+  const [viewMode, setViewMode] = useState<"table" | "accordion">("table");
 
   // SME Review / Verification State
   const [selectedPlanForReview, setSelectedPlanForReview] = useState<WeeklyPlanRecord | null>(null);
@@ -3946,11 +3998,25 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
 
   const queueCounts = useMemo(() => countQueueBuckets(baseScopePlans), [baseScopePlans]);
 
-  // Week filter options follow the data (the old hardcoded 1–16 silently capped longer terms).
-  const weekOptions = useMemo(() => {
-    const maxWeek = plans.reduce((max, p) => Math.max(max, Number(p.week_number) || 0), 0);
-    return Array.from({ length: Math.max(16, maxWeek) }, (_, i) => i + 1);
-  }, [plans]);
+  // Week filter options: data-driven (only weeks that have plans), with date ranges and counts.
+  const availableWeeks = useMemo(() => getAvailableWeeks(plans), [plans]);
+  const weekDateRanges = useMemo(() => getWeekDateRangeFromPlans(plans), [plans]);
+  const weekCounts = useMemo(() => getWeekCounts(plans), [plans]);
+
+  // Auto-select the current week (the week whose date range covers today) on first load.
+  const currentWeek = useMemo(() => getCurrentWeekFromPlans(plans), [plans]);
+  const hasAutoSelected = useRef(false);
+  useEffect(() => {
+    if (!hasAutoSelected.current && currentWeek !== null) {
+      setSelectedWeek(String(currentWeek));
+      hasAutoSelected.current = true;
+    }
+  }, [currentWeek]);
+
+  // Reset auto-select flag when campus changes (so the new campus gets its own auto-select).
+  useEffect(() => {
+    hasAutoSelected.current = false;
+  }, [collegeId]);
 
   // Queue ordering: revisions first, then pending FIFO, then verified newest-first.
   const filteredPlans = useMemo(
@@ -4547,7 +4613,7 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
           </p>
         )}
 
-        {/* ─── Scope filters (status lives in the tabs above) ─── */}
+        {/* ─── Scope filters + View toggle ─── */}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           {allColleges.length > 1 && (
             <div className="flex items-center gap-2">
@@ -4572,30 +4638,61 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
             </div>
           )}
 
-          <div className="flex items-center gap-2">
-            <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-              Week
-            </label>
-            <select
-              aria-label="Academic Week"
-              value={selectedWeek}
-              onChange={e => setSelectedWeek(e.target.value)}
-              className="w-auto min-w-[150px] px-2.5 py-1.5 bg-sunken dark:bg-[var(--surface-well)] border border-slate-200 dark:border-slate-800 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
+          {/* Week filter — clean dropdown with date ranges */}
+          <WeekFilterDropdown
+            weeks={availableWeeks.map(w => ({
+              weekNumber: w,
+              startDate: weekDateRanges.get(w)?.start,
+              endDate: weekDateRanges.get(w)?.end,
+              planCount: weekCounts.get(w) || 0,
+              isCurrent: w === currentWeek,
+            }))}
+            value={selectedWeek}
+            onChange={setSelectedWeek}
+          />
+
+          {/* View mode toggle */}
+          <div className="flex items-center gap-1 ml-auto">
+            <button
+              type="button"
+              onClick={() => setViewMode("table")}
+              className={`px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer ${
+                viewMode === "table"
+                  ? "bg-zinc-900 text-amber-400 shadow-xs"
+                  : "text-slate-500 hover:text-slate-700 hover:bg-slate-100"
+              }`}
             >
-              <option value="all">All Academic Weeks</option>
-              {weekOptions.map(w => (
-                <option key={w} value={String(w)}>
-                  Week {w}
-                </option>
-              ))}
-            </select>
+              Table
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("accordion")}
+              className={`px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer ${
+                viewMode === "accordion"
+                  ? "bg-zinc-900 text-amber-400 shadow-xs"
+                  : "text-slate-500 hover:text-slate-700 hover:bg-slate-100"
+              }`}
+            >
+              Accordion
+            </button>
           </div>
         </div>
         </div>
       </div>
 
-      {/* ─── Review queue ─── */}
-      <div className="bg-white border border-slate-100 rounded-2xl shadow-card overflow-hidden">
+      {/* ─── Accordion View (mentor-grouped with weeks inside) ─── */}
+      {viewMode === "accordion" && (
+        <div className="bg-white border border-slate-100 rounded-2xl shadow-card p-4 sm:p-5">
+          <MentorPlanAccordion
+            plans={scopePlans}
+            filterWeek={selectedWeek !== "all" ? Number(selectedWeek) : null}
+            onViewPlan={(plan) => setInspectingPlan(plan)}
+          />
+        </div>
+      )}
+
+      {/* ─── Review queue (Table view) ─── */}
+      <div className={`bg-white border border-slate-100 rounded-2xl shadow-card overflow-hidden ${viewMode === "accordion" ? "hidden" : ""}`}>
         <div className="overflow-x-auto">
           <Table className="w-full text-left border-collapse text-xs min-w-[900px]">
             <TableHeader>
