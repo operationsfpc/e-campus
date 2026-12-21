@@ -7,6 +7,7 @@ import {
   CalendarCheck2,
   CalendarRange,
   Clock,
+  Code2,
   FileText,
   GraduationCap,
   IndianRupee,
@@ -88,6 +89,7 @@ export function cmNavGroups(isKAMView: boolean): CmNavGroup[] {
       items: [
         { id: "students_list", label: isKAMView ? "Students Registry" : "Students Data", icon: isKAMView ? GraduationCap : Users, hint: isKAMView ? "Comprehensive student roster, attendance, exam marks & fee ledger" : "Enrolled student directory" },
         { id: "tracker", label: "Skill Development Tracker", icon: GraduationCap, hint: "Weekly submissions ledger" },
+        { id: "coding_progress", label: "Coding Progress", icon: Code2, hint: "LeetCode & HackerRank question-level progress for students & mentors" },
         { id: "profile_edits", label: "Student Profile Edit Requests", icon: UserCheck, hint: "Review student edit requests" },
       ],
     },

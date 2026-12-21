@@ -13,6 +13,7 @@ import { ALL_SEMESTERS, DEFAULT_SEMESTERS, getSemestersForCourse, getCurrentSeme
 import { formatSemesterLabel, getAvailableSectionsForCourse, getDeptFromClassGroup, getExplicitSemesterNumber, isCohortMatching, isSameSemester, isSkillSubject, isSubjectNameMatch, matchCanonicalCourse, parseCohort, resolveRecordSection, resolveStudentYearNumber, toSemesterNumber } from "@/lib/utils";
 import { Pagination } from "@/components/ui/Pagination";
 import { Dialog } from "@/components/ui/dialog";
+import { CodingQuestionDrawer } from "@/components/coding/CodingQuestionDrawer";
 import { AlertCircle, BookOpen, CheckCircle, ClipboardList, Download, FileText, Filter, Loader2, Plus, Save, Search, Sparkles, Trash2, Upload, Users, X } from "lucide-react";
 
 export interface SkillTrackerStudioProps {
@@ -54,6 +55,7 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
 
   const [deletingWeeklyTask, setDeletingWeeklyTask] = useState(false);
   const [isSavingTask, setIsSavingTask] = useState(false);
+  const [codingDrawerStudent, setCodingDrawerStudent] = useState<{ id: string; name: string } | null>(null);
 
   const [trackerDept, setTrackerDept] = useState<string>("");
   const [trackerSem, setTrackerSem] = useState<string>("");
@@ -1005,18 +1007,37 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
                                     <div className="text-[10px] text-slate-400 font-mono mt-0.5">{student.id}</div>
                                     {(() => {
                                       const { lc, hr } = getStudentCodingStats(student);
-                                      if (!lc && !hr) return null;
                                       return (
                                         <div className="flex items-center gap-1 mt-1 flex-wrap">
                                           {lc && (
-                                            <span className="px-1.5 py-0.2 rounded bg-amber-50 text-amber-900 border border-amber-200 text-[8.5px] font-black" title={`LeetCode Solved: ${lc.solvedTotal} (Easy:${lc.solvedEasy}, Med:${lc.solvedMedium}, Hard:${lc.solvedHard})`}>
+                                            <button
+                                              type="button"
+                                              onClick={() => setCodingDrawerStudent({ id: student.id, name: student.name })}
+                                              className="px-1.5 py-0.2 rounded bg-amber-50 text-amber-900 border border-amber-200 text-[8.5px] font-black cursor-pointer hover:bg-amber-100"
+                                              title={`View solved LeetCode questions (${lc.solvedTotal}: E${lc.solvedEasy}/M${lc.solvedMedium}/H${lc.solvedHard})`}
+                                            >
                                               LC: {lc.solvedTotal}
-                                            </span>
+                                            </button>
                                           )}
                                           {hr && (
-                                            <span className="px-1.5 py-0.2 rounded bg-emerald-50 text-emerald-900 border border-emerald-200 text-[8.5px] font-black" title={`HackerRank: ${hr.rank ? `Rank #${hr.rank}` : `${hr.solved} Solved`}`}>
+                                            <button
+                                              type="button"
+                                              onClick={() => setCodingDrawerStudent({ id: student.id, name: student.name })}
+                                              className="px-1.5 py-0.2 rounded bg-emerald-50 text-emerald-900 border border-emerald-200 text-[8.5px] font-black cursor-pointer hover:bg-emerald-100"
+                                              title={`View HackerRank questions (${hr.rank ? `Rank #${hr.rank}` : `${hr.solved} Solved`})`}
+                                            >
                                               HR: {hr.rank ? `#${hr.rank}` : `${hr.solved}`}
-                                            </span>
+                                            </button>
+                                          )}
+                                          {!lc && !hr && (
+                                            <button
+                                              type="button"
+                                              onClick={() => setCodingDrawerStudent({ id: student.id, name: student.name })}
+                                              className="px-1.5 py-0.2 rounded bg-slate-50 text-slate-500 border border-slate-200 text-[8.5px] font-bold cursor-pointer hover:bg-slate-100 hover:text-slate-700"
+                                              title="View LeetCode & HackerRank solved questions"
+                                            >
+                                              Coding
+                                            </button>
                                           )}
                                         </div>
                                       );
@@ -1467,6 +1488,16 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
                             </div>
                           </form>
                         </Dialog>
+              )}
+              {codingDrawerStudent && (
+                <CodingQuestionDrawer
+                  open={Boolean(codingDrawerStudent)}
+                  onClose={() => setCodingDrawerStudent(null)}
+                  personType="student"
+                  personId={codingDrawerStudent.id}
+                  personName={codingDrawerStudent.name}
+                  collegeId={mentorCollegeId}
+                />
               )}
             </div>
           );

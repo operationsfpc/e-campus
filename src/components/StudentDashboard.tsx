@@ -14,6 +14,7 @@ import { resolveSkillTaskWindow } from "@/lib/skillTaskDates";
 import { getExamTimeRange, getExamTimelineStatus } from "@/lib/examScheduleTime";
 import { matchesStudentToClassGroup, resolveCourseInchargeForCohort } from "@/lib/utils";
 import { Dialog } from "@/components/ui/dialog";
+import { CodingQuestionDrawer } from "@/components/coding/CodingQuestionDrawer";
 import { Button } from "./Button";
 import {
   Calendar,
@@ -543,6 +544,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   });
   const codingStatsData = codingStatsQuery.data || null;
   const loadingCodingStats = codingStatsQuery.isFetching;
+  const [showSolvedQuestions, setShowSolvedQuestions] = useState(false);
 
   useEffect(() => {
     if (currentStudent) {
@@ -6010,11 +6012,20 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                     </div>
                   </div>
 
-                  {codingStatsData?.collegeMatched && (
-                    <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold border border-slate-200">
-                      {codingStatsData.collegeMatched}
-                    </span>
-                  )}
+                  <div className="flex items-center gap-2 flex-wrap">
+                    {codingStatsData?.collegeMatched && (
+                      <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold border border-slate-200">
+                        {codingStatsData.collegeMatched}
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setShowSolvedQuestions(true)}
+                      className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer transition-all inline-flex items-center gap-1.5"
+                    >
+                      <span>View Solved Questions</span>
+                    </button>
+                  </div>
                 </div>
 
                 {loadingCodingStats ? (
@@ -6167,6 +6178,16 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                       </div>
                     </div>
                   </div>
+                )}
+                {showSolvedQuestions && currentStudent && (
+                  <CodingQuestionDrawer
+                    open={showSolvedQuestions}
+                    onClose={() => setShowSolvedQuestions(false)}
+                    personType="student"
+                    personId={currentStudent.id}
+                    personName={currentStudent.name}
+                    collegeId={currentStudent.college_id}
+                  />
                 )}
               </div>
 

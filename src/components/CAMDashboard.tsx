@@ -3,6 +3,7 @@
 import { chart } from "@/lib/chartPalette";
 import { BulkOperationDialog, useBulkOperation } from "@/components/ui/bulk-operation";
 import { StudentODPanel } from "@/components/student/StudentODPanel";
+import { CampusCodingPanel } from "@/components/coding/CampusCodingPanel";
 
 import React, { useState, useEffect, useMemo, useRef, useDeferredValue, useCallback } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -8569,7 +8570,8 @@ export type CAMTabId =
   | "mentor_skill_tracker"
   | "demo_schedule"
   | "profile_edits"
-  | "concerns";
+  | "concerns"
+  | "coding_progress";
 
 export interface CAMDashboardProps {
   activeTab?: CAMTabId;
@@ -8758,7 +8760,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
     "overview", "config", "curriculum", "academic_tracker", "exams_and_marks", "audit", "faculty",
     "timetable", "monitoring", "handovers", "reports", "tasks", "profile", "tracker", "fees",
     "students_list", "more_menu", "mentor_attendance", "interviews", "events", "faculty_weekly_plan",
-    "mentor_skill_tracker", "demo_schedule", "profile_edits", "concerns"
+    "mentor_skill_tracker", "demo_schedule", "profile_edits", "concerns", "coding_progress"
   ];
 
   // Unrecognised slugs (e.g. stale notification links kept in the notifications table)
@@ -9078,7 +9080,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
       setExpandedGroups({ faculty: true });
     } else if (["timetable", "monitoring", "interviews"].includes(activeTab)) {
       setExpandedGroups({ schedules: true });
-    } else if (["tracker", "students_list", "profile_edits"].includes(activeTab)) {
+    } else if (["tracker", "students_list", "profile_edits", "coding_progress"].includes(activeTab)) {
       setExpandedGroups({ students: true });
     } else if (["fees"].includes(activeTab)) {
       setExpandedGroups({ fees: true });
@@ -16872,6 +16874,14 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
           {activeTab === "mentor_skill_tracker" && (
             <SkillTrackerPanel
               role={isKAMView ? "kam" : "cm"}
+              collegeId={activeCollegeId}
+              collegeName={activeCollegeName}
+            />
+          )}
+
+          {/* Students & Mentors: Question-Level LeetCode & HackerRank Progress */}
+          {activeTab === "coding_progress" && (
+            <CampusCodingPanel
               collegeId={activeCollegeId}
               collegeName={activeCollegeName}
             />
