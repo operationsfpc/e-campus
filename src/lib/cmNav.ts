@@ -56,7 +56,7 @@ export function cmNavGroups(isKAMView: boolean): CmNavGroup[] {
         { id: "academic_tracker", label: "Academic Tracker", icon: BookOpen, hint: "Curriculum logs & weekly marks ledger" },
         { id: "exams_and_marks", label: "Exams & Marks", icon: Award, hint: "Exam schedule and result entry" },
         { id: "config", label: "Academic Configuration", icon: Settings, hint: "Departments, subjects & day orders" },
-        { id: "curriculum", label: "Batch Creation", icon: Layers, hint: "Syllabus breakdown & metrics" },
+        { id: "curriculum", label: "Batches & Sections", icon: Layers, hint: "Syllabus breakdown & metrics" },
       ],
     },
     {
@@ -67,9 +67,10 @@ export function cmNavGroups(isKAMView: boolean): CmNavGroup[] {
         { id: "faculty", label: "Mentor Subject Allocation", icon: Users, hint: "Assign mentors to subjects" },
         { id: "concerns", label: "Concerns", icon: AlertTriangle, hint: "Student & Mentor performance details" },
         { id: "handovers", label: "Requests & Approvals", icon: CalendarCheck2, hint: "Approvals for swaps, leaves & late punches" },
-        { id: "faculty_weekly_plan", label: "Weekly Plan", icon: CalendarRange, hint: "Mentor weekly teaching plan" },
+        { id: "faculty_weekly_plan", label: "Weekly Teaching Plan", icon: CalendarRange, hint: "Mentor weekly teaching plan" },
         { id: "mentor_skill_tracker", label: "Mentor Skill Dev Tracker", icon: GraduationCap, hint: "Mentor skill submissions" },
-        { id: "demo_schedule", label: "Demo Schedule", icon: Award, hint: "Demo sessions and L&D allocation" },
+        { id: "mentor_attendance", label: "Faculty Attendance Logs", icon: Clock, hint: "Punch-in/out logs & punctuality telemetry" },
+        { id: "demo_schedule", label: "L&D Demo Schedule", icon: Award, hint: "Demo sessions and L&D allocation" },
       ],
     },
     {
@@ -87,7 +88,7 @@ export function cmNavGroups(isKAMView: boolean): CmNavGroup[] {
       title: "Students",
       icon: GraduationCap,
       items: [
-        { id: "students_list", label: isKAMView ? "Students Registry" : "Students Data", icon: isKAMView ? GraduationCap : Users, hint: isKAMView ? "Comprehensive student roster, attendance, exam marks & fee ledger" : "Enrolled student directory" },
+        { id: "students_list", label: "Student Directory", icon: isKAMView ? GraduationCap : Users, hint: isKAMView ? "Comprehensive student roster, attendance, exam marks & fee ledger" : "Enrolled student directory" },
         { id: "tracker", label: "Skill Development Tracker", icon: GraduationCap, hint: "Weekly submissions ledger" },
         { id: "coding_progress", label: "Coding Progress", icon: Code2, hint: "LeetCode & HackerRank question-level progress for students & mentors" },
         { id: "profile_edits", label: "Student Profile Edit Requests", icon: UserCheck, hint: "Review student edit requests" },
@@ -116,7 +117,7 @@ export function cmNavGroups(isKAMView: boolean): CmNavGroup[] {
       id: "audit",
       title: "Campus E-Audit",
       icon: ShieldCheck,
-      items: [{ id: "audit", label: "Campus E-Audit", icon: ShieldCheck, hint: "Domain audits, peer reviews, ticketing & NPS" }],
+      items: [{ id: "audit", label: "Campus E-Audit & NPS", icon: ShieldCheck, hint: "Domain audits, peer reviews, ticketing & NPS" }],
     },
     {
       id: "events",

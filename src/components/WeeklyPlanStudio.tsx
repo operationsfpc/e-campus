@@ -26,7 +26,6 @@ import {
   ExternalLink,
   ChevronDown,
   ChevronRight,
-  Eye,
   Check,
   X,
   MessageSquare,
@@ -56,13 +55,11 @@ import { useToast } from "@/context/ToastContext";
 import { useApp } from "@/context/AppContext";
 import { getCollegePeriodTimeSlots, isCohortMatching, isSkillSubject, parseCohort, parseTimeToMinutes, isTimeSlotMatch, getExplicitSemesterNumber, toSemesterNumber } from "@/lib/utils";
 import { isWeeklyPlanInSmeScope, type ResolvedSmeScope } from "@/lib/smeScope";
-import { Pagination } from "@/components/ui/Pagination";
 import {
   buildPlanRefMap,
   formatPlanRef,
   computeWeekWrap,
   countQueueBuckets,
-  daysWaiting,
   formatShortDate,
   groupSessionTasksByDay,
   isoDateWeekday,
@@ -2780,16 +2777,6 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
             </div>
             <div className="text-[11px] font-bold text-slate-500">
               Active: <span className="font-extrabold text-amber-500">Week {selectedWeek}</span>
-              {currentStatus && (
-                <span className={`ml-1.5 px-2 py-0.5 rounded-full text-[9.5px] font-black uppercase ${
-                  currentStatus === "Verified" ? "bg-emerald-100 text-emerald-800" :
-                  currentStatus === "Needs Revision" ? "bg-rose-100 text-rose-800" :
-                  currentStatus === "Submitted" ? "bg-amber-100 text-amber-800" :
-                  "bg-slate-100 text-slate-600"
-                }`}>
-                  {currentStatus}
-                </span>
-              )}
             </div>
           </div>
 
@@ -2797,12 +2784,6 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
           <div className="flex items-center gap-2 overflow-x-auto pb-1.5 pt-0.5">
             {matchingPlans.map(p => {
               const isActive = p.week_number === selectedWeek;
-              const statusColors: Record<string, string> = {
-                Verified: "bg-emerald-100/90 text-emerald-800 border-emerald-200",
-                Submitted: "bg-amber-100/90 text-amber-800 border-amber-200",
-                "Needs Revision": "bg-rose-100/90 text-rose-800 border-rose-200",
-                Draft: "bg-slate-100 text-slate-600 border-slate-200"
-              };
 
               return (
                 <button
@@ -2818,9 +2799,6 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
                   <div className="flex items-center justify-between gap-1.5 w-full">
                     <span className={`text-xs font-black ${isActive ? "text-zinc-900" : "text-slate-800"}`}>
                       Week {p.week_number}
-                    </span>
-                    <span className={`text-[9px] font-black uppercase px-1.5 py-0.2 rounded border ${statusColors[p.status] || "bg-slate-100 text-slate-600 border-slate-200"}`}>
-                      {p.status}
                     </span>
                   </div>
                   <div className="text-[10px] text-slate-400 font-medium mt-1 truncate">
@@ -3216,102 +3194,13 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
           </div>
         </div>
 
-        {/* Archive Table */}
-        <div className="overflow-x-auto mt-3">
-          <Table className="w-full text-left border-collapse text-xs">
-            <TableHeader>
-              <TableRow className="bg-slate-50 text-[10px] font-black uppercase tracking-wider text-slate-500 border-b border-slate-200">
-                <TableHead className="py-2.5 px-3">Week</TableHead>
-                <TableHead className="py-2.5 px-3">Class / Cohort</TableHead>
-                <TableHead className="py-2.5 px-3">Subject</TableHead>
-                <TableHead className="py-2.5 px-3">Date Range</TableHead>
-                <TableHead className="py-2.5 px-3 text-center">Sessions</TableHead>
-                <TableHead className="py-2.5 px-3 text-center">SME Status</TableHead>
-                <TableHead className="py-2.5 px-3">Remarks / Feedback</TableHead>
-                <TableHead className="py-2.5 px-3 text-right">Action</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody className="divide-y divide-slate-100">
-              {filteredArchivePlans.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={8} className="py-8 text-center text-slate-400 italic font-medium">
-                    No weekly plans found in archive.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                filteredArchivePlans.map(p => {
-                  const tasks = parseSessionPlan(p.session_plan);
-                  const filledCount = tasks.filter(t => t.topic && t.topic.trim().length > 0).length;
-                  const isCurrent = p.week_number === selectedWeek &&
-                    p.class_group.toLowerCase().trim() === selectedClass.toLowerCase().trim() &&
-                    p.subject.toLowerCase().trim() === selectedSubject.toLowerCase().trim();
-
-                  return (
-                    <TableRow
-                      key={p.id}
-                      className={`hover:bg-slate-50/80 transition-colors ${
-                        isCurrent ? "bg-amber-50/40 font-semibold" : ""
-                      }`}
-                    >
-                      <TableCell className="py-2.5 px-3">
-                        <span className="font-black text-amber-700 text-xs">Week {p.week_number}</span>
-                        <button
-                          type="button"
-                          onClick={() => copyMentorPlanRef(mentorPlanRefs.get(p.id) || p.id)}
-                          aria-label={`Copy plan reference ${mentorPlanRefs.get(p.id) || p.id}`}
-                          title="Copy plan reference"
-                          className="mt-0.5 flex items-center gap-1 font-mono text-[10px] font-bold text-slate-500 hover:text-amber-700 cursor-pointer"
-                        >
-                          <span>{mentorPlanRefs.get(p.id) || p.id}</span>
-                          <Copy className="h-2.5 w-2.5 text-slate-400" />
-                        </button>
-                      </TableCell>
-                      <TableCell className="py-2.5 px-3 text-slate-800 font-bold">
-                        {p.class_group}
-                      </TableCell>
-                      <TableCell className="py-2.5 px-3 text-slate-800 font-medium">
-                        {p.subject}
-                      </TableCell>
-                      <TableCell className="py-2.5 px-3 text-slate-500 font-mono text-[11px]">
-                        {p.start_date && p.end_date ? `${p.start_date} to ${p.end_date}` : "—"}
-                      </TableCell>
-                      <TableCell className="py-2.5 px-3 text-center">
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-slate-100 text-slate-700">
-                          {filledCount} / {tasks.length}
-                        </span>
-                      </TableCell>
-                      <TableCell className="py-2.5 px-3 text-center">
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase whitespace-nowrap ${
-                          p.status === "Verified" ? "bg-emerald-100 text-emerald-800" :
-                          p.status === "Needs Revision" ? "bg-rose-100 text-rose-800" :
-                          p.status === "Submitted" ? "bg-amber-100 text-amber-800" :
-                          "bg-slate-100 text-slate-600"
-                        }`}>
-                          {p.status}
-                        </span>
-                      </TableCell>
-                      <TableCell className="py-2.5 px-3 text-slate-600 text-xs max-w-xs truncate">
-                        {p.sme_remarks || p.cam_feedback || "—"}
-                      </TableCell>
-                      <TableCell className="py-2.5 px-3 text-right">
-                        <button
-                          type="button"
-                          onClick={() => setViewPopupPlan(p)}
-                          className={`px-3 py-1 rounded-lg text-xs font-black transition-all cursor-pointer ${
-                            isCurrent
-                              ? "bg-zinc-900 text-amber-400 border border-amber-500 shadow-2xs font-black"
-                              : "bg-slate-100 hover:bg-amber-50 hover:text-amber-700 text-slate-700"
-                          }`}
-                        >
-                          View Plan
-                        </button>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })
-              )}
-            </TableBody>
-          </Table>
+        {/* Archive — single department-wise accordion (no separate week views) */}
+        <div className="mt-3">
+          <MentorPlanAccordion
+            plans={filteredArchivePlans}
+            mode="department"
+            onViewPlan={(p) => setViewPopupPlan(p)}
+          />
         </div>
       </div>
 
@@ -3843,9 +3732,6 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
   // Default to "all" so the CM/SME never sees an empty queue on first load.
   const [activeTab, setActiveTab] = useState<PlanQueueTab>("all");
 
-  // View mode: "table" (queue rows) or "accordion" (mentor-grouped with weeks inside)
-  const [viewMode, setViewMode] = useState<"table" | "accordion">("table");
-
   // SME Review / Verification State
   const [selectedPlanForReview, setSelectedPlanForReview] = useState<WeeklyPlanRecord | null>(null);
   const [feedbackInput, setFeedbackInput] = useState<string>("");
@@ -3892,15 +3778,6 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
     },
     [activePlanId]
   );
-
-  // Pagination State
-  const [currentPage, setCurrentPage] = useState<number>(1);
-  const [pageSize, setPageSize] = useState<number>(10);
-
-  // Reset page when filters or search change
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [selectedCollege, selectedWeek, activeTab, searchQuery]);
 
   const plansQuery = useQuery({
     queryKey: qk.weeklyPlan(selectedCollege || "all", "all"),
@@ -4027,18 +3904,9 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
     [scopePlans, activeTab]
   );
 
-  // Pagination slicing & clamping
-  const totalPages = Math.max(1, Math.ceil(filteredPlans.length / pageSize));
-  const safePage = Math.min(Math.max(1, currentPage), totalPages);
-  const paginatedPlans = useMemo(() => {
-    const start = (safePage - 1) * pageSize;
-    return filteredPlans.slice(start, start + pageSize);
-  }, [filteredPlans, safePage, pageSize]);
-
   // One-line scope summary under the header (same maths as the per-plan wrap);
   // the queue tabs already carry the per-status counts.
   const totalCount = baseScopePlans.length;
-  const verifiedCount = queueCounts.verified;
 
   // Conducted evidence only counts weeks that have happened — future plans are
   // judged on plan quality, not on delivery that cannot have occurred yet.
@@ -4067,7 +3935,6 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
   const reviewWrap = reviewSchedule.wrap;
 
   // "Now" for queue aging tracks the last successful fetch, so ages refresh with data.
-  const queueNow = plansQuery.dataUpdatedAt;
 
   const copyPlanRef = useCallback(async (ref: string) => {
     if (!ref) return;
@@ -4206,22 +4073,17 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
     }
   };
 
-  // Keep the j/k highlight visible: paginate to its page, scroll it into view, focus its row.
+  // Keep the j/k highlight visible: scroll the plan card into view.
   useEffect(() => {
     if (!highlightedPlanId || inspectingPlan || selectedPlanForReview) return;
     const idx = filteredPlans.findIndex(p => p.id === highlightedPlanId);
     if (idx < 0) return;
-    const page = Math.floor(idx / pageSize) + 1;
-    if (page !== safePage) setCurrentPage(page);
     const raf = window.requestAnimationFrame(() => {
       const el = document.querySelector<HTMLElement>(`[data-plan-id="${highlightedPlanId}"]`);
       el?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-      el?.focus({ preventScroll: true });
     });
     return () => window.cancelAnimationFrame(raf);
-    // safePage intentionally excluded: page changes are driven from here.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [highlightedPlanId, filteredPlans, pageSize, inspectingPlan, selectedPlanForReview]);
+  }, [highlightedPlanId, filteredPlans, inspectingPlan, selectedPlanForReview]);
 
   // Queue keyboard nav: j/k move (with paging), Enter inspects the focused row,
   // a/r open the decision panel for the highlighted plan only (Esc is handled by Dialog).
@@ -4244,7 +4106,6 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
           ? (delta > 0 ? 0 : ids.length - 1)
           : Math.min(ids.length - 1, Math.max(0, currentIdx + delta));
         setHighlightedPlanId(ids[nextIdx]);
-        setCurrentPage(Math.floor(nextIdx / pageSize) + 1);
         return;
       }
 
@@ -4280,7 +4141,7 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [filteredPlans, highlightedPlanId, inspectingPlan, selectedPlanForReview, role, openReviewPanel, pageSize, toast]);
+  }, [filteredPlans, highlightedPlanId, inspectingPlan, selectedPlanForReview, role, openReviewPanel, toast]);
 
   /**
    * One decision, one request. `expectedStatus` / `expectedUpdatedAt` make the server
@@ -4529,10 +4390,6 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
               ) : (
                 <span className="text-slate-400 italic">no periods planned yet</span>
               )}
-              <span aria-hidden="true" className="text-slate-300">•</span>
-              <span>
-                <span className="font-black tabular-nums text-slate-900">{verifiedCount}</span> verified
-              </span>
             </p>
           </div>
 
@@ -4613,7 +4470,7 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
           </p>
         )}
 
-        {/* ─── Scope filters + View toggle ─── */}
+        {/* ─── Scope filters ─── */}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           {allColleges.length > 1 && (
             <div className="flex items-center gap-2">
@@ -4651,297 +4508,77 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
             onChange={setSelectedWeek}
           />
 
-          {/* View mode toggle */}
-          <div className="flex items-center gap-1 ml-auto">
-            <button
-              type="button"
-              onClick={() => setViewMode("table")}
-              className={`px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer ${
-                viewMode === "table"
-                  ? "bg-zinc-900 text-amber-400 shadow-xs"
-                  : "text-slate-500 hover:text-slate-700 hover:bg-slate-100"
-              }`}
-            >
-              Table
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("accordion")}
-              className={`px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer ${
-                viewMode === "accordion"
-                  ? "bg-zinc-900 text-amber-400 shadow-xs"
-                  : "text-slate-500 hover:text-slate-700 hover:bg-slate-100"
-              }`}
-            >
-              Accordion
-            </button>
-          </div>
         </div>
         </div>
       </div>
 
       {/* ─── Accordion View (mentor-grouped with weeks inside) ─── */}
-      {viewMode === "accordion" && (
-        <div className="bg-white border border-slate-100 rounded-2xl shadow-card p-4 sm:p-5">
+      <div className="bg-white border border-slate-100 rounded-2xl shadow-card p-4 sm:p-5">
+        {loading && plans.length === 0 ? (
+          <div className="space-y-3" aria-busy="true">
+            {Array.from({ length: 3 }).map((_, idx) => (
+              <div key={`skeleton-${idx}`} className="animate-pulse rounded-2xl border border-slate-200 p-4">
+                <div className="h-3 w-1/3 rounded bg-slate-100" />
+                <div className="mt-3 h-3 w-1/2 rounded bg-slate-100" />
+              </div>
+            ))}
+          </div>
+        ) : filteredPlans.length === 0 ? (
+          <div className="py-12 text-center">
+            {activeTab === "pending" ? (
+              <>
+                <CheckCircle2 className="h-6 w-6 text-emerald-500 mx-auto mb-2" />
+                <p className="text-xs font-black text-slate-700">
+                  {isSME ? "Queue clear — nothing waiting on you." : "Nothing awaiting SME review."}
+                </p>
+                <p className="text-[11px] text-slate-400 font-medium">
+                  New submissions appear here the moment a mentor sends a plan.
+                </p>
+              </>
+            ) : activeTab === "revision" ? (
+              <>
+                <AlertCircle className="h-6 w-6 text-rose-400 mx-auto mb-2" />
+                <p className="text-xs font-black text-slate-700">
+                  {isSME ? "No plans need revision." : "No plans awaiting a mentor update."}
+                </p>
+                <p className="text-[11px] text-slate-400 font-medium">
+                  {isSME
+                    ? "Plans you send back are pinned here until the mentor re-submits."
+                    : "Plans the mentor has been asked to update appear here until they re-submit."}
+                </p>
+              </>
+            ) : activeTab === "verified" ? (
+              <>
+                <ShieldCheck className="h-6 w-6 text-slate-300 mx-auto mb-2" />
+                <p className="text-xs font-black text-slate-700">Nothing verified yet.</p>
+                <p className="text-[11px] text-slate-500 font-medium">
+                  Decisions you take are recorded here with their trail.
+                </p>
+              </>
+            ) : activeTab === "draft" ? (
+              <>
+                <FileSpreadsheet className="h-6 w-6 text-slate-300 mx-auto mb-2" />
+                <p className="text-xs font-black text-slate-700">No drafts in scope.</p>
+                <p className="text-[11px] text-slate-500 font-medium">
+                  Drafts are plans mentors saved but have not submitted yet — nothing to review here.
+                </p>
+              </>
+            ) : (
+              <>
+                <FileSpreadsheet className="h-6 w-6 text-slate-300 mx-auto mb-2" />
+                <p className="text-xs font-black text-slate-700">No plans match these filters.</p>
+                <p className="text-[11px] text-slate-400 font-medium">
+                  Try a different campus, week, or clear the search box.
+                </p>
+              </>
+            )}
+          </div>
+        ) : (
           <MentorPlanAccordion
-            plans={scopePlans}
-            filterWeek={selectedWeek !== "all" ? Number(selectedWeek) : null}
+            plans={filteredPlans}
+            mode="department"
             onViewPlan={(plan) => setInspectingPlan(plan)}
-          />
-        </div>
-      )}
-
-      {/* ─── Review queue (Table view) ─── */}
-      <div className={`bg-white border border-slate-100 rounded-2xl shadow-card overflow-hidden ${viewMode === "accordion" ? "hidden" : ""}`}>
-        <div className="overflow-x-auto">
-          <Table className="w-full text-left border-collapse text-xs min-w-[900px]">
-            <TableHeader>
-              <TableRow className="bg-slate-50 border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                <TableHead className="p-3.5">Plan</TableHead>
-                <TableHead className="p-3.5">Week</TableHead>
-                <TableHead className="p-3.5">Faculty</TableHead>
-                <TableHead className="p-3.5">Subject</TableHead>
-                <TableHead className="p-3.5 text-center">Conducted</TableHead>
-                <TableHead className="p-3.5 text-center">Status</TableHead>
-                <TableHead className="p-3.5 text-right">
-                  <span className="sr-only">Actions</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody className="divide-y divide-slate-100 font-medium">
-              {loading && plans.length === 0 ? (
-                // Skeleton keeps the queue from flashing "empty" while the first read lands.
-                Array.from({ length: 5 }).map((_, idx) => (
-                  <TableRow key={`skeleton-${idx}`} className="animate-pulse">
-                    {Array.from({ length: 7 }).map((__, cell) => (
-                      <TableCell key={cell} className="p-3.5">
-                        <div className="h-3 rounded bg-slate-100" style={{ width: cell === 0 ? "70%" : "55%" }} />
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))
-              ) : paginatedPlans.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={7} className="p-10 text-center">
-                    <div className="flex flex-col items-center gap-1.5">
-                      {activeTab === "pending" ? (
-                        <>
-                          <CheckCircle2 className="h-6 w-6 text-emerald-500" />
-                          <p className="text-xs font-black text-slate-700">
-                            {isSME ? "Queue clear — nothing waiting on you." : "Nothing awaiting SME review."}
-                          </p>
-                          <p className="text-[11px] text-slate-400 font-medium">
-                            New submissions appear here the moment a mentor sends a plan.
-                          </p>
-                        </>
-                      ) : activeTab === "revision" ? (
-                        <>
-                          <AlertCircle className="h-6 w-6 text-rose-400" />
-                          <p className="text-xs font-black text-slate-700">
-                            {isSME ? "No plans need revision." : "No plans awaiting a mentor update."}
-                          </p>
-                          <p className="text-[11px] text-slate-400 font-medium">
-                            {isSME
-                              ? "Plans you send back are pinned here until the mentor re-submits."
-                              : "Plans the mentor has been asked to update appear here until they re-submit."}
-                          </p>
-                        </>
-                      ) : activeTab === "verified" ? (
-                        <>
-                          <ShieldCheck className="h-6 w-6 text-slate-300" />
-                          <p className="text-xs font-black text-slate-700">Nothing verified yet.</p>
-                          <p className="text-[11px] text-slate-500 font-medium">
-                            Decisions you take are recorded here with their trail.
-                          </p>
-                        </>
-                      ) : activeTab === "draft" ? (
-                        <>
-                          <FileSpreadsheet className="h-6 w-6 text-slate-300" />
-                          <p className="text-xs font-black text-slate-700">No drafts in scope.</p>
-                          <p className="text-[11px] text-slate-500 font-medium">
-                            Drafts are plans mentors saved but have not submitted yet — nothing to review here.
-                          </p>
-                        </>
-                      ) : (
-                        <>
-                          <FileSpreadsheet className="h-6 w-6 text-slate-300" />
-                          <p className="text-xs font-black text-slate-700">No plans match these filters.</p>
-                          <p className="text-[11px] text-slate-400 font-medium">
-                            Try a different campus, week, or clear the search box.
-                          </p>
-                        </>
-                      )}
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ) : (
-                paginatedPlans.map(plan => {
-                  const schedule = planSchedule.get(plan.id) || emptySchedule;
-                  const wrap = schedule.wrap;
-                  const ref = planRefs.get(plan.id) || plan.id;
-                  const waiting = queueNow ? daysWaiting(plan, queueNow) : null;
-                  const bucket = planQueueBucket(plan.status);
-                  const isRowHighlighted = plan.id === highlightedPlanId;
-                  const isFirstRow = paginatedPlans[0]?.id === plan.id;
-                  const futureWeek = isFutureWeek(plan.end_date);
-
-                  return (
-                    <TableRow
-                      key={plan.id}
-                      data-plan-id={plan.id}
-                      tabIndex={isRowHighlighted || (!highlightedPlanId && isFirstRow) ? 0 : -1}
-                      aria-label={`${ref} — ${plan.mentor_name || "Faculty"}, Week ${plan.week_number} ${plan.subject}`}
-                      onFocus={() => setHighlightedPlanId(plan.id)}
-                      onClick={() => {
-                        setHighlightedPlanId(plan.id);
-                        setInspectingPlan(plan);
-                      }}
-                      className={`hover:bg-slate-50 cursor-pointer transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-400 ${
-                        isRowHighlighted ? "ring-2 ring-inset ring-amber-400 bg-amber-50/50" : ""
-                      }`}
-                    >
-                      <TableCell className="p-3.5">
-                        <button
-                          type="button"
-                          onClick={e => {
-                            e.stopPropagation();
-                            copyPlanRef(ref);
-                          }}
-                          title="Copy plan reference"
-                          aria-label={`Copy plan reference ${ref}`}
-                          className="inline-flex items-center gap-1.5 min-h-[40px] px-1 -ml-1 font-mono text-[10.5px] font-bold text-slate-700 hover:text-amber-700 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 rounded-lg"
-                        >
-                          <span>{ref}</span>
-                          {copiedRef === ref ? (
-                            <Check className="h-3 w-3 text-emerald-600" />
-                          ) : (
-                            <Copy className="h-3 w-3 text-slate-300 group-hover:text-slate-500" />
-                          )}
-                        </button>
-                        <div
-                          className={`mt-0.5 text-[10px] ${
-                            bucket === "pending" || bucket === "revision"
-                              ? waiting !== null && waiting >= 3
-                                ? "font-bold text-rose-700"
-                                : waiting !== null && waiting >= 2
-                                ? "font-bold text-amber-700"
-                                : "font-medium text-slate-600"
-                              : "font-medium text-slate-600"
-                          }`}
-                        >
-                          {bucket === "draft"
-                            ? "not submitted yet"
-                            : bucket === "verified"
-                            ? plan.verified_at
-                              ? `verified ${String(plan.verified_at).slice(0, 10)}`
-                              : "verified"
-                            : waiting === null
-                            ? "no submission date"
-                            : `waiting ${waiting}d`}
-                        </div>
-                      </TableCell>
-                      <TableCell className="p-3.5">
-                        <div className="font-bold text-slate-800">Week {plan.week_number}</div>
-                        <div className="text-[10px] text-slate-600 font-medium tabular-nums whitespace-nowrap">
-                          {plan.start_date || plan.end_date ? `${(plan.start_date || "").slice(5) || "—"} → ${(plan.end_date || "").slice(5) || "—"}` : "Unscheduled"}
-                        </div>
-                      </TableCell>
-                      <TableCell className="p-3.5">
-                        <div className="font-bold text-slate-800 truncate max-w-[180px]">{plan.mentor_name || "Unassigned"}</div>
-                        <div className="mt-0.5 truncate max-w-[220px] text-[11px] font-medium text-slate-500">
-                          {plan.class_group}
-                          {plan.department ? <span className="text-slate-400"> · {plan.department}</span> : null}
-                        </div>
-                      </TableCell>
-                      <TableCell className="p-3.5">
-                        <div className="font-semibold text-slate-800 truncate max-w-[190px]" title={plan.subject}>{plan.subject}</div>
-                        <div className="mt-0.5 flex items-center gap-2 text-[10px] font-medium text-slate-600">
-                          {(plan.subject_type || "Academic") === "Skill" ? (
-                            <span className="px-1.5 py-0.5 rounded-md text-[9.5px] font-black bg-amber-50 text-amber-800 border border-amber-200">
-                              Skill
-                            </span>
-                          ) : (
-                            <span>Academic</span>
-                          )}
-                          {(plan.revision_count || 0) > 0 && (
-                            <span className="font-bold text-rose-600">
-                              {plan.revision_count}× revision
-                            </span>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell className="p-3.5 text-center">
-                        {/* Same computeWeekWrap numbers as the wrap strip and the header summary. */}
-                        {wrap.planned === 0 ? (
-                          <span className="text-[11px] font-medium italic text-slate-500">No periods</span>
-                        ) : futureWeek ? (
-                          <>
-                            <span className="text-[13px] font-black tabular-nums text-slate-900">
-                              Planned — {wrap.planned}
-                            </span>
-                            <div className="text-[10px] font-medium text-slate-600">periods · upcoming</div>
-                          </>
-                        ) : (
-                          <>
-                            <span className="text-[13px] font-black tabular-nums text-slate-900">
-                              {wrap.conducted}
-                              <span className="font-semibold text-slate-500"> / {wrap.planned}</span>
-                            </span>
-                            <div className="text-[10px] font-medium text-slate-600">
-                              conducted{wrap.pending > 0 ? ` · ${wrap.pending} pending` : ""}
-                            </div>
-                          </>
-                        )}
-                      </TableCell>
-                      <TableCell className="p-3.5 text-center">
-                        <PlanStatusLabel status={plan.status} />
-                      </TableCell>
-                      <TableCell className="p-3.5" onClick={e => e.stopPropagation()}>
-                        <div className="flex items-center justify-end gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => setInspectingPlan(plan)}
-                            className="px-2.5 py-1 min-h-[40px] rounded-lg border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:text-slate-900 font-bold text-[10.5px] transition-colors cursor-pointer flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
-                          >
-                            <Eye className="h-3 w-3" />
-                            <span>{isViewOnly ? "View plan" : "Inspect"}</span>
-                          </button>
-                          {isSME && bucket !== "draft" && (
-                            <button
-                              type="button"
-                              onClick={() => openReviewPanel(plan)}
-                              className={`px-2.5 py-1 min-h-[40px] rounded-lg font-bold text-[10.5px] transition-colors cursor-pointer flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
-                                bucket === "verified"
-                                  ? "border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:text-slate-900"
-                                  : "bg-zinc-900 text-white hover:bg-zinc-700"
-                              }`}
-                            >
-                              <ShieldCheck className="h-3 w-3" />
-                              <span>Review &amp; decide</span>
-                            </button>
-                          )}
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })
-              )}
-            </TableBody>
-          </Table>
-        </div>
-
-        {/* Pagination Controls */}
-        {filteredPlans.length > 0 && (
-          <Pagination
-            currentPage={safePage}
-            totalItems={filteredPlans.length}
-            pageSize={pageSize}
-            onPageChange={setCurrentPage}
-            onPageSizeChange={(sz) => {
-              setPageSize(sz);
-              setCurrentPage(1);
-            }}
-            pageSizeOptions={[10, 25, 50, 100]}
+            highlightedPlanId={highlightedPlanId}
           />
         )}
       </div>

@@ -74,7 +74,7 @@ export const MENTOR_NAV_SECTIONS: MentorNavSection[] = [
       },
       {
         id: "timetable",
-        label: "My Schedule",
+        label: "Timetable",
         icon: Calendar,
         jumpDesc: "Weekly timetable \u2014 request a handover from here",
         mobilePrimary: true,
@@ -124,8 +124,8 @@ export const MENTOR_NAV_SECTIONS: MentorNavSection[] = [
     items: [
       {
         id: "tracker",
-        label: "Student Skill Matrix",
-        mobileLabel: "Skill Matrix",
+        label: "Skill Development Tracker",
+        mobileLabel: "Skills",
         icon: Target,
         description: "Weekly skill tasks & submissions per subject",
         jumpDesc: "Weekly skill tasks & submissions per subject",
@@ -133,7 +133,7 @@ export const MENTOR_NAV_SECTIONS: MentorNavSection[] = [
       },
       {
         id: "exams",
-        label: "Exam Marks",
+        label: "Exams & Marks",
         icon: FileText,
         jumpDesc: "Enter CIA (Continuous Internal Assessment) & exam marks",
         moreDesc: "Enter CIA (Continuous Internal Assessment) & exam marks",

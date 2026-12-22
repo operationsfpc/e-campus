@@ -1,10 +1,10 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
 import dynamic from "next/dynamic";
 import { useParams } from "next/navigation";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { TabPageLoader } from "@/components/TabPageLoader";
+import { useRoleTab } from "@/hooks/useRoleTab";
 
 const KAMDashboard = dynamic(() => import("@/components/KAMDashboard").then(m => m.KAMDashboard), {
   ssr: false,
@@ -14,38 +14,15 @@ const KAMDashboard = dynamic(() => import("@/components/KAMDashboard").then(m =>
 const normalizeKamTab = (t: string): string => {
   if (t === "schedule") return "timetable";
   if (t === "approvals" || t === "leave-approvals" || t === "requests") return "handovers";
-  return t;
+  if (t === "concerns") return "campus_log";
+  if (t === "students_list") return "students";
+  return t || "overview";
 };
 
 export default function KAMTabPage() {
   const params = useParams();
   const routeTab = normalizeKamTab((params?.tab as string) || "overview");
-  const [activeTab, setActiveTab] = useState<string>(routeTab);
-
-  useEffect(() => {
-    if (routeTab) setActiveTab(routeTab);
-  }, [routeTab]);
-
-  useEffect(() => {
-    const onPopState = () => {
-      const parts = window.location.pathname.split("/").filter(Boolean);
-      const tabFromUrl = parts[1] || "overview";
-      setActiveTab(tabFromUrl);
-    };
-    window.addEventListener("popstate", onPopState);
-    return () => window.removeEventListener("popstate", onPopState);
-  }, []);
-
-  const handleTabChange = useCallback((newTab: string) => {
-    setActiveTab(newTab);
-    if (typeof window !== "undefined") {
-      const cleanTab = newTab.split("?")[0];
-      const targetUrl = `/kam/${cleanTab}`;
-      if (window.location.pathname !== targetUrl) {
-        window.history.pushState(null, "", targetUrl);
-      }
-    }
-  }, []);
+  const { activeTab, handleTabChange } = useRoleTab("/kam", routeTab, normalizeKamTab);
 
   return (
     <DashboardLayout requiredRole="kam">
@@ -56,4 +33,3 @@ export default function KAMTabPage() {
     </DashboardLayout>
   );
 }
-

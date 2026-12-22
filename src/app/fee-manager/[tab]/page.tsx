@@ -1,40 +1,24 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import dynamic from "next/dynamic";
 import { useParams } from "next/navigation";
 import { DashboardLayout } from "@/components/DashboardLayout";
-import { FeeManagerDashboard } from "@/components/FeeManagerDashboard";
+import { TabPageLoader } from "@/components/TabPageLoader";
+import { useRoleTab } from "@/hooks/useRoleTab";
 import { resolveFeeManagerTab } from "@/lib/utils";
+
+const FeeManagerDashboard = dynamic(
+  () => import("@/components/FeeManagerDashboard").then(m => m.FeeManagerDashboard),
+  {
+    ssr: false,
+    loading: () => <TabPageLoader message="Loading Fee Manager…" />
+  }
+);
 
 export default function FeeManagerTabPage() {
   const params = useParams();
   const routeTab = resolveFeeManagerTab(params?.tab);
-  const [activeTab, setActiveTab] = useState(routeTab);
-
-  useEffect(() => {
-    if (routeTab) setActiveTab(routeTab);
-  }, [routeTab]);
-
-  useEffect(() => {
-    const onPopState = () => {
-      const parts = window.location.pathname.split("/").filter(Boolean);
-      const tabFromUrl = resolveFeeManagerTab(parts[1]);
-      setActiveTab(tabFromUrl);
-    };
-    window.addEventListener("popstate", onPopState);
-    return () => window.removeEventListener("popstate", onPopState);
-  }, []);
-
-  const handleTabChange = useCallback((newTab: string) => {
-    const cleanTab = resolveFeeManagerTab(newTab.split("?")[0]);
-    setActiveTab(cleanTab);
-    if (typeof window !== "undefined") {
-      const targetUrl = `/fee-manager/${cleanTab}`;
-      if (window.location.pathname !== targetUrl) {
-        window.history.pushState(null, "", targetUrl);
-      }
-    }
-  }, []);
+  const { activeTab, handleTabChange } = useRoleTab("/fee-manager", routeTab, resolveFeeManagerTab);
 
   return (
     <DashboardLayout requiredRole="fee_manager">

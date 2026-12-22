@@ -77,6 +77,9 @@ export const StudentsRegistryTable: React.FC<StudentsRegistryTableProps> = ({
   const [sortKey, setSortKey] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
 
+  // Status filter for the registry
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "left" | "discontinued">("all");
+
   // Inline Row Expansion state (no modal!)
   const [expandedStudentId, setExpandedStudentId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -134,10 +137,17 @@ export const StudentsRegistryTable: React.FC<StudentsRegistryTableProps> = ({
     return students.filter((s: any) => isSameSemester(s.semester, selectedSem));
   }, [students, selectedSem]);
 
+  // Filter students by status (Active / Left / Discontinued)
+  const statusFilteredStudents = useMemo(() => {
+    if (statusFilter === "all") return filteredStudents;
+    if (statusFilter === "active") return filteredStudents.filter((s: any) => (s.status || "Active") === "Active");
+    return filteredStudents.filter((s: any) => (s.status || "Active") !== "Active");
+  }, [filteredStudents, statusFilter]);
+
   // Sorting logic
   const sortedStudents = useMemo(() => {
-    if (!sortKey) return filteredStudents;
-    return [...filteredStudents].sort((a, b) => {
+    if (!sortKey) return statusFilteredStudents;
+    return [...statusFilteredStudents].sort((a, b) => {
       const valA = a[sortKey];
       const valB = b[sortKey];
       if (valA === valB) return 0;
@@ -182,43 +192,51 @@ export const StudentsRegistryTable: React.FC<StudentsRegistryTableProps> = ({
     try {
       const XLSX = await import("xlsx");
       const headers = [
-        "Sl. No.",
         "Roll No",
         "Register No",
         "Student Name",
-        "Email",
-        "Phone",
-        "Institution",
-        "Department",
-        "Semester",
-        "Batch / Cohort",
-        "Batch Incharge",
-        "Total Conducted Periods",
-        "Present Periods",
-        "Absent Periods",
-        "OD Periods",
-        "Attendance %",
-        "Compliance Risk Tier"
+        "Email ID",
+        "Dept & Class",
+        "Hire Score",
+        "EFSET Score",
+        "Father Name",
+        "Mother Name",
+        "Parent Phone (WhatsApp)",
+        "Aadhar Number",
+        "PAN Number",
+        "10th Mark (%)",
+        "11th Mark (%)",
+        "12th Mark (%)",
+        "Group",
+        "Medium",
+        "Blood Group",
+        "DOB",
+        "Student Phone",
+        "Social & Code Links"
       ];
 
       const rows = sortedStudents.map((st, idx) => [
-        idx + 1,
-        st.rollNumber || st.id,
-        st.registerNumber || "—",
+        st.roll_number || "—",
+        st.register_number || "—",
         st.name,
         st.email || "—",
+        st.department ? (st.department + (st.classGroup ? " - " + st.classGroup : "")) : "General",
+        st.hire_score || "—",
+        st.efset_score || "—",
+        st.father_name || "—",
+        st.mother_name || "—",
+        st.parent_phone || "—",
+        st.aadhar_number || "—",
+        st.pan_number || "—",
+        st.tenth_mark || "—",
+        st.eleventh_mark || "—",
+        st.twelfth_mark || "—",
+        st.academic_group || "—",
+        st.medium || "—",
+        st.blood_group || "—",
+        st.dob || "—",
         st.phone || "—",
-        st.collegeName || "—",
-        st.department || "General",
-        st.semester ? `Sem ${st.semester}` : "—",
-        st.classGroup || "General Batch",
-        st.inchargeMentorName || "Not Assigned",
-        st.totalMarks || 0,
-        st.presentMarks || 0,
-        st.absentMarks || 0,
-        st.odMarks || 0,
-        st.attendancePct >= 0 ? `${st.attendancePct}%` : "No Data",
-        String(st.risk || "HEALTHY").toUpperCase()
+        (st.linkedin_link || st.github_id || st.hackerrank_link || st.leetcode_link || st.project_drive_link || st.figma_link || "—")
       ]);
 
       const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
@@ -393,6 +411,22 @@ export const StudentsRegistryTable: React.FC<StudentsRegistryTableProps> = ({
             </select>
           </div>
 
+          {/* Student Status Filter */}
+          <div>
+            <label htmlFor="kam-students-status-select" className="text-[10px] font-black uppercase text-zinc-400 block mb-1">Student Status</label>
+            <select
+              id="kam-students-status-select"
+              aria-label="Student Status"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as any)}
+              className="w-full text-xs font-bold bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl px-3 py-2 text-zinc-800 dark:text-zinc-100 outline-none focus:ring-2 focus:ring-amber-500"
+            >
+              <option value="all">All Statuses</option>
+              <option value="active">Active Only</option>
+              <option value="left">Left / Discontinued</option>
+            </select>
+          </div>
+
           {/* Search Query */}
           <div>
             <label className="text-[10px] font-black uppercase text-zinc-400 block mb-1">Search Registry</label>
@@ -510,14 +544,29 @@ export const StudentsRegistryTable: React.FC<StudentsRegistryTableProps> = ({
                               {initials}
                             </div>
                             <div>
-                              <div className="font-extrabold text-zinc-900 dark:text-white group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">
-                                {st.name}
+                              <div className="flex items-center gap-2">
+                                <span className="font-extrabold text-zinc-900 dark:text-white group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">
+                                  {st.name}
+                                </span>
+                                <Badge
+                                  variant={
+                                    (st.status || "Active") === "Active"
+                                      ? "success"
+                                      : (st.status || "Active") === "Left"
+                                        ? "secondary"
+                                        : (st.status || "Active") === "Discontinued"
+                                          ? "destructive"
+                                          : "outline"
+                                  }
+                                  className="text-[9px] uppercase font-bold px-2 py-0.5"
+                                >
+                                  {(st.status || "Active") === "Active" ? "Active" : (st.status || "Active") === "Left" ? "Left" : (st.status || "Active") === "Discontinued" ? "Discontinued" : (st.status || "Active")}
+                                </Badge>
                               </div>
-                              <div className="text-[11px] font-mono text-zinc-400 flex items-center gap-1.5 mt-0.5">
-                                <span>Roll: {st.rollNumber || st.id}</span>
-                                {st.registerNumber && st.registerNumber !== st.rollNumber && (
-                                  <span>• Reg: {st.registerNumber}</span>
-                                )}
+                              <div className="text-[11px] font-mono text-zinc-400 flex flex-col gap-0.5 mt-0.5">
+                                <span>Roll: <span className="font-bold text-zinc-300">{st.rollNumber || "—"}</span></span>
+                                <span>Reg: <span className="font-bold text-zinc-300">{st.registerNumber || "—"}</span></span>
+                                <span>ID: <span className="font-bold text-zinc-300">{st.id}</span></span>
                               </div>
                             </div>
                           </div>
@@ -697,6 +746,35 @@ interface StudentInlineInspectionProps {
 function StudentInlineInspectionRow({ studentId, collegeId, rollNumber, studentName, department, classGroup, inchargeMentorName }: StudentInlineInspectionProps) {
   const [activeSubView, setActiveSubView] = useState<"marks" | "attendance" | "fees" | "coding">("marks");
 
+  // ── Mark Student Left / Discontinued (CM feature — preserves attendance) ──
+  const [markLeftOpen, setMarkLeftOpen] = useState<boolean>(false);
+  const [markLeftStatus, setMarkLeftStatus] = useState<"Left" | "Discontinued">("Left");
+  const [markLeftReason, setMarkLeftReason] = useState("");
+  const [markLeftLoading, setMarkLeftLoading] = useState(false);
+
+  const handleMarkLeft = async () => {
+    setMarkLeftLoading(true);
+    try {
+      const res = await apiFetch<any>(`/api/students?id=${encodeURIComponent(studentId)}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          status: markLeftStatus,
+          reason: markLeftReason.trim()
+        })
+      });
+      if (res?.success) {
+        setMarkLeftOpen(false);
+        setMarkLeftReason("");
+        setMarkLeftLoading(false);
+      } else {
+        setMarkLeftLoading(false);
+      }
+    } catch (e) {
+      console.error("Mark left error", e);
+      setMarkLeftLoading(false);
+    }
+  };
+
   // Fetch full student progress
   const { data, isLoading } = useQuery({
     queryKey: qk.kamStudentProgress(studentId, collegeId || ""),
@@ -750,6 +828,77 @@ function StudentInlineInspectionRow({ studentId, collegeId, rollNumber, studentN
           </span>
         </div>
       </div>
+
+      {/* ── CM ACTION: Mark Student Left / Discontinued ── */}
+      <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/50 rounded-xl p-3 mb-4">
+        <div className="flex items-center gap-2 mb-2">
+          <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0" />
+          <span className="text-xs font-black text-amber-900 dark:text-amber-100 uppercase">Change Student Status</span>
+        </div>
+        <div className="text-[11px] text-amber-800 dark:text-amber-200 mb-3">
+          Current status:{" "}
+          <span
+            className={`font-bold ${(data?.student?.status || "Active") === "Active" ? "text-emerald-700" : (data?.student?.status || "Active") === "Left" ? "text-amber-700" : "text-rose-700"}`}
+          >
+            {data?.student?.status || "Active"}
+          </span>
+          {markLeftOpen ? (
+            <div className="mt-3 space-y-2">
+              <label className="text-[10px] font-bold uppercase text-amber-700 dark:text-amber-300 block mb-1">New Status</label>
+              <select
+                value={markLeftStatus}
+                onChange={(e) => setMarkLeftStatus(e.target.value as any)}
+                className="w-full text-xs font-bold bg-white dark:bg-zinc-800 border border-amber-300 dark:border-amber-500 rounded px-2 py-1.5 text-amber-900 dark:text-amber-100 outline-none focus:ring-2 focus:ring-amber-500"
+              >
+                <option value="Left">Left</option>
+                <option value="Discontinued">Discontinued</option>
+              </select>
+              <label className="text-[10px] font-bold uppercase text-amber-700 dark:text-amber-300 block mb-1 mt-2">Reason</label>
+              <textarea
+                value={markLeftReason}
+                onChange={(e) => setMarkLeftReason(e.target.value)}
+                rows={2}
+                className="w-full text-xs font-bold bg-white dark:bg-zinc-800 border border-amber-300 dark:border-amber-500 rounded px-2 py-1.5 text-amber-900 dark:text-amber-100 outline-none focus:ring-2 focus:ring-amber-500"
+                placeholder="Reason for marking student as Left/Discontinued…"
+              />
+              <div className="flex items-center gap-2 mt-3">
+                <button
+                  type="button"
+                  onClick={() => setMarkLeftOpen(false)}
+                  disabled={markLeftLoading}
+                  className="px-3 py-1.5 rounded-lg text-xs font-bold text-zinc-600 dark:text-zinc-300 bg-zinc-200 dark:bg-zinc-700 hover:bg-zinc-300 transition-colors disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleMarkLeft}
+                  disabled={markLeftLoading}
+                  className="px-4 py-1.5 rounded-lg text-xs font-bold text-white bg-amber-600 hover:bg-amber-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm"
+                >
+                  {markLeftLoading ? "Saving…" : `Mark as ${markLeftStatus}`}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setMarkLeftStatus("Left");
+                setMarkLeftReason("");
+                setMarkLeftOpen(true);
+              }}
+              className="px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-amber-600 hover:bg-amber-700 flex items-center gap-1.5 transition-all shadow-xs"
+            >
+              <AlertTriangle className="h-3.5 w-3.5" />
+              {data?.student?.status === "Left" || data?.student?.status === "Discontinued"
+                ? "Re-activate Student"
+                : "Mark as Left / Discontinued"}
+            </button>
+          )}
+        </div>
+      </div>
+
       {/* Inline Sub-Tab Switcher */}
       <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-3 flex-wrap gap-2">
         <div className="flex items-center gap-1.5">

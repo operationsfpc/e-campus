@@ -1,12 +1,12 @@
-"use client";
+import { redirect } from "next/navigation";
 
-import { LndPortalShell } from "@/components/LndPortalShell";
-
-/**
- * Original Demo Allocator URL, still served natively. Production and every link written
- * before the L&D rebrand points here, so it must render the workspace rather than hop to
- * a route that a given deployed build may not contain.
- */
-export default function LegacyAllocatorPortalPage() {
-  return <LndPortalShell />;
+/** Original Demo Allocator URL redirects to the canonical /l-and-d workspace. */
+export default async function LegacyAllocatorPortalPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string }>;
+}) {
+  const sp = await searchParams;
+  const tab = sp?.tab === "rules" || sp?.tab === "queue" ? `?tab=${sp.tab}` : "";
+  redirect(`/l-and-d${tab}`);
 }

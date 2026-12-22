@@ -49,8 +49,8 @@ describe("Mentor navigation single-source model", () => {
     const labelById = new Map(allSidebarItems.map((item) => [item.id, item.label]));
     expect(labelById.get("academic_tracker")).toBe("Academic Tracker");
     expect(labelById.get("materials")).toBe("Study Materials");
-    expect(labelById.get("tracker")).toBe("Student Skill Matrix");
-    expect(labelById.get("exams")).toBe("Exam Marks");
+    expect(labelById.get("tracker")).toBe("Skill Development Tracker");
+    expect(labelById.get("exams")).toBe("Exams & Marks");
     expect(labelById.get("interviews")).toBe("Interviews");
     expect(labelById.get("my_skill_tracker")).toBe("My Skill Development");
     expect(labelById.get("handovers")).toBe("Leaves & Handovers");

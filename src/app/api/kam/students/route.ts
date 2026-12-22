@@ -64,7 +64,12 @@ export async function GET(request: Request) {
     // Fast indexed student query
     const studentQuery = `
       SELECT st.id, st.name, st.roll_number, st.register_number, st.email, st.phone,
-             st.department, st.classGroup, st.college_id, c.name as college_name
+             st.department, st.classGroup, st.college_id, st.status, c.name as college_name,
+             st.hire_score, st.efset_score, st.father_name, st.mother_name, st.parent_phone,
+             st.aadhar_number, st.pan_number, st.tenth_mark, st.eleventh_mark, st.twelfth_mark,
+             st.academic_group, st.medium, st.blood_group, st.dob,
+             st.linkedin_link, st.github_id, st.hackerrank_link, st.leetcode_link,
+             st.project_drive_link, st.figma_link
       FROM students st
       LEFT JOIN colleges c ON st.college_id = c.id
       ${whereClause}

@@ -57,6 +57,7 @@ import { usePagination } from "../hooks/usePagination";
 import { useLndGridModel } from "../hooks/useLndGridModel";
 import { mentorGroupOf } from "../lib/lndFilterOptions";
 import { SidebarNavItem } from "@/components/dashboard/SidebarNavItem";
+import { QuickJumpPalette, QuickJumpTrigger, useQuickJump } from "@/components/dashboard/QuickJump";
 
 const EMPTY_DAILY_CONFIGS = new Map<string, any>();
 
@@ -196,7 +197,49 @@ export function LndAllocationDashboard() {
 
   // Left Sidebar & Tab Navigation States
   const [isCollapsed, setIsCollapsed] = useState(false);
-  const [activeTab, setActiveTab] = useState<"matrix" | "rules" | "queue">("matrix");
+  type LndTab = "matrix" | "rules" | "queue";
+  const readLndTabFromUrl = (): LndTab => {
+    if (typeof window === "undefined") return "matrix";
+    const t = new URLSearchParams(window.location.search).get("tab");
+    return t === "rules" || t === "queue" ? t : "matrix";
+  };
+  const [activeTab, setActiveTabState] = useState<LndTab>("matrix");
+  const LND_JUMP_TABS = useMemo(
+    () => [
+      { id: "matrix", label: "Dashboard", desc: "Demo allocation matrix" },
+      { id: "rules", label: "Settings", desc: "Allocation rules & mentor targets" },
+      { id: "queue", label: "Demos", desc: "Demo session queue" },
+    ],
+    []
+  );
+  const {
+    isOpen: isJumpOpen,
+    setIsOpen: setIsJumpOpen,
+    query: jumpQuery,
+    setQuery: setJumpQuery,
+    open: openJump,
+  } = useQuickJump();
+  // Tabs are addressable (?tab=rules) so they can be deep-linked like every other role.
+  useEffect(() => {
+    setActiveTabState(readLndTabFromUrl());
+    if (typeof window !== "undefined") {
+      setIsCollapsed(localStorage.getItem("fp_sidebar_collapsed") === "true");
+    }
+    const onPop = () => setActiveTabState(readLndTabFromUrl());
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+  const setActiveTab = useCallback((tab: LndTab) => {
+    setActiveTabState(tab);
+    if (typeof window === "undefined") return;
+    const url = new URL(window.location.href);
+    if (tab === "matrix") url.searchParams.delete("tab");
+    else url.searchParams.set("tab", tab);
+    const next = url.pathname + url.search + url.hash;
+    if (next !== window.location.pathname + window.location.search + window.location.hash) {
+      window.history.pushState(null, "", next);
+    }
+  }, []);
   const [rulesSelectedGroup, setRulesSelectedGroup] = useState<string>("All");
 
   // Per-Mentor Custom Weekly L&D Targets state
@@ -937,7 +980,11 @@ export function LndAllocationDashboard() {
               </div>
             )}
             <button
-              onClick={() => setIsCollapsed(!isCollapsed)}
+              onClick={() => setIsCollapsed((prev) => {
+                const next = !prev;
+                if (typeof window !== "undefined") localStorage.setItem("fp_sidebar_collapsed", String(next));
+                return next;
+              })}
               className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 transition-colors mx-auto cursor-pointer"
               title={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
             >
@@ -945,6 +992,7 @@ export function LndAllocationDashboard() {
             </button>
           </div>
 
+          <QuickJumpTrigger collapsed={isCollapsed} onOpen={openJump} />
           {/* Navigation Tabs */}
           <nav className="sidebar-role-lnd py-4 space-y-1.5">
             <SidebarNavItem
@@ -1597,7 +1645,15 @@ export function LndAllocationDashboard() {
           />
         )}
 
-
+        <QuickJumpPalette
+          isOpen={isJumpOpen}
+          onClose={() => setIsJumpOpen(false)}
+          tabs={LND_JUMP_TABS}
+          query={jumpQuery}
+          setQuery={setJumpQuery}
+          onSelect={(id) => setActiveTab(id as LndTab)}
+          placeholderHint="Try “dashboard” or “demos”."
+        />
       </div>
     </div>
   );

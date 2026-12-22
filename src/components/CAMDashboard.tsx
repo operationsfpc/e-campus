@@ -25,6 +25,7 @@ import {
   autoAdaptDayConfig
 } from "@/lib/dailyConfigForm";
 import { cmMobileTabs, cmMoreTabIds, cmMoreTabs, cmNavGroups } from "@/lib/cmNav";
+import { QuickJumpPalette, QuickJumpTrigger, useQuickJump } from "@/components/dashboard/QuickJump";
 import { isAwaitingCm, isAnyPendingCmRequest, isNeedsCmAllocation, isInCmQueue, isAwaitingCmCapacity, isLateAttendanceRequest } from "@/lib/requestStatus";
 import { getCurrentAcademicYear } from "@/lib/academicYear";
 import { stableDocRef } from "@/lib/report-export";
@@ -9120,7 +9121,12 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
   const [studentYearFilter, setStudentYearFilter] = useState("all");
   const [studentDirSecFilter, setStudentDirSecFilter] = useState("all");
   const [studentShiftFilter, setStudentShiftFilter] = useState("all");
-  const [studentStatusFilter, setStudentStatusFilter] = useState<"active" | "graduated" | "all">("active");
+  const [studentStatusFilter, setStudentStatusFilter] = useState<"active" | "graduated" | "left" | "discontinued" | "all">("active");
+  // ── CM student status change (Left / Discontinued / Re-activate) — attendance-safe ──
+  const [statusChangeStudent, setStatusChangeStudent] = useState<any | null>(null);
+  const [statusChangeValue, setStatusChangeValue] = useState<"Left" | "Discontinued" | "Active">("Left");
+  const [statusChangeReason, setStatusChangeReason] = useState("");
+  const [statusChangeSaving, setStatusChangeSaving] = useState(false);
   const [showPromotionModal, setShowPromotionModal] = useState(false);
   const [promotionInitialCourseId, setPromotionInitialCourseId] = useState<string>("");
   const [promotionInitialFromSem, setPromotionInitialFromSem] = useState<number>(1);
@@ -9128,6 +9134,105 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
   const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
   const [studentListPage, setStudentListPage] = useState(1);
   const [studentListPageSize, setStudentListPageSize] = useState(25);
+
+  // Export filtered student directory to Excel
+  const handleExportStudents = async () => {
+    if (!collegeStudents || collegeStudents.length === 0) {
+      toast("No students to export.", "warning");
+      return;
+    }
+    try {
+      const XLSX = await import("xlsx");
+      const headers = [
+        "Roll No",
+        "Register No",
+        "Student Name",
+        "Email ID",
+        "Dept & Class",
+        "Hire Score",
+        "EFSET Score",
+        "Father Name",
+        "Mother Name",
+        "Parent Phone (WhatsApp)",
+        "Aadhar Number",
+        "PAN Number",
+        "10th Mark (%)",
+        "11th Mark (%)",
+        "12th Mark (%)",
+        "Group",
+        "Medium",
+        "Blood Group",
+        "DOB",
+        "Student Phone",
+        "Social & Code Links"
+      ];
+
+      // Use the same filtered set as the directory table
+      const filtered = collegeStudents.filter((s: any) => {
+        const matchSearch = !studentDirSearch ||
+          s.name?.toLowerCase().includes(studentDirSearch.toLowerCase()) ||
+          s.roll_number?.toLowerCase().includes(studentDirSearch.toLowerCase()) ||
+          s.id?.toLowerCase().includes(studentDirSearch.toLowerCase()) ||
+          s.email?.toLowerCase().includes(studentDirSearch.toLowerCase()) ||
+          s.phone?.includes(studentDirSearch);
+
+        const normDept = (str?: string) => (str || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+        const filterNorm = normDept(studentDirDeptFilter);
+        const matchDept = studentDirDeptFilter === "all" || normDept(s.department) === filterNorm;
+
+        const matchYear = studentYearFilter === "all" || String(s.semester || "").toLowerCase().includes(studentYearFilter.toLowerCase());
+
+        const matchSec = studentDirSecFilter === "all" || String(s.section || "") === studentDirSecFilter;
+
+        const matchShift = studentShiftFilter === "all" || String(s.shift || "") === studentShiftFilter;
+
+        const isGrad = String(s.status || "Active").toLowerCase() === "graduated";
+        const isLeft = String(s.status || "Active").toLowerCase() === "left";
+        const isDiscontinued = String(s.status || "Active").toLowerCase() === "discontinued";
+        const matchStatus =
+          studentStatusFilter === "all" ||
+          (studentStatusFilter === "graduated" ? isGrad : false) ||
+          (studentStatusFilter === "left" ? isLeft : false) ||
+          (studentStatusFilter === "discontinued" ? isDiscontinued : false) ||
+          (studentStatusFilter === "active" ? !isGrad && !isLeft && !isDiscontinued : false);
+
+        return matchSearch && matchDept && matchYear && matchSec && matchShift && matchStatus;
+      });
+
+      const rows = filtered.map((st: any, idx: number) => [
+        st.roll_number || "—",
+        st.register_number || "—",
+        st.name || "—",
+        st.email || "—",
+        st.department ? (st.department + (st.classGroup ? " - " + st.classGroup : "")) : "General",
+        st.hire_score || "—",
+        st.efset_score || "—",
+        st.father_name || "—",
+        st.mother_name || "—",
+        st.parent_phone || "—",
+        st.aadhar_number || "—",
+        st.pan_number || "—",
+        st.tenth_mark || "—",
+        st.eleventh_mark || "—",
+        st.twelfth_mark || "—",
+        st.academic_group || "—",
+        st.medium || "—",
+        st.blood_group || "—",
+        st.dob || "—",
+        st.phone || "—",
+        (st.linkedin_link || st.github_id || st.hackerrank_link || st.leetcode_link || st.project_drive_link || st.figma_link || "—")
+      ]);
+
+      const wb = XLSX.utils.book_new();
+      const wsData = [headers, ...rows];
+      const ws = XLSX.utils.aoa_to_sheet(wsData);
+      XLSX.utils.book_append_sheet(wb, ws, "Student Directory");
+      XLSX.writeFile(wb, `Student_Directory_${getLocalDateStr()}.xlsx`);
+      toast(`Exported ${rows.length} student(s) to Excel.`, "success");
+    } catch (err: any) {
+      toast("Failed to export students: " + err.message, "error");
+    }
+  };
 
   useEffect(() => {
     setStudentListPage(1);
@@ -9267,6 +9372,35 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
       } finally {
         setActionLoading(`delete_student_${st.id}`, false);
       }
+    }
+  };
+
+  // ── CM student status change: mark Left / Discontinued or re-activate.
+  // Uses the attendance-safe PATCH /api/students?id= endpoint (status marker only —
+  // the record and its attendance history are never deleted).
+  const handleChangeStudentStatus = async () => {
+    if (!statusChangeStudent?.id || statusChangeSaving) return;
+    setStatusChangeSaving(true);
+    try {
+      const res = await apiFetch<any>(`/api/students?id=${encodeURIComponent(statusChangeStudent.id)}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          status: statusChangeValue,
+          reason: statusChangeReason.trim()
+        })
+      });
+      if (res?.success) {
+        toast(res.message || `Student status updated to "${statusChangeValue}".`, "success");
+        setStatusChangeStudent(null);
+        setStatusChangeReason("");
+        await refreshData(true);
+      } else {
+        toast(res?.message || "Failed to update student status.", "error");
+      }
+    } catch (e: any) {
+      toast(e?.message || "Failed to update student status.", "error");
+    } finally {
+      setStatusChangeSaving(false);
     }
   };
 
@@ -11140,6 +11274,17 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
   const cmMobileNavTabs = useMemo(() => [...cmMobileTabs(!!isKAMView), { id: "more_menu", label: "More", icon: Menu }], [isKAMView]);
   const cmMoreList = useMemo(() => cmMoreTabs(!!isKAMView), [isKAMView]);
   const cmMoreIds = useMemo(() => cmMoreTabIds(!!isKAMView), [isKAMView]);
+  const CM_JUMP_TABS = useMemo(
+    () => cmNavModel.flatMap((g) => g.items.map((i) => ({ id: i.id, label: i.label, desc: i.hint }))),
+    [cmNavModel]
+  );
+  const {
+    isOpen: isJumpOpen,
+    setIsOpen: setIsJumpOpen,
+    query: jumpQuery,
+    setQuery: setJumpQuery,
+    open: openJump,
+  } = useQuickJump();
 
   // Year Editing
   const [editingYearIndex, setEditingYearIndex] = useState<number | null>(null);
@@ -15053,6 +15198,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
         return (
           <aside ref={sidebarRef} className={`hidden md:flex shrink-0 flex-col justify-between sticky top-6 z-30 floating-sidebar transition-all duration-300 ${isCollapsed ? "w-20 p-3" : "w-64 p-5"}`}>
             <div className="flex flex-col flex-1 overflow-hidden">
+              <QuickJumpTrigger collapsed={isCollapsed} onOpen={openJump} />
               {/* Sidebar Link items */}
               <nav className={`py-1 space-y-1.5 overflow-y-auto max-h-[calc(100dvh-11rem)] custom-scrollbar ${isCollapsed ? "px-0.5" : "px-1.5"}`}>
                 {cmNavModel.map((group) => {
@@ -24239,6 +24385,8 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     >
                       <option value="active">Active</option>
                       <option value="graduated">Graduated</option>
+                      <option value="left">Left</option>
+                      <option value="discontinued">Discontinued</option>
                       <option value="all">All</option>
                     </select>
                   </div>
@@ -24260,6 +24408,17 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       Reset Filters
                     </button>
                   )}
+
+                  {/* Export Students button */}
+                  <button
+                    type="button"
+                    onClick={handleExportStudents}
+                    disabled={!collegeStudents || collegeStudents.length === 0}
+                    className="ml-2 px-3 py-1.5 rounded-xl text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 hover:border-emerald-300 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
+                  >
+                    <FileSpreadsheet className="h-3 w-3" />
+                    Export Excel
+                  </button>
                 </div>
               </div>
 
@@ -24363,9 +24522,14 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     const matchSec = studentDirSecFilter === "all" || stSec === studentDirSecFilter;
 
                     const isGrad = String(s.status || "Active").toLowerCase() === "graduated";
+                    const isLeft = String(s.status || "Active").toLowerCase() === "left";
+                    const isDiscontinued = String(s.status || "Active").toLowerCase() === "discontinued";
                     const matchStatus =
                       studentStatusFilter === "all" ||
-                      (studentStatusFilter === "graduated" ? isGrad : !isGrad);
+                      (studentStatusFilter === "graduated" ? isGrad : false) ||
+                      (studentStatusFilter === "left" ? isLeft : false) ||
+                      (studentStatusFilter === "discontinued" ? isDiscontinued : false) ||
+                      (studentStatusFilter === "active" ? !isGrad && !isLeft && !isDiscontinued : false);
 
                     return matchSearch && matchDept && matchYear && matchSec && matchShift && matchStatus;
                   });
@@ -24459,8 +24623,10 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                   title="Select / Deselect all visible students"
                                 />
                               </TableHead>
-                              <TableHead className="p-3">Roll No / ID</TableHead>
+                              <TableHead className="p-3">Roll No</TableHead>
+                              <TableHead className="p-3">Register No</TableHead>
                               <TableHead className="p-3">Student Name</TableHead>
+                              <TableHead className="p-3">Status</TableHead>
                               <TableHead className="p-3">Email ID</TableHead>
                               <TableHead className="p-3">Dept &amp; Class</TableHead>
                               <TableHead className="p-3">Hire Score</TableHead>
@@ -24504,8 +24670,26 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                   <TableCell className="p-3 font-mono font-bold text-amber-700">
                                     {st.roll_number || st.id}
                                   </TableCell>
+                                  <TableCell className="p-3 font-mono font-bold text-slate-700">
+                                    {st.register_number || "—"}
+                                  </TableCell>
                                   <TableCell className="p-3 font-bold text-slate-900">
                                     {st.name}
+                                  </TableCell>
+                                  <TableCell className="p-3">
+                                    {(() => {
+                                      const s = String(st.status || "Active");
+                                      const style =
+                                        s === "Active" ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                        : s === "Left" ? "bg-slate-100 text-slate-600 border-slate-300"
+                                        : s === "Discontinued" ? "bg-rose-50 text-rose-700 border-rose-200"
+                                        : "bg-amber-50 text-amber-700 border-amber-200";
+                                      return (
+                                        <span className={`px-2 py-0.5 rounded-full border text-[11px] font-extrabold uppercase ${style}`}>
+                                          {s}
+                                        </span>
+                                      );
+                                    })()}
                                   </TableCell>
                                   <TableCell className="p-3 text-slate-600">
                                     {st.email}
@@ -24666,6 +24850,19 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                           {!readOnly && (
                                             <>
                                               <DropdownMenuSeparator />
+                                              <DropdownMenuItem
+                                                onClick={() => {
+                                                  setStatusChangeStudent(st);
+                                                  setStatusChangeValue(
+                                                    String(st.status || "Active").toLowerCase() === "active" ? "Left" : "Active"
+                                                  );
+                                                  setStatusChangeReason("");
+                                                }}
+                                                className="gap-2 cursor-pointer text-xs"
+                                              >
+                                                <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />
+                                                <span>Change Status</span>
+                                              </DropdownMenuItem>
                                               <DropdownMenuItem
                                                 onClick={() => handleSingleDeleteStudent(st)}
                                                 disabled={loadingActions[`delete_student_${st.id}`]}
@@ -27658,6 +27855,106 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
         );
       })()}
 
+      {/* ── CM Change Student Status Modal (Left / Discontinued / Re-activate) ── */}
+      {statusChangeStudent && (
+        <Dialog
+          open={true}
+          onOpenChange={(next) => { if (!next && !statusChangeSaving) { setStatusChangeStudent(null); setStatusChangeReason(""); } }}
+          ariaLabel={`Change student status — ${statusChangeStudent.name}`}
+          overlayClassName="bg-slate-950/60 backdrop-blur-sm p-4"
+          panelClassName="bg-white border-slate-200 rounded-2xl max-w-md p-6 space-y-4"
+        >
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div className="flex items-center gap-2.5">
+              <div className="h-9 w-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold border border-amber-200">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div>
+                <h4 className="text-sm font-black text-slate-900">Change Student Status</h4>
+                <p className="text-[11px] text-slate-500 font-medium">
+                  {statusChangeStudent.name} · {statusChangeStudent.roll_number || statusChangeStudent.id}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => { setStatusChangeStudent(null); setStatusChangeReason(""); }}
+              disabled={statusChangeSaving}
+              aria-label="Close status change dialog"
+              className="p-1 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-all cursor-pointer disabled:opacity-50"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="text-xs font-semibold text-slate-600">
+            Current status:{" "}
+            <span className={`font-black uppercase ${
+              String(statusChangeStudent.status || "Active").toLowerCase() === "active" ? "text-emerald-700"
+              : String(statusChangeStudent.status || "Active").toLowerCase() === "left" ? "text-slate-600"
+              : "text-rose-700"
+            }`}>
+              {statusChangeStudent.status || "Active"}
+            </span>
+          </div>
+
+          <div>
+            <label className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-1">
+              New Status
+            </label>
+            <select
+              aria-label="New student status"
+              value={statusChangeValue}
+              onChange={(e) => setStatusChangeValue(e.target.value as any)}
+              className="w-full text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 outline-none focus:ring-2 focus:ring-amber-500 cursor-pointer"
+            >
+              <option value="Left">Left</option>
+              <option value="Discontinued">Discontinued</option>
+              <option value="Active">Active (Re-activate)</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-1">
+              Reason {statusChangeValue === "Active" ? "(optional)" : "(recommended)"}
+            </label>
+            <textarea
+              value={statusChangeReason}
+              onChange={(e) => setStatusChangeReason(e.target.value)}
+              rows={2}
+              placeholder={statusChangeValue === "Active"
+                ? "Reason for re-activating this student…"
+                : "e.g. Moved to another college, not continuing the course…"}
+              className="w-full text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 outline-none focus:ring-2 focus:ring-amber-500 resize-none"
+            />
+          </div>
+
+          <p className="text-[11px] text-slate-400 font-medium leading-relaxed">
+            Status is a marker only — the student record and all attendance history are preserved, never deleted.
+            The change is recorded in the audit log.
+          </p>
+
+          <div className="flex items-center justify-end gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => { setStatusChangeStudent(null); setStatusChangeReason(""); }}
+              disabled={statusChangeSaving}
+              className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleChangeStudentStatus}
+              disabled={statusChangeSaving}
+              className="px-4 py-2 rounded-xl text-xs font-extrabold text-white btn-gradient transition-all cursor-pointer disabled:opacity-60"
+            >
+              {statusChangeSaving ? "Saving…" : statusChangeValue === "Active" ? "Re-activate Student" : `Mark as ${statusChangeValue}`}
+            </button>
+          </div>
+        </Dialog>
+      )}
+
       {/* Excel Student Import Preview Modal */}
       <BulkOperationDialog operation={bulk} />
       {!bulk.state && showStudentImportModal && studentImportPreview && (
@@ -30494,6 +30791,15 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
         </Dialog>
       )}
 
+      <QuickJumpPalette
+        isOpen={isJumpOpen}
+        onClose={() => setIsJumpOpen(false)}
+        tabs={CM_JUMP_TABS}
+        query={jumpQuery}
+        setQuery={setJumpQuery}
+        onSelect={(id) => setActiveTab(id as any)}
+        placeholderHint="Try “timetable”, “attendance” or “approvals”."
+      />
     </div>
   );
 };

@@ -396,6 +396,94 @@ export async function POST(request: Request) {
   }
 }
 
+export async function PATCH(request: Request) {
+  try {
+    const { auth, errorResponse } = await requireAuth(request, {
+      allowedRoles: ["cm", "admin"],
+      checkCsrf: true
+    });
+    if (errorResponse) return errorResponse;
+    if (!auth) {
+      return NextResponse.json({ success: false, message: "Unauthorized." }, { status: 401 });
+    }
+
+    const db = await getDb();
+    const { searchParams } = new URL(request.url);
+    const studentId = searchParams.get("id");
+    const body = await request.json();
+    const { status, reason, leftReason, discontinuedReason } = body;
+
+    if (!studentId) {
+      return NextResponse.json({ success: false, message: "Missing student ID." }, { status: 400 });
+    }
+
+    const effectiveStatus = status || leftReason || discontinuedReason || "Left";
+    const allowedStatuses = ["Active", "Left", "Discontinued", "Graduated", "Inactive"];
+    if (!allowedStatuses.includes(effectiveStatus)) {
+      return NextResponse.json(
+        { success: false, message: `Invalid status "${effectiveStatus}". Allowed: ${allowedStatuses.join(", ")}.` },
+        { status: 400 }
+      );
+    }
+
+    // Verify the student exists and CM has campus scope
+    const student = await db.get("SELECT * FROM students WHERE id = ?", studentId);
+    if (!student) {
+      return NextResponse.json({ success: false, message: "Student not found." }, { status: 404 });
+    }
+
+    if (auth.user.role === "cm" && student.college_id) {
+      const canAct = await canActOnCollege(db, auth.user, student.college_id);
+      if (!canAct) {
+        return NextResponse.json(
+          { success: false, message: "Unauthorized: You can only manage students in your assigned campus." },
+          { status: 403 }
+        );
+      }
+    }
+
+    const nowStr = new Date().toISOString();
+    const effectiveReason = reason || leftReason || discontinuedReason || "";
+
+    await db.transaction(async (tx) => {
+      // Update students table status — attendance records are preserved (NOT deleted)
+      await tx.run(
+        "UPDATE students SET status = $1, updated_at = $2 WHERE id = $3",
+        [effectiveStatus, nowStr, studentId]
+      );
+
+      // Also sync the users table status if a user record exists for this student
+      const userRow = await tx.get("SELECT id FROM users WHERE role = 'student' AND (reference_id = ? OR id = ?)", [studentId, studentId]);
+      if (userRow) {
+        await tx.run("UPDATE users SET status = ?, updated_at = ? WHERE id = ?", [effectiveStatus, nowStr, userRow.id]);
+      }
+
+      // Log the status change in audit_logs
+      const logId = generateId("l");
+      await tx.run(
+        `INSERT INTO audit_logs (id, type, description, actorName, actorRole, timestamp)
+         VALUES (?, 'student_status_change', ?, ?, ?, ?)`,
+        [
+          logId,
+          `Student "${student.name}" (${student.roll_number || studentId}) status changed from "${student.status}" to "${effectiveStatus}". Reason: ${effectiveReason || "(none provided)"}`,
+          auth.user.name || "CM",
+          auth.user.role || "cm",
+          nowStr
+        ]
+      );
+    });
+
+    return NextResponse.json({
+      success: true,
+      message: `Student marked as "${effectiveStatus}".`,
+      student: { id: studentId, name: student.name, status: effectiveStatus, reason: effectiveReason }
+    });
+  } catch (error: any) {
+    console.error("API PATCH Students error:", error);
+    return NextResponse.json({ success: false, message: error.message }, { status: 500 });
+  }
+}
+
 export async function DELETE(request: Request) {
   try {
     const { auth, errorResponse } = await requireAuth(request, { allowedRoles: ["admin", "cm"], checkCsrf: true });

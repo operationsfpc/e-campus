@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { LucideIcon } from "lucide-react";
-import { ChevronDown, ChevronsLeft, ChevronsRight, X } from "lucide-react";
+import { ChevronDown, ChevronsLeft, ChevronsRight, Search, X } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { prefetchRoleTab } from "@/lib/prefetch";
 
@@ -26,6 +26,8 @@ interface AdminSidebarProps {
   onToggleCollapsed: () => void;
   mobileOpen?: boolean;
   onMobileClose?: () => void;
+  /** Opens the shared Ctrl/Cmd-K jump palette. */
+  onOpenJump?: () => void;
 }
 
 export function AdminSidebar({
@@ -36,6 +38,7 @@ export function AdminSidebar({
   onToggleCollapsed,
   mobileOpen = false,
   onMobileClose = () => {},
+  onOpenJump,
 }: AdminSidebarProps) {
   const queryClient = useQueryClient();
   const activeGroupTitle = groups.find(g => g.items.some(i => i.id === activeTab))?.title;
@@ -303,6 +306,30 @@ export function AdminSidebar({
         }`}
         aria-label="Admin workspace navigation"
       >
+        {onOpenJump && (
+          collapsed ? (
+            <button
+              type="button"
+              onClick={onOpenJump}
+              aria-label="Jump to a section (Ctrl or Command K)"
+              title="Jump to a section (Ctrl/⌘K)"
+              className="mb-2 mx-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50/80 text-slate-500 hover:text-slate-900 cursor-pointer transition-colors"
+            >
+              <Search className="h-4 w-4" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onOpenJump}
+              aria-label="Jump to a section (Ctrl or Command K)"
+              className="mb-2 flex w-full shrink-0 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2 text-xs font-bold text-slate-500 hover:text-slate-900 hover:border-slate-300 cursor-pointer transition-colors"
+            >
+              <Search className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">Jump to a section</span>
+              <kbd className="ml-auto shrink-0 rounded bg-white border border-slate-200/80 px-1.5 py-0.5 text-[10px] font-black text-slate-500">Ctrl K</kbd>
+            </button>
+          )
+        )}
         {collapsed ? railNav : expandedNav}
 
         {!collapsed && (

@@ -19,6 +19,7 @@ import {
   Calendar,
   FileText,
   ExternalLink,
+  Lock,
 } from "lucide-react";
 
 export interface PlanViewPopupProps {
@@ -212,6 +213,11 @@ export const PlanViewPopup: React.FC<PlanViewPopupProps> = ({
                   <BookOpen className="h-3 w-3" /> {plan.mentor_name}
                 </span>
               )}
+              {plan.status === "Verified" && plan.verified_by && (
+                <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold">
+                  <CheckCircle2 className="h-3 w-3" /> Approved by {plan.verified_by}
+                </span>
+              )}
             </div>
             {planRef && (
               <p className="text-[10px] font-mono font-bold text-slate-400 mt-1">
@@ -260,9 +266,6 @@ export const PlanViewPopup: React.FC<PlanViewPopupProps> = ({
               <span className="text-amber-800 font-medium italic">
                 &ldquo;{plan.sme_remarks || plan.cam_feedback}&rdquo;
               </span>
-              {plan.verified_by && (
-                <span className="text-amber-600 font-semibold ml-1">— {plan.verified_by}</span>
-              )}
             </div>
           </div>
         </div>
@@ -357,8 +360,8 @@ export const PlanViewPopup: React.FC<PlanViewPopupProps> = ({
       <div className="px-5 py-3.5 border-t border-slate-100 bg-white flex items-center justify-between gap-3 shrink-0">
         <div className="text-[10px] text-slate-400 font-medium">
           {plan.status === "Verified" ? (
-            <span className="inline-flex items-center gap-1 text-emerald-700 font-bold">
-              <CheckCircle2 className="h-3 w-3" /> Verified by {plan.verified_by || "SME"} — Locked
+            <span className="inline-flex items-center gap-1 text-slate-500 font-bold">
+              <Lock className="h-3 w-3" /> Read-only
             </span>
           ) : plan.status === "Needs Revision" ? (
             <span className="inline-flex items-center gap-1 text-rose-700 font-bold">

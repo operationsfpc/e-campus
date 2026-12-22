@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useCallback } from "react";
 import dynamic from "next/dynamic";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { TabPageLoader } from "@/components/TabPageLoader";
+import { useRoleTab } from "@/hooks/useRoleTab";
 
 const StudentDashboard = dynamic(() => import("@/components/StudentDashboard").then(m => m.StudentDashboard), {
   ssr: false,
@@ -30,53 +31,35 @@ type StudentTab = (typeof VALID_STUDENT_TABS)[number];
 const normalizeStudentTab = (t?: string): StudentTab => {
   if (t === "marks") return "exams";
   if (t === "tasks" || t === "academic-tracker") return "tracker";
+  if (t === "library") return "materials";
   return VALID_STUDENT_TABS.includes(t as StudentTab) ? (t as StudentTab) : "dashboard";
 };
 
 export default function StudentTabPage() {
   const params = useParams();
+  const router = useRouter();
   const rawTab = params?.tab as string;
-  const initialTab: StudentTab = normalizeStudentTab(rawTab);
+  const routeTab = normalizeStudentTab(rawTab);
+  const { activeTab, handleTabChange } = useRoleTab("/student", routeTab, normalizeStudentTab);
 
-  const [activeTab, setActiveTab] = useState<StudentTab>(initialTab);
-
-  useEffect(() => {
-    if (rawTab) {
-      setActiveTab(normalizeStudentTab(rawTab));
-    }
-  }, [rawTab]);
-
-  useEffect(() => {
-    const onPopState = () => {
-      const parts = window.location.pathname.split("/").filter(Boolean);
-      const rawFromUrl = parts[1] || "dashboard";
-      setActiveTab(normalizeStudentTab(rawFromUrl));
-    };
-    window.addEventListener("popstate", onPopState);
-    return () => window.removeEventListener("popstate", onPopState);
-  }, []);
-
-  const handleTabChange = useCallback((newTab: string) => {
-    if (newTab.includes("?")) {
-      window.location.href = `/student/${newTab}`;
-      return;
-    }
-    const resolved = normalizeStudentTab(newTab);
-    setActiveTab(resolved);
-    if (typeof window !== "undefined") {
-      const cleanTab = newTab.split("?")[0];
-      const targetUrl = `/student/${cleanTab}`;
-      if (window.location.pathname !== targetUrl) {
-        window.history.pushState(null, "", targetUrl);
+  // Tab targets that carry a query (e.g. "exams?focus=3") need a real navigation so
+  // the dashboard's searchParams pick them up.
+  const onTabChange = useCallback(
+    (newTab: string) => {
+      if (newTab.includes("?")) {
+        router.push(`/student/${newTab}`);
+        return;
       }
-    }
-  }, []);
+      handleTabChange(newTab);
+    },
+    [handleTabChange, router]
+  );
 
   return (
     <DashboardLayout requiredRole="student">
       <StudentDashboard
         activeTab={activeTab}
-        onTabChange={handleTabChange}
+        onTabChange={onTabChange}
       />
     </DashboardLayout>
   );

@@ -981,6 +981,17 @@ export function isSubjectNameMatch(name1: string, name2: string): boolean {
   const isLab2 = norm2.includes("lab") || norm2.includes("practical") || norm2.includes("pract") || norm2.includes("simulation");
   if (isLab1 !== isLab2) return false;
 
+  // Same lab spelled differently: "Lab - Machine Learning" vs "Machine Learning Lab"
+  if (isLab1 && isLab2) {
+    const stripLab = (n: string) => n.replace(/lab|practical|pract|simulation/g, "");
+    if (stripLab(norm1) === stripLab(norm2)) return true;
+  }
+
+  // ML and Machine Learning are the same theory subject. Kept exact so the
+  // lab guard above still separates "ML" theory from "Lab - Machine Learning".
+  const isMl = (n: string) => n === "ml" || n === "machinelearning";
+  if (isMl(norm1) && isMl(norm2)) return true;
+
   // Specific canonical aliases
   // AI (Application vs Appliction vs Applications)
   const isAi = (n: string) => n.includes("ai") && (n.includes("applic") || n.includes("appliction"));
@@ -2159,6 +2170,34 @@ export function isAcademicSubject(subject: { name?: string; type?: string } | st
   if (t === "academic" || t === "theory" || t === "lab" || t === "practical") return true;
   if (t === "skill") return false;
   return !isSkillSubject(subject);
+}
+
+export type SubjectKindTone = "sky" | "violet" | "teal" | "slate";
+
+export interface SubjectKindBadge {
+  label: "Theory" | "Skill" | "Lab" | "General";
+  tone: SubjectKindTone;
+}
+
+/**
+ * Maps a subject's DB type to the friendly badge shown on schedules.
+ * Falls back to the subject name when the type is missing/unknown so the
+ * badge never silently disappears for an unmatched course.
+ */
+export function getSubjectKindBadge(
+  type: string | null | undefined,
+  name?: string | null
+): SubjectKindBadge {
+  const t = String(type || "").toLowerCase().trim();
+  if (t === "skill") return { label: "Skill", tone: "violet" };
+  if (t === "lab" || t === "practical") return { label: "Lab", tone: "teal" };
+  if (t === "general") return { label: "General", tone: "slate" };
+  if (t === "academic" || t === "theory") return { label: "Theory", tone: "sky" };
+
+  const n = String(name || "").toLowerCase();
+  if (n.includes("lab") || n.includes("practical")) return { label: "Lab", tone: "teal" };
+  if (isSkillSubject(name || "")) return { label: "Skill", tone: "violet" };
+  return { label: "Theory", tone: "sky" };
 }
 
 /**

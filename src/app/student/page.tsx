@@ -1,13 +1,5 @@
-"use client";
-
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { RedirectingLoader } from "@/components/RedirectingLoader";
+import { redirect } from "next/navigation";
 
 export default function StudentIndexPage() {
-  const router = useRouter();
-  useEffect(() => {
-    router.replace("/student/dashboard");
-  }, [router]);
-  return <RedirectingLoader label="Loading Student Portal…" />;
+  redirect("/student/dashboard");
 }

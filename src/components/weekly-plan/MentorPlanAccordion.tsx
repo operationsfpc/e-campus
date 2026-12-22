@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import type { WeeklyPlanRecord } from "@/components/WeeklyPlanStudio";
 import { parseSessionPlan } from "@/components/WeeklyPlanStudio";
-import { groupSessionTasksByDay, formatShortDate, computeWeekWrap, formatWeekDateRange } from "@/lib/weeklyPlanSchedule";
+import { groupSessionTasksByDay, formatWeekDateRange, computeWeekWrap } from "@/lib/weeklyPlanSchedule";
 import {
   CalendarRange,
   ChevronDown,
@@ -12,10 +12,8 @@ import {
   AlertCircle,
   Send,
   FileText,
-  Users,
   BookOpen,
-  Clock3,
-  ExternalLink,
+  Building2,
 } from "lucide-react";
 
 /* ─── Types ─── */
@@ -34,15 +32,49 @@ interface WeekGroup {
   plans: WeeklyPlanRecord[];
 }
 
+interface DepartmentGroup {
+  department: string;
+  mentors: MentorGroup[];
+  plans: WeeklyPlanRecord[];
+}
+
 export interface MentorPlanAccordionProps {
   plans: WeeklyPlanRecord[];
   /** Called when user clicks a plan to view details */
   onViewPlan?: (plan: WeeklyPlanRecord) => void;
   /** Optional filter: only show plans for this week */
   filterWeek?: number | null;
+  /**
+   * "mentor" (default) groups plans by mentor, then week.
+   * "single" skips the mentor header and shows week rows directly (mentor archive).
+   * "department" groups plans by department → mentor, with plans listed flat
+   * inside a single accordion level (no week sub-accordion).
+   */
+  mode?: "mentor" | "single" | "department";
+  /** Plan highlighted by keyboard navigation (CM/SME viewer). */
+  highlightedPlanId?: string | null;
 }
 
 /* ─── Status Badge ─── */
+
+const STATUS_TONES: Record<string, { pill: string; dot: string }> = {
+  Verified: {
+    pill: "bg-emerald-50 border-emerald-200 text-emerald-800",
+    dot: "bg-emerald-500",
+  },
+  Submitted: {
+    pill: "bg-amber-50 border-amber-200 text-amber-800",
+    dot: "bg-amber-500",
+  },
+  "Needs Revision": {
+    pill: "bg-rose-50 border-rose-200 text-rose-800",
+    dot: "bg-rose-500",
+  },
+  Draft: {
+    pill: "bg-slate-50 border-slate-200 text-slate-700",
+    dot: "bg-slate-400",
+  },
+};
 
 const StatusBadge: React.FC<{ status: string }> = ({ status }) => {
   const config: Record<string, { bg: string; text: string; icon: React.ReactNode }> = {
@@ -60,23 +92,119 @@ const StatusBadge: React.FC<{ status: string }> = ({ status }) => {
   );
 };
 
-/* ─── Week Row (inside mentor accordion) ─── */
+/* ─── Plan Row (flat, used inside department/mentor groups) ─── */
+
+const PlanRow: React.FC<{
+  plan: WeeklyPlanRecord;
+  onViewPlan?: (plan: WeeklyPlanRecord) => void;
+  highlightedPlanId?: string | null;
+  showWeekLabel?: boolean;
+}> = ({ plan, onViewPlan, highlightedPlanId, showWeekLabel = false }) => {
+  const tasks = parseSessionPlan(plan.session_plan);
+  const filled = tasks.filter(t => t.topic?.trim()).length;
+  const isHighlighted = highlightedPlanId === plan.id;
+  const dateLabel = plan.start_date && plan.end_date
+    ? formatWeekDateRange(plan.start_date, plan.end_date)
+    : "No dates";
+
+  return (
+    <div
+      key={plan.id}
+      data-plan-id={plan.id}
+      tabIndex={-1}
+      className={`border rounded-lg p-2.5 transition-colors ${
+        isHighlighted
+          ? "border-amber-400 ring-2 ring-amber-400/40 bg-amber-50/30"
+          : "border-slate-100 hover:border-slate-200"
+      }`}
+    >
+      <div className="flex items-center justify-between gap-2 mb-1.5">
+        <div className="flex items-center gap-2 min-w-0">
+          <BookOpen className="h-3 w-3 text-amber-500 shrink-0" />
+          <span className="text-xs font-bold text-slate-800 truncate">{plan.subject}</span>
+          <span className="text-[10px] font-medium text-slate-400 truncate">· {plan.class_group}</span>
+          {showWeekLabel && (
+            <span className="text-[10px] font-mono font-semibold text-slate-500 bg-white px-1.5 py-0.5 rounded border border-slate-200 ml-2 shrink-0">
+              Week {plan.week_number} • {dateLabel}
+            </span>
+          )}
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <StatusBadge status={plan.status} />
+          {plan.verified_by && plan.status === "Verified" && (
+            <span className="text-[10px] text-slate-500">by {plan.verified_by}</span>
+          )}
+          {onViewPlan && (
+            <button
+              type="button"
+              onClick={() => onViewPlan(plan)}
+              className="px-2 py-0.5 rounded text-[10px] font-bold text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 cursor-pointer transition-colors"
+            >
+              View
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="flex items-center gap-3 text-[10px] font-semibold text-slate-500 flex-wrap">
+        <span>{filled}/{tasks.length} periods</span>
+        {plan.sme_remarks || plan.cam_feedback ? (
+          <span className="text-amber-600">feedback</span>
+        ) : null}
+      </div>
+    </div>
+  );
+};
+
+/* ─── Group plans by week, sorted ascending (default) or descending (archive). ─── */
+
+const groupPlansByWeek = (
+  plans: WeeklyPlanRecord[],
+  weekFilter: number | null,
+  order: "asc" | "desc" = "asc"
+): WeekGroup[] => {
+  const filtered = weekFilter
+    ? plans.filter(p => Number(p.week_number) === weekFilter)
+    : plans;
+
+  const map = new Map<number, WeekGroup>();
+  for (const p of filtered) {
+    const w = Number(p.week_number);
+    if (!map.has(w)) {
+      map.set(w, { weekNumber: w, startDate: p.start_date, endDate: p.end_date, plans: [] });
+    }
+    const g = map.get(w)!;
+    g.plans.push(p);
+    if (p.start_date && (!g.startDate || p.start_date < g.startDate)) g.startDate = p.start_date;
+    if (p.end_date && (!g.endDate || p.end_date > g.endDate)) g.endDate = p.end_date;
+  }
+  return Array.from(map.values()).sort((a, b) =>
+    order === "desc" ? b.weekNumber - a.weekNumber : a.weekNumber - b.weekNumber
+  );
+};
+
+/* ─── Week Row (inside mentor accordion / single archive) ─── */
 
 const WeekRow: React.FC<{
   week: WeekGroup;
   onViewPlan?: (plan: WeeklyPlanRecord) => void;
-}> = ({ week, onViewPlan }) => {
+  highlightedPlanId?: string | null;
+}> = ({ week, onViewPlan, highlightedPlanId }) => {
   const [expanded, setExpanded] = useState(false);
+  const hasHighlighted = highlightedPlanId ? week.plans.some(p => p.id === highlightedPlanId) : false;
+  useEffect(() => {
+    if (hasHighlighted) setExpanded(true);
+  }, [hasHighlighted]);
   const dateLabel = week.startDate && week.endDate
     ? formatWeekDateRange(week.startDate, week.endDate)
     : "No dates";
 
   return (
     <div className="border border-slate-200 rounded-xl overflow-hidden">
-      {/* Week header — clickable */}
       <button
         type="button"
         onClick={() => setExpanded(e => !e)}
+        aria-expanded={expanded}
         className="w-full flex items-center justify-between px-4 py-2.5 bg-slate-50/70 hover:bg-slate-100/70 transition-colors cursor-pointer text-left"
       >
         <div className="flex items-center gap-2.5 min-w-0">
@@ -89,23 +217,26 @@ const WeekRow: React.FC<{
             {week.plans.length} plan{week.plans.length === 1 ? "" : "s"}
           </span>
         </div>
-        <div className="flex items-center gap-1.5 shrink-0">
-          {week.plans.map((p, i) => <StatusBadge key={i} status={p.status} />)}
-        </div>
       </button>
 
-      {/* Expanded content — plan cards */}
       {expanded && (
         <div className="px-4 py-3 space-y-2.5 bg-white">
           {week.plans.map((plan) => {
-            const tasks = parseSessionPlan(plan.session_plan);
-            const groups = groupSessionTasksByDay(tasks);
+            const groups = groupSessionTasksByDay(parseSessionPlan(plan.session_plan));
             const wrap = computeWeekWrap(groups);
-            const filled = tasks.filter(t => t.topic?.trim()).length;
+            const isHighlighted = highlightedPlanId === plan.id;
 
             return (
-              <div key={plan.id} className="border border-slate-100 rounded-lg p-3 hover:border-slate-200 transition-colors">
-                {/* Plan header */}
+              <div
+                key={plan.id}
+                data-plan-id={plan.id}
+                tabIndex={-1}
+                className={`border rounded-lg p-3 transition-colors ${
+                  isHighlighted
+                    ? "border-amber-400 ring-2 ring-amber-400/40 bg-amber-50/30"
+                    : "border-slate-100 hover:border-slate-200"
+                }`}
+              >
                 <div className="flex items-center justify-between gap-2 mb-2">
                   <div className="flex items-center gap-2 min-w-0">
                     <BookOpen className="h-3.5 w-3.5 text-amber-500 shrink-0" />
@@ -126,17 +257,15 @@ const WeekRow: React.FC<{
                   </div>
                 </div>
 
-                {/* Compact stats */}
-                <div className="flex items-center gap-3 text-[10px] font-semibold text-slate-500">
-                  <span>{filled}/{tasks.length} periods</span>
+                <div className="flex items-center gap-3 text-[10px] font-semibold text-slate-500 flex-wrap">
+                  <span>{wrap.planned} periods</span>
                   <span className="text-emerald-600">{wrap.conducted} done</span>
                   {wrap.pending > 0 && <span className="text-amber-600">{wrap.pending} pending</span>}
                   {plan.verified_by && plan.status === "Verified" && (
-                    <span className="text-emerald-600">by {plan.verified_by}</span>
+                    <span className="text-slate-500">by {plan.verified_by}</span>
                   )}
                 </div>
 
-                {/* SME remarks if any */}
                 {(plan.sme_remarks || plan.cam_feedback) && (
                   <div className="mt-1.5 text-[10px] text-amber-700 font-medium italic truncate">
                     &ldquo;{plan.sme_remarks || plan.cam_feedback}&rdquo;
@@ -151,51 +280,36 @@ const WeekRow: React.FC<{
   );
 };
 
-/* ─── Mentor Accordion ─── */
+/* ─── Mentor Accordion (mentor → week → plan) ─── */
 
 const MentorAccordion: React.FC<{
   group: MentorGroup;
   weekFilter: number | null;
   onViewPlan?: (plan: WeeklyPlanRecord) => void;
-}> = ({ group, weekFilter, onViewPlan }) => {
-  const [expanded, setExpanded] = useState(true); // mentors start expanded
+  highlightedPlanId?: string | null;
+}> = ({ group, weekFilter, onViewPlan, highlightedPlanId }) => {
+  const [expanded, setExpanded] = useState(true);
 
-  // Group plans by week number
-  const weekGroups = useMemo(() => {
-    const filtered = weekFilter
-      ? group.plans.filter(p => Number(p.week_number) === weekFilter)
-      : group.plans;
+  const weekGroups = useMemo(
+    () => groupPlansByWeek(group.plans, weekFilter, "asc"),
+    [group.plans, weekFilter]
+  );
 
-    const map = new Map<number, WeekGroup>();
-    for (const p of filtered) {
-      const w = Number(p.week_number);
-      if (!map.has(w)) {
-        map.set(w, { weekNumber: w, startDate: p.start_date, endDate: p.end_date, plans: [] });
-      }
-      const g = map.get(w)!;
-      g.plans.push(p);
-      // Use earliest start / latest end
-      if (p.start_date && (!g.startDate || p.start_date < g.startDate)) g.startDate = p.start_date;
-      if (p.end_date && (!g.endDate || p.end_date > g.endDate)) g.endDate = p.end_date;
-    }
-    return Array.from(map.values()).sort((a, b) => a.weekNumber - b.weekNumber);
-  }, [group.plans, weekFilter]);
-
-  // Aggregate stats
   const totalPlans = weekGroups.reduce((sum, g) => sum + g.plans.length, 0);
-  const verifiedCount = group.plans.filter(p => p.status === "Verified").length;
   const statusCounts = useMemo(() => {
     const counts: Record<string, number> = {};
-    group.plans.forEach(p => { counts[p.status] = (counts[p.status] || 0) + 1; });
+    weekGroups.forEach(g => g.plans.forEach(p => { counts[p.status] = (counts[p.status] || 0) + 1; }));
     return counts;
-  }, [group.plans]);
+  }, [weekGroups]);
+  const statusEntries = Object.entries(statusCounts);
+  const uniformStatus = statusEntries.length === 1 ? statusEntries[0][0] : null;
 
   return (
     <div className="border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
-      {/* Mentor header — clickable */}
       <button
         type="button"
         onClick={() => setExpanded(e => !e)}
+        aria-expanded={expanded}
         className="w-full flex items-center justify-between px-5 py-3.5 bg-white hover:bg-slate-50/70 transition-colors cursor-pointer text-left"
       >
         <div className="flex items-center gap-3 min-w-0">
@@ -211,31 +325,34 @@ const MentorAccordion: React.FC<{
               <span>{totalPlans} plan{totalPlans === 1 ? "" : "s"}</span>
               <span>·</span>
               <span>{weekGroups.length} week{weekGroups.length === 1 ? "" : "s"}</span>
-              {verifiedCount > 0 && (
-                <>
-                  <span>·</span>
-                  <span className="text-emerald-600">{verifiedCount} verified</span>
-                </>
-              )}
             </div>
           </div>
         </div>
-        {/* Status pills */}
         <div className="flex items-center gap-1.5 shrink-0">
-          {Object.entries(statusCounts).map(([status, count]) => (
-            <span key={status} className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase ${
-              status === "Verified" ? "bg-emerald-100 text-emerald-800" :
-              status === "Submitted" ? "bg-amber-100 text-amber-800" :
-              status === "Needs Revision" ? "bg-rose-100 text-rose-800" :
-              "bg-slate-100 text-slate-600"
-            }`}>
-              {count} {status}
+          {uniformStatus ? (
+            <span
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black uppercase border ${
+                (STATUS_TONES[uniformStatus] || STATUS_TONES.Draft).pill
+              }`}
+            >
+              <span className={`h-1.5 w-1.5 rounded-full ${(STATUS_TONES[uniformStatus] || STATUS_TONES.Draft).dot}`} aria-hidden="true" />
+              {uniformStatus === "Verified" ? "All verified" : `All ${uniformStatus.toLowerCase()}`}
             </span>
-          ))}
+          ) : (
+            statusEntries.map(([status, count]) => (
+              <span
+                key={status}
+                className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase border ${
+                  (STATUS_TONES[status] || STATUS_TONES.Draft).pill
+                }`}
+              >
+                {count} {status}
+              </span>
+            ))
+          )}
         </div>
       </button>
 
-      {/* Expanded — week rows */}
       {expanded && (
         <div className="px-4 pb-4 pt-1 space-y-2 bg-slate-50/30">
           {weekGroups.length === 0 ? (
@@ -244,7 +361,7 @@ const MentorAccordion: React.FC<{
             </div>
           ) : (
             weekGroups.map(wg => (
-              <WeekRow key={wg.weekNumber} week={wg} onViewPlan={onViewPlan} />
+              <WeekRow key={wg.weekNumber} week={wg} onViewPlan={onViewPlan} highlightedPlanId={highlightedPlanId} />
             ))
           )}
         </div>
@@ -253,31 +370,258 @@ const MentorAccordion: React.FC<{
   );
 };
 
+/* ─── Single Mentor (Week rows only, newest week first) ─── */
+
+const SingleMentorArchive: React.FC<{
+  plans: WeeklyPlanRecord[];
+  weekFilter: number | null;
+  onViewPlan?: (plan: WeeklyPlanRecord) => void;
+  highlightedPlanId?: string | null;
+}> = ({ plans, weekFilter, onViewPlan, highlightedPlanId }) => {
+  const weekGroups = useMemo(
+    () => groupPlansByWeek(plans, weekFilter, "desc"),
+    [plans, weekFilter]
+  );
+
+  if (weekGroups.length === 0) {
+    return (
+      <div className="py-10 text-center">
+        <CalendarRange className="h-8 w-8 text-slate-300 mx-auto mb-2" />
+        <p className="text-xs font-bold text-slate-400">No weekly plans found</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-2">
+      {weekGroups.map(wg => (
+        <WeekRow key={wg.weekNumber} week={wg} onViewPlan={onViewPlan} highlightedPlanId={highlightedPlanId} />
+      ))}
+    </div>
+  );
+};
+
+/* ─── Department Accordion (department → mentor → flat plan list) ─── */
+
+const DepartmentAccordion: React.FC<{
+  group: DepartmentGroup;
+  onViewPlan?: (plan: WeeklyPlanRecord) => void;
+  highlightedPlanId?: string | null;
+}> = ({ group, onViewPlan, highlightedPlanId }) => {
+  const [expanded, setExpanded] = useState(true);
+
+  const totalPlans = group.plans.length;
+  const statusCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    group.plans.forEach(p => { counts[p.status] = (counts[p.status] || 0) + 1; });
+    return counts;
+  }, [group.plans]);
+  const statusEntries = Object.entries(statusCounts);
+  const uniformStatus = statusEntries.length === 1 ? statusEntries[0][0] : null;
+
+  return (
+    <div className="border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
+      {/* Department header — single accordion level */}
+      <button
+        type="button"
+        onClick={() => setExpanded(e => !e)}
+        aria-expanded={expanded}
+        className="w-full flex items-center justify-between px-5 py-3.5 bg-zinc-900 text-white transition-colors cursor-pointer text-left"
+      >
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="h-8 w-8 rounded-lg bg-amber-500 flex items-center justify-center shrink-0">
+            {expanded ? <ChevronDown className="h-4 w-4 text-zinc-900" /> : <ChevronRight className="h-4 w-4 text-zinc-900" />}
+          </div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-black text-white truncate">{group.department}</span>
+              <span className="text-[10px] font-bold text-amber-200 uppercase tracking-wide shrink-0">
+                {group.mentors.length} mentor{group.mentors.length === 1 ? "" : "s"}
+              </span>
+            </div>
+            <div className="flex items-center gap-2 mt-0.5 text-[10px] font-semibold text-amber-100">
+              <span>{totalPlans} plan{totalPlans === 1 ? "" : "s"}</span>
+            </div>
+          </div>
+        </div>
+        <div className="flex items-center gap-1.5 shrink-0">
+          {uniformStatus ? (
+            <span
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black uppercase border border-amber-400/50 bg-amber-500/20 text-amber-100`}
+            >
+              <span className={`h-1.5 w-1.5 rounded-full bg-amber-400`} aria-hidden="true" />
+              {uniformStatus === "Verified" ? "All verified" : `All ${uniformStatus.toLowerCase()}`}
+            </span>
+          ) : (
+            statusEntries.map(([status, count]) => (
+              <span
+                key={status}
+                className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase border border-amber-400/50 bg-amber-500/20 text-amber-100`}
+              >
+                {count} {status}
+              </span>
+            ))
+          )}
+        </div>
+      </button>
+
+      {/* Expanded — mentor sub-groups with flat plan lists */}
+      {expanded && (
+        <div className="px-4 pb-4 pt-1 space-y-3 bg-slate-50">
+          {group.mentors.length === 0 ? (
+            <div className="py-6 text-center text-xs font-medium text-slate-400 italic">
+              No mentors with plans in this department.
+            </div>
+          ) : (
+            group.mentors.map((mg, mi) => {
+              const mgTotal = mg.plans.length;
+              const mgVerified = mg.plans.filter(p => p.status === "Verified").length;
+              return (
+                <div key={mg.mentorId} className="border border-slate-200 rounded-xl overflow-hidden bg-white">
+                  <div className="flex items-center justify-between px-4 py-2.5 bg-slate-50/70 cursor-default text-left">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <BookOpen className="h-3 w-3 text-amber-500 shrink-0" />
+                      <div className="min-w-0">
+                        <span className="text-sm font-black text-slate-900 truncate">{mg.mentorName}</span>
+                        <span className="text-[10px] font-medium text-slate-500 truncate">{mg.department}</span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 text-[10px] font-semibold text-slate-500">
+                      <span>{mgTotal} plan{mgTotal === 1 ? "" : "s"}</span>
+                      <span className="text-emerald-600">{mgVerified} verified</span>
+                    </div>
+                  </div>
+                  <div className="px-4 pb-3 space-y-1.5">
+                    {mg.plans.map(plan => (
+                      <PlanRow
+                        key={plan.id}
+                        plan={plan}
+                        onViewPlan={onViewPlan}
+                        highlightedPlanId={highlightedPlanId}
+                        showWeekLabel
+                      />
+                    ))}
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
+
+/* ─── Group plans by department → mentor (flat plan lists, no week sub-accordion) ─── */
+
+const groupPlansByDepartment = (plans: WeeklyPlanRecord[]): DepartmentGroup[] => {
+  const deptMap = new Map<string, DepartmentGroup>();
+  const mentorMap = new Map<string, MentorGroup>();
+
+  for (const p of plans) {
+    const dept = p.department || "General";
+    const mentorKey = p.mentor_id || p.mentor_name || "unknown";
+
+    if (!deptMap.has(dept)) {
+      deptMap.set(dept, { department: dept, mentors: [], plans: [] });
+    }
+    const deptGroup = deptMap.get(dept)!;
+    deptGroup.plans.push(p);
+
+    if (!mentorMap.has(mentorKey)) {
+      mentorMap.set(mentorKey, {
+        mentorId: p.mentor_id,
+        mentorName: p.mentor_name || "Unknown Mentor",
+        department: dept,
+        plans: [],
+      });
+      deptGroup.mentors.push(mentorMap.get(mentorKey)!);
+    }
+    mentorMap.get(mentorKey)!.plans.push(p);
+  }
+
+  // Sort departments alphabetically
+  const depts = Array.from(deptMap.values()).sort((a, b) => a.department.localeCompare(b.department));
+
+  // Sort mentors within each department alphabetically
+  depts.forEach(d => {
+    d.mentors.sort((a, b) => a.mentorName.localeCompare(b.mentorName));
+    // Sort plans within each mentor by week ascending
+    d.mentors.forEach(m => {
+      m.plans.sort((a, b) => Number(a.week_number || 0) - Number(b.week_number || 0));
+    });
+  });
+
+  return depts;
+};
+
+/* ─── Group plans by mentor (mentor mode only) ─── */
+
+const groupPlansByMentor = (plans: WeeklyPlanRecord[]): MentorGroup[] => {
+  const map = new Map<string, MentorGroup>();
+  for (const p of plans) {
+    const key = p.mentor_id || p.mentor_name || "unknown";
+    if (!map.has(key)) {
+      map.set(key, {
+        mentorId: p.mentor_id,
+        mentorName: p.mentor_name || "Unknown Mentor",
+        department: p.department || "",
+        plans: [],
+      });
+    }
+    map.get(key)!.plans.push(p);
+  }
+  return Array.from(map.values()).sort((a, b) => a.mentorName.localeCompare(b.mentorName));
+};
+
 /* ─── Main Export ─── */
 
 export const MentorPlanAccordion: React.FC<MentorPlanAccordionProps> = ({
   plans,
   onViewPlan,
   filterWeek = null,
+  mode = "mentor",
+  highlightedPlanId = null,
 }) => {
-  // Group plans by mentor
-  const mentorGroups = useMemo(() => {
-    const map = new Map<string, MentorGroup>();
-    for (const p of plans) {
-      const key = p.mentor_id || p.mentor_name || "unknown";
-      if (!map.has(key)) {
-        map.set(key, {
-          mentorId: p.mentor_id,
-          mentorName: p.mentor_name || "Unknown Mentor",
-          department: p.department || "",
-          plans: [],
-        });
-      }
-      map.get(key)!.plans.push(p);
+  if (mode === "department") {
+    const deptGroups = useMemo(() => groupPlansByDepartment(plans), [plans]);
+
+    if (deptGroups.length === 0) {
+      return (
+        <div className="py-12 text-center">
+          <Building2 className="h-8 w-8 text-slate-300 mx-auto mb-2" />
+          <p className="text-xs font-bold text-slate-400">No weekly plans found</p>
+        </div>
+      );
     }
-    // Sort mentors by name
-    return Array.from(map.values()).sort((a, b) => a.mentorName.localeCompare(b.mentorName));
-  }, [plans]);
+
+    return (
+      <div className="space-y-3">
+        {deptGroups.map(group => (
+          <DepartmentAccordion
+            key={group.department}
+            group={group}
+            onViewPlan={onViewPlan}
+            highlightedPlanId={highlightedPlanId}
+          />
+        ))}
+      </div>
+    );
+  }
+
+  if (mode === "single") {
+    return (
+      <SingleMentorArchive
+        plans={plans}
+        weekFilter={filterWeek}
+        onViewPlan={onViewPlan}
+        highlightedPlanId={highlightedPlanId}
+      />
+    );
+  }
+
+  // mode === "mentor"
+  const mentorGroups = useMemo(() => groupPlansByMentor(plans), [plans]);
 
   if (mentorGroups.length === 0) {
     return (
@@ -296,6 +640,7 @@ export const MentorPlanAccordion: React.FC<MentorPlanAccordionProps> = ({
           group={group}
           weekFilter={filterWeek}
           onViewPlan={onViewPlan}
+          highlightedPlanId={highlightedPlanId}
         />
       ))}
     </div>

@@ -1,13 +1,5 @@
-"use client";
-
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { RedirectingLoader } from "@/components/RedirectingLoader";
+import { redirect } from "next/navigation";
 
 export default function FeeManagerIndexPage() {
-  const router = useRouter();
-  useEffect(() => {
-    router.replace("/fee-manager/overview");
-  }, [router]);
-  return <RedirectingLoader label="Loading Fee Manager…" />;
+  redirect("/fee-manager/overview");
 }

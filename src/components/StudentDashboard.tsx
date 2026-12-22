@@ -62,6 +62,7 @@ import { CourseInfoButton } from "./CourseInfoModal";
 import { StudentMonthlyNpsCard } from "@/components/student/StudentMonthlyNpsCard";
 import { StudentODPanel } from "@/components/student/StudentODPanel";
 import { SidebarNavItem } from "@/components/dashboard/SidebarNavItem";
+import { QuickJumpPalette, QuickJumpTrigger, useQuickJump } from "@/components/dashboard/QuickJump";
 
 // Library Books Interface
 interface BookItem {
@@ -106,6 +107,18 @@ export interface StudentDashboardProps {
   activeTab?: "dashboard" | "schedule" | "exams" | "materials" | "library" | "fees" | "profile" | "tracker" | "interviews" | "on_duty" | "more_menu";
   onTabChange?: (tab: "dashboard" | "schedule" | "exams" | "materials" | "library" | "fees" | "profile" | "tracker" | "interviews" | "on_duty" | "more_menu") => void;
 }
+
+const STUDENT_NAV_ITEMS = [
+  { id: "dashboard", label: "Dashboard", icon: Activity, desc: "Today's classes, tasks & alerts" },
+  { id: "schedule", label: "Timetable", icon: Calendar, desc: "Weekly class timetable" },
+  { id: "interviews", label: "My Interviews", icon: Award, desc: "Mock interview schedule & feedback" },
+  { id: "tracker", label: "Skill Development Tracker", icon: GraduationCap, desc: "Weekly skill tasks & submissions" },
+  { id: "exams", label: "Exams & Marks", icon: BookOpen, desc: "Exam schedule and marks" },
+  { id: "materials", label: "Subject Materials", icon: Book, desc: "Notes, PPTs & question banks" },
+  { id: "fees", label: "Fees", icon: CreditCard, desc: "Fee statement & dues" },
+  { id: "on_duty", label: "On Duty", icon: CalendarDays, desc: "On-duty & leave requests" },
+  { id: "profile", label: "My Profile", icon: User, desc: "Your details & edit requests" },
+] as const;
 
 export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   activeTab: propActiveTab,
@@ -179,6 +192,17 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   })();
   const activeTab = (resolvedPropTab || localActiveTab) as typeof localActiveTab;
   const setActiveTab = onTabChange || setLocalActiveTab;
+  const STUDENT_JUMP_TABS = useMemo(
+    () => STUDENT_NAV_ITEMS.map((item) => ({ id: item.id, label: item.label, desc: item.desc })),
+    []
+  );
+  const {
+    isOpen: isJumpOpen,
+    setIsOpen: setIsJumpOpen,
+    query: jumpQuery,
+    setQuery: setJumpQuery,
+    open: openJump,
+  } = useQuickJump();
 
   // The academic-tracker slices are left off the login bundle (multi-megabyte, never
   // first paint). This is the only student surface that renders them, so pull just those
@@ -1549,19 +1573,10 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         return (
           <aside className={`hidden md:flex shrink-0 flex-col justify-between floating-sidebar transition-all duration-300 ${isCollapsed ? "w-20 p-3" : "w-64 p-6"}`}>
             <div className="flex flex-col flex-1 min-h-0 overflow-y-auto pr-0.5">
+              <QuickJumpTrigger collapsed={isCollapsed} onOpen={openJump} />
               {/* Sidebar Link items */}
               <nav className="sidebar-role-student space-y-1 pt-2">
-                {[
-                  { id: "dashboard", label: "Dashboard", icon: Activity },
-                  { id: "schedule", label: "Schedule", icon: Calendar },
-                  { id: "interviews", label: "My Interviews", icon: Award },
-                  { id: "tracker", label: "Skill Development", icon: GraduationCap },
-                  { id: "exams", label: "Exams & Marks", icon: BookOpen },
-                  { id: "materials", label: "Subject Materials", icon: Book },
-                  { id: "fees", label: "Fees", icon: CreditCard },
-                  { id: "on_duty", label: "On Duty", icon: CalendarDays },
-                  { id: "profile", label: "My Profile", icon: User }
-                ].map((tab) => (
+                {STUDENT_NAV_ITEMS.map((tab) => (
                   <SidebarNavItem
                     key={tab.id}
                     id={tab.id}
@@ -5669,6 +5684,8 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                       <span className="text-xs font-extrabold text-slate-900 block">{(currentStudent as any).mother_name || <span className="text-slate-400 italic">Not Added</span>}</span>
                     </div>
 
+                    
+
                     <div className="space-y-1">
                       <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Blood Group</span>
                       {isEditingProfile ? (
@@ -6739,6 +6756,16 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           );
         })()}
       </main>
+
+      <QuickJumpPalette
+        isOpen={isJumpOpen}
+        onClose={() => setIsJumpOpen(false)}
+        tabs={STUDENT_JUMP_TABS}
+        query={jumpQuery}
+        setQuery={setJumpQuery}
+        onSelect={(id) => setActiveTab(id as any)}
+        placeholderHint="Try “timetable”, “skills” or “fees”."
+      />
     </div>
   );
 };

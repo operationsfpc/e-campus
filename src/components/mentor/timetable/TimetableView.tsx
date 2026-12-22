@@ -5,7 +5,7 @@
 import React from "react";
 import { useApp, Slot } from "@/context/AppContext";
 import { useToast } from "@/context/ToastContext";
-import { formatTimeLabel } from "@/lib/utils";
+import { formatTimeLabel, getSubjectKindBadge, isSubjectNameMatch, type SubjectKindTone } from "@/lib/utils";
 import { Calendar, Check, CheckCircle, ChevronLeft, ChevronRight, HelpCircle, MapPin, Target, Video } from "lucide-react";
 
 export interface TimetableViewProps {
@@ -79,9 +79,34 @@ export const TimetableView: React.FC<TimetableViewProps> = ({
   setShowTimetableHelp,
   rows,
 }) => {
-  const { slots, mentors, currentMentor, weekOffset, setWeekOffset, currentShift, setCurrentShift, demoSessions } = useApp();
+  const { slots, mentors, currentMentor, weekOffset, setWeekOffset, currentShift, setCurrentShift, demoSessions, subjectsList } = useApp();
   const { toast } = useToast();
   void toast;
+
+  const subjectKindToneClass: Record<SubjectKindTone, string> = {
+    sky: "bg-sky-50 border-sky-200 text-sky-700",
+    violet: "bg-violet-50 border-violet-200 text-violet-700",
+    teal: "bg-teal-50 border-teal-200 text-teal-700",
+    slate: "bg-slate-100 border-slate-200 text-slate-600",
+  };
+
+  const resolveSubjectKindBadge = (course?: string | null, slot?: Slot | null) => {
+    const name = (course || "").trim();
+    if (!name) return null;
+    const norm = (v?: string | null) => String(v || "").toLowerCase().trim();
+    const dept = norm(slot?.department);
+    const sem = norm(slot?.semester);
+    const candidates = subjectsList.filter((sub) => isSubjectNameMatch(sub.name, name));
+    // Same subject name can exist in multiple departments/semesters with different
+    // types (e.g. "Machine Learning" is SKILL in BCA Sem 5, ACADEMIC in BCA Sem 4),
+    // so prefer the subject row matching this slot's department + semester.
+    const subject =
+      (dept && sem && candidates.find((s) => norm(s.department) === dept && norm(s.semester) === sem)) ||
+      (dept && candidates.find((s) => norm(s.department) === dept)) ||
+      candidates[0];
+    return getSubjectKindBadge(subject?.type, name);
+  };
+
   if (!currentMentor) return null;
   return (
           <div id="timetable-grid" className="bg-white border border-slate-100 rounded-2xl p-6 space-y-6 backdrop-blur-md shadow-card">
@@ -517,6 +542,18 @@ export const TimetableView: React.FC<TimetableViewProps> = ({
                                               {calculatedSem}
                                             </span>
                                           )}
+                                          {/* Subject Kind Badge */}
+                                          {(() => {
+                                            const kind = resolveSubjectKindBadge(approvedReq?.course || slot.course, slot);
+                                            return kind ? (
+                                              <span
+                                                className={`px-1 py-0.5 rounded border text-[7.5px] font-black uppercase shrink-0 ${subjectKindToneClass[kind.tone]}`}
+                                                title={`Subject type: ${kind.label}`}
+                                              >
+                                                {kind.label}
+                                              </span>
+                                            ) : null;
+                                          })()}
                                         </div>
                                       );
                                     })()}
@@ -813,9 +850,22 @@ export const TimetableView: React.FC<TimetableViewProps> = ({
                                     <span className="block text-[10px] font-bold text-gray-500 font-mono">{formatTimeLabel(time)}</span>
                                   </div>
                                   <div className="flex-1 min-w-0">
-                                    <p className="text-xs font-bold text-slate-900 truncate" title={cell.approvedReq?.course || slot?.course}>
-                                      {getCanonicalSubjectName(cell.approvedReq?.course || slot?.course || "")}
-                                    </p>
+                                    <div className="flex items-center gap-1.5 min-w-0">
+                                      <p className="text-xs font-bold text-slate-900 truncate" title={cell.approvedReq?.course || slot?.course}>
+                                        {getCanonicalSubjectName(cell.approvedReq?.course || slot?.course || "")}
+                                      </p>
+                                      {(() => {
+                                        const kind = resolveSubjectKindBadge(cell.approvedReq?.course || slot?.course, slot);
+                                        return kind ? (
+                                          <span
+                                            className={`shrink-0 px-1.5 py-0.5 rounded border text-[8px] font-black uppercase tracking-wide ${subjectKindToneClass[kind.tone]}`}
+                                            title={`Subject type: ${kind.label}`}
+                                          >
+                                            {kind.label}
+                                          </span>
+                                        ) : null;
+                                      })()}
+                                    </div>
                                     <p className="text-[10.5px] font-semibold text-slate-500 truncate mt-0.5">
                                       {[deptName, sem].filter(Boolean).join(" · ")}
                                       {slot?.location ? ` · ${slot.location}` : ""}

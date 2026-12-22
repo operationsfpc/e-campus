@@ -43,7 +43,6 @@ import {
   BookOpen,
   Filter,
   User,
-  Search,
   Home,
   Sparkles,
   MinusCircle,
@@ -116,6 +115,7 @@ import { TabPageLoader } from "@/components/TabPageLoader";
 import { ActionMenu } from "@/components/ui/ActionMenu";
 import { Dialog } from "@/components/ui/dialog";
 import { SidebarNavItem } from "@/components/dashboard/SidebarNavItem";
+import { QuickJumpPalette, QuickJumpTrigger, useQuickJump } from "@/components/dashboard/QuickJump";
 import { StudentLogStudio } from "./mentor/StudentLogStudio";
 import {
   MENTOR_NAV_SECTIONS,
@@ -672,8 +672,13 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
   const MENTOR_TAB_IDS = ["home", "timetable", "handovers", "attendance", "exams", "profile", "tracker", "academic_tracker", "materials", "demo_evaluations", "more_menu", "leave_requests", "interviews", "weekly_plan", "my_skill_tracker", "student_log"];
   const JUMP_TABS = useMemo(() => mentorJumpTabs(), []);
   const [pendingTabLabel, setPendingTabLabel] = useState("");
-  const [isJumpOpen, setIsJumpOpen] = useState(false);
-  const [jumpQuery, setJumpQuery] = useState("");
+  const {
+    isOpen: isJumpOpen,
+    setIsOpen: setIsJumpOpen,
+    query: jumpQuery,
+    setQuery: setJumpQuery,
+    open: openJump,
+  } = useQuickJump();
   // Unknown slugs (e.g. a stale notification link stored in the DB) fall back to the
   // default tab instead of rendering an empty workspace.
   const resolvedPropTab = (() => {
@@ -703,16 +708,6 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
   }, [onTabChange]);
 
   const setActiveTab = handleTabChange;
-
-  // F13: Ctrl/Cmd-K jump palette (Esc closes). The combo itself is handled even while typing.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setJumpQuery(""); setIsJumpOpen(true); }
-      else if (e.key === "Escape") setIsJumpOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
 
   const [highlightedDate, setHighlightedDate] = useState<string | null>(null);
 
@@ -2437,7 +2432,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
       if (!selectedCell.slot!.classGroup && isClassGroupMatch(student.department, selectedCell.slot!.department || "")) return true;
       return false;
     });
-  }, [students, selectedCell?.slot]);
+  }, [students, selectedCell?.slot, coursesList, subjectsList]);
 
   const memoizedSelectedCellAttendance = useMemo(() => {
     if (!selectedCell?.slot) return [];
@@ -2556,11 +2551,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
         return (
           <aside className={`hidden md:flex shrink-0 flex-col justify-between sticky top-6 z-30 floating-sidebar transition-all duration-300 ${isCollapsed ? "w-20 p-3" : "w-64 p-4"}`}>
             <div className="flex flex-col flex-1 min-h-0 overflow-y-auto custom-scrollbar">
-              {isCollapsed ? (
-                <button type="button" onClick={() => { setJumpQuery(""); setIsJumpOpen(true); }} aria-label="Jump to a section (Ctrl or Command K)" title="Jump to a section (Ctrl/\u2318K)" className="mb-3 mx-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/60 text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer transition-colors"><Search className="h-4 w-4" /></button>
-              ) : (
-                <button type="button" onClick={() => { setJumpQuery(""); setIsJumpOpen(true); }} className="mb-3 flex w-full shrink-0 items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/60 px-3 py-2 text-xs font-bold text-slate-500 dark:text-slate-300 hover:text-slate-900 hover:border-slate-300 dark:hover:text-white cursor-pointer transition-colors"><Search className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">Jump to a section</span> <kbd className="ml-auto shrink-0 rounded bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 px-1.5 py-0.5 text-[10px] font-black text-slate-500">Ctrl K</kbd></button>
-              )}
+              <QuickJumpTrigger collapsed={isCollapsed} onOpen={openJump} />
               <nav className={`sidebar-role-mentor py-1 space-y-2.5 ${isCollapsed ? "px-0.5" : "px-0"}`}>
                 {MENTOR_SIDEBAR_SECTIONS.map((section, sIdx) => (
                   <div key={section.title} className="space-y-0.5">
@@ -2669,22 +2660,15 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
             <div className="h-full bg-amber-500 w-full" />
           </div>
         )}
-        {isJumpOpen && (
-          <div className="fixed inset-0 z-[70] flex items-start justify-center bg-slate-950/50 p-4 pt-24" onClick={() => setIsJumpOpen(false)}>
-            <div role="dialog" aria-modal="true" aria-label="Jump to a section" className="w-full max-w-md rounded-2xl bg-white p-3 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-              <input autoFocus value={jumpQuery} onChange={(e) => setJumpQuery(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { const first = JUMP_TABS.filter((t) => `${t.label} ${t.desc}`.toLowerCase().includes(jumpQuery.toLowerCase().trim())); if (first[0]) { setActiveTab(first[0].id as any); setIsJumpOpen(false); } } }} placeholder="Jump to a section\u2026 (Esc to close)" aria-label="Search sections" className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-semibold outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20" />
-              <div className="mt-2 max-h-[50vh] overflow-y-auto">
-                {JUMP_TABS.filter((t) => !jumpQuery.trim() || `${t.label} ${t.desc}`.toLowerCase().includes(jumpQuery.toLowerCase().trim())).map((t) => (
-                  <button key={t.id} type="button" onClick={() => { setActiveTab(t.id as any); setIsJumpOpen(false); }} className="flex w-full flex-col rounded-xl px-3 py-2 text-left hover:bg-amber-50 cursor-pointer">
-                    <span className="text-xs font-black text-slate-800">{t.label}</span>
-                    <span className="text-[11px] text-slate-400 font-medium">{t.desc}</span>
-                  </button>
-                ))}
-                {JUMP_TABS.filter((t) => !jumpQuery.trim() || `${t.label} ${t.desc}`.toLowerCase().includes(jumpQuery.toLowerCase().trim())).length === 0 && <p className="px-3 py-4 text-xs text-slate-400 font-semibold">No section matches \u201c{jumpQuery}\u201d. Try \u201cschedule\u201d, \u201cmarks\u201d or \u201cplan\u201d.</p>}
-              </div>
-            </div>
-          </div>
-        )}
+        <QuickJumpPalette
+          isOpen={isJumpOpen}
+          onClose={() => setIsJumpOpen(false)}
+          tabs={JUMP_TABS}
+          query={jumpQuery}
+          setQuery={setJumpQuery}
+          onSelect={(id) => setActiveTab(id as any)}
+          placeholderHint="Try \u201ctimetable\u201d, \u201cmarks\u201d or \u201cplan\u201d."
+        />
         {/* Tab More Menu: Grid of remaining tabs */}
         {activeTab === "more_menu" && (() => {
           const MENTOR_MORE_SECTIONS = mentorMoreSections();
@@ -3451,7 +3435,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
             <div role="note" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 font-medium">Looking for <strong>leave requests</strong> or approvals? They live here \u2014 requests you sent are below, and coverage tasks assigned to you are further down. There is no separate leave page.</div>
             {showHandoverHelp && (
               <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600 font-medium space-y-1">
-                <p>To hand over a class: open <strong>My Schedule</strong>, tap the period, then choose <strong>Request Handover</strong>.</p>
+                <p>To hand over a class: open <strong>Timetable</strong>, tap the period, then choose <strong>Request Handover</strong>.</p>
                 <p>Sent requests show their approval status here; you can cancel one while it is still pending.</p>
                 <p>Coverage tasks assigned to you appear under \u201cReceived\u201d \u2014 check the reason and date before the class.</p>
               </div>
@@ -3464,7 +3448,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
                 <div className="text-center py-6 border border-gray-100 rounded-xl bg-gray-50/50 space-y-3">
                   <p className="text-xs text-gray-500">No sent handover requests submitted yet.</p>
                   <button type="button" onClick={() => setActiveTab("timetable")} className="px-3.5 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-bold cursor-pointer">New handover request</button>
-                  <p className="text-[11px] text-slate-400 font-medium">Pick a period in My Schedule, then choose Request Handover.</p>
+                  <p className="text-[11px] text-slate-400 font-medium">Pick a period in Timetable, then choose Request Handover.</p>
                 </div>
               ) : (
                 <div className="overflow-x-auto rounded-xl border border-gray-200 shadow-sm">

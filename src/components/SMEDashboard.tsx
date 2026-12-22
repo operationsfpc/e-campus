@@ -61,6 +61,7 @@ import { DemoEvalCriteriaPanel, EvaluationChecklist, ChecklistEntry } from "./De
 import { SMEProfileTab } from "@/components/sme/SMEProfileTab";
 import SMEReallocationPlanner from "@/components/sme/SMEReallocationPlanner";
 import { SidebarNavItem } from "@/components/dashboard/SidebarNavItem";
+import { QuickJumpPalette, QuickJumpTrigger, useQuickJump } from "@/components/dashboard/QuickJump";
 import {
   MAX_CRITERION_MARKS,
   roundMarks,
@@ -85,7 +86,7 @@ import {
 
 type TabKey = "overview" | "demo_list" | "weekly_plans" | "skill_approvals" | "availability" | "leaves" | "reallocation" | "history" | "calendar" | "reallocation_hub" | "eval_criteria" | "more_menu" | "profile";
 
-interface SMEDashboardProps {
+export interface SMEDashboardProps {
   activeTab?: TabKey;
   onTabChange?: (tab: TabKey) => void;
 }
@@ -154,6 +155,13 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const {
+    isOpen: isJumpOpen,
+    setIsOpen: setIsJumpOpen,
+    query: jumpQuery,
+    setQuery: setJumpQuery,
+    open: openJump,
+  } = useQuickJump();
 
   // Sidebar collapse state
   const sidebarRef = useRef<HTMLElement>(null);
@@ -814,15 +822,17 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
 
   // Notification Counts for Primary SME Sidebar Items
   const sidebarNavItems = [
-    { id: "overview", label: "Dashboard", icon: LayoutDashboard, count: totalAssigned },
-    { id: "weekly_plans", label: "Weekly Plans", icon: CalendarRange, count: 0 },
-    { id: "skill_approvals", label: "Skill Approvals", icon: GraduationCap, count: 0 },
-    { id: "eval_criteria", label: "Evaluation Criteria", icon: SlidersHorizontal, count: 0 },
-    { id: "availability", label: "Availability", icon: CalendarClock, count: 0 },
-    { id: "leaves", label: "Leaves", icon: Calendar, count: activeUpcomingLeavesCount },
-    { id: "reallocation", label: "Reallocation", icon: RefreshCw, count: pendingInboundRequests.length + affectedCount },
-    { id: "history", label: "History", icon: FileText, count: completedCount }
+    { id: "overview", label: "Dashboard", icon: LayoutDashboard, count: totalAssigned, desc: "Demo sessions, pending reviews & workload" },
+    { id: "weekly_plans", label: "Weekly Teaching Plan", icon: CalendarRange, count: 0, desc: "Verify mentor weekly teaching plans" },
+    { id: "skill_approvals", label: "Skill Approvals", icon: GraduationCap, count: 0, desc: "Approve student skill milestones" },
+    { id: "eval_criteria", label: "Evaluation Criteria", icon: SlidersHorizontal, count: 0, desc: "Rubrics & scoring checklist" },
+    { id: "availability", label: "Availability", icon: CalendarClock, count: 0, desc: "Weekly availability slots" },
+    { id: "leaves", label: "Leaves", icon: Calendar, count: activeUpcomingLeavesCount, desc: "Leave calendar & approvals" },
+    { id: "reallocation", label: "Reallocation", icon: RefreshCw, count: pendingInboundRequests.length + affectedCount, desc: "Demo swap & reallocation requests" },
+    { id: "history", label: "History", icon: FileText, count: completedCount, desc: "Completed demo evaluations" },
+    { id: "profile", label: "My Profile", icon: User, count: 0, desc: "Your profile & subjects" }
   ];
+  const SME_JUMP_TABS = sidebarNavItems.map((t) => ({ id: t.id, label: t.label, desc: t.desc }));
 
   // ── Filtered demo queue for SME Demo List ───────────────────────────
   const filteredDemos = useMemo(() => {
@@ -1330,6 +1340,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
       {/* ── 5 SME Sidebar Items Navigation ── */}
       <aside ref={sidebarRef} className={`hidden md:flex shrink-0 flex-col justify-between sticky top-6 z-30 floating-sidebar transition-all duration-300 ${isCollapsed ? "w-20 p-3" : "w-64 p-5"}`}>
         <div className="flex flex-col flex-1 min-h-0 overflow-y-auto pr-0.5">
+          <QuickJumpTrigger collapsed={isCollapsed} onOpen={openJump} />
           {/* Sidebar Header */}
           {!isCollapsed ? (
             <div className="mb-5 pb-4 border-b border-slate-200/60 dark:border-slate-800">
@@ -2025,6 +2036,14 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                     icon: FileText,
                     bg: "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400",
                     count: completedCount
+                  },
+                  {
+                    id: "profile",
+                    label: "My Profile",
+                    subtitle: "Your profile, subjects & assigned demos",
+                    icon: User,
+                    bg: "bg-slate-100 text-slate-600 dark:bg-slate-900/40 dark:text-slate-300",
+                    count: 0
                   }
                 ].map((item) => {
                   const Icon = item.icon;
@@ -3621,7 +3640,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
             }
           ].map((t) => {
             const Icon = t.icon;
-            const isMoreTab = ["skill_approvals", "eval_criteria", "leaves", "reallocation", "history"].includes(activeTab);
+            const isMoreTab = ["skill_approvals", "eval_criteria", "leaves", "reallocation", "history", "profile"].includes(activeTab);
             const isActive = t.id === "more_menu" ? isMoreTab : activeTab === t.id;
             return (
               <button
@@ -3650,6 +3669,16 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
           })}
         </div>
       </nav>
+
+      <QuickJumpPalette
+        isOpen={isJumpOpen}
+        onClose={() => setIsJumpOpen(false)}
+        tabs={SME_JUMP_TABS}
+        query={jumpQuery}
+        setQuery={setJumpQuery}
+        onSelect={(id) => handleTabChange(id as any)}
+        placeholderHint="Try “plans”, “approvals” or “leaves”."
+      />
     </div>
   );
 }

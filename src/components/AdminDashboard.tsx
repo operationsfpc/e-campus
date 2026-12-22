@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import dynamic from "next/dynamic";
 import { AdminSidebar, type AdminNavGroup } from "@/components/admin/AdminSidebar";
+import { QuickJumpPalette, useQuickJump } from "@/components/dashboard/QuickJump";
 import { AdminTabSkeleton } from "@/components/admin/AdminTabSkeleton";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetBody } from "@/components/ui/sheet";
@@ -14,7 +15,6 @@ import {
   UserCheck,
   CalendarDays,
   Menu,
-  ChevronDown,
   Briefcase,
   Users,
   Grid,
@@ -204,13 +204,13 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     title: "Operations",
     icon: Grid,
     items: [
-      { id: "schedules", label: "Schedules", icon: Grid },
+      { id: "schedules", label: "Timetable", icon: Grid },
       { id: "oversight", label: "Oversight & Approvals", icon: Eye },
       { id: "monitoring", label: "Attendance Monitoring", icon: Clock },
-      { id: "mentor_tasks", label: "Mentor Skill Tasks", icon: ClipboardList },
-      { id: "examinations", label: "Examinations", icon: CalendarCheck },
+      { id: "mentor_tasks", label: "Mentor Skill Dev Tracker", icon: ClipboardList },
+      { id: "examinations", label: "Exams & Marks", icon: CalendarCheck },
       { id: "interviews", label: "Mock Interviews", icon: Award },
-      { id: "fees", label: "Fee Collections", icon: Receipt },
+      { id: "fees", label: "Fee Collection", icon: Receipt },
       { id: "holidays", label: "Holidays", icon: Calendar },
       { id: "announcements", label: "Announcements", icon: Megaphone }
     ]
@@ -237,6 +237,10 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     ]
   }
 ];
+
+const ADMIN_JUMP_TABS = ADMIN_NAV_GROUPS.flatMap(g =>
+  g.items.map(i => ({ id: i.id, label: i.label, desc: g.title }))
+);
 
 const ADMIN_TAB_IDS: string[] = [...ADMIN_NAV_GROUPS.flatMap(g => g.items.map(i => i.id)), "more_menu"];
 const MOBILE_PRIMARY_TAB_IDS = ["overview", "campuses", "mentors", "schedules"];
@@ -267,8 +271,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   onTabChange
 }) => {
   const [localActiveTab, setLocalActiveTab] = useState<AdminTab>("overview");
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const {
+    isOpen: isJumpOpen,
+    setIsOpen: setIsJumpOpen,
+    query: jumpQuery,
+    setQuery: setJumpQuery,
+    open: openJump,
+  } = useQuickJump();
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -293,11 +303,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [moreMenuCategory, setMoreMenuCategory] = useState<string>("all");
   const [moreMenuSearch, setMoreMenuSearch] = useState<string>("");
 
-  const activeNavLabel =
-    activeTab === "more_menu"
-      ? "More Portals"
-      : ADMIN_NAV_GROUPS.flatMap((g) => g.items).find((i) => i.id === activeTab)?.label || "Admin Menu";
-
   return (
     <div className="flex-1 flex flex-col md:flex-row min-h-0 w-full max-w-[1680px] mx-auto px-4 md:px-10 md:gap-6 bg-warm-canvas text-slate-800 font-sans overflow-hidden">
       {/* Desktop Collapsible Sidebar & Mobile Drawer */}
@@ -306,7 +311,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         activeTab={activeTab}
         onNavigate={(tab) => {
           setActiveTab(tab as AdminTab);
-          setMobileNavOpen(false);
         }}
         collapsed={isCollapsed}
         onToggleCollapsed={() =>
@@ -318,25 +322,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             return next;
           })
         }
-        mobileOpen={mobileNavOpen}
-        onMobileClose={() => setMobileNavOpen(false)}
+        onOpenJump={openJump}
       />
-
-      {/* Mobile drawer trigger — the rail is hidden below md, so this is the only nav entry point */}
-      <div className="flex md:hidden items-center pt-3">
-        <button
-          type="button"
-          onClick={() => setMobileNavOpen(true)}
-          aria-label="Open admin navigation"
-          aria-haspopup="true"
-          aria-expanded={mobileNavOpen}
-          className="flex h-11 min-w-0 max-w-full cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white/90 px-3 text-xs font-bold text-slate-700 shadow-xs transition-colors hover:bg-slate-50"
-        >
-          <Menu className="h-4 w-4 shrink-0 text-amber-500" />
-          <span className="truncate">{activeNavLabel}</span>
-          <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-        </button>
-      </div>
 
       {/* Mobile Bottom Navigation Bar */}
       <nav className="flex md:hidden fixed bottom-0 inset-x-0 z-50 mobile-bottom-nav safe-area-bottom" aria-label="Admin sections">
@@ -345,7 +332,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             { id: "overview", label: "Home", icon: LayoutDashboard },
             { id: "campuses", label: "Campuses", icon: Building2 },
             { id: "mentors", label: "Faculty", icon: UserCheck },
-            { id: "schedules", label: "Schedules", icon: CalendarDays },
+            { id: "schedules", label: "Timetable", icon: CalendarDays },
             { id: "more_menu", label: "More", icon: Menu }
           ].map((t) => {
             const Icon = t.icon;
@@ -641,6 +628,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </SheetBody>
         </SheetContent>
       </Sheet>
+
+      <QuickJumpPalette
+        isOpen={isJumpOpen}
+        onClose={() => setIsJumpOpen(false)}
+        tabs={ADMIN_JUMP_TABS}
+        query={jumpQuery}
+        setQuery={setJumpQuery}
+        onSelect={(id) => setActiveTab(id as AdminTab)}
+        placeholderHint="Try \u201cstudents\u201d, \u201cfees\u201d or \u201cattendance\u201d."
+      />
     </div>
   );
 };

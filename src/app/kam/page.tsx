@@ -1,13 +1,5 @@
-"use client";
-
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { RedirectingLoader } from "@/components/RedirectingLoader";
+import { redirect } from "next/navigation";
 
 export default function KamIndexPage() {
-  const router = useRouter();
-  useEffect(() => {
-    router.replace("/kam/overview");
-  }, [router]);
-  return <RedirectingLoader label="Loading KAM Portfolio…" />;
+  redirect("/kam/overview");
 }

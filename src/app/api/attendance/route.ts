@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb, allCapped, ROW_CAP, type QueryFailure } from "@/lib/db";
 import { requireAuth, Role } from "@/lib/authGuard";
+import { isTimeSlotMatch } from "@/lib/utils";
 import { getInstitutionDateStr, getInstitutionDateStrOffset } from "@/lib/localDate";
 import { generateId } from "@/lib/id";
 import { ensureMigration } from "@/lib/migrations";
@@ -44,6 +45,9 @@ function isCohortMatchBackend(planClassRaw: unknown, slotClassRaw: unknown): boo
 function hasMatchingVerifiedPlan(plans: any[], slot: any, dateStr: string): boolean {
   const normalize = (value: unknown) => String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
   const slotCourse = normalize(slot.course);
+  const slotTime = String(slot.time || "").trim();
+  const slotDay = String(slot.day || "").trim();
+  const slotDayOrder = String(slot.dayOrder || "").trim();
 
   return plans.some(plan => {
     const planSubject = normalize(plan.subject);
@@ -53,20 +57,33 @@ function hasMatchingVerifiedPlan(plans: any[], slot: any, dateStr: string): bool
 
     if (!isCohortMatchBackend(plan.class_group, slot.classGroup || slot.classgroup)) return false;
 
-    const startStr = plan.start_date ? String(plan.start_date).slice(0, 10) : "";
-    const endStr = plan.end_date ? String(plan.end_date).slice(0, 10) : "";
-    const inPlanRange = (!startStr || dateStr >= startStr) && (!endStr || dateStr <= endStr);
-    if (inPlanRange) return true;
-
     let tasks: any[] = [];
     try {
       tasks = typeof plan.session_plan === "string" ? JSON.parse(plan.session_plan) : (plan.session_plan || []);
     } catch {
       return false;
     }
+
     return tasks.some(task => {
       const taskDate = task.date ? String(task.date).slice(0, 10) : "";
-      return taskDate === dateStr && String(task.topic || "").trim().length > 0;
+      if (taskDate !== dateStr) return false;
+
+      // Topic must be filled — an empty-topic task never unlocks attendance.
+      if (!String(task.topic || "").trim()) return false;
+
+      // Period/time must match the slot being marked (prevents "previous period" unlocking).
+      const taskPeriod = String(task.periodSlot || "").trim();
+      if (!taskPeriod || !isTimeSlotMatch(taskPeriod, slotTime)) return false;
+
+      // dayOrder must match when both sides carry it (prevents wrong-day unlocking).
+      const taskDayOrder = String(task.dayOrder || "").trim();
+      if (taskDayOrder && slotDayOrder && taskDayOrder.toLowerCase() !== slotDayOrder.toLowerCase()) return false;
+
+      // Day name must match when both sides carry it.
+      const taskDay = String(task.day || "").trim();
+      if (taskDay && slotDay && taskDay.toLowerCase() !== slotDay.toLowerCase()) return false;
+
+      return true;
     });
   });
 }

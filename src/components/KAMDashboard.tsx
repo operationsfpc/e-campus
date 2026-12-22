@@ -49,6 +49,7 @@ import {
   getActiveSubTabForPillar,
 } from "@/lib/kamNav";
 import { Badge } from "@/components/ui/badge";
+import { QuickJumpPalette, QuickJumpTrigger, useQuickJump } from "@/components/dashboard/QuickJump";
 import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/apiFetch";
 import { Button } from "@/components/ui/button";
@@ -177,6 +178,11 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
 
   // Sidebar collapse & accordion states
   const [isCollapsed, setIsCollapsed] = useState(false);
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      setIsCollapsed(localStorage.getItem("fp_sidebar_collapsed") === "true");
+    }
+  }, []);
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({
     dashboard: true,
     academics: false,
@@ -221,7 +227,7 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
   const currentPillar = useMemo(() => findKamPillarForTab(activeTab), [activeTab]);
 
   const kamMobileNavTabs = useMemo(() => [
-    { id: "overview", label: "Executive", icon: Building2 },
+    { id: "overview", label: "Dashboard", icon: Building2 },
     { id: "academic_tracker", label: "Academics", icon: BookOpen },
     { id: "students", label: "Students", icon: GraduationCap },
     { id: "fees", label: "Fees", icon: IndianRupee },
@@ -231,20 +237,47 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
   const kamMoreModules = useMemo(() => [
     { id: "campus_log", label: "Campus Log & Concerns", hint: "Campus student logs, mentor performance & operational concerns", icon: ShieldAlert },
     { id: "faculty", label: "Faculty Staffing", hint: "Workload distribution & mentor matrix", icon: Users },
-    { id: "timetable", label: "Timetables & Presence", hint: "Master timetable matrix & session presence", icon: Calendar },
+    { id: "timetable", label: "Timetable", hint: "Master timetable matrix & session presence", icon: Calendar },
     { id: "audit", label: "Campus E-Audit & NPS", hint: "Compliance grading, tickets & client feedback", icon: ShieldCheck },
     { id: "reports", label: "Comparative Analytics", hint: "Cross-campus performance analytics & exports", icon: FileText },
-    { id: "exams_and_marks", label: "CIA & Exam Marks Studio", hint: "Exam schedules, pass % and marks ledger", icon: Award },
-    { id: "faculty_weekly_plan", label: "Weekly Lesson Plans", hint: "Faculty syllabus delivery plans", icon: CalendarRange },
+    { id: "exams_and_marks", label: "Exams & Marks", hint: "Exam schedules, pass % and marks ledger", icon: Award },
+    { id: "faculty_weekly_plan", label: "Weekly Teaching Plan", hint: "Faculty syllabus delivery plans", icon: CalendarRange },
     { id: "mentor_attendance", label: "Faculty Attendance Logs", hint: "Punch-in/out logs & punctuality telemetry", icon: Clock },
-    { id: "handovers", label: "Faculty Substitution & Handovers", hint: "Audit ledger for substitutions and leave coverage", icon: CalendarCheck2 },
+    { id: "handovers", label: "Requests & Approvals", hint: "Audit ledger for substitutions and leave coverage", icon: CalendarCheck2 },
     { id: "interviews", label: "Candidate Placement Readiness", hint: "Mock interview candidate matrix, rubrics & meet telemetry", icon: Award },
     { id: "demo_schedule", label: "L&D Demo Delivery & Clearance", hint: "Faculty demonstration sessions & SME clearance audit", icon: Award },
     { id: "config", label: "Academic Configuration", hint: "Active day orders, periods & shifts", icon: Settings },
-    { id: "curriculum", label: "Batch & Section Structure", hint: "Cohort distribution & curriculum syllabus", icon: Layers },
+    { id: "curriculum", label: "Batches & Sections", hint: "Cohort distribution & curriculum syllabus", icon: Layers },
     { id: "events", label: "Campus Events & Milestones", hint: "Hackathons, placement drives & academic calendar", icon: Calendar },
     { id: "profile", label: "My Profile", hint: "Institutional account credentials & scope", icon: Users },
   ], []);
+
+  // Ctrl/Cmd-K jump palette — same component and shortcut every workspace uses.
+  const KAM_JUMP_TABS = useMemo(() => {
+    const seen = new Set<string>();
+    const out: { id: string; label: string; desc: string }[] = [];
+    const push = (id: string, label: string, desc: string) => {
+      if (seen.has(id)) return;
+      seen.add(id);
+      out.push({ id, label, desc });
+    };
+    for (const pillar of KAM_PILLARS) {
+      if (pillar.subTabs?.length) {
+        for (const sub of pillar.subTabs) push(sub.id, sub.label, sub.hint || pillar.hint);
+      } else {
+        push(pillar.defaultTab, pillar.label, pillar.hint);
+      }
+    }
+    for (const mod of kamMoreModules) push(mod.id, mod.label, mod.hint);
+    return out;
+  }, [kamMoreModules]);
+  const {
+    isOpen: isJumpOpen,
+    setIsOpen: setIsJumpOpen,
+    query: jumpQuery,
+    setQuery: setJumpQuery,
+    open: openJump,
+  } = useQuickJump();
 
   // Notification count calculation for sidebar badges
   const getPillarPendingCount = useCallback((pillarId: string) => {
@@ -477,6 +510,7 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
         }`}
       >
         <div className="flex flex-col flex-1 overflow-hidden">
+          <QuickJumpTrigger collapsed={isCollapsed} onOpen={openJump} />
           {/* Sidebar Nav Items */}
           <nav className={`sidebar-role-kam py-1 space-y-1.5 overflow-y-auto custom-scrollbar ${isCollapsed ? "px-1" : "px-3"}`}>
             {KAM_PILLARS.map(pillar => {
@@ -545,6 +579,21 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
 
         {/* Bottom Card: Need Help? Contact Support -> (Opens Report Issue / Feedback popup) */}
         <div className="border-t border-slate-100 dark:border-slate-800 pt-2 shrink-0 flex flex-col items-center">
+          {/* My Profile — the desktop entry point (phones reach it from the More grid) */}
+          <button
+            type="button"
+            onClick={() => setActiveTab("profile")}
+            className={`w-full flex items-center rounded-xl text-xs font-bold tracking-tight transition-all duration-200 cursor-pointer mb-1 ${
+              activeTab === "profile"
+                ? "sidebar-active-item"
+                : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 dark:text-slate-300 dark:hover:text-white dark:hover:bg-white/10"
+            } ${isCollapsed ? "justify-center px-0 py-2.5" : "justify-start gap-3 px-3 py-2 text-left"}`}
+            title={isCollapsed ? "My Profile" : undefined}
+            aria-label="My Profile"
+          >
+            <Users className={`h-4.5 w-4.5 shrink-0 transition-colors ${activeTab === "profile" ? "text-amber-400" : "text-slate-400"}`} />
+            {!isCollapsed && <span className="truncate">My Profile</span>}
+          </button>
           {!isCollapsed && (
             <div
               onClick={() => typeof window !== "undefined" && window.dispatchEvent(new CustomEvent("open-feedback-modal"))}
@@ -569,7 +618,11 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
           {/* Toggle Sidebar Collapse */}
           <button
             type="button"
-            onClick={() => setIsCollapsed(!isCollapsed)}
+            onClick={() => setIsCollapsed((prev) => {
+              const next = !prev;
+              if (typeof window !== "undefined") localStorage.setItem("fp_sidebar_collapsed", String(next));
+              return next;
+            })}
             className="w-full flex items-center justify-center p-2 rounded-xl text-slate-400 hover:text-slate-800 hover:bg-slate-100 dark:hover:text-white dark:hover:bg-zinc-800 transition-colors cursor-pointer text-xs font-bold gap-2"
             title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
           >
@@ -1488,6 +1541,16 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
           )}
         </div>
       </main>
+
+      <QuickJumpPalette
+        isOpen={isJumpOpen}
+        onClose={() => setIsJumpOpen(false)}
+        tabs={KAM_JUMP_TABS}
+        query={jumpQuery}
+        setQuery={setJumpQuery}
+        onSelect={(id) => setActiveTab(id)}
+        placeholderHint="Try “timetable”, “fees” or “audit”."
+      />
     </div>
   );
 }

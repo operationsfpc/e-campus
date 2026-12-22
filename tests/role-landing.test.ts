@@ -52,6 +52,8 @@ describe("role landing routes", () => {
     expect(read("src/app/sme/[tab]/page.tsx")).toContain("resolveSmeTab(params.tab)");
     const fee = read("src/app/fee-manager/[tab]/page.tsx");
     expect(fee).toContain("resolveFeeManagerTab(params?.tab)");
-    expect(fee).toContain("resolveFeeManagerTab(parts[1])");
+    // Both role pages route through the shared tab hook (URL sync + popstate live there).
+    expect(fee).toContain("useRoleTab");
+    expect(read("src/app/sme/[tab]/page.tsx")).toContain("useRoleTab");
   });
 });

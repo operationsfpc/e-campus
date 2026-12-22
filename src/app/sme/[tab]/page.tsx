@@ -1,20 +1,30 @@
 "use client";
 
-import { useParams, useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
+import { useParams } from "next/navigation";
 import { DashboardLayout } from "@/components/DashboardLayout";
-import { SMEDashboard } from "@/components/SMEDashboard";
+import { TabPageLoader } from "@/components/TabPageLoader";
+import { useRoleTab } from "@/hooks/useRoleTab";
 import { resolveSmeTab } from "@/lib/utils";
+import type { SMEDashboardProps } from "@/components/SMEDashboard";
+
+const SMEDashboard = dynamic(() => import("@/components/SMEDashboard").then(m => m.SMEDashboard), {
+  ssr: false,
+  loading: () => <TabPageLoader message="Loading SME Evaluation Hub…" />
+});
+
+type SmeTab = NonNullable<SMEDashboardProps["activeTab"]>;
 
 export default function SMETabPage() {
   const params = useParams();
-  const router = useRouter();
-  const tab = resolveSmeTab(params.tab);
+  const routeTab = resolveSmeTab(params.tab) as SmeTab;
+  const { activeTab, handleTabChange } = useRoleTab<SmeTab>("/sme", routeTab, resolveSmeTab);
 
   return (
     <DashboardLayout requiredRole="sme">
       <SMEDashboard
-        activeTab={tab as any}
-        onTabChange={(newTab) => router.push(`/sme/${newTab}`)}
+        activeTab={activeTab}
+        onTabChange={handleTabChange}
       />
     </DashboardLayout>
   );

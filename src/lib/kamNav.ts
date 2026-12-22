@@ -1,5 +1,4 @@
 import {
-  AlertTriangle,
   Award,
   BookOpen,
   Building2,
@@ -54,10 +53,10 @@ export const KAM_PILLARS: KamPillar[] = [
     hint: "Curriculum pacing, CIA assessments & exam results",
     defaultTab: "academic_tracker",
     subTabs: [
-      { id: "academic_tracker", label: "Syllabus Delivery Pace", hint: "Curriculum logs & delivery pace", icon: BookOpen },
-      { id: "exams_and_marks", label: "CIA & Exam Marks Studio", hint: "Exam schedules, pass % and marks ledger", icon: Award },
+      { id: "academic_tracker", label: "Academic Tracker", hint: "Curriculum logs & delivery pace", icon: BookOpen },
+      { id: "exams_and_marks", label: "Exams & Marks", hint: "Exam schedules, pass % and marks ledger", icon: Award },
       { id: "config", label: "Academic Configuration", hint: "Active day orders, periods & shifts", icon: Settings },
-      { id: "curriculum", label: "Batch & Section Structure", hint: "Cohort distribution & curriculum syllabus", icon: Layers },
+      { id: "curriculum", label: "Batches & Sections", hint: "Cohort distribution & curriculum syllabus", icon: Layers },
     ],
   },
   {
@@ -68,11 +67,11 @@ export const KAM_PILLARS: KamPillar[] = [
     defaultTab: "faculty",
     subTabs: [
       { id: "faculty", label: "Mentor Subject Allocation", hint: "Workload distribution & mentor matrix", icon: Users },
-      { id: "campus_log", label: "Campus Concerns & Logs", hint: "Student & Mentor performance details", icon: AlertTriangle },
-      { id: "faculty_weekly_plan", label: "Weekly Lesson Plans", hint: "Faculty syllabus delivery plans", icon: CalendarRange },
-      { id: "handovers", label: "Swap & Leave Approvals", hint: "Approvals queue for swaps and leaves", icon: CalendarCheck2 },
+      { id: "faculty_weekly_plan", label: "Weekly Teaching Plan", hint: "Faculty syllabus delivery plans", icon: CalendarRange },
+      { id: "handovers", label: "Requests & Approvals", hint: "Approvals queue for swaps and leaves", icon: CalendarCheck2 },
       { id: "mentor_attendance", label: "Faculty Attendance Logs", hint: "Punch-in/out logs & punctuality telemetry", icon: Clock },
-      { id: "demo_schedule", label: "L&D Demo Evaluations", hint: "Demo evaluations & rubric scores", icon: Award },
+      { id: "mentor_skill_tracker", label: "Mentor Skill Dev Tracker", hint: "Mentor skill submissions", icon: GraduationCap },
+      { id: "demo_schedule", label: "L&D Demo Schedule", hint: "Demo evaluations & rubric scores", icon: Award },
     ],
   },
   {
@@ -89,7 +88,7 @@ export const KAM_PILLARS: KamPillar[] = [
     hint: "Live campus schedules, slot matrix & attendance logs",
     defaultTab: "timetable",
     subTabs: [
-      { id: "timetable", label: "Master Timetable Matrix", hint: "Room & slot allocations across cohorts", icon: Calendar },
+      { id: "timetable", label: "Timetable", hint: "Room & slot allocations across cohorts", icon: Calendar },
       { id: "monitoring", label: "Attendance Monitoring", hint: "Real-time student attendance tracking", icon: Clock },
       { id: "interviews", label: "Placement Mock Interviews", hint: "Mock interview schedule & evaluator feedback", icon: Award },
     ],
@@ -101,14 +100,14 @@ export const KAM_PILLARS: KamPillar[] = [
     hint: "Comprehensive student roster, attendance, exam marks & fee ledger",
     defaultTab: "students",
     subTabs: [
-      { id: "students", label: "Students Registry Table", hint: "Pure table alone with inline row inspection", icon: GraduationCap },
+      { id: "students", label: "Student Directory", hint: "Pure table alone with inline row inspection", icon: GraduationCap },
       { id: "tracker", label: "Skill Development Tracker", hint: "Weekly coding problems telemetry", icon: GraduationCap },
       { id: "profile_edits", label: "Profile Verification Queue", hint: "Student profile update requests", icon: UserCheck },
     ],
   },
   {
     id: "fees",
-    label: "Fee Realization",
+    label: "Fee Collection",
     icon: IndianRupee,
     hint: "Contract milestone realization & outstanding dues",
     defaultTab: "fees",

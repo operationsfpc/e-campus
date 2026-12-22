@@ -25,6 +25,7 @@ import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from "@
 import { Dialog, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Pagination } from "@/components/ui/Pagination";
 import { SidebarNavItem } from "@/components/dashboard/SidebarNavItem";
+import { QuickJumpPalette, QuickJumpTrigger, useQuickJump } from "@/components/dashboard/QuickJump";
 
 interface StudentFee {
   id: string;
@@ -144,6 +145,13 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
   const activeTab = propActiveTab || localActiveTab;
   const setActiveTab = onTabChange || setLocalActiveTab;
   const queryClient = useQueryClient();
+  const {
+    isOpen: isJumpOpen,
+    setIsOpen: setIsJumpOpen,
+    query: jumpQuery,
+    setQuery: setJumpQuery,
+    open: openJump,
+  } = useQuickJump();
   const summaryQuery = useQuery<{
     success: boolean;
     colleges: CollegeRecord[];
@@ -1102,18 +1110,20 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
   const { stats } = summaryData;
 
   /* Clean Sidebar Tabs without Number Badges */
-  const tabs: { id: TabType; label: string; icon: React.FC<any> }[] = [
-    { id: "overview", label: "Executive Overview", icon: Activity },
-    { id: "colleges", label: "Colleges Breakdown", icon: School },
-    { id: "students", label: "Student Directory", icon: Users },
-    { id: "transactions", label: "Fee Transactions", icon: Receipt },
+  const tabs: { id: TabType; label: string; icon: React.FC<any>; desc?: string }[] = [
+    { id: "overview", label: "Executive Overview", icon: Activity, desc: "Collection totals, today's revenue & dues" },
+    { id: "colleges", label: "Colleges Breakdown", icon: School, desc: "Per-campus fee totals" },
+    { id: "students", label: "Student Directory", icon: Users, desc: "Paged student fee ledger" },
+    { id: "transactions", label: "Fee Transactions", icon: Receipt, desc: "Payment transactions & receipts" },
   ];
+  const FEE_JUMP_TABS = tabs.map((t) => ({ id: t.id, label: t.label, desc: t.desc || "" }));
 
   return (
     <div className="flex flex-col md:flex-row h-full overflow-hidden bg-warm-canvas text-slate-800 dark:text-slate-200 font-sans">
       {/* Sleek Floating Sidebar */}
       <aside className={`hidden md:flex shrink-0 flex-col justify-between sticky top-6 z-30 floating-sidebar transition-all duration-300 ${isCollapsed ? "w-20 p-3" : "w-64 p-5"}`}>
         <div className="flex flex-col flex-1 min-h-0 overflow-y-auto pr-0.5">
+          <QuickJumpTrigger collapsed={isCollapsed} onOpen={openJump} />
           {/* Nav items */}
           <nav className={`sidebar-role-fee-manager py-2 space-y-1 ${isCollapsed ? "px-1" : "px-4"}`}>
             {tabs.map(({ id, label, icon }) => (
@@ -2401,6 +2411,16 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
           })}
         </div>
       </nav>
+
+      <QuickJumpPalette
+        isOpen={isJumpOpen}
+        onClose={() => setIsJumpOpen(false)}
+        tabs={FEE_JUMP_TABS}
+        query={jumpQuery}
+        setQuery={setJumpQuery}
+        onSelect={(id) => setActiveTab(id as TabType)}
+        placeholderHint="Try “students” or “transactions”."
+      />
     </div>
   );
 };
