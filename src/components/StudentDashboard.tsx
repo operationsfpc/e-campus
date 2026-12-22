@@ -36,6 +36,7 @@ import {
   Download,
   Book,
   FileText,
+  MessageSquare,
   CreditCard,
   Sparkles,
   Award,
@@ -4892,14 +4893,15 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                                   </div>
                                 )}
 
-                              {/* Faculty Feedback */}
-                              {entry?.feedback && (
-                                <div className="bg-slate-50 border border-slate-100 p-3 rounded-lg space-y-1">
-                                  <span className="text-[9px] text-slate-500 font-extrabold uppercase tracking-wider block">
-                                    Faculty Remarks &amp; Feedback
+                              {/* Mentor Remarks & Feedback */}
+                              {entry?.feedback?.trim() && (
+                                <div className="bg-amber-50/70 border border-amber-200/80 p-3.5 rounded-lg space-y-1.5">
+                                  <span className="text-[10px] text-amber-800 font-extrabold uppercase tracking-wider flex items-center gap-1.5">
+                                    <MessageSquare className="h-3.5 w-3.5 text-amber-600" />
+                                    Mentor Remarks &amp; Feedback
                                   </span>
-                                  <p className="text-xs font-medium text-slate-700 italic leading-relaxed">
-                                    &ldquo;{entry.feedback}&rdquo;
+                                  <p className="text-xs font-medium text-slate-800 leading-relaxed whitespace-pre-wrap">
+                                    {entry.feedback.trim()}
                                   </p>
                                 </div>
                               )}
@@ -5373,12 +5375,15 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                                       )}
                                     </div>
 
-                                    {/* Mentor Viva Feedback & Remarks */}
-                                    {entry?.viva_assessment && (
-                                      <div className="bg-slate-50 border border-slate-100 p-3 rounded-lg space-y-1">
-                                        <span className="text-[9px] text-slate-500 font-bold uppercase tracking-wider block">Faculty Feedback</span>
-                                        <p className="text-xs font-medium text-slate-700 italic leading-relaxed">
-                                          &ldquo;{entry.viva_assessment}&rdquo;
+                                    {/* Mentor Remarks & Feedback */}
+                                    {entry?.viva_assessment?.trim() && (
+                                      <div className="bg-amber-50/70 border border-amber-200/80 p-3.5 rounded-lg space-y-1.5">
+                                        <span className="text-[10px] text-amber-800 font-extrabold uppercase tracking-wider flex items-center gap-1.5">
+                                          <MessageSquare className="h-3.5 w-3.5 text-amber-600" />
+                                          Mentor Remarks &amp; Feedback
+                                        </span>
+                                        <p className="text-xs font-medium text-slate-800 leading-relaxed whitespace-pre-wrap">
+                                          {entry.viva_assessment.trim()}
                                         </p>
                                       </div>
                                     )}

@@ -433,6 +433,9 @@ export async function POST(request: Request) {
         return NextResponse.json({ success: false, message: "Saved academic marks are locked and cannot be changed." }, { status: 409 });
       }
 
+      const hasFeedback = feedback !== undefined;
+      const feedbackVal = hasFeedback ? (String(feedback ?? "").trim() || null) : null;
+
       const id = generateId("st_acad");
       const now = new Date().toISOString();
 
@@ -447,12 +450,18 @@ export async function POST(request: Request) {
           quiz_marks = CASE WHEN student_academic_tracker.quiz_marks IS NULL THEN excluded.quiz_marks ELSE student_academic_tracker.quiz_marks END,
           assessment_marks = CASE WHEN student_academic_tracker.assessment_marks IS NULL THEN excluded.assessment_marks ELSE student_academic_tracker.assessment_marks END,
           assignment_marks = CASE WHEN student_academic_tracker.assignment_marks IS NULL THEN excluded.assignment_marks ELSE student_academic_tracker.assignment_marks END,
-          total_marks = (
-            COALESCE(student_academic_tracker.quiz_marks, excluded.quiz_marks, 0) +
-            COALESCE(student_academic_tracker.assessment_marks, excluded.assessment_marks, 0) +
-            COALESCE(student_academic_tracker.assignment_marks, excluded.assignment_marks, 0)
-          ),
-          feedback = CASE WHEN excluded.feedback IS NOT NULL THEN excluded.feedback ELSE student_academic_tracker.feedback END,
+          total_marks = CASE
+            WHEN COALESCE(student_academic_tracker.quiz_marks, excluded.quiz_marks) IS NOT NULL
+              OR COALESCE(student_academic_tracker.assessment_marks, excluded.assessment_marks) IS NOT NULL
+              OR COALESCE(student_academic_tracker.assignment_marks, excluded.assignment_marks) IS NOT NULL
+            THEN (
+              COALESCE(student_academic_tracker.quiz_marks, excluded.quiz_marks, 0) +
+              COALESCE(student_academic_tracker.assessment_marks, excluded.assessment_marks, 0) +
+              COALESCE(student_academic_tracker.assignment_marks, excluded.assignment_marks, 0)
+            )
+            ELSE NULL
+          END,
+          feedback = CASE WHEN ? = 1 THEN excluded.feedback ELSE student_academic_tracker.feedback END,
           graded_by = CASE WHEN excluded.graded_by IS NOT NULL THEN excluded.graded_by ELSE student_academic_tracker.graded_by END,
           updated_at = excluded.updated_at`,
         [
@@ -468,9 +477,10 @@ export async function POST(request: Request) {
           asMarks,
           agMarks,
           totMarks,
-          feedback || null,
+          feedbackVal,
           gradedBy || null,
-          now
+          now,
+          hasFeedback ? 1 : 0
         ]
       );
 
@@ -487,20 +497,29 @@ export async function POST(request: Request) {
         payload: { studentEmail: email, classGroup, subject, weekNumber }
       });
 
-      try {
-        await dispatchSystemNotification(db, {
-          userIds: [studentId, email].filter(Boolean),
-          title: `Academic Grade Evaluated: ${subject.trim()}`,
-          message: `Your Week ${weekNumber} submission for ${subject.trim()} (${classGroup.trim()}) was evaluated${totMarks !== null ? ` (Total: ${totMarks})` : ""}.`,
-          link: "/student/academic-tracker",
-          type: "success",
-          domain: "tracker",
-          action: "student_graded",
-          dedupeKey: `academic-grade:${studentId || email}:${subject.trim().toLowerCase()}:${weekNumber}`,
-          payload: { studentEmail: email, classGroup, subject, weekNumber, totalMarks: totMarks }
-        });
-      } catch (notifErr) {
-        console.error("[academic-tracker] dispatch single grade notification error:", notifErr);
+      const savedAnyNewMark =
+        (existingMarks?.quiz_marks == null && qMarks !== null) ||
+        (existingMarks?.assessment_marks == null && asMarks !== null) ||
+        (existingMarks?.assignment_marks == null && agMarks !== null);
+      if (savedAnyNewMark || feedbackVal) {
+        try {
+          const remarkPreview = feedbackVal ? ` — "${feedbackVal.slice(0, 120)}${feedbackVal.length > 120 ? "…" : ""}"` : "";
+          await dispatchSystemNotification(db, {
+            userIds: [studentId, email].filter(Boolean),
+            title: savedAnyNewMark ? `Academic Grade Evaluated: ${subject.trim()}` : `Mentor Remark: ${subject.trim()}`,
+            message: savedAnyNewMark
+              ? `Your Week ${weekNumber} submission for ${subject.trim()} (${classGroup.trim()}) was evaluated${totMarks !== null ? ` (Total: ${totMarks})` : ""}${remarkPreview}.`
+              : `Your mentor added a remark for Week ${weekNumber} (${subject.trim()})${remarkPreview}.`,
+            link: "/student/academic-tracker",
+            type: savedAnyNewMark ? "success" : "info",
+            domain: "tracker",
+            action: savedAnyNewMark ? "student_graded" : "remark_updated",
+            dedupeKey: `${savedAnyNewMark ? "academic-grade" : "academic-remark"}:${studentId || email}:${subject.trim().toLowerCase()}:${weekNumber}`,
+            payload: { studentEmail: email, classGroup, subject, weekNumber, totalMarks: totMarks, remark: feedbackVal }
+          });
+        } catch (notifErr) {
+          console.error("[academic-tracker] dispatch single grade notification error:", notifErr);
+        }
       }
 
       return NextResponse.json({ success: true, entry: updatedEntry });

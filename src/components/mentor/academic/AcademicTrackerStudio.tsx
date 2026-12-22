@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useCallback, useDeferredValue } from "react";
+import React, { useState, useEffect, useMemo, useCallback, useDeferredValue } from "react";
 import { useApp, Mentor, Slot, Holiday } from "@/context/AppContext";
 import { useToast } from "@/context/ToastContext";
 import { getLocalDateStr, getInstitutionDateStr, getInstitutionDateStrOffset } from "@/lib/localDate";
@@ -89,6 +89,10 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
 
   const [acadMarksDraft, setAcadMarksDraft] = useState<Record<string, { quiz?: string; assessment?: string; assignment?: string; feedback?: string }>>({});
 
+  useEffect(() => {
+    setAcadMarksDraft({});
+  }, [acadWeeklyDept, acadWeeklySem, acadWeeklySection, acadWeeklySubject, acadWeeklyWeek]);
+
 
   const saveAcadMarkRow = useCallback(async (
     email: string,
@@ -104,6 +108,8 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
     const asmVal = draft.assessment !== undefined ? draft.assessment : fallbackMarks.assessment;
     const agmVal = draft.assignment !== undefined ? draft.assignment : fallbackMarks.assignment;
     const fbVal = draft.feedback !== undefined ? draft.feedback : fallbackMarks.feedback;
+    const changedMarks = draft.quiz !== undefined || draft.assessment !== undefined || draft.assignment !== undefined;
+    const changedFeedback = draft.feedback !== undefined;
 
     const isInvalid = [qmVal, asmVal, agmVal].some(v => v !== "" && (!Number.isFinite(Number(v)) || Number(v) < 0 || Number(v) > 10));
     if (isInvalid) {
@@ -124,7 +130,7 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
         assessmentMarks: asmVal !== "" ? parseFloat(asmVal) : null,
         assignmentMarks: agmVal !== "" ? parseFloat(agmVal) : null,
         attendanceStatus: currentAttendance || "Present",
-        feedback: fbVal || "",
+        ...(changedFeedback ? { feedback: fbVal } : {}),
         gradedBy: currentMentor?.id || ""
       });
       if (res?.success) {
@@ -134,7 +140,14 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
           delete next[email];
           return next;
         });
-        toast("Academic marks saved successfully", "success");
+        toast(
+          changedMarks && changedFeedback
+            ? "Marks and remarks saved successfully"
+            : changedFeedback
+              ? "Remarks saved successfully"
+              : "Academic marks saved successfully",
+          "success"
+        );
         setTimeout(() => {
           setAcadSaveStatusMap(prev => {
             if (prev[email] === "saved") {
@@ -1776,7 +1789,7 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                                       </td>
                                       {/* Action Column */}
                                       <td className="p-3 text-center">
-                                        {status === "saved" || (entry && (entry.quiz_marks !== null || entry.assessment_marks !== null || entry.assignment_marks !== null) && !acadMarksDraft[student.email]) ? (
+                                        {status === "saved" || (entry && (entry.quiz_marks !== null || entry.assessment_marks !== null || entry.assignment_marks !== null || Boolean(entry.feedback?.trim())) && !acadMarksDraft[student.email]) ? (
                                           <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-md border border-emerald-200">
                                             <CheckCircle className="w-3.5 h-3.5" />
                                             <span>Saved</span>

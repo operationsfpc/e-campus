@@ -175,11 +175,28 @@ export async function PUT(request: Request) {
         }
       }
 
+      const proposedMarks = marks !== undefined && marks !== null ? parseFloat(marks) : null;
+      const hasViva = vivaAssessment !== undefined;
+      const normalizedViva = hasViva ? String(vivaAssessment ?? "").trim() : undefined;
+      const vivaVal = hasViva ? (normalizedViva || null) : null;
+
+      if (proposedMarks === null && !hasViva) {
+        return NextResponse.json(
+          { success: false, message: "Please provide marks or remarks to save." },
+          { status: 400 }
+        );
+      }
+
       const existingGrade = await db.get(
         "SELECT marks FROM student_tracker WHERE student_id = ? AND class_group = ? AND subject = ? AND week_number = ?",
         [studentId, classGroup, subject, weekNumber]
       );
-      if (existingGrade?.marks !== null && existingGrade?.marks !== undefined) {
+      if (
+        existingGrade?.marks !== null &&
+        existingGrade?.marks !== undefined &&
+        proposedMarks !== null &&
+        Number(existingGrade.marks) !== Number(proposedMarks)
+      ) {
         return NextResponse.json(
           { success: false, message: "This grade is already saved and locked. Contact your Campus Manager to request a correction." },
           { status: 409 }
@@ -189,12 +206,12 @@ export async function PUT(request: Request) {
       const id = generateId("track");
 
       const now = new Date().toISOString();
-      // INSERT OR REPLACE in student_tracker
+      // Allow adding/updating mentor remarks anytime while keeping saved marks locked.
       await db.run(
         `INSERT INTO student_tracker (id, student_id, class_group, subject, week_number, submission_url, viva_assessment, marks, graded_by, updated_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(student_id, class_group, subject, week_number) DO UPDATE SET
-           viva_assessment = CASE WHEN excluded.viva_assessment IS NOT NULL THEN excluded.viva_assessment ELSE student_tracker.viva_assessment END,
+           viva_assessment = CASE WHEN ? = 1 THEN excluded.viva_assessment ELSE student_tracker.viva_assessment END,
            marks = CASE WHEN student_tracker.marks IS NULL THEN excluded.marks ELSE student_tracker.marks END,
            graded_by = CASE WHEN excluded.graded_by IS NOT NULL THEN excluded.graded_by ELSE student_tracker.graded_by END,
            updated_at = excluded.updated_at`,
@@ -205,10 +222,11 @@ export async function PUT(request: Request) {
           subject,
           weekNumber,
           null,
-          vivaAssessment !== undefined ? vivaAssessment : null,
-          marks !== undefined && marks !== null ? parseFloat(marks) : null,
+          vivaVal,
+          proposedMarks,
           gradedBy !== undefined ? gradedBy : null,
-          now
+          now,
+          hasViva ? 1 : 0
         ]
       );
 
@@ -218,20 +236,27 @@ export async function PUT(request: Request) {
         [studentId, classGroup, subject, weekNumber]
       );
 
-      try {
-        await dispatchSystemNotification(db, {
-          userIds: [studentId],
-          title: `Task Graded: ${subject}`,
-          message: `Your Week ${weekNumber} submission for ${subject} was evaluated${marks !== undefined && marks !== null ? ` (Marks: ${marks}/10)` : ""}.`,
-          link: "/student/tasks",
-          type: "success",
-          domain: "tracker",
-          action: "grade_updated",
-          dedupeKey: `academic-grade:${studentId}:${subject.toLowerCase()}:${weekNumber}`,
-          payload: { studentId, classGroup, subject, weekNumber, marks }
-        });
-      } catch (notifErr) {
-        console.error("[student-tracker] dispatch grade notification error:", notifErr);
+      const savedNewMarks = proposedMarks !== null && (existingGrade?.marks === null || existingGrade?.marks === undefined);
+      const savedRemarkText = Boolean(vivaVal);
+      if (savedNewMarks || savedRemarkText) {
+        try {
+          const remarkPreview = vivaVal ? ` — "${vivaVal.slice(0, 120)}${vivaVal.length > 120 ? "…" : ""}"` : "";
+          await dispatchSystemNotification(db, {
+            userIds: [studentId],
+            title: savedNewMarks ? `Task Graded: ${subject}` : `Mentor Remark: ${subject}`,
+            message: savedNewMarks
+              ? `Your Week ${weekNumber} submission for ${subject} was evaluated (Marks: ${proposedMarks}/10)${remarkPreview}.`
+              : `Your mentor added a remark for Week ${weekNumber} (${subject})${remarkPreview}.`,
+            link: "/student/tasks",
+            type: savedNewMarks ? "success" : "info",
+            domain: "tracker",
+            action: savedNewMarks ? "grade_updated" : "remark_updated",
+            dedupeKey: `${savedNewMarks ? "skill-grade" : "skill-remark"}:${studentId}:${subject.toLowerCase()}:${weekNumber}`,
+            payload: { studentId, classGroup, subject, weekNumber, marks: proposedMarks, remark: vivaVal }
+          });
+        } catch (notifErr) {
+          console.error("[student-tracker] dispatch grade notification error:", notifErr);
+        }
       }
 
       return NextResponse.json({ success: true, entry: updatedEntry });

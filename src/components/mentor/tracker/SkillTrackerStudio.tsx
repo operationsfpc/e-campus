@@ -14,7 +14,6 @@ import { formatSemesterLabel, getAvailableSectionsForCourse, getDeptFromClassGro
 import { Pagination } from "@/components/ui/Pagination";
 import { Dialog } from "@/components/ui/dialog";
 import { isActiveStudentStatus } from "@/lib/studentStatus";
-import { CodingQuestionDrawer } from "@/components/coding/CodingQuestionDrawer";
 import { AlertCircle, BookOpen, CheckCircle, ClipboardList, Download, FileText, Filter, Loader2, Plus, Save, Search, Sparkles, Trash2, Upload, Users, X } from "lucide-react";
 
 export interface SkillTrackerStudioProps {
@@ -56,7 +55,6 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
 
   const [deletingWeeklyTask, setDeletingWeeklyTask] = useState(false);
   const [isSavingTask, setIsSavingTask] = useState(false);
-  const [codingDrawerStudent, setCodingDrawerStudent] = useState<{ id: string; name: string } | null>(null);
 
   const [trackerDept, setTrackerDept] = useState<string>("");
   const [trackerSem, setTrackerSem] = useState<string>("");
@@ -77,10 +75,16 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
   const [trackerPageSize, setTrackerPageSize] = useState<number>(10);
   const [saveStatusMap, setSaveStatusMap] = useState<Record<string, "idle" | "saving" | "saved" | "error">>({});
   const [skillMarksDraft, setSkillMarksDraft] = useState<Record<string, string>>({});
+  const [skillRemarksDraft, setSkillRemarksDraft] = useState<Record<string, string>>({});
 
   useEffect(() => {
     setTrackerPage(1);
   }, [trackerSearchTerm, trackerStatusFilter, trackerClassGroup, trackerSubject, trackerWeek]);
+
+  useEffect(() => {
+    setSkillMarksDraft({});
+    setSkillRemarksDraft({});
+  }, [trackerClassGroup, trackerSubject, trackerWeek]);
 
   const filteredMentorSubjects = useMemo(() => {
     if (!trackerClassGroup) return mentorSubjects;
@@ -130,15 +134,30 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
   }, [currentMentor, mentorClasses, filteredMentorSubjects, trackerClassGroup, trackerSubject]);
 
   // ── Explicit Save Handlers (no typing auto-save) ──
-  const saveSkillMarkRow = useCallback(async (sId: string, classGroup: string, subj: string, week: number) => {
-    const draftVal = skillMarksDraft[sId];
-    if (draftVal === undefined || draftVal === "") return;
-    const parsedMarks = Number(draftVal);
-    if (!Number.isFinite(parsedMarks) || parsedMarks < 0 || parsedMarks > 10) {
-      toast("Marks must be between 0 and 10", "error");
-      setSaveStatusMap(prev => ({ ...prev, [sId]: "error" }));
-      return;
+  const saveSkillMarkRow = useCallback(async (
+    sId: string,
+    classGroup: string,
+    subj: string,
+    week: number,
+    existingMarks: number | string = ""
+  ) => {
+    const marksDraft = skillMarksDraft[sId];
+    const remarksDraft = skillRemarksDraft[sId];
+    const shouldSaveMarks = existingMarks === "" && marksDraft !== undefined && marksDraft !== "";
+    const shouldSaveRemarks = remarksDraft !== undefined;
+
+    if (!shouldSaveMarks && !shouldSaveRemarks) return;
+
+    let parsedMarks: number | undefined;
+    if (shouldSaveMarks) {
+      parsedMarks = Number(marksDraft);
+      if (!Number.isFinite(parsedMarks) || parsedMarks < 0 || parsedMarks > 10) {
+        toast("Marks must be between 0 and 10", "error");
+        setSaveStatusMap(prev => ({ ...prev, [sId]: "error" }));
+        return;
+      }
     }
+
     setSaveStatusMap(prev => ({ ...prev, [sId]: "saving" }));
     try {
       const res = await gradeStudentTask({
@@ -146,7 +165,8 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
         classGroup,
         subject: subj,
         weekNumber: week,
-        marks: parsedMarks as any,
+        ...(shouldSaveMarks ? { marks: parsedMarks as any } : {}),
+        ...(shouldSaveRemarks ? { vivaAssessment: remarksDraft } : {}),
         gradedBy: currentMentor?.id || ""
       });
       if (res?.success) {
@@ -156,7 +176,19 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
           delete next[sId];
           return next;
         });
-        toast("Marks saved successfully", "success");
+        setSkillRemarksDraft(prev => {
+          const next = { ...prev };
+          delete next[sId];
+          return next;
+        });
+        toast(
+          shouldSaveMarks && shouldSaveRemarks
+            ? "Marks and remarks saved successfully"
+            : shouldSaveRemarks
+              ? "Remarks saved successfully"
+              : "Marks saved successfully",
+          "success"
+        );
         setTimeout(() => {
           setSaveStatusMap(prev => {
             if (prev[sId] === "saved") {
@@ -169,13 +201,13 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
         }, 3000);
       } else {
         setSaveStatusMap(prev => ({ ...prev, [sId]: "error" }));
-        toast(res?.message || "Failed to save marks", "error");
+        toast(res?.message || "Failed to save evaluation", "error");
       }
     } catch (e: any) {
       setSaveStatusMap(prev => ({ ...prev, [sId]: "error" }));
-      toast(e?.message || "Error saving marks", "error");
+      toast(e?.message || "Error saving evaluation", "error");
     }
-  }, [currentMentor?.id, gradeStudentTask, skillMarksDraft, toast]);
+  }, [currentMentor?.id, gradeStudentTask, skillMarksDraft, skillRemarksDraft, toast]);
 
   const memoizedTrackerClassStudents = useMemo(() => {
     // Derive active class group using exact course names from Batch Creation
@@ -972,7 +1004,7 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
                       </div>
 
                       <div className="max-h-[min(62dvh,640px)] overflow-auto overscroll-contain rounded-xl border border-slate-200 shadow-xs bg-white scroll-touch">
-                        <table className="w-full border-collapse text-left text-xs font-semibold min-w-[980px]">
+                        <table className="w-full border-collapse text-left text-xs font-semibold min-w-[1180px]">
                           <thead className="sticky top-0 z-10 bg-slate-50 shadow-[0_1px_0_0_rgba(226,232,240,1)]">
                             <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase text-[9.5px] whitespace-nowrap">
                               <th className="sticky top-0 z-20 bg-slate-50 p-4 w-[50px] text-center border-r border-slate-100/60">S.No</th>
@@ -981,6 +1013,7 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
                               <th className="sticky top-0 z-20 bg-slate-50 p-4 border-r border-slate-100/60 w-[130px]">W{trackerWeek} Status</th>
                               <th className="sticky top-0 z-20 bg-slate-50 p-4 text-center border-r border-slate-100/60 w-[130px]">Submission Link</th>
                               <th className="sticky top-0 z-20 bg-slate-50 p-4 text-center border-r border-slate-100/60 w-[110px]">Marks (0-10)</th>
+                              <th className="sticky top-0 z-20 bg-slate-50 p-4 border-r border-slate-100/60 min-w-[210px]">Remarks / Feedback</th>
                               <th className="sticky top-0 z-20 bg-slate-50 p-4 text-center w-[90px]">Action</th>
                             </tr>
                           </thead>
@@ -1011,34 +1044,28 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
                                       return (
                                         <div className="flex items-center gap-1 mt-1 flex-wrap">
                                           {lc && (
-                                            <button
-                                              type="button"
-                                              onClick={() => setCodingDrawerStudent({ id: student.id, name: student.name })}
-                                              className="px-1.5 py-0.2 rounded bg-amber-50 text-amber-900 border border-amber-200 text-[8.5px] font-black cursor-pointer hover:bg-amber-100"
-                                              title={`View solved LeetCode questions (${lc.solvedTotal}: E${lc.solvedEasy}/M${lc.solvedMedium}/H${lc.solvedHard})`}
+                                            <span
+                                              className="px-1.5 py-0.2 rounded bg-amber-50 text-amber-900 border border-amber-200 text-[8.5px] font-black"
+                                              title={`LeetCode solved (${lc.solvedTotal}: E${lc.solvedEasy}/M${lc.solvedMedium}/H${lc.solvedHard})`}
                                             >
                                               LC: {lc.solvedTotal}
-                                            </button>
+                                            </span>
                                           )}
                                           {hr && (
-                                            <button
-                                              type="button"
-                                              onClick={() => setCodingDrawerStudent({ id: student.id, name: student.name })}
-                                              className="px-1.5 py-0.2 rounded bg-emerald-50 text-emerald-900 border border-emerald-200 text-[8.5px] font-black cursor-pointer hover:bg-emerald-100"
-                                              title={`View HackerRank questions (${hr.rank ? `Rank #${hr.rank}` : `${hr.solved} Solved`})`}
+                                            <span
+                                              className="px-1.5 py-0.2 rounded bg-emerald-50 text-emerald-900 border border-emerald-200 text-[8.5px] font-black"
+                                              title={`HackerRank (${hr.rank ? `Rank #${hr.rank}` : `${hr.solved} Solved`})`}
                                             >
                                               HR: {hr.rank ? `#${hr.rank}` : `${hr.solved}`}
-                                            </button>
+                                            </span>
                                           )}
                                           {!lc && !hr && (
-                                            <button
-                                              type="button"
-                                              onClick={() => setCodingDrawerStudent({ id: student.id, name: student.name })}
-                                              className="px-1.5 py-0.2 rounded bg-slate-50 text-slate-500 border border-slate-200 text-[8.5px] font-bold cursor-pointer hover:bg-slate-100 hover:text-slate-700"
-                                              title="View LeetCode & HackerRank solved questions"
+                                            <span
+                                              className="px-1.5 py-0.2 rounded bg-slate-50 text-slate-500 border border-slate-200 text-[8.5px] font-bold"
+                                              title="No LeetCode or HackerRank data"
                                             >
                                               Coding
-                                            </button>
+                                            </span>
                                           )}
                                         </div>
                                       );
@@ -1166,7 +1193,7 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
                                         onKeyDown={(e) => {
                                           if (e.key === "Enter") {
                                             e.preventDefault();
-                                            saveSkillMarkRow(student.id, student.classGroup || activeClassGroup, activeSubj, trackerWeek);
+                                            saveSkillMarkRow(student.id, student.classGroup || activeClassGroup, activeSubj, trackerWeek, currentMarks);
                                           }
                                         }}
                                         placeholder="—"
@@ -1179,26 +1206,54 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
                                       <span className="block text-[9px] text-slate-400 mt-0.5">Pending work</span>
                                     )}
                                   </td>
+                                  <td className="p-3 border-r border-slate-100/60">
+                                    <input
+                                      type="text"
+                                      value={skillRemarksDraft[student.id] !== undefined ? skillRemarksDraft[student.id] : currentFeedback}
+                                      onChange={(e) => {
+                                        const val = e.target.value;
+                                        setSkillRemarksDraft(prev => ({ ...prev, [student.id]: val }));
+                                      }}
+                                      onKeyDown={(e) => {
+                                        if (e.key === "Enter") {
+                                          e.preventDefault();
+                                          saveSkillMarkRow(student.id, student.classGroup || activeClassGroup, activeSubj, trackerWeek, currentMarks);
+                                        }
+                                      }}
+                                      placeholder="Add remark for student..."
+                                      className="w-full text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 shadow-2xs"
+                                      aria-label="Remarks / Feedback"
+                                    />
+                                  </td>
                                   <td className="p-3 text-center">
-                                    {currentMarks !== "" && skillMarksDraft[student.id] === undefined ? (
-                                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-md border border-emerald-200">
-                                        <CheckCircle className="w-3.5 h-3.5" />
-                                        <span>Saved</span>
-                                      </span>
-                                    ) : (
-                                      <button
-                                        type="button"
-                                        disabled={!currentUrl || skillMarksDraft[student.id] === undefined || status === "saving"}
-                                        onClick={() => saveSkillMarkRow(student.id, student.classGroup || activeClassGroup, activeSubj, trackerWeek)}
-                                        className="inline-flex items-center justify-center gap-1 h-8 px-3 rounded-lg text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed shadow-xs transition-all active:scale-95 cursor-pointer"
-                                      >
-                                        {status === "saving" ? (
-                                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                                        ) : (
-                                          <span>Save</span>
-                                        )}
-                                      </button>
-                                    )}
+                                    {(() => {
+                                      const hasMarksDraft = currentMarks === "" && skillMarksDraft[student.id] !== undefined && skillMarksDraft[student.id] !== "";
+                                      const hasRemarksDraft = skillRemarksDraft[student.id] !== undefined;
+                                      const hasDraft = hasMarksDraft || hasRemarksDraft;
+                                      const hasSaved = currentMarks !== "" || currentFeedback.trim() !== "";
+                                      if (hasSaved && !hasDraft) {
+                                        return (
+                                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-md border border-emerald-200">
+                                            <CheckCircle className="w-3.5 h-3.5" />
+                                            <span>Saved</span>
+                                          </span>
+                                        );
+                                      }
+                                      return (
+                                        <button
+                                          type="button"
+                                          disabled={!hasDraft || status === "saving"}
+                                          onClick={() => saveSkillMarkRow(student.id, student.classGroup || activeClassGroup, activeSubj, trackerWeek, currentMarks)}
+                                          className="inline-flex items-center justify-center gap-1 h-8 px-3 rounded-lg text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed shadow-xs transition-all active:scale-95 cursor-pointer"
+                                        >
+                                          {status === "saving" ? (
+                                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                          ) : (
+                                            <span>Save</span>
+                                          )}
+                                        </button>
+                                      );
+                                    })()}
                                   </td>
                                 </tr>
                               );
@@ -1489,16 +1544,6 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
                             </div>
                           </form>
                         </Dialog>
-              )}
-              {codingDrawerStudent && (
-                <CodingQuestionDrawer
-                  open={Boolean(codingDrawerStudent)}
-                  onClose={() => setCodingDrawerStudent(null)}
-                  personType="student"
-                  personId={codingDrawerStudent.id}
-                  personName={codingDrawerStudent.name}
-                  collegeId={mentorCollegeId}
-                />
               )}
             </div>
           );
