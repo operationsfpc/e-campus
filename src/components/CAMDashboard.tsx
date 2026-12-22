@@ -3,6 +3,7 @@
 import { chart } from "@/lib/chartPalette";
 import { BulkOperationDialog, useBulkOperation } from "@/components/ui/bulk-operation";
 import { StudentODPanel } from "@/components/student/StudentODPanel";
+import { isActiveStudentStatus } from "@/lib/studentStatus";
 import { CampusCodingPanel } from "@/components/coding/CampusCodingPanel";
 
 import React, { useState, useEffect, useMemo, useRef, useDeferredValue, useCallback } from "react";
@@ -10806,7 +10807,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
   }, [students, activeCollegeId, isGlobalAllCampuses]);
 
   const activeCollegeStudents = useMemo(() => {
-    return collegeStudents.filter(s => String(s.status || "Active").toLowerCase() !== "graduated");
+    return collegeStudents.filter(s => isActiveStudentStatus(s.status));
   }, [collegeStudents]);
 
   const isCampusShiftBased = useMemo(() => {
@@ -22990,7 +22991,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
 
             // Unified student matcher for selected course, section, and semester
             const matchesCohortStudent = (s: any) => {
-              if (String(s.status || "Active").toLowerCase() === "graduated") return false;
+              if (!isActiveStudentStatus(s.status)) return false;
               if (s.college_id && activeCollegeId && activeCollegeId !== "all" && s.college_id !== activeCollegeId) return false;
               if (activeSection && resolveRecordSection(s) !== activeSection) return false;
               const sDept = (s.department || "").trim();
@@ -24537,6 +24538,16 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                             {String(st.status || "").toLowerCase() === "graduated" && (
                                               <span className="px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-extrabold uppercase">
                                                 Graduated
+                                              </span>
+                                            )}
+                                            {String(st.status || "").toLowerCase() === "left" && (
+                                              <span className="px-1.5 py-0.5 rounded bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-extrabold uppercase">
+                                                Left
+                                              </span>
+                                            )}
+                                            {String(st.status || "").toLowerCase() === "discontinued" && (
+                                              <span className="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-700 text-[11px] font-extrabold uppercase">
+                                                Discontinued
                                               </span>
                                             )}
                                           </div>

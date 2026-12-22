@@ -108,6 +108,7 @@ const MentorWeeklyPlanStudio = dynamic(() => import("./WeeklyPlanStudio").then(m
 const SkillTrackerPanel = dynamic(() => import("./SkillTrackerPanel").then(m => m.SkillTrackerPanel), { ssr: false });
 
 import { CourseInfoButton } from "./CourseInfoModal";
+import { isActiveStudentStatus } from "@/lib/studentStatus";
 import { formatDate, formatTimeLabel, isSubjectNameMatch, resolveClassGroupDetailsFromState, parseDbDate, isCohortMatching, isCohortMatch, parseCohort, getDeptFromClassGroup, evaluateDailyStudentAttendance, isExamDate, isSkillSubject, isAcademicSubject, calculateWeekOffsetForDate, isSlotOverlappingExamWindow, parseTimeToMinutes, mapDayOrderToDayName, isTimeSlotMatch, doesMentorMatchIncharge, resolveRecordSection, resolveStudentYearNumber, getAvailableSectionsForCourse, matchCanonicalCourse, formatSemesterLabel, toSemesterNumber, getExplicitSemesterNumber, isSameSemester, matchesStudentToClassGroup } from "@/lib/utils";
 import { Pagination } from "@/components/ui/Pagination";
 import { TabErrorBoundary } from "@/components/ui/TabErrorBoundary";
@@ -2228,7 +2229,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
     // Initialize local attendance
     const slotSec = resolveRecordSection(slot);
     const classStudents = students.filter((s) => {
-      if (String(s.status || "Active").toLowerCase() === "graduated") return false;
+      if (!isActiveStudentStatus(s.status)) return false;
       if (s.college_id && slot.college_id && s.college_id !== slot.college_id) return false;
       const stSec = resolveRecordSection(s);
       if (slotSec && stSec !== slotSec) return false;
@@ -2419,7 +2420,7 @@ export const MentorDashboard: React.FC<MentorDashboardProps> = ({
     if (!selectedCell?.slot) return [];
     const slotSec = resolveRecordSection(selectedCell.slot);
     return students.filter((student) => {
-      if (String(student.status || "Active").toLowerCase() === "graduated") return false;
+      if (!isActiveStudentStatus(student.status)) return false;
       // Must match college scope first
       if (student.college_id && selectedCell.slot!.college_id && student.college_id !== selectedCell.slot!.college_id) return false;
       // Strict section isolation whenever the slot targets a section

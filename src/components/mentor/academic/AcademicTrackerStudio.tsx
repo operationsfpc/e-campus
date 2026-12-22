@@ -8,6 +8,7 @@ import { ALL_SEMESTERS, getSemestersForCourse, getCurrentSemesterForCourse, getC
 import { formatSemesterLabel, formatTimeLabel, getAvailableSectionsForCourse, getDeptFromClassGroup, isAcademicSubject, isCohortMatching, isSameSemester, isSkillSubject, isSubjectNameMatch, matchCanonicalCourse, parseCohort, resolveRecordSection, resolveStudentYearNumber, toSemesterNumber } from "@/lib/utils";
 import { Pagination } from "@/components/ui/Pagination";
 import { Dialog } from "@/components/ui/dialog";
+import { isActiveStudentStatus } from "@/lib/studentStatus";
 import { CourseInfoButton } from "../../CourseInfoModal";
 import { AlertCircle, ArrowUpRight, BookOpen, Calendar, Check, CheckCircle, ClipboardList, Clock, Download, Edit2, FileSpreadsheet, FileText, Filter, GraduationCap, Layers, Loader2, Plus, Save, Search, ShieldAlert, Sparkles, Target, Trash2, Upload, Video, X } from "lucide-react";
 
@@ -849,7 +850,7 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                   const preferredWeeklySem = finalSemOptions.find(semOpt => {
                     const semNumOpt = parseInt(semOpt.replace(/\D/g, "") || "0", 10);
                     return students.some(s => {
-                      if (String(s.status || "Active").toLowerCase() === "graduated") return false;
+                      if (!isActiveStudentStatus(s.status)) return false;
                       if (s.college_id && currentMentor?.college_id && s.college_id !== currentMentor.college_id) return false;
                       const sDept = (s.department || "").trim().toLowerCase();
                       const cLower = activeWeeklyDept.trim().toLowerCase();
@@ -899,7 +900,7 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
 
                   const acadCampusStudents = students.filter(
                     s =>
-                      String(s.status || "Active").toLowerCase() !== "graduated" &&
+                      isActiveStudentStatus(s.status) &&
                       (!currentMentor?.college_id || !s.college_id || s.college_id === currentMentor.college_id)
                   );
                   const acadSectionOptions = getAvailableSectionsForCourse(

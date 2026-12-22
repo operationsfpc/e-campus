@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { ArrowRight, CalendarDays, GraduationCap, Loader2, ShieldAlert, Users, X } from "lucide-react";
+import { isActiveStudentStatus } from "@/lib/studentStatus";
 import { Dialog } from "@/components/ui/dialog";
 import { useToast } from "@/context/ToastContext";
 import type { Course, SemesterDateConfig, Student } from "@/context/AppContext";
@@ -62,7 +63,7 @@ export const StudentPromotionModal: React.FC<StudentPromotionModalProps> = ({
       (students || []).filter(
         (s) =>
           (!collegeId || collegeId === "all" || s.college_id === collegeId) &&
-          String(s.status || "Active").toLowerCase() !== "graduated"
+          isActiveStudentStatus(s.status)
       ),
     [students, collegeId]
   );

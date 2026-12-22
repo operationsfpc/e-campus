@@ -112,7 +112,7 @@ export async function GET(req: NextRequest) {
             .all(
               `SELECT id, name, email, register_number, roll_number, department, classgroup, semester, section, status, leetcode_link, hackerrank_link
                FROM students
-               WHERE college_id = ? AND LOWER(COALESCE(status, 'Active')) <> 'graduated'
+               WHERE college_id = ? AND LOWER(COALESCE(status, 'Active')) NOT IN ('graduated', 'left', 'discontinued')
                ORDER BY classgroup, name`,
               [effectiveCollegeId]
             )

@@ -29,6 +29,7 @@ import { apiFetch } from "@/lib/apiFetch";
 import { useToast } from "@/context/ToastContext";
 import { StudentDirectoryModal } from "./StudentDirectoryModal";
 import { matchesStudentToClassGroup, parseCohort } from "@/lib/utils";
+import { isActiveStudentStatus } from "@/lib/studentStatus";
 
 interface StudentLogStudioProps {
   mentorId: string;
@@ -88,7 +89,7 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
   const mentorScopedStudents = useMemo(() => {
     const campusStudents = students.filter(
       (s) =>
-        String(s.status || "Active").toLowerCase() !== "graduated" &&
+        isActiveStudentStatus(s.status) &&
         (!collegeId || !s.college_id || s.college_id === collegeId)
     );
     if (mentorClassGroups.length === 0) return campusStudents;

@@ -13,6 +13,7 @@ import { ALL_SEMESTERS, DEFAULT_SEMESTERS, getSemestersForCourse, getCurrentSeme
 import { formatSemesterLabel, getAvailableSectionsForCourse, getDeptFromClassGroup, getExplicitSemesterNumber, isCohortMatching, isSameSemester, isSkillSubject, isSubjectNameMatch, matchCanonicalCourse, parseCohort, resolveRecordSection, resolveStudentYearNumber, toSemesterNumber } from "@/lib/utils";
 import { Pagination } from "@/components/ui/Pagination";
 import { Dialog } from "@/components/ui/dialog";
+import { isActiveStudentStatus } from "@/lib/studentStatus";
 import { CodingQuestionDrawer } from "@/components/coding/CodingQuestionDrawer";
 import { AlertCircle, BookOpen, CheckCircle, ClipboardList, Download, FileText, Filter, Loader2, Plus, Save, Search, Sparkles, Trash2, Upload, Users, X } from "lucide-react";
 
@@ -227,7 +228,7 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
     const preferredActiveSem = finalSemOptions.find(semOpt => {
       const semNumOpt = parseInt(semOpt.replace(/\D/g, "") || "0", 10);
       return students.some(s => {
-        if (String(s.status || "Active").toLowerCase() === "graduated") return false;
+        if (!isActiveStudentStatus(s.status)) return false;
         if (s.college_id && currentMentor?.college_id && s.college_id !== currentMentor.college_id) return false;
         const sDept = (s.department || "").trim().toLowerCase();
         const cLower = activeDept.trim().toLowerCase();
@@ -241,7 +242,7 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
     const activeSem = storedTrackerSem || preferredActiveSem || finalSemOptions.find(s => toSemesterNumber(s) === (getCurrentSemesterForCourse(selectedCourseObj) ?? getCurrentTermSemesterForYear(1))) || finalSemOptions[0] || `Semester ${getCurrentTermSemesterForYear(1)}`;
 
     return students.filter(s => {
-      if (String(s.status || "Active").toLowerCase() === "graduated") return false;
+      if (!isActiveStudentStatus(s.status)) return false;
       if (s.college_id && currentMentor?.college_id && s.college_id !== currentMentor.college_id) return false;
       const sDept = (s.department || "").trim();
       const sClass = (s.classGroup || "").trim();
@@ -435,7 +436,7 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
           const preferredActiveSem = finalSemOptions.find(semOpt => {
             const semNumOpt = parseInt(semOpt.replace(/\D/g, "") || "0", 10);
             return students.some(s => {
-              if (String(s.status || "Active").toLowerCase() === "graduated") return false;
+              if (!isActiveStudentStatus(s.status)) return false;
               if (s.college_id && currentMentor?.college_id && s.college_id !== currentMentor.college_id) return false;
               const sDept = (s.department || "").trim().toLowerCase();
               const cLower = activeDept.trim().toLowerCase();
