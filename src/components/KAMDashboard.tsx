@@ -436,7 +436,7 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
 
   const feeMetrics = useMemo(() => {
     if (!feesData?.fees || !Array.isArray(feesData.fees)) {
-      return { realizationRate: 85, totalValue: 4500000, collected: 3825000, pending: 675000 };
+      return { realizationRate: 0, totalValue: 0, collected: 0, pending: 0 };
     }
     const filtered = activeCollegeId === "all"
       ? feesData.fees

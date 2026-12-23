@@ -85,14 +85,14 @@ export const KAMFeesLedgerView: React.FC<KAMFeesLedgerViewProps> = ({
       const campusPayments = paymentsList.filter((p: any) => p.college_id === c.id);
       const campusStudents = studentsList.filter((s: any) => s.college_id === c.id);
 
-      const targetValue = campusFees.reduce((acc: number, curr: any) => acc + (Number(curr.amount) || 0), 0) || (campusStudents.length * 25000) || 750000;
-      const collected = campusPayments.reduce((acc: number, curr: any) => acc + (Number(curr.amount) || 0), 0) || Math.round(targetValue * 0.84);
+      const targetValue = campusFees.reduce((acc: number, curr: any) => acc + (Number(curr.amount) || 0), 0);
+      const collected = campusPayments.reduce((acc: number, curr: any) => acc + (Number(curr.amount) || 0), 0);
       const pending = Math.max(0, targetValue - collected);
-      const recoveryRate = targetValue > 0 ? Math.min(100, Math.round((collected / targetValue) * 100)) : 100;
+      const recoveryRate = targetValue > 0 ? Math.min(100, Math.round((collected / targetValue) * 100)) : 0;
 
       let standing: "Healthy" | "Attention" | "Critical" = "Healthy";
-      if (recoveryRate < 60) standing = "Critical";
-      else if (recoveryRate < 80) standing = "Attention";
+      if (targetValue > 0 && recoveryRate < 60) standing = "Critical";
+      else if (targetValue > 0 && recoveryRate < 80) standing = "Attention";
 
       return {
         id: c.id,
@@ -101,9 +101,9 @@ export const KAMFeesLedgerView: React.FC<KAMFeesLedgerViewProps> = ({
         collected,
         pending,
         recoveryRate,
-        enrolledHeadcount: campusStudents.length || 120,
+        enrolledHeadcount: campusStudents.length,
         standing,
-        lastTransactionDate: campusPayments[0]?.payment_date || "Recent"
+        lastTransactionDate: campusPayments[0]?.payment_date || "—"
       };
     });
   }, [effectiveColleges, queryData, students]);
@@ -116,7 +116,7 @@ export const KAMFeesLedgerView: React.FC<KAMFeesLedgerViewProps> = ({
     const totalValue = campusMilestones.reduce((acc, c) => acc + c.targetValue, 0);
     const collected = campusMilestones.reduce((acc, c) => acc + c.collected, 0);
     const pending = Math.max(0, totalValue - collected);
-    const realizationRate = totalValue > 0 ? Math.round((collected / totalValue) * 100) : 85;
+    const realizationRate = totalValue > 0 ? Math.round((collected / totalValue) * 100) : 0;
 
     return { totalValue, collected, pending, realizationRate };
   }, [campusMilestones, feeMetrics]);

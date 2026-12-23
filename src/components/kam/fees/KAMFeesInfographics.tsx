@@ -12,10 +12,10 @@ export interface FeesInfographicsProps {
 }
 
 export const KAMFeesInfographics: React.FC<FeesInfographicsProps> = ({
-  totalTarget = "₹1.84 Cr",
-  collectedAmount = "₹1.58 Cr",
-  recoveryPercentage = 85.9,
-  outstandingDues = "₹26 L"
+  totalTarget = "₹0",
+  collectedAmount = "₹0",
+  recoveryPercentage = 0,
+  outstandingDues = "₹0"
 }) => {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
