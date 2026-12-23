@@ -121,7 +121,9 @@ describe("summary aggregates", () => {
     expect(h.db.all.mock.calls[0]).toEqual(["SELECT * FROM colleges ORDER BY name"]);
     expect(h.db.all.mock.calls[2]).toEqual(['SELECT DISTINCT college_id, department, semester, batch_start_year AS year, classGroup AS "classGroup" FROM students']);
     expect(h.db.get.mock.calls[1]).toEqual([
-      'SELECT COALESCE(SUM(amount), 0) AS "todayRevenue" FROM fee_payments WHERE payment_date LIKE ?', "2026-12-01%"
+      'SELECT COALESCE(SUM(amount), 0) AS "todayRevenue" FROM fee_payments WHERE payment_date >= ? AND payment_date < ?',
+      "2026-12-01",
+      "2026-12-02"
     ]);
     const sql = compact(h.db.get.mock.calls[0][0]);
     expect(sql).toContain('CROSS JOIN (SELECT COUNT(*) AS "totalStudents" FROM students) s');

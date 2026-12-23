@@ -5,7 +5,7 @@ import { randomBytes, createHash } from "crypto";
 import { getDb, type QueryFailure } from "@/lib/db";
 import { requireAuth } from "@/lib/authGuard";
 import { ensureMigration } from "@/lib/migrations";
-import { getInstitutionDateStr } from "@/lib/localDate";
+import { getInstitutionDateStr, shiftDateStr } from "@/lib/localDate";
 
 // receipt_no is UNIQUE. Truncating a millisecond clock wraps every ~17 minutes,
 // so two same-window payments raised a 500; date + 8 hex stays readable and unique.
@@ -43,6 +43,8 @@ export async function GET(request: Request) {
 
       if (mode === "summary") {
         const db = await getDb();
+        const todayDate = getInstitutionDateStr();
+        const nextDate = shiftDateStr(todayDate, 1);
         // Each source is aggregated independently, never joined as raw ledger rows.
         const feeAggregates = `COALESCE(SUM(amount), 0) AS "totalFees",
           COALESCE(SUM(paid_amount), 0) AS "totalPaid",
@@ -74,8 +76,11 @@ export async function GET(request: Request) {
             LEFT JOIN fee_totals f ON f.college_id = c.id
             LEFT JOIN payment_totals p ON p.college_id = c.id
             ORDER BY c.name, c.id`),
-          db.get(`SELECT COALESCE(SUM(amount), 0) AS "todayRevenue" FROM fee_payments WHERE payment_date LIKE ?`,
-            `${getInstitutionDateStr()}%`),
+          db.get(
+            `SELECT COALESCE(SUM(amount), 0) AS "todayRevenue" FROM fee_payments WHERE payment_date >= ? AND payment_date < ?`,
+            todayDate,
+            nextDate
+          ),
           db.all('SELECT DISTINCT college_id, department, semester, batch_start_year AS year, classGroup AS "classGroup" FROM students')
         ]);
         // PostgreSQL COUNT/numeric aggregates may arrive as strings. Keep raw totals;
