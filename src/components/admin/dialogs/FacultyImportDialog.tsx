@@ -36,19 +36,19 @@ export const FacultyImportDialog: React.FC<FacultyImportDialogProps> = ({
       overlayClassName="p-4 bg-slate-950/60 backdrop-blur-sm animate-fadeIn"
       panelClassName="max-w-4xl p-4 sm:p-6 space-y-5 max-h-[90dvh] flex flex-col"
     >
-      <div className="flex items-center justify-between border-b border-gray-100 pb-4">
+      <div className="flex items-center justify-between border-b border-slate-100 pb-4">
         <div className="flex items-center gap-3">
           <div className="p-3 rounded-xl bg-amber-50 text-amber-500 border border-amber-200">
             <FileSpreadsheet className="h-6 w-6" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="text-base font-extrabold text-gray-900">Faculty Bulk Import Preview</h3>
+              <h3 className="text-base font-extrabold text-slate-900">Faculty Bulk Import Preview</h3>
               <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-50 text-amber-700 border border-amber-200">
                 {targetCollegeName}
               </span>
             </div>
-            <p className="text-xs text-gray-500 font-medium mt-0.5">
+            <p className="text-xs text-slate-500 font-medium mt-0.5">
               Parsed {preview.parsed.length} faculty record(s) from spreadsheet
             </p>
           </div>
@@ -58,7 +58,7 @@ export const FacultyImportDialog: React.FC<FacultyImportDialogProps> = ({
           size="icon"
           aria-label="Close faculty import dialog"
           onClick={() => onOpenChange(false)}
-          className="h-auto w-auto p-2 rounded-xl text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer"
+          className="h-auto w-auto p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
         >
           <X className="h-5 w-5" />
         </Button>
@@ -78,7 +78,7 @@ export const FacultyImportDialog: React.FC<FacultyImportDialogProps> = ({
         </div>
       )}
 
-      <div className="flex-1 overflow-y-auto border border-gray-200 rounded-xl">
+      <div className="flex-1 overflow-y-auto border border-slate-200 rounded-xl">
         <Table>
           <TableHeader>
             <TableRow>
@@ -94,11 +94,11 @@ export const FacultyImportDialog: React.FC<FacultyImportDialogProps> = ({
           <TableBody>
             {preview.parsed.map((item, idx) => (
               <TableRow key={idx}>
-                <TableCell className="text-gray-400 font-mono text-[10px]">{idx + 1}</TableCell>
-                <TableCell className="font-bold text-gray-900">
+                <TableCell className="text-slate-400 font-mono text-[10px]">{idx + 1}</TableCell>
+                <TableCell className="font-bold text-slate-900">
                   {item.name || <span className="text-rose-500 italic">Missing</span>}
                 </TableCell>
-                <TableCell className="font-mono text-[11px] text-gray-600">
+                <TableCell className="font-mono text-[11px] text-slate-600">
                   {item.email || <span className="text-rose-500 italic">Missing</span>}
                 </TableCell>
                 <TableCell>
@@ -119,7 +119,7 @@ export const FacultyImportDialog: React.FC<FacultyImportDialogProps> = ({
                       ))}
                     </div>
                   ) : (
-                    <span className="text-gray-400 text-[10px] italic">No subjects</span>
+                    <span className="text-slate-400 text-[10px] italic">No subjects</span>
                   )}
                 </TableCell>
                 <TableCell>
@@ -132,7 +132,7 @@ export const FacultyImportDialog: React.FC<FacultyImportDialogProps> = ({
                       ))}
                     </div>
                   ) : (
-                    <span className="text-gray-400 text-[10px] italic">No classes</span>
+                    <span className="text-slate-400 text-[10px] italic">No classes</span>
                   )}
                 </TableCell>
               </TableRow>
@@ -141,17 +141,17 @@ export const FacultyImportDialog: React.FC<FacultyImportDialogProps> = ({
         </Table>
       </div>
 
-      <div className="sticky bottom-0 -mx-4 -mb-4 sm:-mx-6 sm:-mb-6 mt-auto flex shrink-0 flex-col gap-3 border-t border-gray-100 bg-white px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 dark:border-slate-800 dark:bg-slate-900 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-        <p className="text-xs text-gray-500 font-medium">
+      <div className="sticky bottom-0 -mx-4 -mb-4 sm:-mx-6 sm:-mb-6 mt-auto flex shrink-0 flex-col gap-3 border-t border-slate-100 bg-white px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <p className="text-xs text-slate-500 font-medium">
           Initial default password for all imported faculty will be set to{" "}
-          <code className="bg-gray-100 px-1.5 py-0.5 rounded font-mono font-bold">the institution default</code>
+          <code className="bg-slate-100 px-1.5 py-0.5 rounded font-mono font-bold">the institution default</code>
         </p>
         <div className="flex w-full items-center justify-end gap-2 sm:w-auto sm:gap-3">
           <Button
             variant="ghost"
             type="button"
             onClick={() => onOpenChange(false)}
-            className="min-h-10 flex-1 px-4 py-2 rounded-xl text-xs font-bold text-gray-600 bg-gray-100 hover:bg-gray-200 transition-all cursor-pointer sm:flex-none"
+            className="min-h-10 flex-1 px-4 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-all cursor-pointer sm:flex-none"
           >
             Cancel
           </Button>

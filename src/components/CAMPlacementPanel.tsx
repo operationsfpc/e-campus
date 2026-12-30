@@ -422,7 +422,7 @@ export const CAMPlacementPanel: React.FC<CAMPlacementPanelProps> = ({
             aria-label="Passing Year / Batch"
             value={selectedPassingYear}
             onChange={e => setSelectedPassingYear(e.target.value)}
-            className="w-full p-2 bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl text-xs font-bold text-slate-800 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
+            className="w-full p-2 bg-sunken border border-slate-200 inset-shadow-well focus:bg-white rounded-xl text-xs font-bold text-slate-800 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
           >
             <option value="all">All Passing Years</option>
             {availableYears.map(yr => (
@@ -442,7 +442,7 @@ export const CAMPlacementPanel: React.FC<CAMPlacementPanelProps> = ({
             aria-label="Degree / Stream"
             value={selectedDegree}
             onChange={e => setSelectedDegree(e.target.value)}
-            className="w-full p-2 bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl text-xs font-bold text-slate-800 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
+            className="w-full p-2 bg-sunken border border-slate-200 inset-shadow-well focus:bg-white rounded-xl text-xs font-bold text-slate-800 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
           >
             <option value="all">All Degrees ({availableDegrees.length})</option>
             {availableDegrees.map(deg => (
@@ -462,7 +462,7 @@ export const CAMPlacementPanel: React.FC<CAMPlacementPanelProps> = ({
             aria-label="Placement & Arrear Filter"
             value={selectedStatusFilter}
             onChange={e => setSelectedStatusFilter(e.target.value)}
-            className="w-full p-2 bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl text-xs font-bold text-slate-800 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
+            className="w-full p-2 bg-sunken border border-slate-200 inset-shadow-well focus:bg-white rounded-xl text-xs font-bold text-slate-800 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
           >
             <option value="all">All Students</option>
             <option value="placed">Placed Only ({summary.uniquePlacedCount})</option>
@@ -485,7 +485,7 @@ export const CAMPlacementPanel: React.FC<CAMPlacementPanelProps> = ({
               placeholder="Roll no, name, degree..."
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-3 py-2 bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl text-xs font-medium text-slate-800 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
+              className="w-full pl-9 pr-3 py-2 bg-sunken border border-slate-200 inset-shadow-well focus:bg-white rounded-xl text-xs font-medium text-slate-800 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
             />
           </div>
         </div>
@@ -521,7 +521,7 @@ export const CAMPlacementPanel: React.FC<CAMPlacementPanelProps> = ({
                 <TableRow>
                   <TableCell colSpan={11} className="p-8 text-center text-emerald-700 font-bold bg-emerald-50/30">
                     <CheckCircle2 className="w-6 h-6 mx-auto mb-1.5 text-emerald-600" />
-                    No students found matching the selected placement criteria.
+                    No students match placement criteria.
                   </TableCell>
                 </TableRow>
               ) : (

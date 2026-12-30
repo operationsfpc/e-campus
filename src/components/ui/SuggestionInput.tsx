@@ -20,7 +20,7 @@ export interface SuggestionInputProps {
 }
 
 const defaultInputClass = (invalid: boolean) =>
-  `w-full bg-sunken inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3.5 py-1.5 font-bold focus:outline-none focus:ring-1 text-slate-800 dark:text-slate-200 text-xs ${
+  `w-full bg-sunken inset-shadow-well focus:bg-white rounded-xl px-3.5 py-1.5 font-bold focus:outline-none focus:ring-1 text-slate-800 text-xs ${
     invalid
       ? "border-2 border-rose-400 bg-rose-50 focus:ring-rose-200"
       : "border border-slate-200 focus:ring-amber-500/80 focus:border-amber-500"

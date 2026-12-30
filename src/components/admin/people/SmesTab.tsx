@@ -62,7 +62,7 @@ export const SmesTab: React.FC<SmesTabProps> = ({
   const handleDeleteSme = async (id: string) => {
     if (propOnDeleteSme) return propOnDeleteSme(id);
     const ok = await showConfirm({
-      message: "Delete this Subject Matter Expert? Their login and demo assignments are removed.",
+      message: "Delete this SME? Their login and demo assignments are removed.",
       danger: true,
       confirmLabel: "Delete"
     });
@@ -122,7 +122,7 @@ export const SmesTab: React.FC<SmesTabProps> = ({
 
   const handleSave = async () => {
     if (!form.id || !form.name || !form.email) {
-      toast("Please fill in all required fields.", "error");
+      toast("Fill all required fields.", "error");
       return;
     }
     setIsSaving(true);
@@ -162,7 +162,7 @@ export const SmesTab: React.FC<SmesTabProps> = ({
     <div className="space-y-4 animate-fadeIn font-sans text-xs">
       <PageHeader
         icon={BookOpen}
-        title="Subject Matter Experts"
+        title="SMEs"
         actions={
           <div className="flex items-center gap-2">
             <BulkRangeDeleteButton
@@ -206,9 +206,9 @@ export const SmesTab: React.FC<SmesTabProps> = ({
           {pagination.pageItems.length > 0 ? (
             pagination.pageItems.map((sme) => (
               <TableRow key={sme.id}>
-                <TableCell className="font-mono text-gray-500">{sme.id}</TableCell>
-                <TableCell className="font-bold text-gray-900">{sme.name}</TableCell>
-                <TableCell className="font-mono text-gray-600">{sme.email}</TableCell>
+                <TableCell className="font-mono text-slate-500">{sme.id}</TableCell>
+                <TableCell className="font-bold text-slate-900">{sme.name}</TableCell>
+                <TableCell className="font-mono text-slate-600">{sme.email}</TableCell>
                 <TableCell>
                   <Badge variant="secondary">{sme.subject || "Unassigned"}</Badge>
                 </TableCell>
@@ -239,10 +239,10 @@ export const SmesTab: React.FC<SmesTabProps> = ({
           ) : (
             <TableRow>
               <TableCell colSpan={5} className="h-32 text-center">
-                <div className="flex flex-col items-center gap-2 text-gray-400">
+                <div className="flex flex-col items-center gap-2 text-slate-400">
                   <BookOpen className="h-8 w-8" />
                   <p className="text-sm font-semibold">
-                    No Subject Matter Experts assigned yet. Click "Add SME" to get started.
+                    No SMEs assigned. Tap "Add SME" to start.
                   </p>
                 </div>
               </TableCell>
@@ -258,21 +258,21 @@ export const SmesTab: React.FC<SmesTabProps> = ({
           onOpenChange={(next) => {
             if (!next) setShowModal(false);
           }}
-          ariaLabel="Subject Matter Expert"
+          ariaLabel="SME"
           overlayClassName="bg-slate-950/60 backdrop-blur-sm p-4"
           panelClassName="max-w-md overflow-hidden animate-slideUp p-0 space-y-0 max-h-[90vh]"
         >
-          <div className="flex justify-between items-center p-6 border-b border-gray-100 bg-gray-50">
-            <h3 className="font-extrabold text-gray-900 text-sm flex items-center gap-1.5 font-sans">
+          <div className="flex justify-between items-center p-6 border-b border-slate-100 bg-slate-50">
+            <h3 className="font-extrabold text-slate-900 text-sm flex items-center gap-1.5 font-sans">
               <BookOpen className="h-5 w-5 text-amber-500" />
-              {isEditing ? "Edit Subject Matter Expert" : "Add Subject Matter Expert"}
+              {isEditing ? "Edit SME" : "Add SME"}
             </h3>
             <Button
               variant="ghost"
               size="icon"
               aria-label="Close SME dialog"
               onClick={() => setShowModal(false)}
-              className="h-auto w-auto p-1 hover:bg-gray-200 rounded-lg transition-colors cursor-pointer text-gray-500 hover:text-gray-800"
+              className="h-auto w-auto p-1 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer text-slate-500 hover:text-slate-800"
             >
               <X className="h-4 w-4" />
             </Button>
@@ -280,7 +280,7 @@ export const SmesTab: React.FC<SmesTabProps> = ({
 
           <div className="p-6 space-y-4 text-xs font-semibold font-sans">
             <div className="space-y-1">
-              <label className="text-[10px] text-gray-400 uppercase tracking-wider block">SME ID</label>
+              <label className="text-[10px] text-slate-400 uppercase tracking-wider block">SME ID</label>
               <Input
                 aria-label="SME ID"
                 type="text"
@@ -288,43 +288,43 @@ export const SmesTab: React.FC<SmesTabProps> = ({
                 value={form.id}
                 onChange={(e) => setForm({ ...form, id: e.target.value })}
                 placeholder="e.g. sme_4"
-                className="w-full border border-gray-200 rounded-xl px-3 py-2 text-gray-700 bg-white outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 disabled:bg-gray-100 disabled:text-gray-400 font-mono"
+                className="w-full border border-slate-200 rounded-xl px-3 py-2 text-slate-700 bg-white outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 disabled:bg-slate-100 disabled:text-slate-400 font-mono"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="text-[10px] text-gray-400 uppercase tracking-wider block">Full Name</label>
+              <label className="text-[10px] text-slate-400 uppercase tracking-wider block">Full Name</label>
               <Input
                 aria-label="Full Name"
                 type="text"
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 placeholder="e.g. Dr. Ramesh Kumar"
-                className="w-full border border-gray-200 rounded-xl px-3 py-2 text-gray-700 bg-white outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
+                className="w-full border border-slate-200 rounded-xl px-3 py-2 text-slate-700 bg-white outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="text-[10px] text-gray-400 uppercase tracking-wider block">Email Address</label>
+              <label className="text-[10px] text-slate-400 uppercase tracking-wider block">Email Address</label>
               <Input
                 aria-label="Email Address"
                 type="email"
                 value={form.email}
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
                 placeholder="e.g. ramesh.sme@faceprep.in"
-                className="w-full border border-gray-200 rounded-xl px-3 py-2 text-gray-700 bg-white outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
+                className="w-full border border-slate-200 rounded-xl px-3 py-2 text-slate-700 bg-white outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="text-[10px] text-gray-400 uppercase tracking-wider block">
+              <label className="text-[10px] text-slate-400 uppercase tracking-wider block">
                 Subject Group Specialization
               </label>
               <Select
                 aria-label="Subject Group Specialization"
                 value={form.subject}
                 onChange={(e) => setForm({ ...form, subject: e.target.value })}
-                className="w-full border border-gray-200 rounded-xl px-3 py-2 text-gray-700 bg-white outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
+                className="w-full border border-slate-200 rounded-xl px-3 py-2 text-slate-700 bg-white outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
               >
                 <option value="">-- Unassigned --</option>
                 {subjectGroups &&
@@ -336,12 +336,12 @@ export const SmesTab: React.FC<SmesTabProps> = ({
               </Select>
             </div>
 
-            <div className="flex justify-end gap-3 pt-3 border-t border-gray-100">
+            <div className="flex justify-end gap-3 pt-3 border-t border-slate-100">
               <Button
                 variant="ghost"
                 type="button"
                 onClick={() => setShowModal(false)}
-                className="h-auto px-4 py-2 border border-gray-200 rounded-xl hover:bg-gray-50 text-gray-700 transition-colors cursor-pointer"
+                className="h-auto px-4 py-2 border border-slate-200 rounded-xl hover:bg-slate-50 text-slate-700 transition-colors cursor-pointer"
               >
                 Cancel
               </Button>
@@ -351,7 +351,7 @@ export const SmesTab: React.FC<SmesTabProps> = ({
                 loadingText="Saving..."
                 variant="secondary"
                 onClick={handleSave}
-                className="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 text-white rounded-xl font-bold transition-all shadow-md cursor-pointer"
+                className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold transition-all shadow-md cursor-pointer"
               >
                 Save SME
               </LoadingButton>
@@ -363,7 +363,7 @@ export const SmesTab: React.FC<SmesTabProps> = ({
       <BulkRangeDeleteModal
         open={rangeDeleteOpen}
         onOpenChange={setRangeDeleteOpen}
-        title="Delete Subject Matter Experts by Row / Range"
+        title="Delete SMEs by Row / Range"
         entityName="SMEs"
         items={smes}
         mode="index"

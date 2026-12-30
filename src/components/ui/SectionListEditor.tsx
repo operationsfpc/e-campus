@@ -77,7 +77,7 @@ export const SectionListEditor: React.FC<SectionListEditorProps> = ({
   return (
     <div className="space-y-1.5">
       <div
-        className={`flex min-h-[38px] flex-wrap items-center gap-1.5 rounded-xl border bg-sunken px-2 py-1.5 transition-colors focus-within:border-amber-400 focus-within:bg-white focus-within:ring-1 focus-within:ring-amber-500/80 dark:focus-within:bg-[var(--surface-1)] ${
+        className={`flex min-h-[38px] flex-wrap items-center gap-1.5 rounded-xl border bg-sunken px-2 py-1.5 transition-colors focus-within:border-amber-400 focus-within:bg-white focus-within:ring-1 focus-within:ring-amber-500/80 ${
           error ? "border-rose-300" : "border-slate-200"
         } ${disabled ? "opacity-60" : "cursor-text"}`}
         onClick={() => inputRef.current?.focus()}
@@ -85,7 +85,7 @@ export const SectionListEditor: React.FC<SectionListEditorProps> = ({
         {value.map((token) => (
           <span
             key={token}
-            className="inline-flex items-center gap-1 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] font-extrabold text-amber-800 dark:text-amber-300"
+            className="inline-flex items-center gap-1 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] font-extrabold text-amber-800"
           >
             {token}
             <button
@@ -130,7 +130,7 @@ export const SectionListEditor: React.FC<SectionListEditorProps> = ({
               addTokens(text.split(/[,;/\s]+/));
             }
           }}
-          className="min-w-[110px] flex-1 bg-transparent px-1 py-0.5 text-xs font-bold uppercase text-slate-800 outline-none placeholder:font-semibold placeholder:normal-case placeholder:text-slate-400 disabled:opacity-60 dark:text-slate-200"
+          className="min-w-[110px] flex-1 bg-transparent px-1 py-0.5 text-xs font-bold uppercase text-slate-800 outline-none placeholder:font-semibold placeholder:normal-case placeholder:text-slate-400 disabled:opacity-60"
         />
       </div>
       {error && (
@@ -149,7 +149,7 @@ export const SectionListEditor: React.FC<SectionListEditorProps> = ({
                 onChange([...set]);
                 setError(null);
               }}
-              className="cursor-pointer rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-bold text-slate-600 hover:border-amber-400 hover:text-amber-700 dark:bg-[var(--surface-1)] dark:text-slate-300"
+              className="cursor-pointer rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-bold text-slate-600 hover:border-amber-400 hover:text-amber-700"
             >
               {set.join(" · ")}
             </button>

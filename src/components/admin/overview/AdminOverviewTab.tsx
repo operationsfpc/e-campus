@@ -406,7 +406,7 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
             
             {/* Tooltip Badge on Peak Day */}
             <div className="absolute top-2 left-[50%] -translate-x-1/2 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-bold text-slate-800 shadow-md flex items-center gap-1 z-10">
-              <span className="h-2 w-2 rounded-full bg-zinc-900"></span>
+              <span className="h-2 w-2 rounded-full bg-slate-900"></span>
               <span>{dayDistribution.peak.slots} Slots ({dayDistribution.peak.fullDay})</span>
             </div>
 
@@ -553,7 +553,7 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
                   className="flex items-start justify-between gap-3 p-2.5 rounded-xl bg-slate-50/70 border border-slate-200/60"
                 >
                   <div className="flex items-start gap-2.5 min-w-0">
-                    <span className="h-2 w-2 rounded-full bg-zinc-900 mt-1 shrink-0"></span>
+                    <span className="h-2 w-2 rounded-full bg-slate-900 mt-1 shrink-0"></span>
                     <div className="min-w-0">
                       <div className="text-xs font-bold text-slate-800 truncate">
                         {announcement.title}
@@ -580,10 +580,10 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
         
         {/* Campuses Overview Card */}
         <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card flex flex-col">
-          <div className="flex items-center justify-between mb-4 pb-3 border-b border-gray-100">
+          <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
             <div className="flex items-center gap-2">
               <Building2 className="h-5 w-5 text-amber-500" />
-              <h3 className="text-sm font-extrabold text-gray-900">Campus Breakdown</h3>
+              <h3 className="text-sm font-extrabold text-slate-900">Campus Breakdown</h3>
             </div>
             <Button
               variant="ghost"
@@ -603,14 +603,14 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
                 <div
                   key={col.id}
                   onClick={() => onDrillDownCampus && onDrillDownCampus(col.id)}
-                  className={`flex items-center justify-between p-3 bg-gray-50/50 hover:bg-amber-50/30 transition-all rounded-xl border border-gray-200/60 ${
+                  className={`flex items-center justify-between p-3 bg-slate-50/50 hover:bg-amber-50/30 transition-all rounded-xl border border-slate-200/60 ${
                     onDrillDownCampus ? "cursor-pointer hover:border-amber-400" : ""
                   }`}
                   title={onDrillDownCampus ? "Click to open Campus Console" : undefined}
                 >
                   <div>
-                    <span className="font-extrabold text-gray-900 block">{col.name}</span>
-                    <span className="text-[10px] text-gray-400 font-semibold">{col.address || "No address"}</span>
+                    <span className="font-extrabold text-slate-900 block">{col.name}</span>
+                    <span className="text-[10px] text-slate-400 font-semibold">{col.address || "No address"}</span>
                   </div>
                   <div className="flex gap-2">
                     <span className="bg-teal-50 border border-teal-100 text-teal-700 px-2 py-0.5 rounded-full text-[9px] font-bold whitespace-nowrap">
@@ -624,17 +624,17 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
               );
             })}
             {colleges.length === 0 && (
-              <p className="text-gray-500 italic text-center py-8">No colleges registered yet.</p>
+              <p className="text-slate-500 italic text-center py-8">No colleges registered yet.</p>
             )}
           </div>
         </div>
 
         {/* Hierarchy Quick Tree */}
         <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card flex flex-col">
-          <div className="flex items-center justify-between mb-4 pb-3 border-b border-gray-100">
+          <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
             <div className="flex items-center gap-2">
               <Network className="h-5 w-5 text-amber-500" />
-              <h3 className="text-sm font-extrabold text-gray-900">System Hierarchy</h3>
+              <h3 className="text-sm font-extrabold text-slate-900">System Hierarchy</h3>
             </div>
             <Button
               variant="ghost"
@@ -645,7 +645,7 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
               Full Tree &rarr;
             </Button>
           </div>
-          <p className="text-[10px] text-gray-500 font-semibold mb-3 leading-relaxed">
+          <p className="text-[10px] text-slate-500 font-semibold mb-3 leading-relaxed">
             Reporting Chain of Command (Super Admin &rarr; Key Account Managers &rarr; Campuses)
           </p>
           <div className="bg-slate-50 border border-slate-100 rounded-xl p-4 shadow-inner space-y-3 max-h-[300px] overflow-y-auto text-xs">
@@ -660,17 +660,17 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
                 ) : (
                   <ChevronRight className="h-3.5 w-3.5 text-amber-500 shrink-0" />
                 )}
-                <div className="h-6 w-6 rounded-full bg-zinc-900 text-white flex items-center justify-center font-black text-[9px] shrink-0">
+                <div className="h-6 w-6 rounded-full bg-slate-900 text-white flex items-center justify-center font-black text-[9px] shrink-0">
                   SU
                 </div>
                 <div className="min-w-0">
-                  <div className="font-bold text-gray-900 text-xs truncate">Super Admin</div>
-                  <div className="text-[9px] text-gray-500 truncate">{currentAdmin?.name || "System Admin"}</div>
+                  <div className="font-bold text-slate-900 text-xs truncate">Super Admin</div>
+                  <div className="text-[9px] text-slate-500 truncate">{currentAdmin?.name || "System Admin"}</div>
                 </div>
               </div>
 
               {expandedNodes["admin"] && (
-                <div className="pl-6 border-l border-dashed border-gray-300 ml-4 space-y-2 pt-1">
+                <div className="pl-6 border-l border-dashed border-slate-300 ml-4 space-y-2 pt-1">
                   {kamList.map((kam: any) => {
                     const kamNodeId = `kam-${kam.id}`;
                     const kamColleges = colleges.filter(c => c.kam_id === kam.id);
@@ -681,31 +681,31 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
                           className="flex items-center gap-2 p-2 bg-white border border-slate-100 rounded-2xl shadow-card cursor-pointer hover:border-amber-200 transition-all"
                         >
                           {expandedNodes[kamNodeId] ? (
-                            <ChevronDown className="h-3 w-3 text-gray-500 shrink-0" />
+                            <ChevronDown className="h-3 w-3 text-slate-500 shrink-0" />
                           ) : (
-                            <ChevronRight className="h-3 w-3 text-gray-500 shrink-0" />
+                            <ChevronRight className="h-3 w-3 text-slate-500 shrink-0" />
                           )}
                           <div className="h-5 w-5 rounded-full bg-amber-500 text-white flex items-center justify-center font-black text-[8px] shrink-0">
                             KAM
                           </div>
                           <div className="min-w-0">
-                            <div className="font-bold text-gray-900 text-[10.5px] truncate">{kam.name}</div>
-                            <div className="text-[8.5px] text-gray-400 truncate">{kamColleges.length} Campus(es)</div>
+                            <div className="font-bold text-slate-900 text-[10.5px] truncate">{kam.name}</div>
+                            <div className="text-[8.5px] text-slate-400 truncate">{kamColleges.length} Campus(es)</div>
                           </div>
                         </div>
                         {expandedNodes[kamNodeId] && (
-                          <div className="pl-6 border-l border-dashed border-gray-300 ml-3 space-y-1 pt-1">
+                          <div className="pl-6 border-l border-dashed border-slate-300 ml-3 space-y-1 pt-1">
                             {kamColleges.map(col => (
                               <div
                                 key={col.id}
-                                className="flex items-center gap-1.5 p-1.5 bg-white border border-gray-200 rounded-lg text-[9.5px] text-gray-700"
+                                className="flex items-center gap-1.5 p-1.5 bg-white border border-slate-200 rounded-lg text-[9.5px] text-slate-700"
                               >
-                                <Building2 className="h-3 w-3 text-gray-500 shrink-0" />
+                                <Building2 className="h-3 w-3 text-slate-500 shrink-0" />
                                 <span className="font-extrabold truncate">{col.name}</span>
                               </div>
                             ))}
                             {kamColleges.length === 0 && (
-                              <span className="text-[9px] text-gray-500 italic pl-2 block">No campuses assigned</span>
+                              <span className="text-[9px] text-slate-500 italic pl-2 block">No campuses assigned</span>
                             )}
                           </div>
                         )}
@@ -713,7 +713,7 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
                     );
                   })}
                   {kamList.length === 0 && (
-                    <span className="text-[9.5px] text-gray-500 italic pl-2 block">
+                    <span className="text-[9.5px] text-slate-500 italic pl-2 block">
                       No Key Account Managers registered
                     </span>
                   )}
@@ -730,7 +730,7 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <History className="h-5 w-5 text-amber-500" />
-              <CardTitle className="text-sm font-extrabold text-gray-900">Recent Audit Logs</CardTitle>
+              <CardTitle className="text-sm font-extrabold text-slate-900">Recent Audit Logs</CardTitle>
             </div>
             <Button
               variant="ghost"
@@ -757,7 +757,7 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
                 {recentLogs.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={4} className="h-32 text-center">
-                      <div className="flex flex-col items-center gap-2 text-gray-400">
+                      <div className="flex flex-col items-center gap-2 text-slate-400">
                         <History className="h-8 w-8" />
                         <p className="text-sm font-semibold">No logs recorded yet.</p>
                       </div>
@@ -766,14 +766,14 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
                 ) : (
                   recentLogs.map((log: any) => (
                     <TableRow key={log.id}>
-                      <TableCell className="text-gray-500 whitespace-nowrap">{formatDate(log.timestamp)}</TableCell>
-                      <TableCell className="font-bold text-gray-900">{log.actorName || log.actor_name || "System"}</TableCell>
+                      <TableCell className="text-slate-500 whitespace-nowrap">{formatDate(log.timestamp)}</TableCell>
+                      <TableCell className="font-bold text-slate-900">{log.actorName || log.actor_name || "System"}</TableCell>
                       <TableCell>
                         <Badge variant="default" className="text-[9px]">
                           {formatRoleLabel(log.actorRole || log.actor_role)}
                         </Badge>
                       </TableCell>
-                      <TableCell className="text-gray-600">{log.description}</TableCell>
+                      <TableCell className="text-slate-600">{log.description}</TableCell>
                     </TableRow>
                   ))
                 )}

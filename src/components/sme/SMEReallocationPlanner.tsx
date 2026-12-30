@@ -546,15 +546,15 @@ export default function SMEReallocationPlanner({
   // ── Empty State: Zero Reallocation Requests ────────────────────────
   if (activeRequests.length === 0) {
     return (
-      <div className="p-8 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-card text-center space-y-4">
-        <div className="h-14 w-14 rounded-2xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400 mx-auto flex items-center justify-center border border-emerald-200/60 dark:border-emerald-800/40">
+      <div className="p-8 bg-white rounded-2xl border border-slate-200/80 shadow-card text-center space-y-4">
+        <div className="h-14 w-14 rounded-2xl bg-emerald-50 text-emerald-600 mx-auto flex items-center justify-center border border-emerald-200/60">
           <CheckCircle2 className="h-7 w-7" />
         </div>
         <div className="max-w-md mx-auto space-y-1">
-          <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider">
+          <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">
             No Pending Reallocation Requests
           </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400 font-medium leading-relaxed">
+          <p className="text-xs text-slate-500 font-medium leading-relaxed">
             All faculty mentor demo evaluations under your supervision are currently scheduled without conflict.
             When a mentor raises a reschedule proposal or a session is affected by approved leave, their live timetable,
             campus Day Order, and mutual free slots will appear here for conflict-free resolution.
@@ -565,7 +565,7 @@ export default function SMEReallocationPlanner({
             <button
               type="button"
               onClick={onInitiateManualRealloc}
-              className="px-4 py-2 rounded-xl text-xs font-black bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-white dark:text-slate-900 shadow-2xs cursor-pointer transition-all inline-flex items-center gap-1.5"
+              className="px-4 py-2 rounded-xl text-xs font-black bg-slate-900 hover:bg-slate-800 text-white shadow-2xs cursor-pointer transition-all inline-flex items-center gap-1.5"
             >
               <RefreshCw className="h-3.5 w-3.5" /> Reallocate an Upcoming Demo Manually
             </button>
@@ -606,16 +606,16 @@ export default function SMEReallocationPlanner({
                 }}
                 className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
                   isSelected
-                    ? "bg-amber-50/60 dark:bg-amber-950/20 border-amber-400 dark:border-amber-600 shadow-sm ring-1 ring-amber-400/50"
-                    : "bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 shadow-2xs"
+                    ? "bg-amber-50/60 border-amber-400 shadow-sm ring-1 ring-amber-400/50"
+                    : "bg-white border-slate-200/80 hover:border-slate-300 shadow-2xs"
                 }`}
               >
-                <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-100 dark:border-slate-800/80">
+                <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-100">
                   <div className="min-w-0 flex items-center gap-2">
-                    <div className="h-6 w-6 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center font-black text-[10px] text-slate-700 dark:text-slate-300 shrink-0">
+                    <div className="h-6 w-6 rounded-full bg-slate-100 flex items-center justify-center font-black text-[10px] text-slate-700 shrink-0">
                       {req.mentorName.charAt(0) || "M"}
                     </div>
-                    <span className="text-xs font-black text-slate-900 dark:text-white truncate" title={formatMentorFullName(req.mentorName)}>
+                    <span className="text-xs font-black text-slate-900 truncate" title={formatMentorFullName(req.mentorName)}>
                       {formatMentorFullName(req.mentorName)}
                     </span>
                   </div>
@@ -623,9 +623,9 @@ export default function SMEReallocationPlanner({
                     className={`px-1.5 py-0.5 rounded text-[8.5px] font-black uppercase shrink-0 ${
                       req.sourceType === "inbound_proposal"
                         ? req.isPeerSwap
-                          ? "bg-amber-50 text-amber-800 dark:bg-zinc-900/60 dark:text-amber-400"
-                          : "bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300"
-                        : "bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-300"
+                          ? "bg-amber-50 text-amber-800"
+                          : "bg-blue-100 text-blue-800"
+                        : "bg-amber-100 text-amber-900"
                     }`}
                   >
                     {req.sourceType === "inbound_proposal" ? (req.isPeerSwap ? "Peer Swap" : "Proposal") : "Leave Clash"}
@@ -633,19 +633,19 @@ export default function SMEReallocationPlanner({
                 </div>
 
                 <div className="pt-2 space-y-1">
-                  <div className="text-[10px] font-bold text-slate-600 dark:text-slate-300 truncate">
+                  <div className="text-[10px] font-bold text-slate-600 truncate">
                     {req.subject} • <span className="text-slate-400 font-semibold">{req.college?.name || "Campus"}</span>
                   </div>
                   {req.isPeerSwap && req.targetMentorName && (
-                    <div className="text-[9.5px] font-bold text-amber-800 dark:text-amber-400 flex items-center gap-1 truncate" title={`Swap with ${formatMentorFullName(req.targetMentorName)}`}>
+                    <div className="text-[9.5px] font-bold text-amber-800 flex items-center gap-1 truncate" title={`Swap with ${formatMentorFullName(req.targetMentorName)}`}>
                       <RefreshCw className="h-2.5 w-2.5 shrink-0 text-amber-700" />
                       <span>Swap with: <strong className="font-black">{formatMentorFullName(req.targetMentorName)}</strong></span>
                     </div>
                   )}
-                  <div className="text-[9.5px] font-mono text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                  <div className="text-[9.5px] font-mono text-slate-500 flex items-center gap-1.5">
                     <span>{req.originalDate}</span>
                     <ArrowRight className="h-2.5 w-2.5 text-amber-500" />
-                    <span className="font-bold text-amber-700 dark:text-amber-400">{req.proposedDate} ({req.proposedSlot.split(" ")[0]})</span>
+                    <span className="font-bold text-amber-700">{req.proposedDate} ({req.proposedSlot.split(" ")[0]})</span>
                   </div>
                 </div>
               </div>
@@ -656,32 +656,32 @@ export default function SMEReallocationPlanner({
 
       {/* ── Request Details & Real-Time Day Order Strip ───────────────── */}
       {currentRequest && (
-        <div className="p-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-card space-y-4">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
+        <div className="p-4 bg-white rounded-2xl border border-slate-200/80 shadow-card space-y-4">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-100">
             {/* Requesting Mentor & Swap Partner Identity */}
             <div className="flex flex-wrap items-center gap-4">
               {/* Requesting Mentor Card */}
               <div className="flex items-center gap-3">
-                <div className="h-11 w-11 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 border border-amber-500/20 font-black text-sm">
+                <div className="h-11 w-11 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center shrink-0 border border-amber-500/20 font-black text-sm">
                   {currentRequest.mentorName.charAt(0) || "M"}
                 </div>
                 <div>
-                  <span className="text-[9px] font-black uppercase tracking-wider text-amber-700 dark:text-amber-400 block">
+                  <span className="text-[9px] font-black uppercase tracking-wider text-amber-700 block">
                     Requesting Mentor
                   </span>
                   <div className="flex items-center gap-2">
-                    <h3 className="text-sm font-black text-slate-900 dark:text-white">
+                    <h3 className="text-sm font-black text-slate-900">
                       {formatMentorFullName(currentRequest.mentorName)}
                     </h3>
                     <span className="text-[10px] font-bold text-slate-400">
                       ({currentRequest.mentor?.department || "Faculty"})
                     </span>
-                    <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                    <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-slate-100 text-slate-700">
                       {currentRequest.college?.name || "Campus"}
                     </span>
                   </div>
-                  <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">
-                    Subject: <strong className="text-slate-800 dark:text-slate-200">{currentRequest.subject}</strong>
+                  <p className="text-[11px] font-medium text-slate-500 mt-0.5">
+                    Subject: <strong className="text-slate-800">{currentRequest.subject}</strong>
                     {" • "}
                     Reason: <span className="italic">&quot;{currentRequest.reason}&quot;</span>
                   </p>
@@ -690,26 +690,26 @@ export default function SMEReallocationPlanner({
 
               {/* Target / Peer Mentor (With Whom Reallocation Is Happening) */}
               {currentRequest.isPeerSwap && currentRequest.targetMentorName && (
-                <div className="flex items-center gap-3 pl-4 border-l-2 border-amber-200 dark:border-zinc-800">
-                  <div className="h-11 w-11 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-400 flex items-center justify-center shrink-0 border border-amber-400/20 font-black text-sm">
+                <div className="flex items-center gap-3 pl-4 border-l-2 border-amber-200">
+                  <div className="h-11 w-11 rounded-xl bg-amber-500/10 text-amber-700 flex items-center justify-center shrink-0 border border-amber-400/20 font-black text-sm">
                     <RefreshCw className="h-5 w-5" />
                   </div>
                   <div>
-                    <span className="text-[9px] font-black uppercase tracking-wider text-amber-800 dark:text-amber-400 block">
+                    <span className="text-[9px] font-black uppercase tracking-wider text-amber-800 block">
                       Reallocating / Swapping With
                     </span>
                     <div className="flex items-center gap-2">
-                      <h3 className="text-sm font-black text-zinc-900 dark:text-amber-400">
+                      <h3 className="text-sm font-black text-slate-900">
                         {formatMentorFullName(currentRequest.targetMentorName)}
                       </h3>
                       <span className="text-[10px] font-bold text-slate-400">
                         ({currentRequest.targetMentor?.department || currentRequest.mentor?.department || "Faculty"})
                       </span>
-                      <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-amber-50 text-amber-800 dark:bg-zinc-900/60 dark:text-amber-400">
+                      <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-amber-50 text-amber-800">
                         {currentRequest.targetCollege?.name || currentRequest.college?.name || "Campus"}
                       </span>
                     </div>
-                    <p className="text-[11px] font-semibold text-amber-700 dark:text-amber-400 mt-0.5">
+                    <p className="text-[11px] font-semibold text-amber-700 mt-0.5">
                       2-Way Mutual Session Exchange Partner
                     </p>
                   </div>
@@ -719,23 +719,23 @@ export default function SMEReallocationPlanner({
 
             {/* Date Switcher for Target Day Inspection */}
             <div className="flex flex-wrap items-center gap-2 shrink-0">
-              <div className="flex items-center border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800/60 p-1">
+              <div className="flex items-center border border-slate-200 rounded-xl bg-slate-50 p-1">
                 <button
                   type="button"
                   onClick={() => setSelectedDate(shiftDateStr(selectedDate, -1))}
-                  className="p-1.5 hover:bg-white dark:hover:bg-slate-700 rounded-lg text-slate-600 dark:text-slate-300 transition-all cursor-pointer"
+                  className="p-1.5 hover:bg-white rounded-lg text-slate-600 transition-all cursor-pointer"
                   title="Previous Day"
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
-                <div className="px-3 flex items-center gap-2 text-xs font-black text-slate-800 dark:text-white">
+                <div className="px-3 flex items-center gap-2 text-xs font-black text-slate-800">
                   <Calendar className="h-3.5 w-3.5 text-amber-500" />
                   <span>{formattedDateLabel}</span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setSelectedDate(shiftDateStr(selectedDate, 1))}
-                  className="p-1.5 hover:bg-white dark:hover:bg-slate-700 rounded-lg text-slate-600 dark:text-slate-300 transition-all cursor-pointer"
+                  className="p-1.5 hover:bg-white rounded-lg text-slate-600 transition-all cursor-pointer"
                   title="Next Day"
                 >
                   <ChevronRight className="h-4 w-4" />
@@ -746,7 +746,7 @@ export default function SMEReallocationPlanner({
                 <button
                   type="button"
                   onClick={() => setSelectedDate(currentRequest.proposedDate)}
-                  className="px-2.5 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider bg-amber-50 text-amber-800 hover:bg-amber-100 dark:bg-zinc-900 dark:text-amber-400 cursor-pointer transition-all"
+                  className="px-2.5 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider bg-amber-50 text-amber-800 hover:bg-amber-100 cursor-pointer transition-all"
                   title="Jump to Mentor's Requested Date"
                 >
                   Requested Date ({currentRequest.proposedDate})
@@ -756,19 +756,19 @@ export default function SMEReallocationPlanner({
           </div>
 
           {/* Real-Time Campus Day Order Banner for this Mentor */}
-          <div className="p-3 bg-amber-50/50 dark:bg-amber-950/20 rounded-xl border border-amber-200/80 dark:border-amber-800/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="p-3 bg-amber-50/50 rounded-xl border border-amber-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <div className="h-8 w-8 rounded-lg bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-2xs font-black text-xs">
                 <Sparkles className="h-4 w-4" />
               </div>
               <div>
-                <span className="text-[10px] font-black uppercase tracking-wider text-amber-900 dark:text-amber-300 block">
+                <span className="text-[10px] font-black uppercase tracking-wider text-amber-900 block">
                   Campus Real-Time Day Order ({currentRequest.college?.name || "Campus"})
                 </span>
-                <span className="text-xs font-black text-slate-800 dark:text-slate-200 flex items-center gap-2">
+                <span className="text-xs font-black text-slate-800 flex items-center gap-2">
                   <span>{campusDayConfig?.isHoliday ? "Campus Holiday" : campusDayConfig?.dayOrder || "Day 1"}</span>
                   <span className="text-slate-400 font-semibold">•</span>
-                  <span className="text-amber-700 dark:text-amber-400 font-bold">
+                  <span className="text-amber-700 font-bold">
                     {campusDayConfig?.isHoliday ? "No Timetable" : `Follows ${effectiveDay} Academic Timetable`}
                   </span>
                 </span>
@@ -781,20 +781,20 @@ export default function SMEReallocationPlanner({
                   <RefreshCw className="h-3 w-3 animate-spin" /> Syncing Day Order...
                 </span>
               )}
-              <span className="px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-300 shadow-2xs">
+              <span className="px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider bg-white border border-amber-200 text-amber-900 shadow-2xs">
                 {campusDayConfig?.isHoliday ? "Campus Closed" : `${campusDayConfig?.dayOrder || "Day 1"} Active`}
               </span>
             </div>
           </div>
 
           {/* ── Dedicated SME Daily Timetable Strip ─────────────────────── */}
-          <div className="p-3.5 bg-slate-50/80 dark:bg-slate-800/40 rounded-xl border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+          <div className="p-3.5 bg-slate-50/80 rounded-xl border border-slate-200/80 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+              <span className="text-[10px] font-black uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
                 <Clock className="h-3.5 w-3.5 text-amber-700" />
                 My SME Daily Timetable ({formattedDateLabel})
               </span>
-              <span className="text-[9.5px] font-bold text-slate-500 dark:text-slate-400">
+              <span className="text-[9.5px] font-bold text-slate-500">
                 {smeSchedule.filter((s: any) => s.isFree).length} of {smeSchedule.length} Periods Free for Evaluation
               </span>
             </div>
@@ -807,13 +807,13 @@ export default function SMEReallocationPlanner({
                     key={sIdx}
                     className={`p-2 rounded-lg border text-center transition-all ${
                       smeSlot.isFree
-                        ? "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-300"
+                        ? "bg-emerald-50 border-emerald-300 text-emerald-800"
                         : smeSlot.bookedDemo
-                        ? "bg-amber-50 dark:bg-zinc-900/40 border-amber-200 dark:border-zinc-800 text-amber-800 dark:text-amber-400"
-                        : "bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500"
+                        ? "bg-amber-50 border-amber-200 text-amber-800"
+                        : "bg-slate-100 border-slate-200 text-slate-500"
                     }`}
                   >
-                    <div className="flex items-center justify-between text-[8px] font-black uppercase tracking-wider pb-1 border-b border-black/5 dark:border-white/5">
+                    <div className="flex items-center justify-between text-[8px] font-black uppercase tracking-wider pb-1 border-b border-black/5">
                       <span>{label}</span>
                       <span className="font-mono text-[7.5px] opacity-70">{timing}</span>
                     </div>
@@ -826,7 +826,7 @@ export default function SMEReallocationPlanner({
                           : "OUTSIDE WINDOW"}
                       </span>
                       {smeSlot.bookedDemo && (
-                        <span className="text-[7.5px] font-semibold text-slate-500 dark:text-slate-400 block truncate">
+                        <span className="text-[7.5px] font-semibold text-slate-500 block truncate">
                           {smeSlot.bookedSubject || "Demo Evaluation"}
                         </span>
                       )}
@@ -841,7 +841,7 @@ export default function SMEReallocationPlanner({
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <div>
-                <h4 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
+                <h4 className="text-xs font-black text-slate-900 uppercase tracking-wider flex items-center gap-2">
                   <Clock className="h-4 w-4 text-amber-700" />
                   Day Schedule &amp; Free Time Comparison ({formattedDateLabel})
                 </h4>
@@ -851,7 +851,7 @@ export default function SMEReallocationPlanner({
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="px-2.5 py-1 rounded-md text-[10px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300/80 flex items-center gap-1">
+                <span className="px-2.5 py-1 rounded-md text-[10px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-900 border border-emerald-300/80 flex items-center gap-1">
                   <CheckCircle2 className="h-3 w-3 text-emerald-600" />
                   {mutualSlotCount} Mutually Free Periods
                 </span>
@@ -870,18 +870,18 @@ export default function SMEReallocationPlanner({
                     key={idx}
                     className={`p-3 rounded-xl border flex flex-col justify-between gap-2.5 text-left transition-all ${
                       slot.isProposedSlot && slot.isMutuallyFree
-                        ? "bg-emerald-50 dark:bg-emerald-950/30 border-emerald-400 dark:border-emerald-600 ring-2 ring-emerald-500/60 shadow-sm"
+                        ? "bg-emerald-50 border-emerald-400 ring-2 ring-emerald-500/60 shadow-sm"
                         : slot.isMutuallyFree
-                        ? "bg-emerald-50/40 dark:bg-emerald-950/20 border-emerald-300 dark:border-emerald-700 shadow-2xs"
+                        ? "bg-emerald-50/40 border-emerald-300 shadow-2xs"
                         : slot.isProposedSlot
-                        ? "bg-rose-50/40 dark:bg-rose-950/20 border-rose-300 dark:border-rose-700"
-                        : "bg-slate-50/80 dark:bg-slate-800/40 border-slate-200/80 dark:border-slate-800 text-slate-500"
+                        ? "bg-rose-50/40 border-rose-300"
+                        : "bg-slate-50/80 border-slate-200/80 text-slate-500"
                     }`}
                   >
                     <div>
                       {/* Period Header */}
-                      <div className="flex justify-between items-center text-[9px] font-black uppercase tracking-wider pb-1.5 border-b border-slate-100 dark:border-slate-800">
-                        <span className="text-slate-700 dark:text-slate-300">{periodLabel}</span>
+                      <div className="flex justify-between items-center text-[9px] font-black uppercase tracking-wider pb-1.5 border-b border-slate-100">
+                        <span className="text-slate-700">{periodLabel}</span>
                         <span className="font-mono text-[8px] text-slate-400">{timingLabel}</span>
                       </div>
 
@@ -891,37 +891,37 @@ export default function SMEReallocationPlanner({
                           {requestingFullName}:
                         </div>
                         <div className={`text-[9.5px] font-bold line-clamp-2 ${
-                          slot.mentorFree ? "text-emerald-700 dark:text-emerald-400" : "text-rose-700 dark:text-rose-400"
+                          slot.mentorFree ? "text-emerald-700" : "text-rose-700"
                         }`}>
                           {slot.mentorStatus}
                         </div>
                       </div>
 
                       {/* Reallocating / Swapping With OR SME Schedule */}
-                      <div className="pt-2 space-y-1 border-t border-slate-100/80 dark:border-slate-800/60 mt-1.5">
+                      <div className="pt-2 space-y-1 border-t border-slate-100/80 mt-1.5">
                         {slot.isBookedWithOtherMentor ? (
                           <div className="space-y-0.5">
-                            <div className="text-[8.5px] font-black uppercase tracking-wider text-amber-800 dark:text-amber-400 flex items-center gap-1">
+                            <div className="text-[8.5px] font-black uppercase tracking-wider text-amber-800 flex items-center gap-1">
                               <RefreshCw className="h-2.5 w-2.5 text-amber-700" />
                               <span>Reallocating With:</span>
                             </div>
-                            <div className="text-[9.5px] font-black text-zinc-900 dark:text-amber-400 line-clamp-1" title={formatMentorFullName(slot.bookedMentorName)}>
+                            <div className="text-[9.5px] font-black text-slate-900 line-clamp-1" title={formatMentorFullName(slot.bookedMentorName)}>
                               {formatMentorFullName(slot.bookedMentorName)}
                             </div>
-                            <div className="text-[8.5px] text-slate-500 dark:text-slate-400 font-semibold line-clamp-1">
+                            <div className="text-[8.5px] text-slate-500 font-semibold line-clamp-1">
                               {slot.bookedSubject || "Demo Evaluation"}
                             </div>
                           </div>
                         ) : currentRequest.isPeerSwap && currentRequest.targetMentorName ? (
                           <div className="space-y-0.5">
-                            <div className="text-[8.5px] font-black uppercase tracking-wider text-amber-800 dark:text-amber-400 flex items-center gap-1">
+                            <div className="text-[8.5px] font-black uppercase tracking-wider text-amber-800 flex items-center gap-1">
                               <RefreshCw className="h-2.5 w-2.5 text-amber-700" />
                               <span>Swap Partner:</span>
                             </div>
-                            <div className="text-[9.5px] font-black text-zinc-900 dark:text-amber-400 line-clamp-1" title={formatMentorFullName(currentRequest.targetMentorName)}>
+                            <div className="text-[9.5px] font-black text-slate-900 line-clamp-1" title={formatMentorFullName(currentRequest.targetMentorName)}>
                               {formatMentorFullName(currentRequest.targetMentorName)}
                             </div>
-                            <div className="text-[8.5px] text-slate-500 dark:text-slate-400 font-semibold line-clamp-1">
+                            <div className="text-[8.5px] text-slate-500 font-semibold line-clamp-1">
                               {slot.smeStatus}
                             </div>
                           </div>
@@ -931,7 +931,7 @@ export default function SMEReallocationPlanner({
                               My Schedule:
                             </div>
                             <div className={`text-[9.5px] font-bold line-clamp-2 ${
-                              slot.smeFree ? "text-emerald-700 dark:text-emerald-400" : "text-slate-600 dark:text-slate-400"
+                              slot.smeFree ? "text-emerald-700" : "text-slate-600"
                             }`}>
                               {slot.smeStatus}
                             </div>
@@ -946,7 +946,7 @@ export default function SMEReallocationPlanner({
                         <button
                           type="button"
                           onClick={() => handleSwapWithMentor(slot.period, slot.bookedSession)}
-                          className="w-full py-1.5 px-2 rounded-lg text-[9px] font-black uppercase tracking-wider bg-zinc-900 hover:bg-zinc-900 text-white shadow-2xs transition-all cursor-pointer flex items-center justify-center gap-1"
+                          className="w-full py-1.5 px-2 rounded-lg text-[9px] font-black uppercase tracking-wider bg-slate-900 hover:bg-slate-900 text-white shadow-2xs transition-all cursor-pointer flex items-center justify-center gap-1"
                           title={`Swap ${requestingFullName} with ${formatMentorFullName(slot.bookedMentorName)}`}
                         >
                           <RefreshCw className="h-2.5 w-2.5" />
@@ -970,21 +970,21 @@ export default function SMEReallocationPlanner({
                         <button
                           type="button"
                           onClick={() => handleSelectAlternativeSlot(slot.period)}
-                          className="w-full py-1.5 px-2 rounded-lg text-[9px] font-black uppercase tracking-wider bg-white dark:bg-slate-800 hover:bg-emerald-50 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700 shadow-2xs transition-all cursor-pointer flex items-center justify-center gap-1"
+                          className="w-full py-1.5 px-2 rounded-lg text-[9px] font-black uppercase tracking-wider bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-300 shadow-2xs transition-all cursor-pointer flex items-center justify-center gap-1"
                           title={currentRequest.isPeerSwap && currentRequest.targetMentorName ? `Swap with ${formatMentorFullName(currentRequest.targetMentorName)}` : `Swap ${requestingFullName} into this period`}
                         >
                           <RefreshCw className="h-2.5 w-2.5" /> {currentRequest.isPeerSwap && currentRequest.targetMentorName ? `Swap with ${formatMentorShortName(currentRequest.targetMentorName)}` : "Swap to this Slot"}
                         </button>
                       ) : slot.isProposedSlot ? (
                         <div className="space-y-1">
-                          <span className="px-1.5 py-0.5 rounded text-[8.5px] font-black uppercase bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300 block text-center border border-rose-200">
+                          <span className="px-1.5 py-0.5 rounded text-[8.5px] font-black uppercase bg-rose-100 text-rose-800 block text-center border border-rose-200">
                             Requested Slot (Has Clash)
                           </span>
                           <button
                             type="button"
                             onClick={() => handleSelectAlternativeSlot(slot.period)}
                             className="w-full py-1.5 px-2 rounded-lg text-[9px] font-black uppercase tracking-wider bg-amber-600 hover:bg-amber-700 text-white shadow-2xs transition-all cursor-pointer flex items-center justify-center gap-1"
-                            title="Click to proceed with swap and override the clash"
+                            title="Tap to swap with override"
                           >
                             <RefreshCw className="h-2.5 w-2.5" /> Swap Slot (Override)
                           </button>
@@ -993,8 +993,8 @@ export default function SMEReallocationPlanner({
                         <button
                           type="button"
                           onClick={() => handleSelectAlternativeSlot(slot.period)}
-                          className="w-full py-1.5 px-2 rounded-lg text-[9px] font-black uppercase tracking-wider bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 shadow-2xs transition-all cursor-pointer flex items-center justify-center gap-1"
-                          title="Click to force-swap session into this period with override"
+                          className="w-full py-1.5 px-2 rounded-lg text-[9px] font-black uppercase tracking-wider bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 shadow-2xs transition-all cursor-pointer flex items-center justify-center gap-1"
+                          title="Tap to force-swap with override"
                         >
                           <RefreshCw className="h-2.5 w-2.5" /> Force Swap
                         </button>
@@ -1007,12 +1007,12 @@ export default function SMEReallocationPlanner({
           </div>
 
           {/* ── Primary Action Decision Bar ──────────────────────────── */}
-          <div className="p-3.5 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="text-xs">
-              <span className="font-bold text-slate-800 dark:text-slate-200">
+              <span className="font-bold text-slate-800">
                 {formatMentorFullName(currentRequest.mentorName)} Requested: {currentRequest.proposedDate} • {currentRequest.proposedSlot}
                 {currentRequest.isPeerSwap && currentRequest.targetMentorName && (
-                  <span className="text-amber-800 dark:text-amber-400 font-semibold ml-1.5">
+                  <span className="text-amber-800 font-semibold ml-1.5">
                     (2-Way Swap with {formatMentorFullName(currentRequest.targetMentorName)})
                   </span>
                 )}
@@ -1023,7 +1023,7 @@ export default function SMEReallocationPlanner({
                     <CheckCircle2 className="h-3 w-3" /> Requested period is mutually free with zero teaching or demo clashes!
                   </span>
                 ) : (
-                  <span className="text-amber-700 dark:text-amber-400 font-bold flex items-center gap-1">
+                  <span className="text-amber-700 font-bold flex items-center gap-1">
                     <AlertCircle className="h-3 w-3" /> Requested period has a clash on {selectedDate}. Choose another mutually free period above or use Swap Slot (Override).
                   </span>
                 )}

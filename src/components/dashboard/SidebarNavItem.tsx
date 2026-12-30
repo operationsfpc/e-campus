@@ -35,7 +35,7 @@ export interface SidebarNavItemProps {
 }
 
 const INACTIVE_ITEM =
-  "text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 dark:text-slate-300 dark:hover:text-white dark:hover:bg-white/10";
+  "text-slate-600 hover:text-slate-900 hover:bg-slate-100/80";
 
 export function SidebarNavItem({
   id,
@@ -50,26 +50,26 @@ export function SidebarNavItem({
   onHover,
 }: SidebarNavItemProps) {
   const accessibleLabel = `${label}${description ? `. ${description}` : ""}${count > 0 ? `. ${count} pending` : ""}`;
-  const shared = `relative w-full flex items-center rounded-xl text-xs font-bold tracking-tight transition-all duration-200 cursor-pointer group ${
-    collapsed ? "justify-center px-0 py-2.5" : "justify-start gap-3 px-3 py-2 text-left"
+  const shared = `sidebar-nav-btn relative w-full flex items-center rounded-xl text-xs font-bold tracking-tight cursor-pointer group ${
+    collapsed ? "justify-center px-0 py-2" : "justify-start gap-2.5 px-2.5 py-1.5 text-left"
   } ${active ? "sidebar-active-item" : INACTIVE_ITEM}`;
 
   const inner = (
     <>
-      <div className="relative flex items-center justify-center">
+      <div className="sidebar-icon-chip relative h-7 w-7 shrink-0">
         <Icon
-          className={`h-4.5 w-4.5 shrink-0 transition-colors ${
-            active ? "text-amber-400" : "text-slate-400 group-hover:text-amber-500"
+          className={`sidebar-nav-icon h-4 w-4 shrink-0 ${
+            active ? "text-amber-400" : ""
           }`}
         />
         {collapsed && count > 0 && (
-          <span className="absolute -top-1.5 -right-1.5 block h-2.5 w-2.5 rounded-full bg-rose-500 ring-2 ring-white dark:ring-zinc-900" />
+          <span className="absolute -top-0.5 -right-0.5 block h-2.5 w-2.5 rounded-full bg-rose-500 ring-2 ring-white" />
         )}
       </div>
       {collapsed && (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 whitespace-nowrap rounded-lg bg-zinc-900 px-2.5 py-1.5 text-[11px] font-bold text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+          className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 whitespace-nowrap rounded-lg bg-slate-900 px-2.5 py-1.5 text-[11px] font-bold text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
         >
           {label}
         </span>
@@ -78,7 +78,7 @@ export function SidebarNavItem({
       {!collapsed && count > 0 && (
         <span
           className={`ml-auto text-[10px] font-bold px-2 py-0.5 rounded-full ${
-            active ? "bg-amber-500 text-zinc-950 font-black" : "bg-rose-500 text-white"
+            active ? "bg-amber-500 text-slate-950 font-black" : "bg-rose-500 text-white"
           }`}
         >
           {count}

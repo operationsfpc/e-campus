@@ -13,6 +13,11 @@ import { Pagination } from "@/components/ui/Pagination";
 import { Dialog } from "@/components/ui/dialog";
 import {
   LayoutDashboard,
+  ArrowLeftRight,
+  BadgeCheck,
+  CalendarOff,
+  CircleUser,
+  History,
   Sparkles,
   Pencil,
   ClipboardList,
@@ -491,7 +496,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
       canEvaluate: true,
       status: "active",
       badgeText: currentMin > endMin ? "Grace Window" : "Active Slot",
-      reason: currentMin > endMin ? "Session completed (grace window active). You can evaluate now." : "Session is active. You can evaluate now."
+      reason: currentMin > endMin ? "Grace window active. Evaluate now." : "Session active. Evaluate now."
     };
   };
 
@@ -823,14 +828,14 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
   // Notification Counts for Primary SME Sidebar Items
   const sidebarNavItems = [
     { id: "overview", label: "Dashboard", icon: LayoutDashboard, count: totalAssigned, desc: "Demo sessions, pending reviews & workload" },
-    { id: "weekly_plans", label: "Weekly Teaching Plan", icon: CalendarRange, count: 0, desc: "Verify mentor weekly teaching plans" },
-    { id: "skill_approvals", label: "Skill Approvals", icon: GraduationCap, count: 0, desc: "Approve student skill milestones" },
-    { id: "eval_criteria", label: "Evaluation Criteria", icon: SlidersHorizontal, count: 0, desc: "Rubrics & scoring checklist" },
+    { id: "weekly_plans", label: "Weekly Plan", icon: CalendarRange, count: 0, desc: "Verify mentor weekly teaching plans" },
+    { id: "skill_approvals", label: "Skill Approvals", icon: BadgeCheck, count: 0, desc: "Approve mentor skill milestones" },
+    { id: "eval_criteria", label: "Rubrics", icon: SlidersHorizontal, count: 0, desc: "Evaluation rubrics & scoring checklist" },
     { id: "availability", label: "Availability", icon: CalendarClock, count: 0, desc: "Weekly availability slots" },
-    { id: "leaves", label: "Leaves", icon: Calendar, count: activeUpcomingLeavesCount, desc: "Leave calendar & approvals" },
-    { id: "reallocation", label: "Reallocation", icon: RefreshCw, count: pendingInboundRequests.length + affectedCount, desc: "Demo swap & reallocation requests" },
-    { id: "history", label: "History", icon: FileText, count: completedCount, desc: "Completed demo evaluations" },
-    { id: "profile", label: "My Profile", icon: User, count: 0, desc: "Your profile & subjects" }
+    { id: "leaves", label: "Leaves", icon: CalendarOff, count: activeUpcomingLeavesCount, desc: "Leave calendar & approvals" },
+    { id: "reallocation", label: "Reallocation", icon: ArrowLeftRight, count: pendingInboundRequests.length + affectedCount, desc: "Demo swap & reallocation requests" },
+    { id: "history", label: "History", icon: History, count: completedCount, desc: "Completed demo evaluations" },
+    { id: "profile", label: "Profile", icon: CircleUser, count: 0, desc: "Your profile & subjects" }
   ];
   const SME_JUMP_TABS = sidebarNavItems.map((t) => ({ id: t.id, label: t.label, desc: t.desc }));
 
@@ -967,7 +972,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
     const timing = getDemoEvaluationTiming(session);
     if (!timing.canEvaluate) {
       if (timing.status === "upcoming") {
-        toast(`Evaluation locked: demo slot starts at ${session.timeSlot}. Please evaluate during the session.`, "warning");
+        toast(`Evaluation locked: demo slot starts at ${session.timeSlot}. Evaluate during session.`, "warning");
       } else if (timing.status === "expired") {
         toast(`Evaluation window closed: scheduled slot (${session.timeSlot}) has expired. Evaluation is stuck/locked.`, "error");
       }
@@ -1036,7 +1041,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
       mentorName: foundDemo?.mentorName || foundDemo?.mentor_name || targetSession?.mentorName || targetSession?.mentor_name || mentor?.name || "Faculty Mentor",
       college_id: foundDemo?.college_id || mentor?.college_id || targetSession?.college_id,
       smeId: foundDemo?.smeId || foundDemo?.sme_id || targetSession?.smeId || targetSession?.sme_id || currentSME?.id,
-      smeName: foundDemo?.smeName || foundDemo?.sme_name || targetSession?.smeName || targetSession?.sme_name || currentSME?.name || "Subject Matter Expert",
+      smeName: foundDemo?.smeName || foundDemo?.sme_name || targetSession?.smeName || targetSession?.sme_name || currentSME?.name || "SME",
       subject: foundDemo?.subject || targetSession?.subject || mentor?.department || currentSME?.subject || "L&D Demo Evaluation",
       stream: foundDemo?.stream || targetSession?.stream || mentor?.department || "Engineering",
       dateStr: foundDemo?.dateStr || foundDemo?.date_str || targetSession?.dateStr || targetSession?.original_date_str || targetSession?.proposed_date_str || dateStr,
@@ -1152,7 +1157,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
 
   const handleSubmitSwapRequest = async () => {
     if (!swapModalSession) return;
-    if (!selectedProposedTime) { setErrorMsg("Please select a suggested replacement timeslot."); return; }
+    if (!selectedProposedTime) { setErrorMsg("Select a replacement timeslot."); return; }
     setSubmitting(true); setErrorMsg(""); setSuccessMsg("");
 
     const targetDate = selectedProposedTime.dateStr || swapModalSession.dateStr || getLocalDateStr();
@@ -1163,7 +1168,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
       mentorId: swapModalSession.mentorId || swapModalSession.mentor_id || "mentor",
       mentorName: swapModalSession.mentorName || swapModalSession.mentor_name || "Faculty Mentor",
       smeId: swapModalSession.smeId || swapModalSession.sme_id || currentSME?.id || "sme",
-      smeName: swapModalSession.smeName || swapModalSession.sme_name || currentSME?.name || "Subject Matter Expert",
+      smeName: swapModalSession.smeName || swapModalSession.sme_name || currentSME?.name || "SME",
       dateStr: swapModalSession.dateStr || swapModalSession.original_date_str || swapModalSession.proposed_date_str || targetDate,
       timeSlot: swapModalSession.timeSlot || swapModalSession.original_time_slot || swapModalSession.proposed_time_slot || targetSlot,
       subject: swapModalSession.subject || "L&D Demo Evaluation",
@@ -1274,7 +1279,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
       return;
     }
     if (!comments.trim()) {
-      setErrorMsg("Please provide comments/feedback for the evaluation.");
+      setErrorMsg("Provide comments/feedback for evaluation.");
       return;
     }
     setSubmitting(true);
@@ -1319,40 +1324,40 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
     switch (status) {
       case "confirmed":
       case "scheduled":
-        return <span className="px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/20 dark:text-emerald-400 dark:border-emerald-800 text-[10px] font-black uppercase tracking-wider flex items-center gap-1"><CheckCircle className="h-3 w-3 shrink-0" /> Confirmed</span>;
+        return <span className="px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-black uppercase tracking-wider flex items-center gap-1"><CheckCircle className="h-3 w-3 shrink-0" /> Confirmed</span>;
       case "completed":
-        return <span className="px-2.5 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 dark:bg-zinc-900/20 dark:text-amber-400 dark:border-zinc-800 text-[10px] font-black uppercase tracking-wider flex items-center gap-1"><Award className="h-3 w-3 shrink-0" /> Completed</span>;
+        return <span className="px-2.5 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-black uppercase tracking-wider flex items-center gap-1"><Award className="h-3 w-3 shrink-0" /> Completed</span>;
       case "reallocation_required":
-        return <span className="px-2.5 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/20 dark:text-amber-400 dark:border-amber-800 text-[10px] font-black uppercase tracking-wider flex items-center gap-1"><AlertTriangle className="h-3 w-3 shrink-0" /> On Hold (Awaiting Mentor Reschedule)</span>;
+        return <span className="px-2.5 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-black uppercase tracking-wider flex items-center gap-1"><AlertTriangle className="h-3 w-3 shrink-0" /> On Hold (Awaiting Mentor Reschedule)</span>;
       case "pending":
       case "pending_sme":
-        return <span className="px-2.5 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 dark:bg-zinc-900/20 dark:text-amber-400 dark:border-zinc-800 text-[10px] font-black uppercase tracking-wider flex items-center gap-1"><Clock className="h-3 w-3 shrink-0" /> Pending Approval</span>;
+        return <span className="px-2.5 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-black uppercase tracking-wider flex items-center gap-1"><Clock className="h-3 w-3 shrink-0" /> Pending Approval</span>;
       case "not_conducted":
-        return <span className="px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700 text-[10px] font-black uppercase tracking-wider flex items-center gap-1"><AlertCircle className="h-3 w-3 shrink-0" /> Not Conducted</span>;
+        return <span className="px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200 text-[10px] font-black uppercase tracking-wider flex items-center gap-1"><AlertCircle className="h-3 w-3 shrink-0" /> Not Conducted</span>;
       default:
         return <span className="px-2.5 py-0.5 rounded-md bg-slate-50 text-slate-600 border border-slate-200 text-[10px] font-black uppercase">{status}</span>;
     }
   };
 
   return (
-    <div className="flex-1 flex flex-col md:flex-row bg-warm-canvas text-slate-800 dark:text-slate-100 font-sans h-full overflow-hidden">
+    <div className="flex-1 flex flex-col md:flex-row bg-warm-canvas text-slate-800 font-sans min-h-full">
 
       {/* ── 5 SME Sidebar Items Navigation ── */}
-      <aside ref={sidebarRef} className={`hidden md:flex shrink-0 flex-col justify-between sticky top-6 z-30 floating-sidebar transition-all duration-300 ${isCollapsed ? "w-20 p-3" : "w-64 p-5"}`}>
+      <aside ref={sidebarRef} className={`hidden md:flex shrink-0 flex-col justify-between sticky top-[5.5rem] z-30 floating-sidebar transition-all duration-300 ${isCollapsed ? "w-20 p-3" : "w-64 p-5"}`}>
         <div className="flex flex-col flex-1 min-h-0 overflow-y-auto pr-0.5">
           <QuickJumpTrigger collapsed={isCollapsed} onOpen={openJump} />
           {/* Sidebar Header */}
           {!isCollapsed ? (
-            <div className="mb-5 pb-4 border-b border-slate-200/60 dark:border-slate-800">
-              <p className="text-[9px] font-black uppercase tracking-widest text-amber-600 dark:text-amber-400 mb-1">SME Portal</p>
-              <h2 className="text-base font-black text-slate-800 dark:text-white leading-tight">SME Workspace</h2>
-              <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 font-medium">
-                {currentSME.subject ? `${currentSME.subject} Expert` : "Subject Matter Expert"}
+            <div className="mb-5 pb-4 border-b border-slate-200/60">
+              <p className="text-[9px] font-black uppercase tracking-widest text-amber-600 mb-1">SME Portal</p>
+              <h2 className="text-base font-black text-slate-800 leading-tight">SME Workspace</h2>
+              <p className="text-[10px] text-slate-500 mt-0.5 font-medium">
+                {currentSME.subject ? `${currentSME.subject} Expert` : "SME"}
               </p>
             </div>
           ) : (
-            <div className="mb-4 pb-3 border-b border-slate-200/60 dark:border-slate-800 text-center">
-              <Sparkles className="h-5 w-5 text-amber-500 dark:text-amber-400 mx-auto" />
+            <div className="mb-4 pb-3 border-b border-slate-200/60 text-center">
+              <Sparkles className="h-5 w-5 text-amber-500 mx-auto" />
             </div>
           )}
 
@@ -1375,7 +1380,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
         </div>
 
         {/* Sidebar Footer Collapse Toggle */}
-        <div className="border-t border-slate-100/85 dark:border-slate-800 pt-3.5 space-y-3 shrink-0">
+        <div className="border-t border-slate-100/85 pt-3.5 space-y-3 shrink-0">
           <div className="flex justify-center pt-1">
             <button
               type="button"
@@ -1384,7 +1389,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                 localStorage.setItem("fp_sidebar_collapsed", String(next));
                 return next;
               })}
-              className="h-8.5 w-8.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-xs transition-all cursor-pointer"
+              className="h-8.5 w-8.5 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-50 shadow-xs transition-all cursor-pointer"
               title={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
             >
               {isCollapsed ? <ChevronsRight className="h-4 w-4" /> : <ChevronsLeft className="h-4 w-4" />}
@@ -1394,7 +1399,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
       </aside>
 
       {/* ── Main Content Body Area ── */}
-      <main className="flex-1 w-full overflow-y-auto h-full pb-24 md:pb-12 scroll-touch">
+      <main className="flex-1 min-w-0 w-full pb-24 md:pb-12 scroll-touch">
         <div className="p-3 md:p-6 space-y-6 max-w-[1400px] mx-auto animate-scaleUp">
 
 
@@ -1415,21 +1420,21 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
           )}
 
           {/* Mobile Navigation Pill Tabs Bar */}
-          <div className="md:hidden flex items-center p-1.5 bg-slate-50/80 dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 shadow-2xs overflow-x-auto">
+          <div className="md:hidden flex items-center p-1.5 bg-slate-50/80 rounded-xl border border-slate-200/80 shadow-2xs overflow-x-auto">
             {sidebarNavItems.map(tab => (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => handleTabChange(tab.id as any)}
                 className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${activeTab === tab.id
-                    ? "bg-slate-900 text-white dark:btn-gradient dark:text-white shadow-xs"
-                    : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
+                    ? "bg-slate-900 text-white shadow-xs"
+                    : "text-slate-500 hover:text-slate-800"
                   }`}
               >
                 <tab.icon className="h-4 w-4" />
                 {tab.label}
                 {tab.count > 0 && (
-                  <span className={`ml-1 px-1.5 py-0.5 rounded-md text-[9px] font-black ${activeTab === tab.id ? "bg-white/20 text-white" : "bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
+                  <span className={`ml-1 px-1.5 py-0.5 rounded-md text-[9px] font-black ${activeTab === tab.id ? "bg-white/20 text-white" : "bg-slate-200 text-slate-600"
                     }`}>
                     {tab.count}
                   </span>
@@ -1481,14 +1486,14 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
               </div>
 
               {/* Weekly Evaluation Target & Delivery Progress Bar */}
-              <div className="p-4 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-card space-y-3">
+              <div className="p-4 bg-white border border-slate-200/80 rounded-2xl shadow-card space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5">
-                    <div className="p-2 rounded-xl bg-amber-50 dark:bg-zinc-900/40 text-amber-700 dark:text-amber-400">
+                    <div className="p-2 rounded-xl bg-amber-50 text-amber-700">
                       <Target className="h-4 w-4" />
                     </div>
                     <div>
-                      <h4 className="text-xs font-black uppercase text-slate-800 dark:text-white tracking-wide">
+                      <h4 className="text-xs font-black uppercase text-slate-800 tracking-wide">
                         Weekly Evaluation Target ({currentSME.subject || "Domain"})
                       </h4>
                       <p className="text-[10px] text-slate-500 font-semibold mt-0.5">
@@ -1499,22 +1504,22 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                   <div className="flex items-center gap-3">
                     <div className="text-right">
                       <span className="text-[10px] font-bold text-slate-400 block">Completed / Target</span>
-                      <span className="text-sm font-black text-slate-900 dark:text-white">
+                      <span className="text-sm font-black text-slate-900">
                         {completedCount} <span className="text-slate-400 font-bold">/</span> {weeklyTargetCount} Demos
                       </span>
                     </div>
                     <div className={`px-2.5 py-1 rounded-lg text-xs font-black uppercase border ${
                       targetProgressPct >= 80
-                        ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300"
+                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                         : targetProgressPct >= 50
-                          ? "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300"
-                          : "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300"
+                          ? "bg-amber-50 text-amber-700 border-amber-200"
+                          : "bg-rose-50 text-rose-700 border-rose-200"
                     }`}>
                       {targetProgressPct}% Delivered
                     </div>
                   </div>
                 </div>
-                <div className="w-full bg-slate-100 dark:bg-slate-800 h-2.5 rounded-full overflow-hidden">
+                <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
                   <div
                     className={`h-full transition-all duration-500 rounded-full ${
                       targetProgressPct >= 80 ? "bg-emerald-500" : targetProgressPct >= 50 ? "bg-amber-500" : "bg-rose-500"
@@ -1525,15 +1530,15 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
               </div>
 
               {/* Constant Course Google Meet Link Card */}
-              <div className="p-3.5 bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-800/60 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-2xs">
+              <div className="p-3.5 bg-amber-50/60 border border-amber-200/80 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-2xs">
                 <div className="flex items-center gap-2.5">
-                  <div className="p-2 rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300">
+                  <div className="p-2 rounded-xl bg-amber-100 text-amber-700">
                     <Video className="h-4 w-4" />
                   </div>
                   <div>
-                    <span className="text-[10px] font-black uppercase text-amber-700 dark:text-amber-300 block">Permanent Google Meet Link</span>
-                    <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                      {currentSME?.google_meet_link || smeCourses.find((c: any) => c.google_meet_link)?.google_meet_link || "No permanent Meet link set yet for your domain"}
+                    <span className="text-[10px] font-black uppercase text-amber-700 block">Permanent Google Meet Link</span>
+                    <span className="text-xs font-bold text-slate-800">
+                      {currentSME?.google_meet_link || smeCourses.find((c: any) => c.google_meet_link)?.google_meet_link || "No Meet link set."}
                     </span>
                   </div>
                 </div>
@@ -1558,8 +1563,8 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
 
               {/* Action Required Banner if pending requests or affected demos exist */}
               {(pendingInboundRequests.length > 0 || affectedCount > 0) && (
-                <div className="p-4 bg-amber-50 border border-amber-200 dark:bg-amber-950/20 dark:border-amber-900/40 rounded-xl space-y-2">
-                  <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300 font-extrabold text-xs">
+                <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl space-y-2">
+                  <div className="flex items-center gap-2 text-amber-800 font-extrabold text-xs">
                     <AlertTriangle className="h-4 w-4 shrink-0" />
                     Action Required ({pendingInboundRequests.length + affectedCount} items)
                   </div>
@@ -1597,14 +1602,14 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                       );
                       const effectiveMeetLink = demo.meet_link || courseObj?.google_meet_link || null;
                       return (
-                      <div key={demo.id} className="p-3.5 rounded-2xl border border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between gap-3 shadow-card">
+                      <div key={demo.id} className="p-3.5 rounded-2xl border border-slate-100 bg-white flex items-center justify-between gap-3 shadow-card">
                         <div className="space-y-0.5">
-                          <div className="font-black text-xs text-slate-900 dark:text-white flex items-center gap-1.5">
+                          <div className="font-black text-xs text-slate-900 flex items-center gap-1.5">
                             <User className="h-3.5 w-3.5 text-rose-500 shrink-0" />
                             {demo.mentorName}
                           </div>
                           <div className="text-[10px] text-slate-500 font-semibold">{demo.dateStr} • {demo.timeSlot}</div>
-                          <div className="text-[9px] text-amber-500 dark:text-amber-400 font-bold uppercase">{demo.subject} • {getMentorDept(demo.mentorId) || demo.stream}</div>
+                          <div className="text-[9px] text-amber-500 font-bold uppercase">{demo.subject} • {getMentorDept(demo.mentorId) || demo.stream}</div>
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
                           {effectiveMeetLink && (
@@ -1633,7 +1638,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                                 <button
                                   type="button"
                                   disabled
-                                  className="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 border border-slate-200 dark:border-slate-700 rounded-lg text-[10px] font-bold flex items-center gap-1 cursor-not-allowed opacity-80"
+                                  className="px-3 py-1.5 bg-slate-100 text-slate-400 border border-slate-200 rounded-lg text-[10px] font-bold flex items-center gap-1 cursor-not-allowed opacity-80"
                                   title={timing.reason}
                                 >
                                   <Clock className="h-3 w-3 text-slate-400" /> {timing.badgeText}
@@ -1645,7 +1650,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                                 <button
                                   type="button"
                                   disabled
-                                  className="px-3 py-1.5 bg-rose-50 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/50 rounded-lg text-[10px] font-bold flex items-center gap-1 cursor-not-allowed opacity-75"
+                                  className="px-3 py-1.5 bg-rose-50 text-rose-600 border border-rose-200 rounded-lg text-[10px] font-bold flex items-center gap-1 cursor-not-allowed opacity-75"
                                   title={timing.reason}
                                 >
                                   <Lock className="h-3 w-3 text-rose-500" /> Slot Expired
@@ -1657,7 +1662,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                                 type="button"
                                 onClick={() => handleOpenEvaluate(demo)}
                                 className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[10px] font-extrabold cursor-pointer shadow-xs flex items-center gap-1 border border-emerald-500 animate-pulse"
-                                title="Time slot active! Click to evaluate."
+                                title="Tap to evaluate."
                               >
                                 <CheckSquare className="h-3 w-3" /> Evaluate Session
                               </button>
@@ -1668,8 +1673,8 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                     ); })}
                   </div>
                 ) : (
-                  <div className="py-8 text-center text-slate-400 text-xs font-bold italic bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl">
-                    No confirmed demos scheduled for today ({todayStr}).
+                  <div className="py-8 text-center text-slate-400 text-xs font-bold italic bg-white border border-slate-200/80 rounded-xl">
+                    No demos today ({todayStr}).
                   </div>
                 )}
               </Panel>
@@ -1681,7 +1686,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                 >
                   <div className="space-y-5">
                     {/* Sub-tab Status Filters */}
-                <div className="flex items-center gap-2 border-b border-slate-200/80 dark:border-slate-800 pb-3 overflow-x-auto">
+                <div className="flex items-center gap-2 border-b border-slate-200/80 pb-3 overflow-x-auto">
                   {[
                     { label: "All L&D Sessions", value: "All" },
                     { label: "Confirmed", value: "Confirmed" },
@@ -1694,8 +1699,8 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                       type="button"
                       onClick={() => { setFilterStatus(tab.value); setPage(1); }}
                       className={`px-3.5 py-1.5 rounded-lg text-xs font-black transition-all cursor-pointer whitespace-nowrap ${filterStatus === tab.value
-                          ? "bg-zinc-900 text-white shadow-2xs"
-                          : "bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300"
+                          ? "bg-slate-900 text-white shadow-2xs"
+                          : "bg-slate-100 hover:bg-slate-200 text-slate-600"
                         }`}
                     >
                       {tab.label}
@@ -1704,27 +1709,27 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                 </div>
 
                 {/* Filter Toolbar */}
-                <div className="bg-slate-50/70 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 p-3.5 rounded-2xl">
+                <div className="bg-slate-50/70 border border-slate-100 p-3.5 rounded-2xl">
                   <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                     <select aria-label="Campus filter" value={filterCollege} onChange={e => { setFilterCollege(e.target.value); setPage(1); }}
-                      className="px-3 py-2 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer">
+                      className="px-3 py-2 rounded-2xl border border-slate-200 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer">
                       <option value="All">All Colleges</option>
                       {uniqueColleges.map(c => <option key={c} value={c}>{c}</option>)}
                     </select>
                     <select aria-label="Subject filter" value={filterSubject} onChange={e => { setFilterSubject(e.target.value); setPage(1); }}
-                      className="px-3 py-2 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer">
+                      className="px-3 py-2 rounded-2xl border border-slate-200 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer">
                       <option value="All">All Subjects</option>
                       {uniqueSubjects.map(s => <option key={s} value={s}>{s}</option>)}
                     </select>
                     <select aria-label="Mentor group filter" value={filterGroup} onChange={e => { setFilterGroup(e.target.value); setPage(1); }}
-                      className="px-3 py-2 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer">
+                      className="px-3 py-2 rounded-2xl border border-slate-200 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer">
                       <option value="All">All Groups</option>
                       {uniqueGroups.map(g => <option key={g} value={g}>{g}</option>)}
                     </select>
                     <div className="relative">
                       <Search className="h-3.5 w-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                       <input type="text" placeholder="Search mentor, date, subject..." value={searchQuery} onChange={e => { setSearchQuery(e.target.value); setPage(1); }}
-                        className="w-full pl-8 pr-8 py-2 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500" />
+                        className="w-full pl-8 pr-8 py-2 rounded-2xl border border-slate-200 bg-white text-xs font-bold text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500" />
                       {searchQuery && (
                         <button
                           type="button"
@@ -1743,37 +1748,37 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                 <div className="grid grid-cols-1 gap-4">
                   {paginatedDemos.length > 0 ? (
                     paginatedDemos.map(demo => (
-                      <div key={demo.id} className="p-4 rounded-2xl border border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-card space-y-3.5 hover:border-rose-300/80 dark:hover:border-rose-800 transition-all">
+                      <div key={demo.id} className="p-4 rounded-2xl border border-slate-100 bg-white shadow-card space-y-3.5 hover:border-rose-300/80 transition-all">
                         {/* Sub-boxes Grid */}
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                          <div className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-lg border border-slate-100 dark:border-slate-800">
+                          <div className="p-3 bg-slate-50 rounded-lg border border-slate-100">
                             <span className="text-[8.5px] font-black uppercase tracking-wider text-slate-400 block mb-0.5">Mentor</span>
-                            <span className="text-xs font-black text-slate-900 dark:text-white truncate block flex items-center gap-1">
+                            <span className="text-xs font-black text-slate-900 truncate block flex items-center gap-1">
                               <User className="h-3.5 w-3.5 text-rose-500 shrink-0" />
                               {demo.mentorName}
                             </span>
                           </div>
-                          <div className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-lg border border-slate-100 dark:border-slate-800">
+                          <div className="p-3 bg-slate-50 rounded-lg border border-slate-100">
                             <span className="text-[8.5px] font-black uppercase tracking-wider text-slate-400 block mb-0.5">Group & Campus</span>
-                            <span className="text-xs font-black text-amber-500 dark:text-amber-400 truncate block">
+                            <span className="text-xs font-black text-amber-500 truncate block">
                               {getMentorDept(demo.mentorId) || demo.stream || "General"}
                             </span>
                             <span className="text-[9px] text-slate-400 font-semibold truncate block">{getMentorCollege(demo.mentorId)}</span>
                           </div>
-                          <div className="p-3 bg-rose-50/40 dark:bg-rose-950/20 rounded-lg border border-rose-100 dark:border-rose-900/40">
-                            <span className="text-[8.5px] font-black uppercase tracking-wider text-rose-600 dark:text-rose-400 block mb-0.5">Subject & Head SME</span>
-                            <span className="text-xs font-black text-rose-700 dark:text-rose-300 truncate block">{demo.subject}</span>
+                          <div className="p-3 bg-rose-50/40 rounded-lg border border-rose-100">
+                            <span className="text-[8.5px] font-black uppercase tracking-wider text-rose-600 block mb-0.5">Subject & Head SME</span>
+                            <span className="text-xs font-black text-rose-700 truncate block">{demo.subject}</span>
                             <span className="text-[9px] text-slate-400 font-semibold truncate block">Head: {currentSME.name}</span>
                           </div>
-                          <div className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-lg border border-slate-100 dark:border-slate-800">
+                          <div className="p-3 bg-slate-50 rounded-lg border border-slate-100">
                             <span className="text-[8.5px] font-black uppercase tracking-wider text-slate-400 block mb-0.5">L&D Session Time</span>
-                            <span className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate block font-mono">{demo.dateStr}</span>
+                            <span className="text-xs font-bold text-slate-800 truncate block font-mono">{demo.dateStr}</span>
                             <span className="text-[9px] text-slate-500 font-medium block">{demo.timeSlot}</span>
                           </div>
                         </div>
 
                         {/* Card Action Row with unified buttons & Timetable shortcut */}
-                        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800/80">
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
                           <div className="flex items-center gap-2">
                             <span className="text-[10px] font-extrabold uppercase text-slate-400">Status:</span>
                             {renderStatusBadge(demo.status)}
@@ -1782,7 +1787,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                             <button
                               type="button"
                               onClick={() => handleTabChange("availability")}
-                              className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-lg text-xs font-bold border border-slate-200/80 dark:border-slate-700 transition-all cursor-pointer flex items-center gap-1"
+                              className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold border border-slate-200/80 transition-all cursor-pointer flex items-center gap-1"
                               title="Show on Availability Calendar"
                             >
                               <Calendar className="h-3.5 w-3.5" /> Timetable
@@ -1801,7 +1806,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                                       <button
                                         type="button"
                                         disabled
-                                        className="px-3.5 py-1.5 bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-bold flex items-center gap-1 cursor-not-allowed opacity-80"
+                                        className="px-3.5 py-1.5 bg-slate-100 text-slate-400 border border-slate-200 rounded-lg text-xs font-bold flex items-center gap-1 cursor-not-allowed opacity-80"
                                         title={timing.reason}
                                       >
                                         <Clock className="h-3.5 w-3.5 text-slate-400" /> Upcoming
@@ -1813,7 +1818,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                                       <button
                                         type="button"
                                         disabled
-                                        className="px-3.5 py-1.5 bg-rose-50 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/50 rounded-lg text-xs font-bold flex items-center gap-1 cursor-not-allowed opacity-75"
+                                        className="px-3.5 py-1.5 bg-rose-50 text-rose-600 border border-rose-200 rounded-lg text-xs font-bold flex items-center gap-1 cursor-not-allowed opacity-75"
                                         title={timing.reason}
                                       >
                                         <Lock className="h-3.5 w-3.5 text-rose-500" /> Slot Expired
@@ -1826,7 +1831,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                                     </button>
                                   );
                                 })()}
-                                <button onClick={() => handleOpenSwapModal(demo)} className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-lg text-xs font-bold border border-slate-200 dark:border-slate-700 transition-all cursor-pointer flex items-center gap-1">
+                                <button onClick={() => handleOpenSwapModal(demo)} className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold border border-slate-200 transition-all cursor-pointer flex items-center gap-1">
                                   <RefreshCw className="h-3.5 w-3.5" /> Reallocate
                                 </button>
                               </>
@@ -1840,8 +1845,8 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                       </div>
                     ))
                   ) : (
-                    <div className="p-10 text-center text-slate-400 text-xs font-bold italic bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl shadow-card">
-                      No L&D sessions found matching your filters.
+                    <div className="p-10 text-center text-slate-400 text-xs font-bold italic bg-white border border-slate-100 rounded-2xl shadow-card">
+                      No L&D sessions match filters.
                     </div>
                   )}
                 </div>
@@ -1868,7 +1873,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
       {activeTab === "weekly_plans" && (
             <WeeklyPlanViewer
               role="sme"
-              reviewerName={currentSME?.name || "Subject Matter Expert"}
+              reviewerName={currentSME?.name || "SME"}
               allColleges={colleges.map(c => ({ id: c.id, name: c.name }))}
               smeScope={smeScope}
             />
@@ -1878,7 +1883,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
           {activeTab === "skill_approvals" && (
             <SkillTrackerPanel
               role="sme"
-              reviewerName={currentSME?.name || "Subject Matter Expert"}
+              reviewerName={currentSME?.name || "SME"}
               smeScope={smeScope}
             />
           )}
@@ -1887,15 +1892,15 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
           {activeTab === "eval_criteria" && (
             <div className="space-y-6">
               {/* Sub-tab Switcher: Scoring Rubric vs Department Compliance */}
-              <div className="flex items-center justify-between gap-4 p-2 bg-slate-100 dark:bg-slate-800/80 rounded-2xl border border-slate-200 dark:border-slate-700/80">
-                <div className="flex items-center gap-1.5 p-1 bg-white dark:bg-slate-900 rounded-xl shadow-2xs border border-slate-200/70 dark:border-slate-800">
+              <div className="flex items-center justify-between gap-4 p-2 bg-slate-100 rounded-2xl border border-slate-200">
+                <div className="flex items-center gap-1.5 p-1 bg-white rounded-xl shadow-2xs border border-slate-200/70">
                   <button
                     type="button"
                     onClick={() => setEvalCriteriaSubTab("rubric")}
                     className={`px-4 py-2 rounded-lg text-xs font-black uppercase tracking-wider transition-all cursor-pointer flex items-center gap-2 ${
                       evalCriteriaSubTab === "rubric"
-                        ? "bg-zinc-900 text-white shadow-xs"
-                        : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                        ? "bg-slate-900 text-white shadow-xs"
+                        : "text-slate-600 hover:text-slate-900"
                     }`}
                   >
                     <Award className="h-3.5 w-3.5" />
@@ -1906,8 +1911,8 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                     onClick={() => setEvalCriteriaSubTab("compliance")}
                     className={`px-4 py-2 rounded-lg text-xs font-black uppercase tracking-wider transition-all cursor-pointer flex items-center gap-2 ${
                       evalCriteriaSubTab === "compliance"
-                        ? "bg-zinc-900 text-white shadow-xs"
-                        : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                        ? "bg-slate-900 text-white shadow-xs"
+                        : "text-slate-600 hover:text-slate-900"
                     }`}
                   >
                     <ClipboardCheck className="h-3.5 w-3.5" />
@@ -1915,7 +1920,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                   </button>
                 </div>
 
-                <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400 pr-2 hidden sm:block">
+                <div className="text-[11px] font-bold text-slate-500 pr-2 hidden sm:block">
                   {evalCriteriaSubTab === "rubric" ? "Active: Faculty Demo Scoring Scale" : "Active: Department Checklist Parameters"}
                 </div>
               </div>
@@ -1928,9 +1933,9 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                 >
                   <div className="space-y-4">
                     {/* Top Bar: Summary & Restore Defaults */}
-                    <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-slate-50/70 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 rounded-2xl shadow-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-slate-50/70 border border-slate-100 rounded-2xl shadow-xs">
                       <div className="space-y-0.5">
-                        <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
+                        <span className="text-xs font-bold text-slate-800 block">
                           Default Standard Evaluation Rubric (10 Parameters • Max {MAX_CRITERION_MARKS} Marks Each)
                         </span>
                         <p className="text-[10px] text-slate-400 font-medium">
@@ -1940,7 +1945,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                       <button
                         type="button"
                         onClick={handleResetCriteriaDefaults}
-                        className="px-3.5 py-2 rounded-xl text-xs font-extrabold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all cursor-pointer shadow-2xs flex items-center gap-1.5"
+                        className="px-3.5 py-2 rounded-xl text-xs font-extrabold text-slate-700 bg-white border border-slate-200 hover:bg-slate-100 transition-all cursor-pointer shadow-2xs flex items-center gap-1.5"
                       >
                         <RotateCcw className="h-3.5 w-3.5 text-slate-500" />
                         <span>Restore Defaults</span>
@@ -1948,12 +1953,12 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                     </div>
 
                     {/* Summary Bar */}
-                    <div className="flex flex-wrap justify-between items-center gap-2 px-4 py-2.5 bg-amber-50/50 dark:bg-zinc-900/20 border border-amber-200 dark:border-zinc-800/40 rounded-xl text-xs font-bold">
-                      <span className="text-slate-700 dark:text-slate-300">
+                    <div className="flex flex-wrap justify-between items-center gap-2 px-4 py-2.5 bg-amber-50/50 border border-amber-200 rounded-xl text-xs font-bold">
+                      <span className="text-slate-700">
                         Total Criteria: <strong>{criteriaList.length}</strong>{" "}
                         <span className="text-[10px] font-semibold text-slate-500">(max {MAX_CRITERION_MARKS} marks each; scaled to /5 threshold)</span>
                       </span>
-                      <span className="text-amber-700 dark:text-amber-400 font-extrabold">
+                      <span className="text-amber-700 font-extrabold">
                         Cumulative Scale: {totalMaxMarks} Marks (Normalized: 5.00 / 5)
                       </span>
                     </div>
@@ -1961,12 +1966,12 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                     {/* Criteria List */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                       {criteriaList.map(crit => (
-                        <div key={crit.key} className="p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between gap-3 shadow-xs">
+                        <div key={crit.key} className="p-3.5 rounded-xl border border-slate-200/80 bg-white flex items-center justify-between gap-3 shadow-xs">
                           <div className="space-y-0.5 flex-1 truncate">
-                            <span className="text-xs font-bold text-slate-800 dark:text-slate-100 block truncate">{crit.label}</span>
+                            <span className="text-xs font-bold text-slate-800 block truncate">{crit.label}</span>
                             <span className="text-[10px] text-slate-400 font-semibold">Weightage: Max {crit.max} marks</span>
                           </div>
-                          <span className="px-2.5 py-1 text-[10px] font-black rounded-lg bg-amber-50 dark:bg-zinc-900/40 text-amber-800 dark:text-amber-400 border border-amber-200 dark:border-zinc-800">
+                          <span className="px-2.5 py-1 text-[10px] font-black rounded-lg bg-amber-50 text-amber-800 border border-amber-200">
                             Max {crit.max}
                           </span>
                         </div>
@@ -1988,12 +1993,12 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
           {activeTab === "more_menu" && (
             <div className="space-y-4 animate-fadeIn">
               <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                <div className="h-10 w-10 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center shrink-0">
                   <Menu className="h-5 w-5" />
                 </div>
                 <div>
-                  <h2 className="text-base font-black text-slate-900 dark:text-white">More SME Workspaces</h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Additional evaluation and tracking portals.</p>
+                  <h2 className="text-base font-black text-slate-900">More SME Workspaces</h2>
+                  <p className="text-xs text-slate-500 font-medium">Additional evaluation and tracking portals.</p>
                 </div>
               </div>
 
@@ -2004,21 +2009,21 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                     label: "Skill Approvals",
                     subtitle: "Verify & approve student coding milestones",
                     icon: GraduationCap,
-                    bg: "bg-amber-50 text-amber-500 dark:bg-zinc-900/40 dark:text-amber-400"
+                    bg: "bg-amber-50 text-amber-500"
                   },
                   {
                     id: "eval_criteria",
                     label: "Evaluation Criteria",
                     subtitle: "Rubrics, scoring parameters & checklist",
                     icon: SlidersHorizontal,
-                    bg: "bg-amber-50 text-amber-700 dark:bg-zinc-900/40 dark:text-amber-400"
+                    bg: "bg-amber-50 text-amber-700"
                   },
                   {
                     id: "leaves",
                     label: "Leaves",
                     subtitle: "Mark leave & notify mentors under you",
                     icon: Calendar,
-                    bg: "bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400",
+                    bg: "bg-rose-50 text-rose-600",
                     count: activeUpcomingLeavesCount
                   },
                   {
@@ -2026,7 +2031,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                     label: "Reallocation Requests",
                     subtitle: "Manage demo swaps and leave requests",
                     icon: RefreshCw,
-                    bg: "bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400",
+                    bg: "bg-amber-50 text-amber-600",
                     count: pendingInboundRequests.length + affectedCount
                   },
                   {
@@ -2034,7 +2039,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                     label: "Evaluation History",
                     subtitle: "Archives of completed demo evaluations",
                     icon: FileText,
-                    bg: "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400",
+                    bg: "bg-emerald-50 text-emerald-600",
                     count: completedCount
                   },
                   {
@@ -2042,7 +2047,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                     label: "My Profile",
                     subtitle: "Your profile, subjects & assigned demos",
                     icon: User,
-                    bg: "bg-slate-100 text-slate-600 dark:bg-slate-900/40 dark:text-slate-300",
+                    bg: "bg-slate-100 text-slate-600",
                     count: 0
                   }
                 ].map((item) => {
@@ -2052,15 +2057,15 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                       key={item.id}
                       type="button"
                       onClick={() => handleTabChange(item.id as any)}
-                      className="p-4 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl text-left hover:border-amber-400 hover:ring-2 hover:ring-amber-500/20 transition-all flex items-center justify-between gap-3 shadow-card cursor-pointer group"
+                      className="p-4 bg-white border border-slate-200/80 rounded-2xl text-left hover:border-amber-400 hover:ring-2 hover:ring-amber-500/20 transition-all flex items-center justify-between gap-3 shadow-card cursor-pointer group"
                     >
                       <div className="flex items-center gap-3.5 min-w-0">
                         <div className={`h-10 w-10 rounded-xl ${item.bg} flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform`}>
                           <Icon className="h-5 w-5" />
                         </div>
                         <div className="min-w-0">
-                          <span className="block text-xs font-bold text-slate-800 dark:text-slate-200 truncate">{item.label}</span>
-                          <span className="text-[10px] text-slate-400 dark:text-slate-500 font-medium block truncate">{item.subtitle}</span>
+                          <span className="block text-xs font-bold text-slate-800 truncate">{item.label}</span>
+                          <span className="text-[10px] text-slate-400 font-medium block truncate">{item.subtitle}</span>
                         </div>
                       </div>
                       {Boolean(item.count) && (
@@ -2079,10 +2084,10 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
           {activeTab === "availability" && (
             <div className="space-y-6">
               {/* Top Banner Card: Clean Summary */}
-              <div className="p-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-card flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div className="p-5 bg-white rounded-2xl border border-slate-100 shadow-card flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="space-y-1">
-                  <h3 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
-                    <SlidersHorizontal className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+                  <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
+                    <SlidersHorizontal className="h-5 w-5 text-amber-600" />
                     SME Working Windows & Schedule Settings
                   </h3>
                   <p className="text-xs text-slate-500 font-medium max-w-2xl">
@@ -2103,10 +2108,10 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                         <div
                           key={d}
                           onClick={() => { setSelectedAvailDay(d); setShowAvailModal(true); }}
-                          className="px-2.5 py-1 bg-sunken dark:bg-slate-800/60 hover:bg-white dark:hover:bg-slate-800 rounded-lg border border-slate-200 inset-shadow-well/80 dark:border-slate-700 text-[10px] font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5 cursor-pointer transition-all"
-                          title="Click to configure this day"
+                          className="px-2.5 py-1 bg-sunken hover:bg-white rounded-lg border border-slate-200 inset-shadow-well/80 text-[10px] font-bold text-slate-700 flex items-center gap-1.5 cursor-pointer transition-all"
+                          title="Tap to configure day"
                         >
-                          <span className="font-extrabold text-slate-900 dark:text-amber-400">{d.slice(0, 3)}:</span>
+                          <span className="font-extrabold text-slate-900">{d.slice(0, 3)}:</span>
                           {wins.length === 0 ? (
                             <span className="text-slate-400">9–5:30 (Default)</span>
                           ) : (
@@ -2138,20 +2143,20 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
               >
                 <div className="space-y-6">
                   {/* Legend & Action Bar */}
-                  <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800 text-xs font-bold">
+                  <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 bg-slate-50 rounded-xl border border-slate-100 text-xs font-bold">
                     <div className="flex flex-wrap items-center gap-2.5">
                       <span className="text-[10px] font-black uppercase text-slate-400">Legend:</span>
-                      <span className="px-2.5 py-1 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 rounded-md text-[10px] font-bold">Free L&D Slot</span>
-                      <span className="px-2.5 py-1 bg-amber-50 text-amber-800 dark:bg-zinc-900/40 dark:text-amber-400 border border-amber-200 dark:border-zinc-800 rounded-md text-[10px] font-bold">Training / Workshop Time</span>
-                      <span className="px-2.5 py-1 bg-rose-100 text-rose-800 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-200 dark:border-rose-800 rounded-md text-[10px] font-bold">Confirmed L&D (Booked)</span>
-                      <span className="px-2.5 py-1 bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700 rounded-md text-[10px] font-bold">Class / Duty</span>
-                      <span className="px-2.5 py-1 bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded-md text-[10px] font-bold">Leave</span>
+                      <span className="px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-md text-[10px] font-bold">Free L&D Slot</span>
+                      <span className="px-2.5 py-1 bg-amber-50 text-amber-800 border border-amber-200 rounded-md text-[10px] font-bold">Training / Workshop Time</span>
+                      <span className="px-2.5 py-1 bg-rose-100 text-rose-800 border border-rose-200 rounded-md text-[10px] font-bold">Confirmed L&D (Booked)</span>
+                      <span className="px-2.5 py-1 bg-slate-100 text-slate-700 border border-slate-200 rounded-md text-[10px] font-bold">Class / Duty</span>
+                      <span className="px-2.5 py-1 bg-amber-50 text-amber-700 border border-amber-200 rounded-md text-[10px] font-bold">Leave</span>
                     </div>
 
                     <button
                       type="button"
                       onClick={() => setShowAvailModal(true)}
-                      className="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white dark:bg-amber-500 dark:hover:bg-amber-400 dark:text-slate-950 shadow-xs flex items-center gap-2 cursor-pointer transition-all shrink-0 ml-auto"
+                      className="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white shadow-xs flex items-center gap-2 cursor-pointer transition-all shrink-0 ml-auto"
                     >
                       <SlidersHorizontal className="h-3.5 w-3.5" />
                       Edit My Timings & Windows
@@ -2159,20 +2164,20 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                   </div>
 
                   {/* Time-Slot Availability Matrix Grid */}
-                  <div className="overflow-x-auto border border-slate-200/80 dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 shadow-xs">
+                  <div className="overflow-x-auto border border-slate-200/80 rounded-xl bg-white shadow-xs">
                     <table className="w-full text-center text-xs min-w-[650px]">
                       <thead>
-                        <tr className="bg-slate-100/80 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-800 text-[10px] font-black uppercase text-slate-500 tracking-wider">
+                        <tr className="bg-slate-100/80 border-b border-slate-200 text-[10px] font-black uppercase text-slate-500 tracking-wider">
                           <th className="p-3 text-left">Time Slot</th>
                           {weekDates.map(w => (
                             <th key={w.dateStr} className="p-3">{w.day} ({w.dateStr?.split(" ").slice(0, 2).join(" ")})</th>
                           ))}
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-bold">
+                      <tbody className="divide-y divide-slate-100 font-bold">
                         {matrixTimeSlots.map(timeRange => (
-                          <tr key={timeRange} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
-                            <td className="p-3 text-left font-mono text-[10.5px] font-black text-slate-700 dark:text-slate-300 bg-slate-50/30 dark:bg-slate-900/50 whitespace-nowrap">{timeRange}</td>
+                          <tr key={timeRange} className="hover:bg-slate-50/50 transition-colors">
+                            <td className="p-3 text-left font-mono text-[10.5px] font-black text-slate-700 bg-slate-50/30 whitespace-nowrap">{timeRange}</td>
                             {weekDates.map(w => {
                               const startTimePart = timeRange.split("-")[0]?.trim() || timeRange;
                               const slotMin = parseTimeToMin(startTimePart);
@@ -2197,7 +2202,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                               if (isLeave) {
                                 return (
                                   <td key={w.dateStr} className="p-2">
-                                    <span className="px-2.5 py-1.5 bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400 border border-amber-200 dark:border-amber-800 rounded-lg text-[10px] font-black block">
+                                    <span className="px-2.5 py-1.5 bg-amber-50 text-amber-700 border border-amber-200 rounded-lg text-[10px] font-black block">
                                       Leave
                                     </span>
                                   </td>
@@ -2207,7 +2212,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                                   <td key={w.dateStr} className="p-2">
                                     <span
                                       onClick={() => handleOpenEvaluate(demoOnSlot)}
-                                      className="px-2.5 py-1.5 bg-rose-100 text-rose-800 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-200 dark:border-rose-800 rounded-lg text-[10px] font-black block cursor-pointer hover:scale-[1.02] transition-transform"
+                                      className="px-2.5 py-1.5 bg-rose-100 text-rose-800 border border-rose-200 rounded-lg text-[10px] font-black block cursor-pointer hover:scale-[1.02] transition-transform"
                                     >
                                       Demo ({demoOnSlot.mentorName?.split(" ")[0]})
                                     </span>
@@ -2216,7 +2221,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                               } else if (matchingWin && (matchingWin.slot_type === "training" || matchingWin.slotType === "training")) {
                                 return (
                                   <td key={w.dateStr} className="p-2">
-                                    <span className="px-2.5 py-1.5 bg-amber-50 text-amber-800 dark:bg-zinc-900/30 dark:text-amber-400 border border-amber-200 dark:border-zinc-800 rounded-lg text-[10px] font-bold block">
+                                    <span className="px-2.5 py-1.5 bg-amber-50 text-amber-800 border border-amber-200 rounded-lg text-[10px] font-bold block">
                                       Training Time
                                     </span>
                                   </td>
@@ -2224,7 +2229,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                               } else if (matchingWin && (matchingWin.slot_type === "other" || matchingWin.slotType === "other")) {
                                 return (
                                   <td key={w.dateStr} className="p-2">
-                                    <span className="px-2.5 py-1.5 bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded-lg text-[10px] font-bold block truncate" title={matchingWin.notes || "Other Duty"}>
+                                    <span className="px-2.5 py-1.5 bg-amber-50 text-amber-700 border border-amber-200 rounded-lg text-[10px] font-bold block truncate" title={matchingWin.notes || "Other Duty"}>
                                       {matchingWin.notes || "Other Duty"}
                                     </span>
                                   </td>
@@ -2232,7 +2237,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                               } else if (matchingWin) {
                                 return (
                                   <td key={w.dateStr} className="p-2">
-                                    <span className="px-2.5 py-1.5 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 rounded-lg text-[10px] font-black block">
+                                    <span className="px-2.5 py-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg text-[10px] font-black block">
                                       Free Demo Slot
                                     </span>
                                   </td>
@@ -2240,7 +2245,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                               } else {
                                 return (
                                   <td key={w.dateStr} className="p-2">
-                                    <span className="px-2.5 py-1.5 bg-slate-50 text-slate-400 dark:bg-slate-800/30 dark:text-slate-500 rounded-lg text-[10px] font-medium block">
+                                    <span className="px-2.5 py-1.5 bg-slate-50 text-slate-400 rounded-lg text-[10px] font-medium block">
                                       Off-Duty
                                     </span>
                                   </td>
@@ -2281,15 +2286,15 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
 
                 {/* Quick Action Bar to initiate manual reallocation */}
                 {confirmedDemos.length > 0 && (
-                  <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-100 dark:border-slate-800">
-                    <div className="text-xs text-slate-600 dark:text-slate-300 font-bold">
+                  <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 bg-slate-50 rounded-xl border border-slate-100">
+                    <div className="text-xs text-slate-600 font-bold">
                       Need to reschedule an upcoming demo due to emergency or clash?
                     </div>
                     <button
                       type="button"
                       disabled={Boolean(resolvingSwapId)}
                       onClick={() => handleOpenSwapModal(confirmedDemos[0])}
-                      className="px-3.5 py-1.5 rounded-lg text-xs font-black bg-zinc-900 hover:bg-zinc-800 text-white shadow-2xs flex items-center gap-1.5 cursor-pointer transition-all shrink-0 border border-white/10 disabled:opacity-50"
+                      className="px-3.5 py-1.5 rounded-lg text-xs font-black bg-slate-900 hover:bg-slate-800 text-white shadow-2xs flex items-center gap-1.5 cursor-pointer transition-all shrink-0 border border-white/10 disabled:opacity-50"
                     >
                       <RefreshCw className="h-3.5 w-3.5" /> Reallocate an Upcoming Demo
                     </button>
@@ -2309,7 +2314,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                   <div className="relative flex-1 w-full">
                     <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                     <input type="text" placeholder="Search evaluations by mentor, subject, or date..." value={historySearch} onChange={e => { setHistorySearch(e.target.value); setHistoryPage(1); }}
-                      className="w-full pl-10 pr-9 py-2 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500" />
+                      className="w-full pl-10 pr-9 py-2 rounded-2xl border border-slate-200 bg-white text-xs font-bold text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500" />
                     {historySearch && (
                       <button
                         type="button"
@@ -2324,16 +2329,16 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                   <button
                     type="button"
                     onClick={handleExportHistoryCSV}
-                    className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-lg text-xs font-black border border-slate-200 dark:border-slate-700 transition-all cursor-pointer flex items-center gap-1.5 shrink-0"
+                    className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-black border border-slate-200 transition-all cursor-pointer flex items-center gap-1.5 shrink-0"
                     title="Export completed L&D evaluations and scorecards"
                   >
                     <Download className="h-3.5 w-3.5" /> Export Evaluation History
                   </button>
                 </div>
 
-                <div className="overflow-x-auto border border-slate-200/80 dark:border-slate-800 rounded-lg bg-white dark:bg-slate-900">
+                <div className="overflow-x-auto border border-slate-200/80 rounded-lg bg-white">
                   {paginatedHistory.length > 0 ? (
-                    <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                    <div className="divide-y divide-slate-100">
                       {paginatedHistory.map(demo => {
                         const { breakdown, marksOutOf5, marksNormalized, thresholdMet } = resolveSessionDisplayScores(demo);
                         const checklistItems = parseChecklistSnapshot(demo.checklist);
@@ -2353,41 +2358,41 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                                 setViewEvalSession(demo);
                               }
                             }}
-                            className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/90 dark:hover:bg-slate-800/40 focus:outline-none focus:bg-slate-50/90 dark:focus:bg-slate-800/40 transition-colors cursor-pointer group"
+                            className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/90 focus:outline-none focus:bg-slate-50/90 transition-colors cursor-pointer group"
                           >
                             <div className="flex items-start sm:items-center gap-3 min-w-0">
                               <div className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 border ${
                                 thresholdMet
-                                  ? "bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400 border-emerald-100 dark:border-emerald-900"
-                                  : "bg-rose-50 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400 border-rose-100 dark:border-rose-900"
+                                  ? "bg-emerald-50 text-emerald-600 border-emerald-100"
+                                  : "bg-rose-50 text-rose-600 border-rose-100"
                               }`}>
                                 <Award className="h-5 w-5" />
                               </div>
                               <div className="min-w-0 space-y-0.5">
                                 <div className="flex flex-wrap items-center gap-1.5">
-                                  <h3 className="text-xs font-extrabold text-slate-900 dark:text-white truncate">{demo.mentorName}</h3>
+                                  <h3 className="text-xs font-extrabold text-slate-900 truncate">{demo.mentorName}</h3>
                                   {demo.week ? (
-                                    <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[9px] font-extrabold uppercase">
+                                    <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[9px] font-extrabold uppercase">
                                       Week {demo.week}
                                     </span>
                                   ) : null}
                                   <span className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase border ${
                                     thresholdMet
-                                      ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-300 dark:border-emerald-800"
-                                      : "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/30 dark:text-rose-300 dark:border-rose-800"
+                                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                      : "bg-rose-50 text-rose-700 border-rose-200"
                                   }`}>
                                     {thresholdMet ? "Pass >= 3.5/5" : "Below Threshold"}
                                   </span>
                                   {unmetChecks > 0 ? (
-                                    <span className="px-1.5 py-0.5 rounded bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 text-[9px] font-bold">
+                                    <span className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[9px] font-bold">
                                       {unmetChecks} Unmet Check{unmetChecks > 1 ? "s" : ""}
                                     </span>
                                   ) : null}
                                 </div>
-                                <p className="text-[10px] text-slate-500 dark:text-slate-400 font-semibold truncate">
+                                <p className="text-[10px] text-slate-500 font-semibold truncate">
                                   {demo.dateStr}{demo.timeSlot ? ` • ${demo.timeSlot}` : ""} • {demo.subject}{demo.stream ? ` (${demo.stream})` : ""}
                                 </p>
-                                <p className="text-[9.5px] text-amber-600 dark:text-amber-400 font-bold truncate">
+                                <p className="text-[9.5px] text-amber-600 font-bold truncate">
                                   {collegeName || "Campus N/A"}
                                   {demo.smeName ? <span className="text-slate-400 font-semibold"> • SME: {demo.smeName}</span> : null}
                                   {checklistItems.length > 0 ? (
@@ -2404,7 +2409,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                                 <span className="text-[8px] font-black uppercase text-slate-400 block">Final Mark</span>
                                 <div className="flex items-baseline gap-1.5 sm:justify-end">
                                   <span className={`text-sm font-black ${
-                                    marksOutOf5 >= 3.5 ? "text-emerald-600 dark:text-emerald-400" : marksOutOf5 >= 2.5 ? "text-amber-600 dark:text-amber-400" : "text-rose-600 dark:text-rose-400"
+                                    marksOutOf5 >= 3.5 ? "text-emerald-600" : marksOutOf5 >= 2.5 ? "text-amber-600" : "text-rose-600"
                                   }`}>
                                     {marksOutOf5} / 5
                                   </span>
@@ -2417,7 +2422,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                                   e.stopPropagation();
                                   setViewEvalSession(demo);
                                 }}
-                                className="px-3.5 py-1.5 bg-emerald-50 group-hover:bg-emerald-100 dark:bg-emerald-950/30 dark:group-hover:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 rounded-lg text-xs font-extrabold flex items-center gap-1 transition-all cursor-pointer"
+                                className="px-3.5 py-1.5 bg-emerald-50 group-hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-lg text-xs font-extrabold flex items-center gap-1 transition-all cursor-pointer"
                               >
                                 <Eye className="h-3.5 w-3.5" /> View Details
                               </button>
@@ -2428,13 +2433,13 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                     </div>
                   ) : (
                     <div className="p-10 text-center text-slate-400 text-xs font-bold italic">
-                      {historySearch ? "No evaluations match your search." : "No completed evaluations recorded yet."}
+                      {historySearch ? "No matches." : "No evaluations yet."}
                     </div>
                   )}
 
                   {/* History Pagination */}
                   {filteredHistory.length > 0 && (
-                    <div className="p-3 border-t border-slate-100 dark:border-slate-800">
+                    <div className="p-3 border-t border-slate-100">
                       <Pagination
                         currentPage={historyPage}
                         totalItems={filteredHistory.length}
@@ -2455,38 +2460,38 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
               {/* Quick Action: Mark Today as Leave */}
               <div className={`p-5 rounded-2xl border shadow-card flex flex-col lg:flex-row lg:items-center justify-between gap-4 ${
                 todaySmeLeave
-                  ? "bg-amber-50/70 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800/70"
-                  : "bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800"
+                  ? "bg-amber-50/70 border-amber-200"
+                  : "bg-white border-slate-200/80"
               }`}>
                 <div className="space-y-1.5 min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <div className={`p-2 rounded-xl ${
                       todaySmeLeave
-                        ? "bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300"
-                        : "bg-amber-50 text-amber-700 dark:bg-zinc-900/40 dark:text-amber-400"
+                        ? "bg-amber-100 text-amber-700"
+                        : "bg-amber-50 text-amber-700"
                     }`}>
                       <Calendar className="h-4 w-4" />
                     </div>
-                    <h2 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wide">
+                    <h2 className="text-sm font-black text-slate-900 uppercase tracking-wide">
                       Today&apos;s Leave Status ({todayStr})
                     </h2>
                     <span className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase border ${
                       todaySmeLeave
-                        ? "bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-900/50 dark:text-amber-200 dark:border-amber-700"
-                        : "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800"
+                        ? "bg-amber-100 text-amber-800 border-amber-300"
+                        : "bg-emerald-50 text-emerald-700 border-emerald-200"
                     }`}>
                       {todaySmeLeave ? `On Leave (${todaySmeLeave.leave_type || "Leave"})` : "Available Today"}
                     </span>
                   </div>
 
                   {todaySmeLeave ? (
-                    <p className="text-xs text-slate-600 dark:text-slate-300 font-semibold">
+                    <p className="text-xs text-slate-600 font-semibold">
                       Today is marked as <strong>{todaySmeLeave.leave_type || "Leave"}</strong>
                       {todaySmeLeave.reason ? ` — "${todaySmeLeave.reason}"` : ""}.{" "}
                       Notified <strong>{todaySmeLeave.notified_mentor_count ?? 0}</strong> mentor{(todaySmeLeave.notified_mentor_count ?? 0) === 1 ? "" : "s"} under you.
                     </p>
                   ) : (
-                    <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                    <p className="text-xs text-slate-500 font-medium">
                       One click marks <strong>Today ({todayStr})</strong> as leave and immediately notifies{" "}
                       <strong>{targetMentorsForToday.mentors.length}</strong> mentor{targetMentorsForToday.mentors.length === 1 ? "" : "s"} assigned under you.
                     </p>
@@ -2498,7 +2503,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                     type="button"
                     disabled={cancellingLeaveId === todaySmeLeave.id}
                     onClick={() => handleCancelSmeLeave(todaySmeLeave.id)}
-                    className="px-4 py-2.5 rounded-xl text-xs font-extrabold border border-rose-200 bg-white hover:bg-rose-50 text-rose-700 dark:bg-slate-900 dark:border-rose-800 dark:text-rose-300 dark:hover:bg-rose-950/30 transition-all cursor-pointer shrink-0 disabled:opacity-50"
+                    className="px-4 py-2.5 rounded-xl text-xs font-extrabold border border-rose-200 bg-white hover:bg-rose-50 text-rose-700 transition-all cursor-pointer shrink-0 disabled:opacity-50"
                   >
                     {cancellingLeaveId === todaySmeLeave.id ? "Cancelling..." : "Cancel Today's Leave"}
                   </button>
@@ -2509,7 +2514,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                       value={todayLeaveReason}
                       onChange={(e) => setTodayLeaveReason(e.target.value)}
                       placeholder="Quick reason (optional)..."
-                      className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500 sm:w-56"
+                      className="px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500 sm:w-56"
                     />
                     <button
                       type="button"
@@ -2523,7 +2528,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                           isQuickToday: true
                         })
                       }
-                      className="px-4 py-2.5 rounded-xl text-xs font-black bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-amber-500 dark:hover:bg-amber-400 dark:text-slate-950 shadow-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
+                      className="px-4 py-2.5 rounded-xl text-xs font-black bg-slate-900 hover:bg-slate-800 text-white shadow-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
                     >
                       <Send className="h-3.5 w-3.5" />
                       {savingSmeLeave ? "Sending Alerts..." : `Mark Today as Leave (${targetMentorsForToday.mentors.length} Mentors)`}
@@ -2539,12 +2544,12 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                     <div className="space-y-4">
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div>
-                          <label className="text-[10px] font-black uppercase text-slate-500 dark:text-slate-400 block mb-1">Leave Type</label>
+                          <label className="text-[10px] font-black uppercase text-slate-500 block mb-1">Leave Type</label>
                           <select
                             value={leaveType}
                             onChange={(e) => setLeaveType(e.target.value)}
                             aria-label="Leave type"
-                            className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-800 dark:text-white cursor-pointer"
+                            className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-800 cursor-pointer"
                           >
                             <option value="Personal Leave">Personal Leave</option>
                             <option value="Sick Leave">Sick Leave</option>
@@ -2553,7 +2558,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                           </select>
                         </div>
                         <div>
-                          <label className="text-[10px] font-black uppercase text-slate-500 dark:text-slate-400 block mb-1">Start Date</label>
+                          <label className="text-[10px] font-black uppercase text-slate-500 block mb-1">Start Date</label>
                           <input
                             type="date"
                             aria-label="Start date"
@@ -2563,35 +2568,35 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                               setLeaveStartDate(nextStart);
                               if (leaveEndDate < nextStart) setLeaveEndDate(nextStart);
                             }}
-                            className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-800 dark:text-white"
+                            className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-800"
                           />
                         </div>
                         <div>
-                          <label className="text-[10px] font-black uppercase text-slate-500 dark:text-slate-400 block mb-1">End Date</label>
+                          <label className="text-[10px] font-black uppercase text-slate-500 block mb-1">End Date</label>
                           <input
                             type="date"
                             aria-label="End date"
                             value={leaveEndDate}
                             min={leaveStartDate}
                             onChange={(e) => setLeaveEndDate(e.target.value)}
-                            className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-800 dark:text-white"
+                            className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-800"
                           />
                         </div>
                       </div>
 
                       <div>
-                        <label className="text-[10px] font-black uppercase text-slate-500 dark:text-slate-400 block mb-1">Reason / Note for Mentors (Optional)</label>
+                        <label className="text-[10px] font-black uppercase text-slate-500 block mb-1">Reason / Note for Mentors (Optional)</label>
                         <textarea
                           rows={3}
                           value={leaveReason}
                           onChange={(e) => setLeaveReason(e.target.value)}
                           placeholder="Enter brief details (shared in the notification sent to mentors under you)..."
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500"
                         />
                       </div>
 
                       <div className="flex items-center justify-between gap-3 pt-1 flex-wrap">
-                        <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                        <span className="text-[11px] font-semibold text-slate-500">
                           Takes effect immediately and alerts <strong>{targetMentorsForRange.mentors.length}</strong> mentor{targetMentorsForRange.mentors.length === 1 ? "" : "s"} under you.
                         </span>
                         <button
@@ -2619,11 +2624,11 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                 <div className="lg:col-span-5">
                   <Panel title={`MENTORS UNDER YOU (${targetMentorsForRange.mentors.length})`}>
                     <div className="space-y-3">
-                      <div className="p-3 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-100 dark:border-slate-800 text-[11px] text-slate-600 dark:text-slate-300 space-y-1">
-                        <p className="font-bold text-slate-800 dark:text-slate-200">
+                      <div className="p-3 bg-slate-50 rounded-xl border border-slate-100 text-[11px] text-slate-600 space-y-1">
+                        <p className="font-bold text-slate-800">
                           Scoped Notification Recipients Only
                         </p>
-                        <p className="text-[10.5px] text-slate-500 dark:text-slate-400">
+                        <p className="text-[10.5px] text-slate-500">
                           Matched via your Subject Group / Domain
                           {targetMentorsForRange.smeTags.length > 0 ? ` (${targetMentorsForRange.smeTags.join(", ")})` : ""}
                           {" "}and any scheduled demo sessions with you in the selected dates.
@@ -2631,21 +2636,21 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                       </div>
 
                       {targetMentorsForRange.mentors.length > 0 ? (
-                        <div className="max-h-56 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200/70 dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900">
+                        <div className="max-h-56 overflow-y-auto divide-y divide-slate-100 border border-slate-200/70 rounded-xl bg-white">
                           {targetMentorsForRange.mentors.map((m) => (
                             <div key={m.id} className="px-3 py-2 flex items-center justify-between gap-2 text-xs">
                               <div className="min-w-0">
-                                <p className="font-bold text-slate-800 dark:text-slate-200 truncate">{m.name}</p>
+                                <p className="font-bold text-slate-800 truncate">{m.name}</p>
                                 <p className="text-[10px] text-slate-400 truncate">{getMentorCollege(m.id) || getMentorDept(m.id) || m.id}</p>
                               </div>
                               <div className="flex flex-wrap gap-1 shrink-0">
                                 {m.matchedVia.includes("scheduled_demo") ? (
-                                  <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/30 dark:text-amber-300 text-[9px] font-black uppercase">
+                                  <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-[9px] font-black uppercase">
                                     Scheduled Demo
                                   </span>
                                 ) : null}
                                 {m.matchedVia.includes("group_subject") ? (
-                                  <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 dark:bg-zinc-900/30 dark:text-amber-400 text-[9px] font-black uppercase">
+                                  <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[9px] font-black uppercase">
                                     Assigned Group
                                   </span>
                                 ) : null}
@@ -2654,8 +2659,8 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                           ))}
                         </div>
                       ) : (
-                        <div className="p-4 rounded-xl border border-dashed border-slate-200 dark:border-slate-700 text-center text-xs text-slate-400 font-semibold">
-                          No active mentors matched your SME group or selected demo dates yet. You can still mark your leave to block L&amp;D scheduling.
+                        <div className="p-4 rounded-xl border border-dashed border-slate-200 text-center text-xs text-slate-400 font-semibold">
+                          No mentors matched. Can still mark leave to block L&amp;D.
                         </div>
                       )}
                     </div>
@@ -2666,7 +2671,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
               {/* Leave History */}
               <Panel title="MARKED LEAVES LOG">
                 {mySmeLeaves.length > 0 ? (
-                  <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200/80 dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900">
+                  <div className="divide-y divide-slate-100 border border-slate-200/80 rounded-xl bg-white">
                     {mySmeLeaves.map((lv: any) => {
                       const isCancelled = String(lv.status || "") === "cancelled";
                       const sDate = String(lv.start_date || "");
@@ -2676,28 +2681,28 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                       const canCancel = !isCancelled && eDate >= todayStr;
 
                       return (
-                        <div key={lv.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition-colors">
+                        <div key={lv.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/70 transition-colors">
                           <div className="space-y-1 min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="text-xs font-black text-slate-900 dark:text-white">
+                              <span className="text-xs font-black text-slate-900">
                                 {sDate}{eDate !== sDate ? ` to ${eDate}` : ""}
                               </span>
-                              <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[10px] font-bold">
+                              <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-bold">
                                 {lv.leave_type || "Leave"}
                               </span>
                               <span className={`px-2 py-0.5 rounded-md text-[9.5px] font-black uppercase border ${
                                 isCancelled
-                                  ? "bg-slate-100 text-slate-500 border-slate-200 dark:bg-slate-800 dark:text-slate-400"
+                                  ? "bg-slate-100 text-slate-500 border-slate-200"
                                   : isTodayInRange
-                                  ? "bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-900/40 dark:text-amber-300"
+                                  ? "bg-amber-100 text-amber-800 border-amber-300"
                                   : isUpcoming
-                                  ? "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/30 dark:text-amber-300"
-                                  : "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-300"
+                                  ? "bg-amber-50 text-amber-700 border-amber-200"
+                                  : "bg-emerald-50 text-emerald-700 border-emerald-200"
                               }`}>
                                 {isCancelled ? "Cancelled" : isTodayInRange ? "On Leave Today" : isUpcoming ? "Upcoming Leave" : "Completed"}
                               </span>
                             </div>
-                            <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+                            <p className="text-[11px] text-slate-500 font-medium">
                               {lv.reason || "No additional reason provided."}
                               {" • "}
                               Notified <strong>{lv.notified_mentor_count ?? 0}</strong> mentor{(lv.notified_mentor_count ?? 0) === 1 ? "" : "s"}
@@ -2709,7 +2714,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                               type="button"
                               disabled={cancellingLeaveId === lv.id}
                               onClick={() => handleCancelSmeLeave(lv.id)}
-                              className="px-3.5 py-1.5 rounded-lg text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 dark:bg-rose-950/30 dark:text-rose-300 dark:border-rose-800 transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+                              className="px-3.5 py-1.5 rounded-lg text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-colors cursor-pointer shrink-0 disabled:opacity-50"
                             >
                               {cancellingLeaveId === lv.id ? "Cancelling..." : "Cancel Leave"}
                             </button>
@@ -2720,7 +2725,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                   </div>
                 ) : (
                   <div className="p-8 text-center text-xs text-slate-400 font-semibold italic">
-                    No leaves marked yet. Use &quot;Mark Today as Leave&quot; or pick dates above to record a leave and alert your mentors.
+                    No leaves marked. Tap "Mark Today as Leave" or pick dates above.
                   </div>
                 )}
               </Panel>
@@ -2741,10 +2746,10 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
               }}
               ariaLabel="Reallocate L&D session"
               overlayClassName="bg-slate-950/60 backdrop-blur-sm"
-              panelClassName="max-w-lg rounded-xl p-6 space-y-5 max-h-[90vh] bg-white dark:bg-slate-900"
+              panelClassName="max-w-lg rounded-xl p-6 space-y-5 max-h-[90vh] bg-white"
             >
-                <div className="border-b border-slate-100 dark:border-slate-800 pb-3 flex items-center justify-between">
-                  <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-1.5">
+                <div className="border-b border-slate-100 pb-3 flex items-center justify-between">
+                  <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
                     <RefreshCw className="h-4.5 w-4.5 text-amber-500" />
                     Reallocate L&D Session
                   </h3>
@@ -2753,7 +2758,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
 
                 {swapStep === 1 ? (
                   <div className="space-y-4">
-                    <div className="p-3 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-100 dark:border-slate-800 text-[11px] text-slate-600 dark:text-slate-300 space-y-1">
+                    <div className="p-3 bg-slate-50 rounded-xl border border-slate-100 text-[11px] text-slate-600 space-y-1">
                       <p><strong>Faculty Candidate:</strong> {swapModalSession.mentorName} ({swapModalSession.subject})</p>
                       <p><strong>Scheduled:</strong> {swapModalSession.dateStr} • {swapModalSession.timeSlot}</p>
                       <p><strong>Campus:</strong> {getMentorCollege(swapModalSession.mentorId)}</p>
@@ -2761,7 +2766,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                     <div>
                       <label className="text-[9px] font-black uppercase text-slate-400 block mb-1.5">Reason for Reallocation</label>
                       <select value={swapReason} onChange={e => setSwapReason(e.target.value)}
-                        className="w-full px-3 py-2 rounded-lg border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] dark:border-slate-700 bg-sunken dark:bg-slate-800 text-xs text-slate-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 font-bold cursor-pointer"
+                        className="w-full px-3 py-2 rounded-lg border border-slate-200 inset-shadow-well focus:bg-white bg-sunken text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 font-bold cursor-pointer"
                         aria-label="Reason for Reallocation">
                         <option value="CM Approved Mentor Leave">CM Approved Mentor Leave</option>
                         <option value="SME Unavailable">SME Unavailable</option>
@@ -2772,7 +2777,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                     <div>
                       <label className="text-[9px] font-black uppercase text-slate-400 block mb-1.5">Remarks (Optional)</label>
                       <textarea rows={3} value={swapRemarks} onChange={e => setSwapRemarks(e.target.value)} placeholder="Provide context..."
-                        className="w-full px-3 py-2 rounded-lg border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] dark:border-slate-700 bg-sunken dark:bg-slate-800 text-xs text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
+                        className="w-full px-3 py-2 rounded-lg border border-slate-200 inset-shadow-well focus:bg-white bg-sunken text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
                         aria-label="Remarks (Optional)" />
                     </div>
                     <div className="flex items-center justify-between gap-2 pt-2">
@@ -2780,14 +2785,14 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                         type="button"
                         disabled={submitting}
                         onClick={handleEscalateToLndFromSme}
-                        className="px-3 py-2 rounded-lg text-xs font-bold border border-amber-200 dark:border-zinc-800 bg-amber-50 dark:bg-zinc-900/40 hover:bg-amber-50 text-amber-800 dark:text-amber-400 flex items-center gap-1.5 transition-colors cursor-pointer"
+                        className="px-3 py-2 rounded-lg text-xs font-bold border border-amber-200 bg-amber-50 hover:bg-amber-50 text-amber-800 flex items-center gap-1.5 transition-colors cursor-pointer"
                       >
                         <LifeBuoy className="h-4 w-4 text-amber-700" />
-                        Need Help from L&D
+                        Ask L&D
                       </button>
                       <div className="flex gap-2">
-                        <button type="button" onClick={() => setSwapModalSession(null)} className="px-3.5 py-2 text-xs font-extrabold text-slate-600 border border-slate-200 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer">Cancel</button>
-                        <button type="button" onClick={() => setSwapStep(2)} className="px-3.5 py-2 text-xs font-extrabold text-white bg-zinc-900 hover:bg-zinc-800 border border-white/10 rounded-lg transition-all cursor-pointer shadow-2xs">Find Free Slots →</button>
+                        <button type="button" onClick={() => setSwapModalSession(null)} className="px-3.5 py-2 text-xs font-extrabold text-slate-600 border border-slate-200 rounded-lg hover:bg-slate-50 transition-all cursor-pointer">Cancel</button>
+                        <button type="button" onClick={() => setSwapStep(2)} className="px-3.5 py-2 text-xs font-extrabold text-white bg-slate-900 hover:bg-slate-800 border border-white/10 rounded-lg transition-all cursor-pointer shadow-2xs">Find Free Slots →</button>
                       </div>
                     </div>
                   </div>
@@ -2798,23 +2803,23 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                       {currentSwapRecommendations.timeSwaps.length > 0 ? (
                         currentSwapRecommendations.timeSwaps.map((cand, idx) => (
                           <div key={idx} onClick={() => setSelectedProposedTime(cand)}
-                            className={`p-3 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-3 ${selectedProposedTime?.dateStr === cand.dateStr && selectedProposedTime?.timeSlot === cand.timeSlot ? "border-amber-500 bg-amber-50/20 dark:bg-zinc-900/20" : "border-slate-200/80 dark:border-slate-800 hover:border-amber-400"}`}>
+                            className={`p-3 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-3 ${selectedProposedTime?.dateStr === cand.dateStr && selectedProposedTime?.timeSlot === cand.timeSlot ? "border-amber-500 bg-amber-50/20" : "border-slate-200/80 hover:border-amber-400"}`}>
                             <div className="flex-1">
-                              <span className="text-xs font-bold text-slate-900 dark:text-white">{cand.dateStr}</span>
+                              <span className="text-xs font-bold text-slate-900">{cand.dateStr}</span>
                               <span className="text-xs text-slate-500 block font-semibold">{cand.timeSlot}</span>
                               <span className="text-[10px] text-slate-400 block mt-0.5">{cand.reason}</span>
                             </div>
                             <div className="text-right flex items-center gap-2">
                               <div>
                                 <span className="text-[8px] font-black uppercase text-amber-500 block">Match</span>
-                                <span className="text-xs font-black text-amber-500 dark:text-amber-400">{cand.score}%</span>
+                                <span className="text-xs font-black text-amber-500">{cand.score}%</span>
                               </div>
                               {selectedProposedTime?.dateStr === cand.dateStr && selectedProposedTime?.timeSlot === cand.timeSlot && <Check className="h-4.5 w-4.5 text-amber-500 animate-fadeIn" />}
                             </div>
                           </div>
                         ))
                       ) : (
-                        <p className="text-xs text-slate-400 text-center py-6 font-bold">No alternate free timeslots found this week.</p>
+                        <p className="text-xs text-slate-400 text-center py-6 font-bold">No free timeslots this week.</p>
                       )}
                     </div>
                     <div className="flex items-center justify-between gap-2 pt-2">
@@ -2822,15 +2827,15 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                         type="button"
                         disabled={submitting}
                         onClick={handleEscalateToLndFromSme}
-                        className="px-3 py-2 rounded-lg text-xs font-bold border border-amber-200 dark:border-zinc-800 bg-amber-50 dark:bg-zinc-900/40 hover:bg-amber-50 text-amber-800 dark:text-amber-400 flex items-center gap-1.5 transition-colors cursor-pointer"
+                        className="px-3 py-2 rounded-lg text-xs font-bold border border-amber-200 bg-amber-50 hover:bg-amber-50 text-amber-800 flex items-center gap-1.5 transition-colors cursor-pointer"
                       >
                         <LifeBuoy className="h-4 w-4 text-amber-700" />
-                        Need Help from L&D
+                        Ask L&D
                       </button>
                       <div className="flex gap-2">
-                        <button type="button" onClick={() => setSwapStep(1)} className="px-3.5 py-2 text-xs font-extrabold text-slate-600 border border-slate-200 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer">Back</button>
+                        <button type="button" onClick={() => setSwapStep(1)} className="px-3.5 py-2 text-xs font-extrabold text-slate-600 border border-slate-200 rounded-lg hover:bg-slate-50 transition-all cursor-pointer">Back</button>
                         <button type="button" disabled={submitting || !selectedProposedTime} onClick={handleSubmitSwapRequest}
-                          className="px-3.5 py-2 text-xs font-extrabold text-white bg-zinc-900 hover:bg-zinc-800 border border-white/10 rounded-lg disabled:opacity-50 transition-all cursor-pointer shadow-2xs">
+                          className="px-3.5 py-2 text-xs font-extrabold text-white bg-slate-900 hover:bg-slate-800 border border-white/10 rounded-lg disabled:opacity-50 transition-all cursor-pointer shadow-2xs">
                           {submitting ? "Submitting..." : "Submit Reallocation"}
                         </button>
                       </div>
@@ -2849,10 +2854,10 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
               }}
               ariaLabel="SME L&D evaluation form"
               overlayClassName="bg-slate-950/60 backdrop-blur-sm"
-              panelClassName="max-w-lg rounded-xl p-6 space-y-5 max-h-[90vh] bg-white dark:bg-slate-900"
+              panelClassName="max-w-lg rounded-xl p-6 space-y-5 max-h-[90vh] bg-white"
             >
-                <div className="border-b border-slate-100 dark:border-slate-800 pb-3 flex items-center justify-between">
-                  <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider">
+                <div className="border-b border-slate-100 pb-3 flex items-center justify-between">
+                  <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">
                     SME L&D Evaluation Form
                   </h3>
                   <button onClick={() => setEvaluationModalSession(null)} className="text-slate-400 hover:text-slate-600 text-xs font-bold cursor-pointer">Close</button>
@@ -2862,12 +2867,12 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                   <div className="flex justify-between items-start">
                     <div>
                       <span className="text-[9px] font-black uppercase text-slate-400 block mb-0.5">Faculty Candidate</span>
-                      <p className="text-xs font-bold text-slate-900 dark:text-white">{evaluationModalSession.mentorName}</p>
+                      <p className="text-xs font-bold text-slate-900">{evaluationModalSession.mentorName}</p>
                       <p className="text-[9px] text-amber-500 font-bold uppercase mt-0.5">{getMentorCollege(evaluationModalSession.mentorId)}</p>
                     </div>
                     <div className="text-right">
                       <span className="text-[9px] font-black uppercase text-slate-400 block mb-0.5">Subject</span>
-                      <span className="px-2 py-0.5 bg-rose-50 dark:bg-rose-950/20 text-rose-700 dark:text-rose-400 rounded-md text-[9px] font-bold">
+                      <span className="px-2 py-0.5 bg-rose-50 text-rose-700 rounded-md text-[9px] font-bold">
                         {evaluationModalSession.subject}
                       </span>
                       <div className="mt-1">
@@ -2876,15 +2881,15 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                     </div>
                   </div>
 
-                  <div className="space-y-2 p-3 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-100 dark:border-slate-800">
+                  <div className="space-y-2 p-3 bg-slate-50 rounded-xl border border-slate-100">
                     <div className="flex items-center justify-between mb-2">
-                      <span className="text-[9.5px] font-black uppercase text-slate-500 dark:text-slate-400 tracking-wider">
+                      <span className="text-[9.5px] font-black uppercase text-slate-500 tracking-wider">
                         Evaluation Criteria ({criteriaList.length})
                       </span>
                       <button
                         type="button"
                         onClick={handleResetCriteriaDefaults}
-                        className="px-2.5 py-1 text-[10px] font-extrabold text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 flex items-center gap-1 cursor-pointer transition-all shadow-2xs"
+                        className="px-2.5 py-1 text-[10px] font-extrabold text-slate-600 bg-white hover:bg-slate-100 rounded-lg border border-slate-200 flex items-center gap-1 cursor-pointer transition-all shadow-2xs"
                         title="Restore criteria to system defaults (Max 5 marks each)"
                       >
                         <RotateCcw className="h-3 w-3 text-slate-500" />
@@ -2893,8 +2898,8 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                     </div>
 
                     {criteriaList.map(crit => (
-                      <div key={crit.key} className="flex items-center justify-between gap-3 p-2 bg-white dark:bg-slate-900 rounded-lg border border-slate-200/60 dark:border-slate-800">
-                        <label className="text-[10.5px] font-bold text-slate-700 dark:text-slate-200 flex-1 truncate">
+                      <div key={crit.key} className="flex items-center justify-between gap-3 p-2 bg-white rounded-lg border border-slate-200/60">
+                        <label className="text-[10.5px] font-bold text-slate-700 flex-1 truncate">
                           {crit.label} <span className="text-slate-400 font-semibold text-[9.5px]">(0-{crit.max})</span>
                         </label>
                         <div className="flex items-center gap-2">
@@ -2912,15 +2917,15 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                                 [crit.key]: clampCriterionScore(prev[crit.key] ?? 0, crit.max)
                               }))
                             }
-                            className="w-16 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-800 dark:text-white text-center focus:outline-none focus:ring-2 focus:ring-amber-400"
+                            className="w-16 px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-800 text-center focus:outline-none focus:ring-2 focus:ring-amber-400"
                           />
                         </div>
                       </div>
                     ))}
                   </div>
 
-                  <div className="flex justify-between items-center p-3 bg-amber-50/40 dark:bg-zinc-900/20 border border-amber-200 dark:border-zinc-800/40 rounded-xl text-xs font-bold">
-                    <span className="text-slate-800 dark:text-slate-200">Calculated Total Marks:</span>
+                  <div className="flex justify-between items-center p-3 bg-amber-50/40 border border-amber-200 rounded-xl text-xs font-bold">
+                    <span className="text-slate-800">Calculated Total Marks:</span>
                     <span className={`text-sm font-black ${marksOutOf5 >= 3.5 ? "text-emerald-600" : marksOutOf5 >= 2.5 ? "text-amber-600" : "text-rose-600"}`}>
                       {marksOutOf5} / 5 <span className="text-[11px] font-bold text-slate-500">({marks} / {totalMaxMarks} • {marksNormalized}%)</span>
                     </span>
@@ -2944,7 +2949,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                       value={comments}
                       onChange={e => setComments(e.target.value)}
                       placeholder="Provide feedback on course knowledge, presentation delivery, confidence, student interaction..."
-                      className="w-full px-3 py-2 rounded-lg border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] dark:border-slate-700 bg-sunken dark:bg-slate-800 text-xs text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-200 inset-shadow-well focus:bg-white bg-sunken text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
                       aria-label="Pedagogical Comments &amp; Feedback"
                     />
                   </div>
@@ -2952,11 +2957,11 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
 
                 <div className="flex gap-3 pt-2">
                   <button type="button" onClick={() => setEvaluationModalSession(null)}
-                    className="flex-1 px-4 py-2.5 text-xs font-extrabold text-slate-600 border border-slate-200 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer">
+                    className="flex-1 px-4 py-2.5 text-xs font-extrabold text-slate-600 border border-slate-200 rounded-lg hover:bg-slate-50 transition-all cursor-pointer">
                     Cancel
                   </button>
                   <button type="button" disabled={submitting} onClick={handleConfirmEvaluation}
-                    className="flex-1 px-4 py-2.5 text-xs font-extrabold text-white bg-zinc-900 hover:bg-zinc-800 border border-white/10 rounded-lg disabled:opacity-50 transition-all shadow-2xs flex items-center justify-center gap-1.5 cursor-pointer">
+                    className="flex-1 px-4 py-2.5 text-xs font-extrabold text-white bg-slate-900 hover:bg-slate-800 border border-white/10 rounded-lg disabled:opacity-50 transition-all shadow-2xs flex items-center justify-center gap-1.5 cursor-pointer">
                     {submitting ? "Submitting..." : "Submit Evaluation"}
                   </button>
                 </div>
@@ -2982,11 +2987,11 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                 }}
                 ariaLabel="SME evaluation record details"
                 overlayClassName="bg-slate-950/60 backdrop-blur-sm"
-                panelClassName="max-w-2xl rounded-2xl p-6 space-y-5 max-h-[90vh] overflow-y-auto bg-white dark:bg-slate-900"
+                panelClassName="max-w-2xl rounded-2xl p-6 space-y-5 max-h-[90vh] overflow-y-auto bg-white"
               >
-                <div className="border-b border-slate-100 dark:border-slate-800 pb-3 flex items-start justify-between gap-3">
+                <div className="border-b border-slate-100 pb-3 flex items-start justify-between gap-3">
                   <div>
-                    <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-1.5">
+                    <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
                       <Lock className="h-4 w-4 text-emerald-500" />
                       Evaluation Record Details
                     </h3>
@@ -2997,7 +3002,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                   <button
                     type="button"
                     onClick={() => setViewEvalSession(null)}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
                     aria-label="Close evaluation details"
                   >
                     <X className="h-4 w-4" />
@@ -3007,41 +3012,41 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                 {/* Score & Threshold Summary Banner */}
                 <div className={`p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
                   thresholdMet
-                    ? "bg-emerald-50/60 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-900/60"
-                    : "bg-rose-50/60 dark:bg-rose-950/20 border-rose-200 dark:border-rose-900/60"
+                    ? "bg-emerald-50/60 border-emerald-200"
+                    : "bg-rose-50/60 border-rose-200"
                 }`}>
                   <div className="min-w-0">
                     <span className="text-[9px] font-black uppercase text-slate-400 block mb-0.5">Evaluated Faculty</span>
-                    <p className="text-base font-black text-slate-900 dark:text-white truncate">{viewEvalSession.mentorName}</p>
-                    <p className="text-[11px] font-bold text-amber-600 dark:text-amber-400 truncate">
+                    <p className="text-base font-black text-slate-900 truncate">{viewEvalSession.mentorName}</p>
+                    <p className="text-[11px] font-bold text-amber-600 truncate">
                       {mentorCollege} • {mentorDept}
                     </p>
                     {mentorObj?.designation ? (
-                      <p className="text-[10px] text-slate-500 dark:text-slate-400 font-semibold mt-0.5">{mentorObj.designation}</p>
+                      <p className="text-[10px] text-slate-500 font-semibold mt-0.5">{mentorObj.designation}</p>
                     ) : null}
                   </div>
                   <div className="text-left sm:text-right shrink-0">
                     <span className="text-[9px] font-black uppercase text-slate-400 block mb-0.5">Final Evaluation Mark</span>
                     <div className="flex items-baseline gap-2 sm:justify-end">
                       <span className={`text-2xl font-black ${
-                        marksOutOf5 >= 3.5 ? "text-emerald-600 dark:text-emerald-400" : marksOutOf5 >= 2.5 ? "text-amber-600 dark:text-amber-400" : "text-rose-600 dark:text-rose-400"
+                        marksOutOf5 >= 3.5 ? "text-emerald-600" : marksOutOf5 >= 2.5 ? "text-amber-600" : "text-rose-600"
                       }`}>
                         {marksOutOf5} / 5
                       </span>
-                      <span className="text-xs font-extrabold text-slate-500 dark:text-slate-400">
+                      <span className="text-xs font-extrabold text-slate-500">
                         ({marksNormalized} / 100)
                       </span>
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5 sm:justify-end mt-1.5">
                       <span className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase border ${
                         thresholdMet
-                          ? "bg-emerald-100 text-emerald-700 border-emerald-300 dark:bg-emerald-900/40 dark:text-emerald-300 dark:border-emerald-700"
-                          : "bg-rose-100 text-rose-700 border-rose-300 dark:bg-rose-900/40 dark:text-rose-300 dark:border-rose-700"
+                          ? "bg-emerald-100 text-emerald-700 border-emerald-300"
+                          : "bg-rose-100 text-rose-700 border-rose-300"
                       }`}>
                         {thresholdMet ? "Meets >= 3.5/5 Threshold" : "Below 3.5/5 Threshold"}
                       </span>
                       {breakdown ? (
-                        <span className="px-2 py-0.5 rounded-md bg-white/80 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 text-[10px] font-extrabold text-slate-600 dark:text-slate-300">
+                        <span className="px-2 py-0.5 rounded-md bg-white/80 border border-slate-200 text-[10px] font-extrabold text-slate-600">
                           Raw: {breakdown.totalScored} / {breakdown.totalMaxMarks}
                         </span>
                       ) : null}
@@ -3051,42 +3056,42 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
 
                 {/* Faculty Profile & Session Metadata Grid */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="p-3.5 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-100 dark:border-slate-800 space-y-1.5">
+                  <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-100 space-y-1.5">
                     <span className="text-[9px] font-black uppercase tracking-wider text-slate-400 flex items-center gap-1">
                       <User className="h-3 w-3 text-slate-400" /> Faculty Details
                     </span>
-                    <div className="text-[11px] text-slate-600 dark:text-slate-300 space-y-1">
-                      <p><span className="font-bold text-slate-800 dark:text-slate-200">Mentor ID:</span> {viewEvalSession.mentorId || "N/A"}</p>
-                      <p><span className="font-bold text-slate-800 dark:text-slate-200">Email:</span> {mentorObj?.email || "Not available"}</p>
-                      <p><span className="font-bold text-slate-800 dark:text-slate-200">Phone:</span> {mentorObj?.phone || "Not available"}</p>
-                      <p><span className="font-bold text-slate-800 dark:text-slate-200">Department:</span> {mentorDept}</p>
-                      <p><span className="font-bold text-slate-800 dark:text-slate-200">Campus:</span> {mentorCollege}</p>
+                    <div className="text-[11px] text-slate-600 space-y-1">
+                      <p><span className="font-bold text-slate-800">Mentor ID:</span> {viewEvalSession.mentorId || "N/A"}</p>
+                      <p><span className="font-bold text-slate-800">Email:</span> {mentorObj?.email || "Not available"}</p>
+                      <p><span className="font-bold text-slate-800">Phone:</span> {mentorObj?.phone || "Not available"}</p>
+                      <p><span className="font-bold text-slate-800">Department:</span> {mentorDept}</p>
+                      <p><span className="font-bold text-slate-800">Campus:</span> {mentorCollege}</p>
                     </div>
                   </div>
 
-                  <div className="p-3.5 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-100 dark:border-slate-800 space-y-1.5">
+                  <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-100 space-y-1.5">
                     <span className="text-[9px] font-black uppercase tracking-wider text-slate-400 flex items-center gap-1">
                       <Calendar className="h-3 w-3 text-slate-400" /> Session &amp; Evaluator Details
                     </span>
-                    <div className="text-[11px] text-slate-600 dark:text-slate-300 space-y-1">
-                      <p><span className="font-bold text-slate-800 dark:text-slate-200">Subject:</span> {viewEvalSession.subject || "N/A"}</p>
-                      <p><span className="font-bold text-slate-800 dark:text-slate-200">Stream:</span> {viewEvalSession.stream || "Not specified"}</p>
-                      <p><span className="font-bold text-slate-800 dark:text-slate-200">Week:</span> {viewEvalSession.week ? `Week ${viewEvalSession.week}` : "Not specified"}</p>
-                      <p><span className="font-bold text-slate-800 dark:text-slate-200">Schedule:</span> {viewEvalSession.dateStr} • {viewEvalSession.timeSlot || "Slot N/A"}</p>
-                      <p><span className="font-bold text-slate-800 dark:text-slate-200">Evaluated By:</span> {viewEvalSession.smeName || "SME"} {viewEvalSession.smeId ? `(${viewEvalSession.smeId})` : ""}</p>
+                    <div className="text-[11px] text-slate-600 space-y-1">
+                      <p><span className="font-bold text-slate-800">Subject:</span> {viewEvalSession.subject || "N/A"}</p>
+                      <p><span className="font-bold text-slate-800">Stream:</span> {viewEvalSession.stream || "Not specified"}</p>
+                      <p><span className="font-bold text-slate-800">Week:</span> {viewEvalSession.week ? `Week ${viewEvalSession.week}` : "Not specified"}</p>
+                      <p><span className="font-bold text-slate-800">Schedule:</span> {viewEvalSession.dateStr} • {viewEvalSession.timeSlot || "Slot N/A"}</p>
+                      <p><span className="font-bold text-slate-800">Evaluated By:</span> {viewEvalSession.smeName || "SME"} {viewEvalSession.smeId ? `(${viewEvalSession.smeId})` : ""}</p>
                     </div>
                   </div>
                 </div>
 
                 {/* Rubric Criteria Score Breakdown */}
-                <div className="p-3.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3">
+                <div className="p-3.5 bg-white rounded-xl border border-slate-200 space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
                       <Target className="h-3.5 w-3.5 text-amber-700" />
                       Rubric Criteria Breakdown
                     </span>
                     {breakdown ? (
-                      <span className="text-[10px] font-extrabold text-amber-700 dark:text-amber-400">
+                      <span className="text-[10px] font-extrabold text-amber-700">
                         {breakdown.criteria.length} Criteria • {breakdown.totalScored} / {breakdown.totalMaxMarks} Marks ({breakdown.marksOutOf5} / 5)
                       </span>
                     ) : (
@@ -3102,12 +3107,12 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                         return (
                           <div key={crit.key} className="space-y-1">
                             <div className="flex items-center justify-between gap-2 text-xs">
-                              <span className="font-bold text-slate-700 dark:text-slate-200 truncate">{crit.label}</span>
-                              <span className="font-black text-slate-800 dark:text-white shrink-0">
+                              <span className="font-bold text-slate-700 truncate">{crit.label}</span>
+                              <span className="font-black text-slate-800 shrink-0">
                                 {crit.score} / {crit.max} <span className="text-[10px] font-semibold text-slate-400">({pct}%)</span>
                               </span>
                             </div>
-                            <div className="h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                            <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
                               <div className={`h-full rounded-full transition-all ${barTone}`} style={{ width: `${pct}%` }} />
                             </div>
                           </div>
@@ -3115,14 +3120,14 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                       })}
                     </div>
                   ) : (
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/40 p-2.5 rounded-lg border border-slate-100 dark:border-slate-800">
-                      Consolidated score recorded as <strong>{marksOutOf5} / 5</strong> ({marksNormalized} / 100). Detailed per-criterion breakdown was not captured for this earlier evaluation.
+                    <p className="text-[11px] text-slate-500 bg-slate-50 p-2.5 rounded-lg border border-slate-100">
+                      Score: {marksOutOf5} / 5 ({marksNormalized} / 100). Per-criterion breakdown not captured for this evaluation.
                     </p>
                   )}
                 </div>
 
                 {/* Full Compliance Checklist Status */}
-                <div className="p-3.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2.5">
+                <div className="p-3.5 bg-white rounded-xl border border-slate-200 space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
                       <ClipboardCheck className="h-3.5 w-3.5 text-emerald-500" />
@@ -3131,8 +3136,8 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                     {checklistItems.length > 0 ? (
                       <span className={`px-2 py-0.5 rounded-md text-[10px] font-black border ${
                         unmetChecks === 0
-                          ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-300 dark:border-emerald-800"
-                          : "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/30 dark:text-rose-300 dark:border-rose-800"
+                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                          : "bg-rose-50 text-rose-700 border-rose-200"
                       }`}>
                         {metChecks} / {checklistItems.length} Checks Met
                       </span>
@@ -3148,25 +3153,25 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                           key={item.criterionId || `${item.label}_${idx}`}
                           className={`p-2 rounded-lg border flex items-center justify-between gap-2 text-xs ${
                             item.met
-                              ? "bg-emerald-50/40 dark:bg-emerald-950/15 border-emerald-200/70 dark:border-emerald-900/50 text-emerald-900 dark:text-emerald-200"
-                              : "bg-rose-50/50 dark:bg-rose-950/20 border-rose-200 dark:border-rose-900/60 text-rose-900 dark:text-rose-200"
+                              ? "bg-emerald-50/40 border-emerald-200/70 text-emerald-900"
+                              : "bg-rose-50/50 border-rose-200 text-rose-900"
                           }`}
                         >
                           <div className="flex items-center gap-2 min-w-0">
                             {item.met ? (
-                              <CheckCircle className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                              <CheckCircle className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
                             ) : (
-                              <AlertTriangle className="h-3.5 w-3.5 text-rose-600 dark:text-rose-400 shrink-0" />
+                              <AlertTriangle className="h-3.5 w-3.5 text-rose-600 shrink-0" />
                             )}
                             <div className="min-w-0">
                               <span className="font-bold block truncate">{item.label}</span>
-                              {item.detail ? <span className="text-[10px] text-slate-500 dark:text-slate-400 block">{item.detail}</span> : null}
+                              {item.detail ? <span className="text-[10px] text-slate-500 block">{item.detail}</span> : null}
                             </div>
                           </div>
                           <span className={`px-2 py-0.5 rounded text-[9px] font-black uppercase shrink-0 ${
                             item.met
-                              ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300"
-                              : "bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300"
+                              ? "bg-emerald-100 text-emerald-700"
+                              : "bg-rose-100 text-rose-700"
                           }`}>
                             {item.met ? "Met" : "Unmet"}
                           </span>
@@ -3179,12 +3184,12 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                 </div>
 
                 {/* Pedagogical Feedback Comments */}
-                <div className="p-3.5 bg-emerald-50/30 dark:bg-emerald-950/10 border border-emerald-100 dark:border-emerald-900/50 rounded-xl space-y-1.5">
+                <div className="p-3.5 bg-emerald-50/30 border border-emerald-100 rounded-xl space-y-1.5">
                   <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
                     <FileText className="h-3.5 w-3.5 text-emerald-600" />
                     Pedagogical Comments &amp; Feedback
                   </span>
-                  <p className="text-xs text-slate-700 dark:text-slate-300 whitespace-pre-wrap leading-relaxed">
+                  <p className="text-xs text-slate-700 whitespace-pre-wrap leading-relaxed">
                     {viewEvalSession.comments || "No comments recorded."}
                   </p>
                 </div>
@@ -3192,7 +3197,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                 <button
                   type="button"
                   onClick={() => setViewEvalSession(null)}
-                  className="w-full px-4 py-2.5 text-xs font-extrabold text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer"
+                  className="w-full px-4 py-2.5 text-xs font-extrabold text-slate-600 border border-slate-200 rounded-xl hover:bg-slate-50 transition-all cursor-pointer"
                 >
                   Close
                 </button>
@@ -3209,16 +3214,16 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
               }}
               ariaLabel="Configure working windows and slot timings"
               overlayClassName="bg-slate-950/60 backdrop-blur-sm overflow-y-auto"
-              panelClassName="max-w-2xl rounded-2xl p-0 space-y-0 overflow-hidden bg-white dark:bg-slate-900 my-8 max-h-[90vh]"
+              panelClassName="max-w-2xl rounded-2xl p-0 space-y-0 overflow-hidden bg-white my-8 max-h-[90vh]"
             >
                 {/* Modal Header */}
-                <div className="px-6 py-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-800/30">
+                <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
                   <div className="flex items-center gap-3">
-                    <div className="p-2.5 bg-amber-500/10 text-amber-600 dark:text-amber-400 rounded-xl">
+                    <div className="p-2.5 bg-amber-500/10 text-amber-600 rounded-xl">
                       <SlidersHorizontal className="h-5 w-5" />
                     </div>
                     <div>
-                      <h3 className="text-base font-black text-slate-900 dark:text-white">
+                      <h3 className="text-base font-black text-slate-900">
                         Configure Working Windows & Slot Timings
                       </h3>
                       <p className="text-xs text-slate-500 font-medium">
@@ -3230,7 +3235,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                     type="button"
                     onClick={() => setShowAvailModal(false)}
                     aria-label="Close availability settings"
-                    className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
+                    className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
                   >
                     <X className="h-5 w-5" />
                   </button>
@@ -3241,20 +3246,20 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                   {/* Day Picker Pills with All Weekdays Default Option */}
                   <div className="flex items-center justify-between gap-3 flex-wrap">
                     <span className="text-xs font-black uppercase text-slate-400 tracking-wider">Schedule Scope:</span>
-                    <div className="flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl flex-wrap">
+                    <div className="flex items-center gap-1.5 p-1 bg-slate-100 rounded-xl flex-wrap">
                       <button
                         type="button"
                         onClick={() => setSelectedAvailDay("ALL")}
                         className={`px-3.5 py-1.5 rounded-lg text-xs font-black transition-all cursor-pointer ${
                           selectedAvailDay === "ALL"
-                            ? "bg-slate-900 text-white dark:bg-amber-500 dark:text-slate-950 shadow-xs"
-                            : "text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+                            ? "bg-slate-900 text-white shadow-xs"
+                            : "text-slate-700 hover:text-slate-900"
                         }`}
                       >
                         All Weekdays (Mon - Sat)
                       </button>
 
-                      <div className="h-4 w-px bg-slate-300 dark:bg-slate-700 mx-1 hidden sm:block" />
+                      <div className="h-4 w-px bg-slate-300 mx-1 hidden sm:block" />
 
                       {["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"].map(d => (
                         <button
@@ -3263,8 +3268,8 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                           onClick={() => setSelectedAvailDay(d)}
                           className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                             selectedAvailDay === d
-                              ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-amber-400 shadow-xs font-black"
-                              : "text-slate-500 dark:text-slate-400 hover:text-slate-900"
+                              ? "bg-white text-slate-900 shadow-xs font-black"
+                              : "text-slate-500 hover:text-slate-900"
                           }`}
                         >
                           {d.slice(0, 3)}
@@ -3274,8 +3279,8 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                   </div>
 
                   {/* Context Help Banner */}
-                  <div className="p-3 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-100 dark:border-slate-800 text-xs flex items-center justify-between gap-2">
-                    <span className="text-slate-600 dark:text-slate-300 font-bold">
+                  <div className="p-3 bg-slate-50 rounded-xl border border-slate-100 text-xs flex items-center justify-between gap-2">
+                    <span className="text-slate-600 font-bold">
                       {selectedAvailDay === "ALL" ? (
                         <span>Standard Schedule Mode: Setting once applies to <strong>all 6 weekdays (Monday – Saturday)</strong>.</span>
                       ) : (
@@ -3288,13 +3293,13 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                   </div>
 
                   {/* Quick Presets */}
-                  <div className="p-3.5 bg-slate-50 dark:bg-slate-800/40 rounded-2xl border border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[11px] font-extrabold text-slate-600 dark:text-slate-300">Quick Schedule Presets:</span>
+                  <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11px] font-extrabold text-slate-600">Quick Schedule Presets:</span>
                     <div className="flex flex-wrap items-center gap-1.5">
                       <button
                         type="button"
                         onClick={() => setDayWindows([{ startTime: "09:00 AM", endTime: "05:30 PM", slotType: "demo" }])}
-                        className="px-2.5 py-1 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 rounded-lg text-[10px] font-bold cursor-pointer transition-colors"
+                        className="px-2.5 py-1 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-lg text-[10px] font-bold cursor-pointer transition-colors"
                       >
                         Full Day Demo (09:00 - 17:30)
                       </button>
@@ -3304,14 +3309,14 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                           { startTime: "09:00 AM", endTime: "12:30 PM", slotType: "demo" },
                           { startTime: "01:30 PM", endTime: "05:30 PM", slotType: "training" }
                         ])}
-                        className="px-2.5 py-1 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 rounded-lg text-[10px] font-bold cursor-pointer transition-colors"
+                        className="px-2.5 py-1 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-lg text-[10px] font-bold cursor-pointer transition-colors"
                       >
                         Demo + Training Split
                       </button>
                       <button
                         type="button"
                         onClick={() => setDayWindows([{ startTime: "08:30 AM", endTime: "01:00 PM", slotType: "demo" }])}
-                        className="px-2.5 py-1 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 rounded-lg text-[10px] font-bold cursor-pointer transition-colors"
+                        className="px-2.5 py-1 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-lg text-[10px] font-bold cursor-pointer transition-colors"
                       >
                         Morning Demo Only
                       </button>
@@ -3321,7 +3326,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                   {/* Window Cards List */}
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-black text-slate-800 dark:text-slate-200 uppercase tracking-wider">
+                      <span className="text-xs font-black text-slate-800 uppercase tracking-wider">
                         Configured Windows for {selectedAvailDay}:
                       </span>
                       <span className="text-[11px] text-slate-400 font-medium">
@@ -3335,10 +3340,10 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                           key={idx}
                           className={`p-4 rounded-2xl border ${
                             win.slotType === "training"
-                              ? "bg-amber-50/60 dark:bg-zinc-900/20 border-amber-200 dark:border-zinc-800/80"
+                              ? "bg-amber-50/60 border-amber-200"
                               : win.slotType === "other"
-                                ? "bg-amber-50/60 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800/80"
-                                : "bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800/80"
+                                ? "bg-amber-50/60 border-amber-200"
+                                : "bg-emerald-50/50 border-emerald-200"
                           } flex flex-col sm:flex-row sm:items-center justify-between gap-3`}
                         >
                           <div className="flex items-center gap-3 flex-wrap flex-1">
@@ -3351,7 +3356,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                                   copy[idx].slotType = e.target.value as any;
                                   setDayWindows(copy);
                                 }}
-                                className="text-xs font-extrabold px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 cursor-pointer shadow-xs"
+                                className="text-xs font-extrabold px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-800 cursor-pointer shadow-xs"
                               >
                                 <option value="demo">Demo (Available for L&D Demos)</option>
                                 <option value="training">Training (Blocked for Demos)</option>
@@ -3371,7 +3376,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                                     copy[idx].notes = e.target.value;
                                     setDayWindows(copy);
                                   }}
-                                  className="w-full px-3 py-1.5 text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 shadow-xs focus:ring-2 focus:ring-amber-500"
+                                  className="w-full px-3 py-1.5 text-xs font-bold rounded-xl border border-slate-200 bg-white text-slate-800 shadow-xs focus:ring-2 focus:ring-amber-500"
                                 />
                               </div>
                             )}
@@ -3387,7 +3392,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                                     copy[idx].startTime = to12Hour(e.target.value);
                                     setDayWindows(copy);
                                   }}
-                                  className="px-3 py-1.5 text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 shadow-xs focus:ring-2 focus:ring-slate-900 dark:focus:ring-amber-500 cursor-pointer"
+                                  className="px-3 py-1.5 text-xs font-bold rounded-xl border border-slate-200 bg-white text-slate-800 shadow-xs focus:ring-2 focus:ring-slate-900 cursor-pointer"
                                 />
                               </div>
                               <span className="text-slate-400 font-black mt-4">→</span>
@@ -3401,7 +3406,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                                     copy[idx].endTime = to12Hour(e.target.value);
                                     setDayWindows(copy);
                                   }}
-                                  className="px-3 py-1.5 text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 shadow-xs focus:ring-2 focus:ring-slate-900 dark:focus:ring-amber-500 cursor-pointer"
+                                  className="px-3 py-1.5 text-xs font-bold rounded-xl border border-slate-200 bg-white text-slate-800 shadow-xs focus:ring-2 focus:ring-slate-900 cursor-pointer"
                                 />
                               </div>
                             </div>
@@ -3417,7 +3422,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                               onClick={() => {
                                 setDayWindows(dayWindows.filter((_, i) => i !== idx));
                               }}
-                              className="p-2 text-rose-500 hover:bg-rose-100 dark:hover:bg-rose-950/40 rounded-xl cursor-pointer transition-colors self-end sm:self-center"
+                              className="p-2 text-rose-500 hover:bg-rose-100 rounded-xl cursor-pointer transition-colors self-end sm:self-center"
                               title="Delete window"
                             >
                               <Trash2 className="h-4 w-4" />
@@ -3432,7 +3437,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                         onClick={() => {
                           setDayWindows([...dayWindows, { startTime: "01:30 PM", endTime: "05:30 PM", slotType: "training" }]);
                         }}
-                        className="w-full p-3.5 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 hover:border-slate-900 dark:hover:border-amber-500 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-amber-400 flex items-center justify-center gap-2 text-xs font-bold transition-all cursor-pointer"
+                        className="w-full p-3.5 rounded-2xl border border-dashed border-slate-300 hover:border-slate-900 text-slate-600 hover:text-slate-900 flex items-center justify-center gap-2 text-xs font-bold transition-all cursor-pointer"
                       >
                         <Plus className="h-4 w-4" />
                         Add Another Time Window
@@ -3442,7 +3447,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                 </div>
 
                 {/* Modal Footer */}
-                <div className="px-6 py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 flex flex-wrap items-center justify-between gap-3">
+                <div className="px-6 py-4 border-t border-slate-100 bg-slate-50/50 flex flex-wrap items-center justify-between gap-3">
                   {selectedAvailDay !== "ALL" ? (
                     <button
                       type="button"
@@ -3470,7 +3475,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                           toast(res.error || "Failed to save", "error");
                         }
                       }}
-                      className="px-4 py-2.5 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all cursor-pointer"
+                      className="px-4 py-2.5 rounded-xl text-xs font-bold border border-slate-200 text-slate-700 hover:bg-slate-100 transition-all cursor-pointer"
                     >
                       Apply {selectedAvailDay} to All Weekdays
                     </button>
@@ -3480,7 +3485,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                     <button
                       type="button"
                       onClick={() => setShowAvailModal(false)}
-                      className="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all cursor-pointer"
+                      className="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-all cursor-pointer"
                     >
                       Cancel
                     </button>
@@ -3524,7 +3529,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                           }
                         }
                       }}
-                      className="px-6 py-2.5 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white dark:bg-amber-500 dark:hover:bg-amber-400 dark:text-slate-950 shadow-md flex items-center gap-2 transition-all cursor-pointer"
+                      className="px-6 py-2.5 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white shadow-md flex items-center gap-2 transition-all cursor-pointer"
                     >
                       <Save className="h-4 w-4" />
                       {isSavingAvail
@@ -3545,15 +3550,15 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
               onOpenChange={(open) => { if (!open) setShowCourseMeetModal(false); }}
               ariaLabel="Configure Constant Course Google Meet Link"
               overlayClassName="bg-slate-950/60 backdrop-blur-xs p-4 flex items-center justify-center"
-              panelClassName="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden animate-scaleUp"
+              panelClassName="w-full max-w-lg bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden animate-scaleUp"
             >
-              <div className="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+              <div className="p-5 border-b border-slate-100 flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="p-2.5 bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 rounded-xl">
+                  <div className="p-2.5 bg-amber-50 text-amber-600 rounded-xl">
                     <Video className="h-5 w-5" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wide">
+                    <h3 className="text-sm font-black text-slate-900 uppercase tracking-wide">
                       Course Google Meet Link
                     </h3>
                     <p className="text-[11px] text-slate-500 font-semibold mt-0.5">
@@ -3564,27 +3569,27 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                 <button
                   type="button"
                   onClick={() => setShowCourseMeetModal(false)}
-                  className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                  className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
               <div className="p-6 space-y-4">
-                <div className="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200/70 dark:border-slate-700/60 flex items-center justify-between">
+                <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/70 flex items-center justify-between">
                   <div>
-                    <span className="text-[10px] font-black uppercase text-slate-500 dark:text-slate-400 block">Assigned Domain / Subject</span>
-                    <span className="text-xs font-black text-slate-800 dark:text-slate-200">
+                    <span className="text-[10px] font-black uppercase text-slate-500 block">Assigned Domain / Subject</span>
+                    <span className="text-xs font-black text-slate-800">
                       {currentSME?.subject || selectedCourseForMeet?.name || "All Assigned Courses"}
                     </span>
                   </div>
-                  <div className="px-2.5 py-1 rounded-md bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300 text-[11px] font-extrabold uppercase">
+                  <div className="px-2.5 py-1 rounded-md bg-amber-100 text-amber-700 text-[11px] font-extrabold uppercase">
                     Permanent Link
                   </div>
                 </div>
 
                 <div>
-                  <label className="text-[10px] font-black uppercase text-slate-600 dark:text-slate-300 block mb-1">
+                  <label className="text-[10px] font-black uppercase text-slate-600 block mb-1">
                     Permanent Google Meet URL
                   </label>
                   <div className="relative">
@@ -3593,7 +3598,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                       placeholder="https://meet.google.com/abc-defg-hij"
                       value={courseMeetInput}
                       onChange={(e) => setCourseMeetInput(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
                     />
                   </div>
                   <p className="text-[10.5px] text-slate-400 font-semibold mt-1">
@@ -3602,11 +3607,11 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                 </div>
               </div>
 
-              <div className="px-6 py-4 bg-slate-50/60 dark:bg-slate-800/40 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2.5">
+              <div className="px-6 py-4 bg-slate-50/60 border-t border-slate-100 flex items-center justify-end gap-2.5">
                 <button
                   type="button"
                   onClick={() => setShowCourseMeetModal(false)}
-                  className="px-4 py-2 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl cursor-pointer"
+                  className="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -3649,18 +3654,18 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                 onClick={() => handleTabChange(t.id as any)}
                 aria-current={isActive ? "page" : undefined}
                 className={`relative flex min-h-[3.5rem] flex-1 flex-col items-center justify-center gap-1 rounded-xl transition-colors cursor-pointer ${
-                  isActive ? "text-zinc-950 dark:text-white" : "text-slate-400 dark:text-slate-500"
+                  isActive ? "text-slate-950" : "text-slate-400"
                 }`}
               >
                 <div className="relative">
-                  <Icon className={`h-4.5 w-4.5 transition-transform ${isActive ? "scale-110 text-amber-500 dark:text-amber-400" : ""}`} />
+                  <Icon className={`h-4.5 w-4.5 transition-transform ${isActive ? "scale-110 text-amber-500" : ""}`} />
                   {Boolean(t.count) && (t.count ?? 0) > 0 && (
                     <span className="absolute -top-1.5 -right-2 min-w-[1rem] h-3.5 px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center tabular-nums">
                       {t.count}
                     </span>
                   )}
                 </div>
-                <span className={`text-[10px] font-bold leading-none tracking-tight ${isActive ? "text-zinc-950 dark:text-white font-black" : "text-slate-500 dark:text-slate-400"}`}>
+                <span className={`text-[10px] font-bold leading-none tracking-tight ${isActive ? "text-slate-950 font-black" : "text-slate-500"}`}>
                   {t.label}
                 </span>
                 {isActive && <span className="absolute top-0 inset-x-2 h-0.5 rounded-full bg-amber-500" />}

@@ -121,6 +121,7 @@ export const StudentDirectory: React.FC<StudentDirectoryProps> = ({
       const headers = [
         "Roll No",
         "Register No",
+        "CAN ID",
         "Student Name",
         "Email ID",
         "Dept & Class",
@@ -145,6 +146,7 @@ export const StudentDirectory: React.FC<StudentDirectoryProps> = ({
       const rows = sortedStudents.map((st, idx) => [
         st.rollNumber || "—",
         st.registerNumber || "—",
+        st.canId || "—",
         st.name,
         st.email || "—",
         st.department ? (st.department + (st.classGroup ? " - " + st.classGroup : "")) : "General",
@@ -213,7 +215,7 @@ export const StudentDirectory: React.FC<StudentDirectoryProps> = ({
                 onClick={() => setRiskFilter(r.key)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border transition-all cursor-pointer ${
                   isActive
-                    ? "bg-zinc-900 text-white border-zinc-900 shadow-sm"
+                    ? "bg-slate-900 text-white border-slate-900 shadow-sm"
                     : `${r.color} hover:opacity-80`
                 }`}
               >
@@ -232,7 +234,7 @@ export const StudentDirectory: React.FC<StudentDirectoryProps> = ({
               placeholder="Search name, roll no, reg no…"
               value={search}
               onChange={e => setSearch(e.target.value)}
-              className="w-full pl-9 pr-8 py-1.5 text-xs font-semibold bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-2xl focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
+              className="w-full pl-9 pr-8 py-1.5 text-xs font-semibold bg-sunken border border-slate-200 inset-shadow-well focus:bg-white rounded-2xl focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
             />
             {search && (
               <button
@@ -321,6 +323,9 @@ export const StudentDirectory: React.FC<StudentDirectoryProps> = ({
                       <span className="font-mono text-[11px] font-bold text-slate-800 bg-slate-100 px-1.5 py-0.5 rounded">
                         {st.rollNumber}
                       </span>
+                      {st.canId && (
+                        <p className="text-[10px] font-bold text-slate-500 font-mono mt-1">CAN: {st.canId}</p>
+                      )}
                     </TableCell>
                     <TableCell>
                       <p className="text-xs font-bold text-slate-800 line-clamp-1">{st.collegeName}</p>

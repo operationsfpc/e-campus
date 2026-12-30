@@ -38,8 +38,8 @@ export const AnnouncementDialog: React.FC<AnnouncementDialogProps> = ({
       overlayClassName="p-4 bg-slate-950/60 backdrop-blur-sm"
       panelClassName="max-w-md overflow-hidden animate-slideUp p-0 space-y-0 max-h-[90vh]"
     >
-      <div className="flex justify-between items-center p-6 border-b border-gray-100 bg-gray-50">
-        <h3 className="font-extrabold text-gray-900 text-sm flex items-center gap-1.5">
+      <div className="flex justify-between items-center p-6 border-b border-slate-100 bg-slate-50">
+        <h3 className="font-extrabold text-slate-900 text-sm flex items-center gap-1.5">
           <Megaphone className="h-5 w-5 text-amber-500" />
           Compose Campus Announcement
         </h3>
@@ -48,7 +48,7 @@ export const AnnouncementDialog: React.FC<AnnouncementDialogProps> = ({
           size="icon"
           aria-label="Close announcement dialog"
           onClick={() => onOpenChange(false)}
-          className="h-auto w-auto p-1 hover:bg-gray-200 rounded-lg transition-colors cursor-pointer text-gray-500 hover:text-gray-800"
+          className="h-auto w-auto p-1 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer text-slate-500 hover:text-slate-800"
         >
           <X className="h-4 w-4" />
         </Button>
@@ -56,7 +56,7 @@ export const AnnouncementDialog: React.FC<AnnouncementDialogProps> = ({
 
       <form onSubmit={onSubmit} className="p-6 space-y-4 text-xs font-semibold">
         <div className="space-y-1">
-          <label className="text-[10px] text-gray-400 uppercase tracking-wider block">Title</label>
+          <label className="text-[10px] text-slate-400 uppercase tracking-wider block">Title</label>
           <Input
             aria-label="Title"
             type="text"
@@ -64,12 +64,12 @@ export const AnnouncementDialog: React.FC<AnnouncementDialogProps> = ({
             placeholder="e.g. End Semester Examinations Schedule"
             value={form.title}
             onChange={(e) => onFormChange({ ...form, title: e.target.value })}
-            className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
+            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
           />
         </div>
 
         <div className="space-y-1">
-          <label className="text-[10px] text-gray-400 uppercase tracking-wider block">Description</label>
+          <label className="text-[10px] text-slate-400 uppercase tracking-wider block">Description</label>
           <Textarea
             aria-label="Description"
             required
@@ -77,19 +77,19 @@ export const AnnouncementDialog: React.FC<AnnouncementDialogProps> = ({
             value={form.description}
             onChange={(e) => onFormChange({ ...form, description: e.target.value })}
             rows={4}
-            className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 font-semibold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-gray-800 resize-none"
+            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-slate-800 resize-none"
           />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div className="space-y-1">
-            <label className="text-[10px] text-gray-400 uppercase tracking-wider block">Target Role</label>
+            <label className="text-[10px] text-slate-400 uppercase tracking-wider block">Target Role</label>
             <Select
               aria-label="Target Role"
               required
               value={String(form.target_role || "").toLowerCase() === "all" ? "All" : form.target_role}
               onChange={(e) => onFormChange({ ...form, target_role: e.target.value })}
-              className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
             >
               <option value="All">All Roles</option>
               <option value="student">Students</option>
@@ -99,12 +99,12 @@ export const AnnouncementDialog: React.FC<AnnouncementDialogProps> = ({
           </div>
 
           <div className="space-y-1">
-            <label className="text-[10px] text-gray-400 uppercase tracking-wider block">Target Campus</label>
+            <label className="text-[10px] text-slate-400 uppercase tracking-wider block">Target Campus</label>
             <Select
               aria-label="Target Campus"
               value={form.college_id}
               onChange={(e) => onFormChange({ ...form, college_id: e.target.value })}
-              className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
             >
               <option value="">All Campuses</option>
               {colleges.map(c => (
@@ -114,12 +114,12 @@ export const AnnouncementDialog: React.FC<AnnouncementDialogProps> = ({
           </div>
         </div>
 
-        <div className="flex justify-end gap-2 pt-4 border-t border-gray-100">
+        <div className="flex justify-end gap-2 pt-4 border-t border-slate-100">
           <Button
             variant="ghost"
             type="button"
             onClick={() => onOpenChange(false)}
-            className="h-auto px-4 py-2 hover:bg-gray-100 text-gray-500 rounded-xl transition-all font-bold cursor-pointer"
+            className="h-auto px-4 py-2 hover:bg-slate-100 text-slate-500 rounded-xl transition-all font-bold cursor-pointer"
           >
             Cancel
           </Button>

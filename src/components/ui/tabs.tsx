@@ -53,7 +53,7 @@ export const TabsList = React.forwardRef<
   <div
     ref={ref}
     className={cn(
-      "inline-flex h-10 items-center justify-start rounded-xl bg-slate-100/80 dark:bg-slate-800/80 p-1 text-slate-500 dark:text-slate-400 gap-1 overflow-x-auto custom-scrollbar",
+      "inline-flex h-10 items-center justify-start rounded-xl bg-slate-100/80 p-1 text-slate-500 gap-1 overflow-x-auto custom-scrollbar",
       className
     )}
     role="tablist"
@@ -84,8 +84,8 @@ export const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>
         className={cn(
           "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-bold transition-all outline-none cursor-pointer select-none",
           isSelected
-            ? "bg-white dark:bg-[var(--surface-1)] text-slate-900 dark:text-white shadow-xs font-black border border-slate-200/60 dark:border-slate-700/60"
-            : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/40",
+            ? "bg-white text-slate-900 shadow-xs font-black border border-slate-200/60"
+            : "text-slate-600 hover:text-slate-900 hover:bg-white/40",
           className
         )}
         {...props}

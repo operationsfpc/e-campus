@@ -187,6 +187,7 @@ CREATE TABLE IF NOT EXISTS students (
     shift VARCHAR(50),
     register_number VARCHAR(100),
     roll_number VARCHAR(100),
+    can_id VARCHAR(100),
     avatar TEXT,
     phone VARCHAR(50),
     gender VARCHAR(50),

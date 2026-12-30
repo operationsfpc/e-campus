@@ -155,8 +155,8 @@ export const SettingsTab: React.FC = () => {
                   <Mail className="h-6 w-6" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-extrabold text-gray-900">Global Email & Mailing System</h3>
-                  <span className="text-[10px] text-gray-400 font-medium block">
+                  <h3 className="text-sm font-extrabold text-slate-900">Global Email & Mailing System</h3>
+                  <span className="text-[10px] text-slate-400 font-medium block">
                     Controls email delivery services, SMTP relay & notification webhooks
                   </span>
                 </div>
@@ -179,8 +179,8 @@ export const SettingsTab: React.FC = () => {
               </span>
             </div>
 
-            <p className="text-xs text-gray-600 font-medium leading-relaxed mt-2 bg-gray-50/80 p-3.5 rounded-xl border border-gray-200">
-              When turned <strong className="text-gray-900 font-bold">OFF</strong>, all outgoing transactional emails
+            <p className="text-xs text-slate-600 font-medium leading-relaxed mt-2 bg-slate-50/80 p-3.5 rounded-xl border border-slate-200">
+              When turned <strong className="text-slate-900 font-bold">OFF</strong>, all outgoing transactional emails
               (leave alerts, handover requests, demo swap proposals, interview notifications) are gracefully bypassed.{" "}
               <span className="text-amber-500 font-semibold">
                 Web application workflows will continue functioning normally without errors.
@@ -211,7 +211,7 @@ export const SettingsTab: React.FC = () => {
               </span>
             </div>
 
-            <span className="text-[10px] text-gray-400 font-semibold">
+            <span className="text-[10px] text-slate-400 font-semibold">
               Status: {systemSettings.mailing_enabled ? "Active" : "Paused"}
             </span>
           </div>
@@ -225,34 +225,34 @@ export const SettingsTab: React.FC = () => {
                 <CheckCircle2 className="h-5 w-5" />
               </div>
               <div>
-                <h3 className="text-sm font-extrabold text-gray-900">Email Infrastructure Status</h3>
-                <span className="text-[10px] text-gray-400 font-medium block">
+                <h3 className="text-sm font-extrabold text-slate-900">Email Infrastructure Status</h3>
+                <span className="text-[10px] text-slate-400 font-medium block">
                   Configured Relay & Webhook Providers
                 </span>
               </div>
             </div>
 
             <div className="space-y-2.5 mt-4">
-              <div className="flex items-center justify-between p-2.5 bg-gray-50 rounded-xl border border-gray-200">
+              <div className="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl border border-slate-200">
                 <div className="flex items-center gap-2">
                   <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                  <span className="text-xs font-bold text-gray-800">Primary Provider</span>
+                  <span className="text-xs font-bold text-slate-800">Primary Provider</span>
                 </div>
                 <span className="text-[11px] font-mono font-extrabold text-amber-500">Brevo REST API v3</span>
               </div>
 
-              <div className="flex items-center justify-between p-2.5 bg-gray-50 rounded-xl border border-gray-200">
+              <div className="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl border border-slate-200">
                 <div className="flex items-center gap-2">
                   <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                  <span className="text-xs font-bold text-gray-800">Secondary Relay</span>
+                  <span className="text-xs font-bold text-slate-800">Secondary Relay</span>
                 </div>
                 <span className="text-[11px] font-mono font-extrabold text-amber-500">Brevo SMTP (Port 587)</span>
               </div>
 
-              <div className="flex items-center justify-between p-2.5 bg-gray-50 rounded-xl border border-gray-200">
+              <div className="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl border border-slate-200">
                 <div className="flex items-center gap-2">
                   <span className="h-2 w-2 rounded-full bg-amber-500" />
-                  <span className="text-xs font-bold text-gray-800">Webhook Fallback</span>
+                  <span className="text-xs font-bold text-slate-800">Webhook Fallback</span>
                 </div>
                 <span className="text-[11px] font-mono font-extrabold text-slate-600">Google Apps Script</span>
               </div>
@@ -284,8 +284,8 @@ export const SettingsTab: React.FC = () => {
                   )}
                 </div>
                 <div>
-                  <h3 className="text-sm font-extrabold text-gray-900">Secure Login &amp; Device Signature</h3>
-                  <span className="text-[10px] text-gray-400 font-medium block">
+                  <h3 className="text-sm font-extrabold text-slate-900">Secure Login &amp; Device Signature</h3>
+                  <span className="text-[10px] text-slate-400 font-medium block">
                     Controls 1 Desktop + 1 Mobile device signature limit on login
                   </span>
                 </div>
@@ -307,7 +307,7 @@ export const SettingsTab: React.FC = () => {
               </span>
             </div>
 
-            <p className="text-xs text-gray-600 font-medium leading-relaxed mt-2 bg-gray-50/80 p-3.5 rounded-xl border border-gray-200">
+            <p className="text-xs text-slate-600 font-medium leading-relaxed mt-2 bg-slate-50/80 p-3.5 rounded-xl border border-slate-200">
               {systemSettings.device_security_enabled !== false ? (
                 <>
                   Device signature enforcement is <strong className="text-emerald-700">ACTIVE</strong>. Non-admin users are limited to 1 authorized desktop and 1 mobile device; new devices are blocked and flagged.
@@ -320,7 +320,7 @@ export const SettingsTab: React.FC = () => {
             </p>
           </div>
 
-          <div className="pt-2 border-t border-gray-100 flex items-center justify-between gap-4">
+          <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <Switch
                 checked={systemSettings.device_security_enabled !== false}
@@ -328,9 +328,9 @@ export const SettingsTab: React.FC = () => {
                 disabled={isUpdatingSettings}
                 aria-label="Toggle Secure Login and Device Signature Enforcement"
               />
-              <span className="text-xs font-extrabold text-gray-800">
+              <span className="text-xs font-extrabold text-slate-800">
                 {isUpdatingSettings ? (
-                  <span className="inline-flex items-center gap-1.5 text-gray-500">
+                  <span className="inline-flex items-center gap-1.5 text-slate-500">
                     <Loader2 className="h-3.5 w-3.5 animate-spin" /> Saving...
                   </span>
                 ) : systemSettings.device_security_enabled !== false ? (
@@ -341,7 +341,7 @@ export const SettingsTab: React.FC = () => {
               </span>
             </div>
 
-            <span className="text-[10px] text-gray-400 font-semibold">
+            <span className="text-[10px] text-slate-400 font-semibold">
               Admins &amp; Super Admins are always exempt
             </span>
           </div>
@@ -371,8 +371,8 @@ export const SettingsTab: React.FC = () => {
                   )}
                 </div>
                 <div>
-                  <h3 className="text-sm font-extrabold text-gray-900">Attendance Marking Lock Policy</h3>
-                  <span className="text-[10px] text-gray-400 font-medium block">
+                  <h3 className="text-sm font-extrabold text-slate-900">Attendance Marking Lock Policy</h3>
+                  <span className="text-[10px] text-slate-400 font-medium block">
                     Controls strict period expiration & retroactive marking lockout
                   </span>
                 </div>
@@ -395,13 +395,13 @@ export const SettingsTab: React.FC = () => {
               </span>
             </div>
 
-            <p className="text-xs text-gray-600 font-medium leading-relaxed mt-2 bg-gray-50/80 p-3.5 rounded-xl border border-gray-200">
+            <p className="text-xs text-slate-600 font-medium leading-relaxed mt-2 bg-slate-50/80 p-3.5 rounded-xl border border-slate-200">
               {systemSettings.attendance_lock_enabled !== false ? (
                 <>
                   When <strong className="text-amber-700 font-bold">ENABLED (Strict Mode)</strong>, direct attendance
                   marking is locked as soon as a period&apos;s scheduled end time passes or for prior calendar dates.
                   Faculty must request{" "}
-                  <span className="text-amber-500 font-semibold">Campus Manager (CM) approval</span> with a reason to
+                  <span className="text-amber-500 font-semibold">CM approval</span> with a reason to
                   unlock the session.
                 </>
               ) : (
@@ -440,7 +440,7 @@ export const SettingsTab: React.FC = () => {
               </span>
             </div>
 
-            <span className="text-[10px] text-gray-400 font-semibold">
+            <span className="text-[10px] text-slate-400 font-semibold">
               Enforcement: {systemSettings.attendance_lock_enabled !== false ? "Strict Window Lock" : "Flexible / Unlocked"}
             </span>
           </div>

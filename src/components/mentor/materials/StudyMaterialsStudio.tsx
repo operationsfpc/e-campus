@@ -1,13 +1,17 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import { Card } from "@/components/ui/card";
+import { LoadingButton } from "@/components/ui/LoadingButton";
+import { Button } from "@/components/ui/button";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Mentor } from "@/context/AppContext";
 import { useToast } from "@/context/ToastContext";
 import { apiFetch } from "@/lib/apiFetch";
 import { announceDataChanged } from "@/lib/dataSync";
 import { qk } from "@/lib/queryKeys";
-import { isSubjectNameMatch, parseDbDate } from "@/lib/utils";
+import { isSubjectNameMatch, parseDbDate, resolveSubjectKindBadge } from "@/lib/utils";
+import { SubjectKindBadgePill } from "@/components/ui/subject-kind-badge";
 import { Pagination } from "@/components/ui/Pagination";
 import { ActionMenu } from "@/components/ui/ActionMenu";
 import { Dialog } from "@/components/ui/dialog";
@@ -219,20 +223,17 @@ export const MentorStudyMaterialsStudio: React.FC<MentorStudyMaterialsStudioProp
   return (
     <div className="space-y-6 animate-fadeIn pb-12">
       {/* ── Top Header Banner & Stats Bar ── */}
-      <div className="bg-white border border-slate-100 rounded-2xl p-6 shadow-card space-y-4">
+      <Card className="bg-white border border-slate-100 rounded-2xl p-6 shadow-card space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-5">
           <div className="flex items-center gap-3.5">
-            <div className="h-10 w-10 rounded-xl bg-zinc-100 border border-zinc-200 flex items-center justify-center text-amber-500 shrink-0">
+            <div className="h-10 w-10 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-amber-600 shrink-0">
               <Book className="h-5 w-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-base font-black text-slate-900 leading-tight">
-                  Study Materials &amp; Courseware Hub
+                <h2 className="text-base font-semibold text-slate-900 leading-tight">
+                  Study materials
                 </h2>
-                <span className="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200/60 text-[9px] font-black uppercase">
-                  Faculty Publishing Studio
-                </span>
               </div>
               <p className="text-xs text-slate-500 font-medium mt-0.5">
                 Upload verified unit-wise notes, PPTs, question banks, and video reference links for your enrolled students.
@@ -247,12 +248,12 @@ export const MentorStudyMaterialsStudio: React.FC<MentorStudyMaterialsStudioProp
               className="p-2.5 rounded-xl bg-sunken hover:bg-white border border-slate-200 inset-shadow-well text-slate-600 transition-colors cursor-pointer shadow-2xs"
               title="Refresh Materials"
             >
-              <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin text-amber-600" : ""}`} />
+              <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin text-amber-700" : ""}`} />
             </button>
             <button
               type="button"
               onClick={() => handleOpenUpload()}
-              className="px-4 py-2.5 bg-zinc-900 hover:bg-zinc-800 text-white border border-white/10 rounded-xl text-xs font-black transition-all flex items-center gap-2 shadow-xs cursor-pointer"
+              className="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white border border-white/10 rounded-xl text-xs font-black transition flex items-center gap-2 shadow-xs cursor-pointer"
             >
               <Plus className="h-4 w-4" />
               Upload Study Material
@@ -263,23 +264,28 @@ export const MentorStudyMaterialsStudio: React.FC<MentorStudyMaterialsStudioProp
         {/* Quick Stats Grid */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
           <div className="p-3 bg-slate-50/70 rounded-xl border border-slate-100">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Total Materials</span>
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Total Materials</span>
             <span className="text-lg font-black text-slate-800 mt-0.5 block">{materials.length}</span>
           </div>
-          <div className="p-3 bg-zinc-50 rounded-xl border border-zinc-200">
-            <span className="text-[10px] font-bold text-amber-600 uppercase tracking-wider block">Units Covered</span>
-            <span className="text-lg font-black text-zinc-950 mt-0.5 block">{unitsWithUploads.length} / 5 Units</span>
+          <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
+            <span className="text-xs font-bold text-amber-700 uppercase tracking-wider block">Units covered</span>
+            <span className="text-lg font-black text-slate-950 mt-0.5 block">{unitsWithUploads.length}</span>
           </div>
           <div className="p-3 bg-emerald-50/50 rounded-xl border border-emerald-100">
-            <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-wider block">Active Subject</span>
-            <span className="text-xs font-black text-emerald-900 mt-1 block truncate" title={selectedSubject}>
-              {selectedSubject || "All Subjects"}
+            <span className="text-xs font-bold text-emerald-700 uppercase tracking-wider block">Subject</span>
+            <span className="mt-1 flex items-center gap-1.5 min-w-0">
+              <span className="text-xs font-black text-emerald-900 truncate" title={selectedSubject}>
+                {selectedSubject || "All"}
+              </span>
+              {selectedSubject && (
+                <SubjectKindBadgePill kind={resolveSubjectKindBadge(selectedSubject, null, subjectsList)} />
+              )}
             </span>
           </div>
           <div className="p-3 bg-amber-50/50 rounded-xl border border-amber-200">
-            <span className="text-[10px] font-bold text-amber-700 uppercase tracking-wider block">Student Sync Status</span>
-            <span className="text-xs font-black text-zinc-900 mt-1 block flex items-center gap-1">
-              <CheckCircle className="h-3.5 w-3.5 text-amber-700 shrink-0" /> Real-time Live
+            <span className="text-xs font-bold text-amber-700 uppercase tracking-wider block">Visibility</span>
+            <span className="text-xs font-black text-slate-900 mt-1 block flex items-center gap-1">
+              <CheckCircle className="h-3.5 w-3.5 text-amber-700 shrink-0" /> Visible to students
             </span>
           </div>
         </div>
@@ -287,16 +293,16 @@ export const MentorStudyMaterialsStudio: React.FC<MentorStudyMaterialsStudioProp
         {/* Subject Pills Filter */}
         <div className="space-y-2 pt-2 border-t border-slate-100">
           <div className="flex items-center justify-between">
-            <label className="text-[10px] text-slate-400 font-black uppercase tracking-wider block">
+            <label className="text-xs text-slate-500 font-black uppercase tracking-wider block">
               Filter by Assigned Subject ({displaySubjects.length})
             </label>
             {selectedSubject && (
               <button
                 type="button"
                 onClick={() => setSelectedSubject("")}
-                className="text-[10px] font-bold text-amber-600 hover:text-amber-800 cursor-pointer"
+                className="text-xs font-bold text-amber-700 hover:text-amber-800 cursor-pointer"
               >
-                Show All Subjects
+                Clear Filter
               </button>
             )}
           </div>
@@ -308,30 +314,30 @@ export const MentorStudyMaterialsStudio: React.FC<MentorStudyMaterialsStudioProp
                   key={subjName}
                   type="button"
                   onClick={() => setSelectedSubject(subjName)}
-                  className={`px-3.5 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-2 border shadow-2xs ${isSelected
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-black transition cursor-pointer flex items-center gap-2 border shadow-2xs ${isSelected
                       ? "bg-slate-900 border-slate-900 text-white ring-2 ring-amber-500/40 scale-105"
                       : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
                     }`}
                 >
-                  <GraduationCap className={`h-3.5 w-3.5 shrink-0 ${isSelected ? "text-amber-400" : "text-slate-400"}`} />
+                  <GraduationCap className={`h-3.5 w-3.5 shrink-0 ${isSelected ? "text-amber-400" : "text-slate-500"}`} />
                   <span>{subjName}</span>
                 </button>
               );
             })}
           </div>
         </div>
-      </div>
+      </Card>
 
       {/* ── Filter Toolbar: Units & Types ── */}
-      <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card space-y-4">
+      <Card className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           {/* Unit Filter Pills */}
           <div className="flex flex-wrap items-center gap-1.5 bg-slate-100/80 p-1 rounded-xl border border-slate-200/60">
             <button
               type="button"
               onClick={() => setSelectedUnit("all")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all cursor-pointer ${selectedUnit === "all"
-                  ? "bg-zinc-900 text-white shadow-2xs border border-zinc-800 font-extrabold"
+              className={`px-3 py-1.5 rounded-lg text-xs font-black transition cursor-pointer ${selectedUnit === "all"
+                  ? "bg-slate-900 text-white shadow-2xs border border-slate-800 font-extrabold"
                   : "text-slate-500 hover:text-slate-800"
                 }`}
             >
@@ -342,8 +348,8 @@ export const MentorStudyMaterialsStudio: React.FC<MentorStudyMaterialsStudioProp
                 key={u}
                 type="button"
                 onClick={() => setSelectedUnit(u)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all cursor-pointer ${selectedUnit === u
-                    ? "bg-zinc-900 text-white shadow-2xs border border-zinc-800 font-extrabold"
+                className={`px-3 py-1.5 rounded-lg text-xs font-black transition cursor-pointer ${selectedUnit === u
+                    ? "bg-slate-900 text-white shadow-2xs border border-slate-800 font-extrabold"
                     : "text-slate-500 hover:text-slate-800"
                   }`}
               >
@@ -354,19 +360,19 @@ export const MentorStudyMaterialsStudio: React.FC<MentorStudyMaterialsStudioProp
 
           {/* Search Box */}
           <div className="relative flex-1 min-w-[220px] max-w-sm">
-            <Search className="h-4 w-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="h-4 w-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder="Search title, description, cohort..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-8 py-2 bg-sunken border border-slate-200 inset-shadow-well rounded-2xl text-xs font-bold text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 focus:bg-white transition-all shadow-2xs"
+              className="w-full pl-9 pr-8 py-2 bg-sunken border border-slate-200 inset-shadow-well rounded-2xl text-xs font-bold text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 focus:bg-white transition shadow-2xs"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery("")}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 rounded-full hover:bg-slate-100 cursor-pointer"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-600 p-0.5 rounded-full hover:bg-slate-100 cursor-pointer"
                 title="Clear search"
               >
                 <X className="h-3.5 w-3.5" />
@@ -377,7 +383,7 @@ export const MentorStudyMaterialsStudio: React.FC<MentorStudyMaterialsStudioProp
 
         {/* Material Type Pills */}
         <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
-          <span className="text-[10px] text-slate-400 font-black uppercase tracking-wider mr-1">Type:</span>
+          <span className="text-xs text-slate-500 font-black uppercase tracking-wider mr-1">Type:</span>
           {[
             { id: "all", label: "All Types" },
             { id: "notes", label: "PDF Notes" },
@@ -390,7 +396,7 @@ export const MentorStudyMaterialsStudio: React.FC<MentorStudyMaterialsStudioProp
               key={t.id}
               type="button"
               onClick={() => setSelectedType(t.id)}
-              className={`px-3 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer border ${selectedType === t.id
+              className={`px-3 py-1 rounded-lg text-xs font-black uppercase tracking-wider transition cursor-pointer border ${selectedType === t.id
                   ? "bg-amber-50 border-amber-200 text-amber-700"
                   : "bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100"
                 }`}
@@ -399,31 +405,31 @@ export const MentorStudyMaterialsStudio: React.FC<MentorStudyMaterialsStudioProp
             </button>
           ))}
         </div>
-      </div>
+      </Card>
 
       {/* ── Materials Grid List ── */}
       {loading ? (
-        <div className="py-20 text-center text-sm font-bold text-slate-400 flex flex-col items-center justify-center gap-3 bg-white border border-slate-100 rounded-2xl">
-          <Loader2 className="h-7 w-7 text-amber-600 animate-spin" />
+        <div className="py-20 text-center text-sm font-bold text-slate-500 flex flex-col items-center justify-center gap-3 bg-white border border-slate-100 rounded-2xl">
+          <Loader2 className="h-7 w-7 text-amber-700 animate-spin" />
           <span>Loading study materials...</span>
         </div>
       ) : filteredMaterials.length === 0 ? (
         <div className="bg-white border border-dashed border-slate-200 rounded-2xl p-12 text-center space-y-4 shadow-xs">
-          <div className="h-12 w-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto border border-amber-200">
+          <div className="h-12 w-12 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center mx-auto border border-amber-200">
             <BookOpen className="h-6 w-6" />
           </div>
           <div>
-            <h3 className="text-sm font-black text-slate-800">No Study Materials Found</h3>
-            <p className="text-xs text-slate-400 max-w-md mx-auto mt-1">
+            <h3 className="text-sm font-semibold text-slate-800">No study materials yet</h3>
+            <p className="text-xs text-slate-500 max-w-md mx-auto mt-1">
               {selectedUnit !== "all"
-                ? `No materials found for Unit ${selectedUnit} in ${selectedSubject || "this filter"}. Click the button below to upload notes or PPTs.`
-                : `You have not yet published any notes, PPTs, or question banks for ${selectedSubject || "this course"}.`}
+                ? `No materials for Unit ${selectedUnit} in ${selectedSubject || "this filter"}. Tap below to upload.`
+                : `No notes published for ${selectedSubject || "this course"}.`}
             </p>
           </div>
           <button
             type="button"
             onClick={() => handleOpenUpload()}
-            className="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 text-white border border-white/10 rounded-xl text-xs font-black transition-all inline-flex items-center gap-2 shadow-xs cursor-pointer"
+            className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white border border-white/10 rounded-xl text-xs font-black transition inline-flex items-center gap-2 shadow-xs cursor-pointer"
           >
             <Plus className="h-4 w-4" />
             Publish First Study Material
@@ -451,17 +457,17 @@ export const MentorStudyMaterialsStudio: React.FC<MentorStudyMaterialsStudioProp
                 return (
                   <div
                     key={mat.id}
-                    className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card hover:shadow-card-lg hover:border-amber-300 transition-all flex flex-col justify-between space-y-4 group"
+                    className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card hover:shadow-card-lg hover:border-amber-300 transition flex flex-col justify-between space-y-4 group"
                   >
                     <div className="space-y-3">
                       {/* Card Header Badges */}
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="px-2.5 py-1 rounded-xl bg-slate-900 text-white font-black text-[10px] uppercase tracking-wider shadow-2xs">
+                          <span className="px-2.5 py-1 rounded-xl bg-slate-900 text-white font-black text-xs uppercase tracking-wider shadow-2xs">
                             Unit {mat.unit_number}
                           </span>
                           <span
-                            className={`px-2.5 py-1 rounded-xl text-[9.5px] font-black uppercase tracking-wider border ${isPPT
+                            className={`px-2.5 py-1 rounded-xl text-xs font-black uppercase tracking-wider border ${isPPT
                                 ? "bg-amber-50 text-amber-800 border-amber-200"
                                 : isQuestionBank
                                   ? "bg-amber-50 text-amber-800 border-amber-200"
@@ -483,7 +489,7 @@ export const MentorStudyMaterialsStudio: React.FC<MentorStudyMaterialsStudioProp
                                     : "Lecture Notes"}
                           </span>
                           {mat.class_group && (
-                            <span className="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[9px] font-bold">
+                            <span className="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">
                               {mat.class_group}
                             </span>
                           )}
@@ -510,10 +516,10 @@ export const MentorStudyMaterialsStudio: React.FC<MentorStudyMaterialsStudioProp
 
                       {/* Card Title & Subject */}
                       <div>
-                        <h4 className="text-sm font-black text-slate-900 group-hover:text-amber-600 transition-colors leading-snug">
+                        <h3 className="text-sm font-black text-slate-900 group-hover:text-amber-700 transition-colors leading-snug">
                           {mat.title}
-                        </h4>
-                        <span className="text-[10px] font-bold text-slate-400 block mt-0.5">
+                        </h3>
+                        <span className="text-xs font-bold text-slate-500 block mt-0.5">
                           Subject: {mat.subject}
                         </span>
                       </div>
@@ -527,8 +533,8 @@ export const MentorStudyMaterialsStudio: React.FC<MentorStudyMaterialsStudioProp
                     </div>
 
                     {/* Card Footer: Metadata & Actions */}
-                    <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-3 text-[10.5px]">
-                      <div className="text-slate-400 font-semibold truncate">
+                    <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-3 text-xs">
+                      <div className="text-slate-500 font-semibold truncate">
                         <span>Published: {formattedDate}</span>
                         {mat.file_size && <span className="ml-1 text-slate-500">• {mat.file_size}</span>}
                       </div>
@@ -538,7 +544,7 @@ export const MentorStudyMaterialsStudio: React.FC<MentorStudyMaterialsStudioProp
                           <button
                             type="button"
                             onClick={() => setPreviewItem(mat)}
-                            className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-bold flex items-center gap-1 transition-all cursor-pointer"
+                            className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-bold flex items-center gap-1 transition cursor-pointer"
                             title="Preview details"
                           >
                             <Eye className="h-3 w-3" />
@@ -550,13 +556,13 @@ export const MentorStudyMaterialsStudio: React.FC<MentorStudyMaterialsStudioProp
                             href={targetUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200/80 rounded-lg font-black flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs"
+                            className="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200/80 rounded-lg font-black flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
                           >
                             <span>Open Resource</span>
                             <ExternalLink className="h-3 w-3" />
                           </a>
                         ) : (
-                          <span className="text-[10px] text-slate-400 italic">No link attached</span>
+                          <span className="text-xs text-slate-500 italic">No link attached</span>
                         )}
                       </div>
                     </div>
@@ -591,24 +597,24 @@ export const MentorStudyMaterialsStudio: React.FC<MentorStudyMaterialsStudioProp
             if (!next) setShowModal(false);
           }}
           ariaLabel={editingItem ? "Edit study material" : "Publish study material"}
-          overlayClassName="bg-slate-950/60 backdrop-blur-sm"
-          panelClassName="max-w-lg rounded-2xl p-0 space-y-0 overflow-hidden flex flex-col max-h-[90vh] bg-white dark:bg-slate-900"
+          overlayClassName="bg-slate-950/60 backdrop-blur-sm p-4"
+          panelClassName="max-w-lg rounded-2xl border border-slate-200 shadow-card p-6 space-y-0 overflow-hidden flex flex-col max-h-[90vh] bg-white"
         >
           <form
             onSubmit={handleSubmit}
             className="w-full flex flex-col min-h-0 space-y-0"
           >
             {/* Modal Header */}
-            <div className="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/50 shrink-0">
+            <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50 shrink-0">
               <div className="flex items-center gap-3">
-                <div className="h-9 w-9 rounded-xl bg-amber-50 dark:bg-zinc-900/40 text-amber-600 flex items-center justify-center border border-amber-200 dark:border-zinc-800">
+                <div className="h-9 w-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center border border-amber-200">
                   <Book className="h-4.5 w-4.5" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-black text-slate-900 dark:text-white leading-tight">
+                  <h3 className="text-sm font-black text-slate-900 leading-tight">
                     {editingItem ? "Edit Study Material" : "Publish New Study Material"}
                   </h3>
-                  <p className="text-[10px] text-slate-400 font-semibold mt-0.5">
+                  <p className="text-xs text-slate-500 font-semibold mt-0.5">
                     Materials published here will immediately appear in your students&apos; study portal.
                   </p>
                 </div>
@@ -619,24 +625,25 @@ export const MentorStudyMaterialsStudio: React.FC<MentorStudyMaterialsStudioProp
                   setShowModal(false);
                   setEditingItem(null);
                 }}
-                className="text-slate-400 hover:text-slate-700 p-1.5 rounded-lg transition-colors cursor-pointer"
+                className="text-slate-500 hover:text-slate-700 p-1.5 rounded-lg transition-colors cursor-pointer"
+                aria-label="Close study material dialog"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
             {/* Modal Form Body */}
-            <div className="p-5 space-y-4 overflow-y-auto flex-1 text-xs">
+            <div className="p-5 space-y-4 overflow-y-auto flex-1 min-h-0 text-xs">
               {/* Subject Field */}
               <div>
                 <label className="font-bold text-slate-700 block mb-1">
-                  Course Subject <span className="text-rose-500">*</span>
+                  Course Subject <span className="text-rose-600">*</span>
                 </label>
                 <select
                   value={formSubject}
                   onChange={(e) => setFormSubject(e.target.value)}
                   required
-                  className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--surface-well)] font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
+                  className="w-full p-2.5 rounded-xl border border-slate-200 bg-white font-bold text-slate-800 focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
                   aria-label="Course Subject"
                 >
                   <option value="" disabled>Select Subject</option>
@@ -649,12 +656,12 @@ export const MentorStudyMaterialsStudio: React.FC<MentorStudyMaterialsStudioProp
               {/* Class Group / Target Cohort */}
               <div>
                 <label className="font-bold text-slate-700 block mb-1">
-                  Target Class / Cohort <span className="text-slate-400 font-normal">(Optional)</span>
+                  Target Class / Cohort <span className="text-slate-500 font-normal">(Optional)</span>
                 </label>
                 <select
                   value={formClassGroup}
                   onChange={(e) => setFormClassGroup(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--surface-well)] font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
+                  className="w-full p-2.5 rounded-xl border border-slate-200 bg-white font-bold text-slate-800 focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
                   aria-label="Target Class / Cohort (Optional)"
                 >
                   <option value="">All Students (General / Enrolled)</option>
@@ -668,13 +675,13 @@ export const MentorStudyMaterialsStudio: React.FC<MentorStudyMaterialsStudioProp
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">
-                    Curriculum Unit <span className="text-rose-500">*</span>
+                    Curriculum Unit <span className="text-rose-600">*</span>
                   </label>
                   <select
                     value={formUnit}
                     onChange={(e) => setFormUnit(parseInt(e.target.value, 10) || 1)}
                     required
-                    className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--surface-well)] font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
+                    className="w-full p-2.5 rounded-xl border border-slate-200 bg-white font-bold text-slate-800 focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
                     aria-label="Curriculum Unit"
                   >
                     {[1, 2, 3, 4, 5].map(u => (
@@ -685,13 +692,13 @@ export const MentorStudyMaterialsStudio: React.FC<MentorStudyMaterialsStudioProp
 
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">
-                    Material Type <span className="text-rose-500">*</span>
+                    Material Type <span className="text-rose-600">*</span>
                   </label>
                   <select
                     value={formType}
                     onChange={(e) => setFormType(e.target.value)}
                     required
-                    className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--surface-well)] font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
+                    className="w-full p-2.5 rounded-xl border border-slate-200 bg-white font-bold text-slate-800 focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
                     aria-label="Material Type"
                   >
                     <option value="notes">Lecture Notes (PDF / Doc)</option>
@@ -706,7 +713,7 @@ export const MentorStudyMaterialsStudio: React.FC<MentorStudyMaterialsStudioProp
               {/* Title Field */}
               <div>
                 <label className="font-bold text-slate-700 block mb-1">
-                  Material Title / Chapter Name <span className="text-rose-500">*</span>
+                  Material Title / Chapter Name <span className="text-rose-600">*</span>
                 </label>
                 <input
                   type="text"
@@ -722,11 +729,11 @@ export const MentorStudyMaterialsStudio: React.FC<MentorStudyMaterialsStudioProp
               {/* Description / Summary Field */}
               <div>
                 <label className="font-bold text-slate-700 block mb-1">
-                  Description / Topic Highlights <span className="text-slate-400 font-normal">(Optional)</span>
+                  Description <span className="text-slate-500 font-normal">(Optional)</span>
                 </label>
                 <textarea
                   rows={2}
-                  placeholder="Brief overview of the topics covered, recommended reading, or exam tips..."
+                  placeholder="Topics covered, reading, exam tips..."
                   value={formDescription}
                   onChange={(e) => setFormDescription(e.target.value)}
                   className="w-full p-2.5 rounded-xl border border-slate-200 bg-white font-bold text-slate-800 focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 placeholder-slate-400"
@@ -737,7 +744,7 @@ export const MentorStudyMaterialsStudio: React.FC<MentorStudyMaterialsStudioProp
               {/* Resource URL / Cloud File Link */}
               <div>
                 <label className="font-bold text-slate-700 block mb-1">
-                  Resource Link / Document URL <span className="text-slate-400 font-normal">(Google Drive, OneDrive, GitHub, YouTube)</span>
+                  Resource Link <span className="text-slate-500 font-normal">(Google Drive, OneDrive, GitHub, YouTube)</span>
                 </label>
                 <input
                   type="url"
@@ -752,7 +759,7 @@ export const MentorStudyMaterialsStudio: React.FC<MentorStudyMaterialsStudioProp
               {/* Format / File Size Label */}
               <div>
                 <label className="font-bold text-slate-700 block mb-1">
-                  Format / Size Badge <span className="text-slate-400 font-normal">(e.g. &quot;PDF • 2.4 MB&quot;, &quot;PPTX • 25 Slides&quot;)</span>
+                  Format / Size Badge <span className="text-slate-500 font-normal">(e.g. &quot;PDF • 2.4 MB&quot;, &quot;PPTX • 25 Slides&quot;)</span>
                 </label>
                 <input
                   type="text"
@@ -777,23 +784,10 @@ export const MentorStudyMaterialsStudio: React.FC<MentorStudyMaterialsStudioProp
               >
                 Cancel
               </button>
-              <button
-                type="submit"
-                disabled={submitting}
-                className="px-5 py-2 text-xs font-black text-white btn-gradient border border-amber-500/30 hover:border-amber-500/60 rounded-xl transition-all shadow-xs flex items-center gap-2 disabled:opacity-50 cursor-pointer"
-              >
-                {submitting ? (
-                  <>
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    <span>Publishing...</span>
-                  </>
-                ) : (
-                  <>
-                    <Check className="h-3.5 w-3.5" />
-                    <span>{editingItem ? "Save Changes" : "Publish Material"}</span>
-                  </>
-                )}
-              </button>
+              <LoadingButton type="submit" isLoading={submitting} loadingText={editingItem ? "Saving..." : "Publishing..."} variant="brand" className="px-5 py-2 text-xs font-black text-white btn-gradient border border-amber-500/30 hover:border-amber-500/60 rounded-xl transition shadow-xs flex items-center gap-2 h-auto" disabled={submitting}>
+                  <Check className="h-3.5 w-3.5" />
+                  <span>{editingItem ? "Save Changes" : "Publish Material"}</span>
+              </LoadingButton>
             </div>
           </form>
         </Dialog>
@@ -807,22 +801,23 @@ export const MentorStudyMaterialsStudio: React.FC<MentorStudyMaterialsStudioProp
             if (!next) setPreviewItem(null);
           }}
           ariaLabel={previewItem ? `Preview ${previewItem.material_type || "study material"}` : "Document preview"}
-          overlayClassName="bg-slate-950/60 backdrop-blur-sm"
-          panelClassName="max-w-md rounded-2xl p-6 space-y-4 bg-white max-h-[90vh]"
+          overlayClassName="bg-slate-950/60 backdrop-blur-sm p-4"
+          panelClassName="max-w-md rounded-2xl border border-slate-200 shadow-card p-6 space-y-4 bg-white max-h-[90vh]"
         >
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-lg bg-slate-900 text-white font-black text-[10px] uppercase">
+              <span className="px-2.5 py-0.5 rounded-lg bg-slate-900 text-white font-black text-xs uppercase">
                 Unit {previewItem.unit_number}
               </span>
-              <span className="px-2 py-0.5 rounded-lg bg-amber-50 text-amber-800 font-black text-[10px] uppercase border border-amber-200">
+              <span className="px-2 py-0.5 rounded-lg bg-amber-50 text-amber-800 font-black text-xs uppercase border border-amber-200">
                 {previewItem.material_type}
               </span>
             </div>
             <button
               type="button"
               onClick={() => setPreviewItem(null)}
-              className="p-1 hover:bg-slate-100 rounded-lg text-slate-400 hover:text-slate-800 transition-colors cursor-pointer"
+              className="p-1 hover:bg-slate-100 rounded-lg text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"
+              aria-label="Close document preview"
             >
               <X className="h-4 w-4" />
             </button>
@@ -830,7 +825,7 @@ export const MentorStudyMaterialsStudio: React.FC<MentorStudyMaterialsStudioProp
 
           <div>
             <h3 className="text-base font-black text-slate-900">{previewItem.title}</h3>
-            <p className="text-xs text-slate-400 font-bold mt-0.5">Subject: {previewItem.subject}</p>
+            <p className="text-xs text-slate-500 font-bold mt-0.5">Subject: {previewItem.subject}</p>
           </div>
 
           {previewItem.description && (
@@ -839,7 +834,7 @@ export const MentorStudyMaterialsStudio: React.FC<MentorStudyMaterialsStudioProp
             </div>
           )}
 
-          <div className="text-[11px] text-slate-500 space-y-1">
+          <div className="text-xs text-slate-500 space-y-1">
             {previewItem.class_group && <div>Cohort: <strong>{previewItem.class_group}</strong></div>}
             {previewItem.file_size && <div>Format / Size: <strong>{previewItem.file_size}</strong></div>}
             <div>Uploaded By: <strong>{previewItem.uploaded_by || mentor.name}</strong></div>
@@ -858,7 +853,7 @@ export const MentorStudyMaterialsStudio: React.FC<MentorStudyMaterialsStudioProp
                 href={previewItem.file_url || previewItem.external_url}
                 target="_blank"
                 rel="noreferrer"
-                className="flex-1 py-2 text-xs font-black text-white btn-gradient border border-amber-500/30 hover:border-amber-500/60 rounded-xl transition-all flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
+                className="flex-1 py-2 text-xs font-black text-white btn-gradient border border-amber-500/30 hover:border-amber-500/60 rounded-xl transition flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
               >
                 <span>Open Resource</span>
                 <ExternalLink className="h-3.5 w-3.5" />

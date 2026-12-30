@@ -253,7 +253,7 @@ const PhotoSlot: React.FC<{
     <div className="space-y-1.5">
       <span className="flex items-center gap-1.5 text-[10px] font-black text-slate-600 uppercase tracking-wider">
         <span className={`h-4 w-4 rounded-full text-[9px] font-black text-white flex items-center justify-center ${
-          stage === "start" ? "bg-zinc-900 text-amber-400 border border-amber-500/40" : "bg-orange-600"
+          stage === "start" ? "bg-slate-900 text-amber-400 border border-amber-500/40" : "bg-orange-600"
         }`}>
           {stage === "start" ? "1" : "2"}
         </span>
@@ -389,7 +389,7 @@ export const ClassObservationView: React.FC<{
           "success"
         );
         if (fEndPhoto && data.capture_stage_saved === false) {
-          toast("Session photo could not be attached. Please try again.", "warning");
+          toast("Photo attach failed. Try again.", "warning");
         }
         resetForm();
         setShowForm(false);
@@ -519,7 +519,7 @@ export const ClassObservationView: React.FC<{
                     aria-label={d.label}
                     value={fRatings[d.key] ?? ""}
                     onChange={(e) => setFRatings(prev => ({ ...prev, [d.key]: Number(e.target.value) }))}
-                    className="bg-white dark:bg-[var(--surface-well)] border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 rounded-lg text-xs font-black min-h-[38px] px-2.5 py-1 cursor-pointer focus:outline-hidden"
+                    className="bg-white border border-slate-200 text-slate-800 rounded-lg text-xs font-black min-h-[38px] px-2.5 py-1 cursor-pointer focus:outline-hidden"
                   >
                     <option value="">—</option>
                     {[1, 2, 3, 4, 5].map(n => <option key={n} value={n}>{n}</option>)}
@@ -624,7 +624,7 @@ export const ClassObservationView: React.FC<{
         ) : observations.length === 0 ? (
           <div className="p-10 text-center space-y-1">
             <Camera className="h-8 w-8 text-slate-300 mx-auto" />
-            <p className="text-xs text-slate-400 font-bold">No observations logged for this campus yet.</p>
+            <p className="text-xs text-slate-400 font-bold">No observations yet.</p>
             <p className="text-[10px] text-slate-400 font-medium">Use &quot;Log Observation&quot; to record your first classroom visit.</p>
           </div>
         ) : (
@@ -1084,11 +1084,11 @@ export const CampusAuditManager: React.FC<CampusAuditManagerProps> = ({
   // Submit complete 4-stage audit to database
   const handleCompleteWizard = async () => {
     if (!wizMentor.trim()) {
-      toast("Please select or enter the mentor's name before submitting.", "warning");
+      toast("Enter mentor name before submitting.", "warning");
       return;
     }
     if (!wizSubject.trim()) {
-      toast("Please enter the subject / course title.", "warning");
+      toast("Enter subject / course title.", "warning");
       return;
     }
 
@@ -1197,7 +1197,7 @@ export const CampusAuditManager: React.FC<CampusAuditManagerProps> = ({
       return;
     }
     if (!signOffNotes.trim()) {
-      toast("Please provide reviewer inspection notes before signing off.", "warning");
+      toast("Provide reviewer notes before signing off.", "warning");
       return;
     }
 
@@ -1603,7 +1603,7 @@ export const CampusAuditManager: React.FC<CampusAuditManagerProps> = ({
             <div>
               {completedPeerReviews.length === 0 ? (
                 <div className="bg-white border border-slate-100 rounded-2xl p-12 text-center shadow-card space-y-2">
-                  <p className="text-xs text-slate-400 font-medium">No completed peer reviews signed off yet.</p>
+                  <p className="text-xs text-slate-400 font-medium">No peer reviews signed off.</p>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -2016,7 +2016,7 @@ export const CampusAuditManager: React.FC<CampusAuditManagerProps> = ({
                   type="button"
                   onClick={() => {
                     if (!wizMentor.trim()) {
-                      toast("Please enter the mentor's name.", "warning");
+                      toast("Enter mentor's name.", "warning");
                       return;
                     }
                     setWizardStage(2);
@@ -2035,7 +2035,7 @@ export const CampusAuditManager: React.FC<CampusAuditManagerProps> = ({
             <div className="space-y-4">
               <div className="bg-amber-50/60 border border-amber-200 rounded-xl p-3 flex items-center justify-between">
                 <div>
-                  <span className="text-xs font-extrabold text-zinc-900 block">Stage 2: Skill Development Quality Check</span>
+                  <span className="text-xs font-extrabold text-slate-900 block">Stage 2: Skill Development Quality Check</span>
                   <span className="text-[10px] text-amber-700">Calculated Score: {calculatedSkillScore}%</span>
                 </div>
                 <Award className="h-5 w-5 text-amber-500" />
@@ -2188,7 +2188,7 @@ export const CampusAuditManager: React.FC<CampusAuditManagerProps> = ({
             <div className="space-y-4">
               <div className="bg-amber-50/60 border border-amber-200 rounded-xl p-3 flex items-center justify-between">
                 <div>
-                  <span className="text-xs font-extrabold text-zinc-900 block">Stage 4: Attendance &amp; Peer Routing</span>
+                  <span className="text-xs font-extrabold text-slate-900 block">Stage 4: Attendance &amp; Peer Routing</span>
                   <span className="text-[10px] text-amber-800">Attendance Score: {calculatedAttScore}%</span>
                 </div>
                 <Clock className="h-5 w-5 text-amber-700" />
@@ -2316,7 +2316,7 @@ export const CampusAuditManager: React.FC<CampusAuditManagerProps> = ({
 
           {leaderboardMentors.length === 0 ? (
             <div className="p-12 text-center text-slate-400 text-xs">
-              No mentor audit records found for this campus yet. Record audits to rank mentors here.
+              No mentor audit records yet. Record audits to rank mentors.
             </div>
           ) : (
             <div className="overflow-x-auto">

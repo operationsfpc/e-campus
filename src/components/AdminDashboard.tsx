@@ -38,6 +38,18 @@ import {
   Handshake,
   CalendarCheck,
   ClipboardList,
+  Activity,
+  BadgeCheck,
+  Building,
+  CalendarOff,
+  ClipboardCheck,
+  IndianRupee,
+  KeyRound,
+  Layers,
+  MonitorSmartphone,
+  ScrollText,
+  Target,
+  Video,
   Search,
   X
 } from "lucide-react";
@@ -155,6 +167,10 @@ const MentorTaskAssignmentStudio = dynamic(
   () => import("@/components/MentorTaskAssignmentStudio").then(m => m.MentorTaskAssignmentStudio),
   { ssr: false, loading: () => <AdminTabSkeleton /> }
 );
+const WeeklyPlanViewer = dynamic(
+  () => import("@/components/WeeklyPlanStudio").then(m => m.WeeklyPlanViewer),
+  { ssr: false, loading: () => <AdminTabSkeleton /> }
+);
 const CAMDashboard = dynamic(
   () => import("@/components/CAMDashboard").then(m => m.CAMDashboard),
   {
@@ -162,7 +178,7 @@ const CAMDashboard = dynamic(
     loading: () => (
       <div className="flex-1 flex items-center justify-center p-16 text-slate-400 font-bold text-sm">
         <div className="flex items-center gap-2">
-          <span className="h-4 w-4 rounded-full border-2 border-zinc-900 dark:border-amber-500 border-t-transparent animate-spin" />
+          <span className="h-4 w-4 rounded-full border-2 border-slate-900 border-t-transparent animate-spin" />
           <span>Loading Campus Console…</span>
         </div>
       </div>
@@ -172,7 +188,7 @@ const CAMDashboard = dynamic(
 
 export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
   {
-    title: "Dashboard",
+    title: "Overview",
     icon: LayoutDashboard,
     items: [
       { id: "overview", label: "Overview", icon: LayoutDashboard }
@@ -183,8 +199,8 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     icon: Building2,
     items: [
       { id: "campuses", label: "Campuses", icon: Building2 },
-      { id: "courses", label: "Courses", icon: Network },
-      { id: "subjects", label: "Subjects", icon: GraduationCap },
+      { id: "courses", label: "Courses", icon: BookOpen },
+      { id: "subjects", label: "Subjects", icon: Layers },
       { id: "hierarchy", label: "Hierarchy", icon: Network }
     ]
   },
@@ -192,35 +208,36 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     title: "People",
     icon: Users,
     items: [
-      { id: "students", label: "Student Directory", icon: GraduationCap },
-      { id: "kams", label: "Key Account Managers", icon: Briefcase },
-      { id: "cams", label: "Campus Managers", icon: Users },
-      { id: "mentors", label: "Faculty Mentors", icon: UserCheck },
-      { id: "smes", label: "Subject Matter Experts", icon: BookOpen },
-      { id: "users", label: "User Credentials", icon: ShieldCheck }
+      { id: "students", label: "Students", icon: GraduationCap },
+      { id: "kams", label: "Account Managers", icon: Briefcase },
+      { id: "cams", label: "Campus Managers", icon: Building },
+      { id: "mentors", label: "Mentors", icon: UserCheck },
+      { id: "smes", label: "Subject Experts", icon: BadgeCheck },
+      { id: "users", label: "Users & Access", icon: KeyRound }
     ]
   },
   {
     title: "Operations",
     icon: Grid,
     items: [
-      { id: "schedules", label: "Timetable", icon: Grid },
-      { id: "oversight", label: "Oversight & Approvals", icon: Eye },
-      { id: "monitoring", label: "Attendance Monitoring", icon: Clock },
-      { id: "mentor_tasks", label: "Mentor Skill Dev Tracker", icon: ClipboardList },
-      { id: "examinations", label: "Exams & Marks", icon: CalendarCheck },
-      { id: "interviews", label: "Mock Interviews", icon: Award },
-      { id: "fees", label: "Fee Collection", icon: Receipt },
-      { id: "holidays", label: "Holidays", icon: Calendar },
+      { id: "schedules", label: "Timetable", icon: CalendarDays },
+      { id: "weekly_plans", label: "Weekly Plans", icon: ClipboardList },
+      { id: "oversight", label: "Approvals", icon: ClipboardCheck },
+      { id: "monitoring", label: "Attendance", icon: Activity },
+      { id: "mentor_tasks", label: "Faculty Skills", icon: Target },
+      { id: "examinations", label: "Exams & Marks", icon: Award },
+      { id: "interviews", label: "Interviews", icon: Video },
+      { id: "fees", label: "Fees", icon: IndianRupee },
+      { id: "holidays", label: "Holidays", icon: CalendarOff },
       { id: "announcements", label: "Announcements", icon: Megaphone }
     ]
   },
   {
-    title: "Reports & Insight",
+    title: "Reports",
     icon: BarChart3,
     items: [
-      { id: "report_insight", label: "Campus Insight", icon: BarChart3 },
-      { id: "report_skills", label: "Skill Development", icon: FileSpreadsheet },
+      { id: "report_insight", label: "Campus Insights", icon: BarChart3 },
+      { id: "report_skills", label: "Skill Report", icon: FileSpreadsheet },
       { id: "report_mentor_nps", label: "Mentor NPS", icon: ThumbsUp },
       { id: "report_student_nps", label: "Student NPS", icon: Smile },
       { id: "report_client_nps", label: "Client NPS", icon: Handshake }
@@ -228,12 +245,12 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
   },
   {
     title: "System",
-    icon: History,
+    icon: Sliders,
     items: [
-      { id: "settings", label: "Email Controls & Settings", icon: Sliders },
-      { id: "sessions", label: "Login Sessions", icon: History },
-      { id: "feedback", label: "User Feedback", icon: MessageSquare },
-      { id: "logs", label: "Audit Logs", icon: History }
+      { id: "settings", label: "Settings", icon: Sliders },
+      { id: "sessions", label: "Sessions", icon: MonitorSmartphone },
+      { id: "feedback", label: "Feedback", icon: MessageSquare },
+      { id: "logs", label: "Audit Logs", icon: ScrollText }
     ]
   }
 ];
@@ -258,6 +275,8 @@ const adminTabAliases: Record<string, string> = {
   holidays: "holidays",
   announcements: "announcements",
   approvals: "oversight",
+  weekly_plan: "weekly_plans",
+  weeklyplans: "weekly_plans",
   fee: "fees",
   student_directory: "students",
   exams: "examinations",
@@ -304,7 +323,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [moreMenuSearch, setMoreMenuSearch] = useState<string>("");
 
   return (
-    <div className="flex-1 flex flex-col md:flex-row min-h-0 w-full max-w-[1680px] mx-auto px-4 md:px-10 md:gap-6 bg-warm-canvas text-slate-800 font-sans overflow-hidden">
+    <div className="flex-1 flex flex-col md:flex-row min-h-0 w-full max-w-[1680px] mx-auto px-4 md:px-10 md:gap-6 bg-warm-canvas text-slate-800 font-sans overflow-x-clip">
       {/* Desktop Collapsible Sidebar & Mobile Drawer */}
       <AdminSidebar
         groups={ADMIN_NAV_GROUPS}
@@ -345,7 +364,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 key={t.id}
                 onClick={() => setActiveTab(t.id as AdminTab)}
                 className={`relative flex flex-col items-center justify-center gap-0.5 min-h-[3.5rem] flex-1 rounded-xl transition-all cursor-pointer ${
-                  isActive ? "text-zinc-950 dark:text-white" : "text-slate-400"
+                  isActive ? "text-slate-950" : "text-slate-400"
                 }`}
               >
                 <Icon
@@ -355,7 +374,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 />
                 <span
                   className={`text-[8px] font-semibold tracking-wide leading-none ${
-                    isActive ? "text-zinc-950 dark:text-white font-bold" : "text-slate-400"
+                    isActive ? "text-slate-950 font-bold" : "text-slate-400"
                   }`}
                 >
                   {t.label}
@@ -391,13 +410,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             // Staff & Roles
             { id: "kams", label: "Key Account Managers", subtitle: "KAM portfolio & metrics", icon: Briefcase, bg: "bg-amber-50 text-amber-600", category: "roles" },
             { id: "cams", label: "Campus Managers", subtitle: "Campus operations team", icon: Users, bg: "bg-emerald-50 text-emerald-600", category: "roles" },
-            { id: "smes", label: "Subject Matter Experts", subtitle: "Curriculum review leads", icon: BookOpen, bg: "bg-amber-50 text-amber-600", category: "roles" },
+            { id: "smes", label: "SMEs", subtitle: "Curriculum review leads", icon: BookOpen, bg: "bg-amber-50 text-amber-600", category: "roles" },
             { id: "hierarchy", label: "Reporting Hierarchy", subtitle: "Organizational structure", icon: Network, bg: "bg-amber-50 text-amber-500", category: "roles" },
 
             // Ops & Finance
             { id: "interviews", label: "Mock Interviews", subtitle: "Interview drives & evaluation", icon: Award, bg: "bg-amber-50 text-amber-700", category: "ops" },
             { id: "fees", label: "Fee Collections", subtitle: "Student fees & transaction receipts", icon: Receipt, bg: "bg-amber-50 text-amber-600", category: "ops" },
             { id: "oversight", label: "Approvals & Oversight", subtitle: "Consolidated requests", icon: Eye, bg: "bg-amber-50 text-amber-700", category: "ops" },
+            { id: "weekly_plans", label: "Weekly Plans", subtitle: "Review & approve mentor plans", icon: ClipboardList, bg: "bg-amber-50 text-amber-700", category: "ops" },
             { id: "monitoring", label: "Student Attendance", subtitle: "Live attendance records", icon: Clock, bg: "bg-emerald-50 text-emerald-600", category: "ops" },
 
             // System & Admin
@@ -545,6 +565,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         {activeTab === "users" && <UsersTab />}
 
         {activeTab === "schedules" && <SchedulesTab onDrillDownCampus={setDrillDownCollegeId} />}
+
+        {activeTab === "weekly_plans" && (
+          <WeeklyPlanViewer
+            role="admin"
+            collegeId="all"
+            reviewerName={currentAdmin?.name || currentUser?.name || "Admin"}
+            allColleges={colleges}
+          />
+        )}
 
         {activeTab === "oversight" && <OversightHub />}
 

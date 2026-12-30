@@ -17,7 +17,9 @@ import {
   Award,
   Sparkles
 } from "lucide-react";
-import { formatTimeLabel, isSubjectNameMatch } from "@/lib/utils";
+import { formatTimeLabel, isSubjectNameMatch, resolveSubjectKindBadge } from "@/lib/utils";
+import { SubjectKindBadgePill } from "@/components/ui/subject-kind-badge";
+import { Card } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
 import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from "@/components/ui/table";
 
@@ -261,13 +263,13 @@ export const MentorProfileModal: React.FC<MentorProfileModalProps> = ({
       }}
       ariaLabel={`Mentor profile — ${mentor.name}`}
       overlayClassName="bg-slate-950/60 backdrop-blur-sm p-2 sm:p-4"
-      panelClassName="max-w-4xl h-[90vh] max-h-[90vh] md:h-auto md:max-h-[90vh] p-0 space-y-0 overflow-y-auto md:overflow-hidden flex flex-col md:flex-row border-gray-100 shadow-card-lg scroll-touch"
+      panelClassName="max-w-4xl h-[90vh] max-h-[90vh] md:h-auto md:max-h-[90vh] p-0 space-y-0 overflow-y-auto md:overflow-hidden flex flex-col md:flex-row border-slate-100 shadow-card-lg scroll-touch"
     >
       {/* Close Button */}
       <button
         onClick={onClose}
         aria-label="Close profile"
-        className="absolute right-4 top-4 p-2 bg-white/80 hover:bg-red-50 hover:text-red-500 border border-gray-200/60 rounded-full transition-all text-gray-500 cursor-pointer z-10"
+        className="absolute right-4 top-4 p-2 bg-white/80 hover:bg-rose-50 hover:text-rose-600 border border-slate-200/60 rounded-full transition text-slate-500 cursor-pointer z-10"
         title="Close profile"
       >
         <X className="h-4 w-4" />
@@ -281,25 +283,25 @@ export const MentorProfileModal: React.FC<MentorProfileModalProps> = ({
             </div>
             <div>
               <h3 className="text-base font-black text-slate-800 leading-tight">{mentor.name}</h3>
-              <p className="text-[10px] font-mono text-slate-400 mt-1 font-semibold">ID: {mentor.id}</p>
+              <p className="text-[11px] font-mono text-slate-500 mt-1 font-semibold">ID: {mentor.id}</p>
             </div>
           </div>
 
           <div className="space-y-2 text-xs">
             <div className="flex items-center gap-2 text-slate-600 bg-white border border-slate-100 p-2.5 rounded-xl">
-              <Mail className="h-4 w-4 text-slate-400 shrink-0" />
+              <Mail className="h-4 w-4 text-slate-500 shrink-0" />
               <span className="truncate font-semibold">{mentor.email}</span>
             </div>
 
             <div className="flex items-center gap-2 text-amber-800 bg-amber-500/10 border border-amber-500/25 p-2.5 rounded-xl">
-              <Sparkles className="h-4 w-4 text-amber-500 shrink-0" />
+              <Sparkles className="h-4 w-4 text-amber-600 shrink-0" />
               <span className="truncate font-extrabold">
                 Mentor Group: {mentor.mentor_group || mentor.subject_group || mentor.department || "General"}
               </span>
             </div>
 
             <div className="flex items-center gap-2 text-slate-600 bg-white border border-slate-100 p-2.5 rounded-xl">
-              <Clock className="h-4 w-4 text-slate-400 shrink-0" />
+              <Clock className="h-4 w-4 text-slate-500 shrink-0" />
               <span className="font-bold text-slate-700 capitalize">
                 Faculty Mentor
               </span>
@@ -307,7 +309,7 @@ export const MentorProfileModal: React.FC<MentorProfileModalProps> = ({
 
             {college && (
               <div className="flex items-center gap-2 text-slate-600 bg-white border border-slate-100 p-2.5 rounded-xl">
-                <Award className="h-4 w-4 text-slate-400 shrink-0" />
+                <Award className="h-4 w-4 text-slate-500 shrink-0" />
                 <span className="truncate font-bold text-amber-700">{college.name}</span>
               </div>
             )}
@@ -318,18 +320,18 @@ export const MentorProfileModal: React.FC<MentorProfileModalProps> = ({
           {/* Key Workload Metrics */}
           <div className="grid grid-cols-1 gap-2.5 mt-auto">
             {/* Hours Split Card */}
-            <div className="bg-white border border-slate-100 rounded-2xl overflow-hidden shadow-card">
+            <Card className="bg-white border border-slate-100 rounded-2xl overflow-hidden shadow-card">
               {/* Total */}
               <div className="px-3 pt-3 pb-1 text-center">
                 <span className="block text-2xl font-black text-gradient">{toHrs(totalMinutes)} hrs</span>
-                <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider">Total Weekly Hours</span>
+                <span className="text-[11px] text-slate-500 font-bold uppercase tracking-wider">Total Weekly Hours</span>
               </div>
               {/* Progress bar split */}
               {totalMinutes > 0 && (
                 <div className="flex h-1.5 mx-3 rounded-full overflow-hidden gap-px my-2">
                   <div className="bg-amber-500 rounded-l-full" style={{ width: `${(timetableMinutes / totalMinutes) * 100}%` }} />
                   {extraMinutes > 0 && (
-                    <div className="bg-teal-400 rounded-r-full" style={{ width: `${(extraMinutes / totalMinutes) * 100}%` }} />
+                    <div className="bg-emerald-400 rounded-r-full" style={{ width: `${(extraMinutes / totalMinutes) * 100}%` }} />
                   )}
                 </div>
               )}
@@ -338,32 +340,32 @@ export const MentorProfileModal: React.FC<MentorProfileModalProps> = ({
                 <div className="flex-1 px-2 py-2 text-center">
                   <span className="flex items-center justify-center gap-1 mb-0.5">
                     <span className="inline-block w-2 h-2 rounded-full bg-amber-500"></span>
-                    <span className="text-[9px] font-extrabold text-slate-500 uppercase">Timetable</span>
+                    <span className="text-[11px] font-extrabold text-slate-500 uppercase">Timetable</span>
                   </span>
                   <span className="text-sm font-black text-amber-700">{toHrs(timetableMinutes)} hrs</span>
-                  <span className="block text-[8px] text-slate-400">{mentorSlots.length} periods</span>
+                  <span className="block text-[11px] text-slate-500">{mentorSlots.length} periods</span>
                 </div>
                 <div className="flex-1 px-2 py-2 text-center">
                   <span className="flex items-center justify-center gap-1 mb-0.5">
-                    <span className="inline-block w-2 h-2 rounded-full bg-teal-400"></span>
-                    <span className="text-[9px] font-extrabold text-slate-500 uppercase">Extra Cover (this week)</span>
+                    <span className="inline-block w-2 h-2 rounded-full bg-emerald-400"></span>
+                    <span className="text-[11px] font-extrabold text-slate-500 uppercase">Extra Cover (this week)</span>
                   </span>
-                  <span className="text-sm font-black text-teal-600">{extraMinutes > 0 ? `+${toHrs(extraMinutes)} hrs` : "—"}</span>
-                  <span className="block text-[8px] text-slate-400">{coveredSlots.length} covered</span>
+                  <span className="text-sm font-black text-emerald-700">{extraMinutes > 0 ? `+${toHrs(extraMinutes)} hrs` : "—"}</span>
+                  <span className="block text-[11px] text-slate-500">{coveredSlots.length} covered</span>
                 </div>
               </div>
-            </div>
+            </Card>
 
             <div className="grid grid-cols-2 gap-2">
-              <div className="bg-white border border-slate-100 p-2.5 rounded-2xl text-center shadow-card">
+              <Card className="bg-white border border-slate-100 p-2.5 rounded-2xl text-center shadow-card">
                 <span className="block text-sm font-black text-slate-800">{allClassLabels.length}</span>
-                <span className="text-[8px] text-slate-400 font-bold uppercase tracking-wider block truncate">Target Classes</span>
-              </div>
+                <span className="text-[11px] text-slate-500 font-bold uppercase tracking-wider block truncate">Target Classes</span>
+              </Card>
 
-              <div className="bg-white border border-slate-100 p-2.5 rounded-2xl text-center shadow-card">
+              <Card className="bg-white border border-slate-100 p-2.5 rounded-2xl text-center shadow-card">
                 <span className="block text-sm font-black text-slate-800">{allSubjects.length}</span>
-                <span className="text-[8px] text-slate-400 font-bold uppercase tracking-wider block truncate">Subjects</span>
-              </div>
+                <span className="text-[11px] text-slate-500 font-bold uppercase tracking-wider block truncate">Subjects</span>
+              </Card>
             </div>
           </div>
         </div>
@@ -371,12 +373,12 @@ export const MentorProfileModal: React.FC<MentorProfileModalProps> = ({
         {/* Right Panel: Content Tabs */}
         <div className="flex-grow flex flex-col min-w-0">
           {/* Tabs Navigation */}
-          <div className="flex border-b border-gray-100 bg-slate-50/50 p-2 gap-1.5 select-none shrink-0">
+          <div className="flex border-b border-slate-100 bg-slate-50/50 p-2 gap-1.5 select-none shrink-0">
             <button
               onClick={() => setActiveSubTab("workload")}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+              className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
                 activeSubTab === "workload"
-                  ? "bg-white text-amber-700 shadow-sm border border-gray-200/60"
+                  ? "bg-white text-amber-700 shadow-sm border border-slate-200/60"
                   : "text-slate-500 hover:text-slate-800"
               }`}
             >
@@ -385,9 +387,9 @@ export const MentorProfileModal: React.FC<MentorProfileModalProps> = ({
             </button>
             <button
               onClick={() => setActiveSubTab("schedule")}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+              className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
                 activeSubTab === "schedule"
-                  ? "bg-white text-amber-700 shadow-sm border border-gray-200/60"
+                  ? "bg-white text-amber-700 shadow-sm border border-slate-200/60"
                   : "text-slate-500 hover:text-slate-800"
               }`}
             >
@@ -396,9 +398,9 @@ export const MentorProfileModal: React.FC<MentorProfileModalProps> = ({
             </button>
             <button
               onClick={() => setActiveSubTab("handovers")}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+              className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
                 activeSubTab === "handovers"
-                  ? "bg-white text-amber-700 shadow-sm border border-gray-200/60"
+                  ? "bg-white text-amber-700 shadow-sm border border-slate-200/60"
                   : "text-slate-500 hover:text-slate-800"
               }`}
             >
@@ -413,7 +415,7 @@ export const MentorProfileModal: React.FC<MentorProfileModalProps> = ({
             {activeSubTab === "workload" && (
               <div className="space-y-6">
                 <div>
-                  <h4 className="text-xs font-black text-slate-400 uppercase tracking-widest mb-3">Subjects Breakdown</h4>
+                  <h4 className="text-xs font-black text-slate-500 uppercase tracking-widest mb-3">Subjects Breakdown</h4>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {allSubjects.map((sub, idx) => {
                       const targetMins = subjectTargetMinutesMap[sub] || 0;
@@ -421,35 +423,40 @@ export const MentorProfileModal: React.FC<MentorProfileModalProps> = ({
                       const isMapped = subjectsArray.includes(sub);
                       const isTeaching = activeSubjectsList.includes(sub);
                       const isCovered = weeklyCoveredSubjectsList.includes(sub);
+                      const slotForSub = slots.find((s) => s.mentorId === mentor.id && s.course && isSubjectNameMatch(s.course, sub));
+                      const kind = resolveSubjectKindBadge(sub, slotForSub, subjectsList);
                       return (
                         <div key={idx} className="flex items-center justify-between p-3 border border-slate-100 rounded-xl bg-slate-50/20 shadow-xs hover:border-slate-300 transition-colors">
                           <div className="space-y-1 max-w-[65%]">
-                            <span className="font-bold text-slate-800 block truncate text-xs" title={sub}>{sub}</span>
+                            <span className="flex items-center gap-1.5">
+                              <span className="font-bold text-slate-800 truncate text-xs" title={sub}>{sub}</span>
+                              <SubjectKindBadgePill kind={kind} />
+                            </span>
                             <div className="flex gap-1.5 items-center">
                               {isMapped && (
-                                <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-100 text-[8px] font-black uppercase">Mapped</span>
+                                <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-100 text-[11px] font-black uppercase">Mapped</span>
                               )}
                               {isTeaching && (
-                                <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-[8px] font-black uppercase">Teaching</span>
+                                <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-[11px] font-black uppercase">Teaching</span>
                               )}
                               {isCovered && (
-                                <span className="px-1.5 py-0.5 rounded bg-teal-50 text-teal-700 border border-teal-100 text-[8px] font-black uppercase">Covering</span>
+                                <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-100 text-[11px] font-black uppercase">Covering</span>
                               )}
                             </div>
                           </div>
                           <div className="flex flex-col gap-1 items-end shrink-0">
                             {targetMins > 0 && (
-                              <span className="px-2 py-1 rounded-lg bg-amber-50 border border-amber-200 text-[10px] font-extrabold text-amber-700 whitespace-nowrap shadow-xs">
+                              <span className="px-2 py-1 rounded-lg bg-amber-50 border border-amber-200 text-[11px] font-extrabold text-amber-700 whitespace-nowrap shadow-xs">
                                 {toHrs(targetMins)} hr{toHrs(targetMins) !== '1' ? 's' : ''}/wk
                               </span>
                             )}
                             {coveredMins > 0 && (
-                              <span className="px-2 py-1 rounded-lg bg-teal-50 border border-teal-100 text-[10px] font-extrabold text-teal-600 whitespace-nowrap shadow-xs">
+                              <span className="px-2 py-1 rounded-lg bg-emerald-50 border border-emerald-100 text-[11px] font-extrabold text-emerald-700 whitespace-nowrap shadow-xs">
                                 +{toHrs(coveredMins)} hr{toHrs(coveredMins) !== '1' ? 's' : ''} cover
                               </span>
                             )}
                             {targetMins === 0 && coveredMins === 0 && (
-                              <span className="px-2 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[10px] font-medium text-slate-400 whitespace-nowrap">
+                              <span className="px-2 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[11px] font-medium text-slate-500 whitespace-nowrap">
                                 0 hrs
                               </span>
                             )}
@@ -458,7 +465,7 @@ export const MentorProfileModal: React.FC<MentorProfileModalProps> = ({
                       );
                     })}
                     {allSubjects.length === 0 && (
-                      <p className="text-xs text-slate-400 italic">No subject allocations found.</p>
+                      <p className="text-xs text-slate-500 italic">No subjects.</p>
                     )}
                   </div>
                 </div>
@@ -466,7 +473,7 @@ export const MentorProfileModal: React.FC<MentorProfileModalProps> = ({
                 <hr className="border-slate-100" />
 
                 <div>
-                  <h4 className="text-xs font-black text-slate-400 uppercase tracking-widest mb-3">Target Classes / Cohorts</h4>
+                  <h4 className="text-xs font-black text-slate-500 uppercase tracking-widest mb-3">Target Classes / Cohorts</h4>
                   <div className="flex flex-wrap gap-2">
                     {allClassLabels.map((lbl, idx) => {
                       const isMapped = formattedClassesArray.includes(lbl);
@@ -477,7 +484,7 @@ export const MentorProfileModal: React.FC<MentorProfileModalProps> = ({
                           key={idx} 
                           className={`px-3 py-2 rounded-xl text-xs font-bold border flex items-center gap-1.5 shadow-xs ${
                             isTeaching 
-                              ? "bg-teal-50 border-teal-200 text-teal-800" 
+                              ? "bg-emerald-50 border-emerald-200 text-emerald-800" 
                               : isCovered
                               ? "bg-emerald-50 border-emerald-200 text-emerald-800"
                               : "bg-slate-50 border-slate-200 text-slate-700"
@@ -486,19 +493,19 @@ export const MentorProfileModal: React.FC<MentorProfileModalProps> = ({
                           <Layers className="h-3 w-3 shrink-0" />
                           {lbl}
                           {isMapped && !isTeaching && !isCovered && (
-                            <span className="px-1.5 py-0.2 rounded bg-slate-200 text-slate-700 text-[7.5px] font-black uppercase">Profile</span>
+                            <span className="px-1.5 py-0.2 rounded bg-slate-200 text-slate-700 text-[11px] font-black uppercase">Profile</span>
                           )}
                           {isTeaching && (
-                            <span className="px-1.5 py-0.2 rounded bg-teal-200 text-teal-800 text-[7.5px] font-black uppercase">Active</span>
+                            <span className="px-1.5 py-0.2 rounded bg-emerald-200 text-emerald-800 text-[11px] font-black uppercase">Active</span>
                           )}
                           {isCovered && (
-                            <span className="px-1.5 py-0.2 rounded bg-emerald-200 text-emerald-800 text-[7.5px] font-black uppercase">Cover</span>
+                            <span className="px-1.5 py-0.2 rounded bg-emerald-200 text-emerald-800 text-[11px] font-black uppercase">Cover</span>
                           )}
                         </span>
                       );
                     })}
                     {allClassLabels.length === 0 && (
-                      <p className="text-xs text-slate-400 italic">No target class allocations found.</p>
+                      <p className="text-xs text-slate-500 italic">No class allocations.</p>
                     )}
                   </div>
                 </div>
@@ -509,14 +516,14 @@ export const MentorProfileModal: React.FC<MentorProfileModalProps> = ({
             {activeSubTab === "schedule" && (
               <div className="space-y-4">
                 <div className="flex justify-between items-center pb-2">
-                  <h4 className="text-xs font-black text-slate-400 uppercase tracking-widest">Active Weekly Class Slots</h4>
+                  <h4 className="text-xs font-black text-slate-500 uppercase tracking-widest">Active Weekly Class Slots</h4>
                 </div>
 
                 <div className="overflow-x-auto border border-slate-200 rounded-xl shadow-xs">
                   <Table className="w-full border-collapse text-left text-xs min-w-[650px] table-fixed">
                     <TableHeader>
                       <TableRow className="bg-sunken border-b border-slate-200">
-                        <TableHead className="p-3 font-bold text-slate-500 uppercase text-[10px] w-[18%]">Hour / Time</TableHead>
+                        <TableHead className="p-3 font-bold text-slate-500 uppercase text-[11px] w-[18%]">Hour / Time</TableHead>
                         {daysOfWeek.map((day) => (
                           <TableHead key={day} className="p-3 font-bold text-slate-700 w-[16.4%]">{day}</TableHead>
                         ))}
@@ -569,7 +576,7 @@ export const MentorProfileModal: React.FC<MentorProfileModalProps> = ({
                                 {ownSlot ? (
                                   ownSlotHandovers.length > 0 ? (
                                     <div 
-                                      className="h-full bg-amber-50/40 border border-dashed border-amber-300 rounded-lg p-1.5 flex flex-col justify-between text-[10px] leading-tight hover:border-amber-400 transition-colors"
+                                      className="h-full bg-amber-50/40 border border-dashed border-amber-300 rounded-lg p-1.5 flex flex-col justify-between text-[11px] leading-tight hover:border-amber-400 transition-colors"
                                       title={`${ownSlot.course} - Handed over`}
                                     >
                                       <div className="font-extrabold text-amber-900 truncate">
@@ -578,7 +585,7 @@ export const MentorProfileModal: React.FC<MentorProfileModalProps> = ({
                                       <div className="text-slate-500 font-bold truncate">
                                         {getClassGroupLabel(ownSlot.classGroup)}
                                       </div>
-                                      <div className="text-[7.5px] text-amber-700 font-semibold space-y-0.5 mt-auto">
+                                      <div className="text-[11px] text-amber-700 font-semibold space-y-0.5 mt-auto">
                                         {ownSlotHandovers.map((h) => (
                                           <div key={h.requestId} className="truncate">
                                             ↳ Handed over to {h.coverStaffName} ({h.dateStr})
@@ -587,14 +594,14 @@ export const MentorProfileModal: React.FC<MentorProfileModalProps> = ({
                                       </div>
                                     </div>
                                   ) : (
-                                    <div className="h-full bg-amber-500/10 border border-amber-200 rounded-lg p-1.5 flex flex-col justify-between text-[10px] leading-tight hover:border-amber-400 transition-colors">
-                                      <div className="font-extrabold text-zinc-900 truncate" title={ownSlot.course}>
+                                    <div className="h-full bg-amber-500/10 border border-amber-200 rounded-lg p-1.5 flex flex-col justify-between text-[11px] leading-tight hover:border-amber-400 transition-colors">
+                                      <div className="font-extrabold text-slate-900 truncate" title={ownSlot.course}>
                                         {ownSlot.course}
                                       </div>
                                       <div className="text-slate-600 font-bold truncate">
                                         {getClassGroupLabel(ownSlot.classGroup)}
                                       </div>
-                                      <div className="flex items-center gap-0.5 text-[8.5px] text-slate-400 font-semibold truncate">
+                                      <div className="flex items-center gap-0.5 text-[11px] text-slate-500 font-semibold truncate">
                                         <MapPin className="h-2 w-2 shrink-0" />
                                         {ownSlot.location}
                                       </div>
@@ -602,7 +609,7 @@ export const MentorProfileModal: React.FC<MentorProfileModalProps> = ({
                                   )
                                 ) : coverSlots.length > 0 ? (
                                   <div 
-                                    className="h-full bg-emerald-50/40 border border-emerald-200 rounded-lg p-1.5 flex flex-col justify-between text-[10px] leading-tight hover:border-emerald-400 transition-colors"
+                                    className="h-full bg-emerald-50/40 border border-emerald-200 rounded-lg p-1.5 flex flex-col justify-between text-[11px] leading-tight hover:border-emerald-400 transition-colors"
                                     title={`${coverSlots[0].slot.course} - Covered slot`}
                                   >
                                     <div className="font-extrabold text-emerald-950 truncate">
@@ -611,7 +618,7 @@ export const MentorProfileModal: React.FC<MentorProfileModalProps> = ({
                                     <div className="text-emerald-800 font-bold truncate">
                                       {getClassGroupLabel(coverSlots[0].slot.classGroup)}
                                     </div>
-                                    <div className="text-[7.5px] text-emerald-700 font-semibold space-y-0.5 mt-auto">
+                                    <div className="text-[11px] text-emerald-700 font-semibold space-y-0.5 mt-auto">
                                       {coverSlots.map((cs, cidx) => (
                                         <div key={cidx} className="truncate">
                                           Covering for {cs.originalMentorName} ({cs.dateStr})
@@ -621,7 +628,7 @@ export const MentorProfileModal: React.FC<MentorProfileModalProps> = ({
                                   </div>
                                 ) : (
                                   <div className="h-full flex items-center justify-center border border-dashed border-slate-200 bg-slate-50/5 rounded-lg select-none">
-                                    <span className="text-[9px] text-slate-300 font-bold uppercase tracking-wider">Free</span>
+                                    <span className="text-[11px] text-slate-300 font-bold uppercase tracking-wider">Free</span>
                                   </div>
                                 )}
                               </TableCell>
@@ -713,16 +720,16 @@ export const MentorProfileModal: React.FC<MentorProfileModalProps> = ({
                 <div className="space-y-6">
                   {/* Section 1: Handovers Sent */}
                   <div className="space-y-3">
-                    <h4 className="text-xs font-black text-slate-400 uppercase tracking-widest">Requested Handovers (Sent)</h4>
+                    <h4 className="text-xs font-black text-slate-500 uppercase tracking-widest">Requested Handovers (Sent)</h4>
                     {sentHandovers.length === 0 ? (
                       <div className="text-center py-6 border border-slate-100 rounded-xl bg-slate-50/30">
-                        <p className="text-xs text-slate-500 italic">No handover requests sent by this mentor.</p>
+                        <p className="text-xs text-slate-500 italic">No handover requests sent.</p>
                       </div>
                     ) : (
                       <div className="overflow-x-auto border border-slate-200 rounded-xl shadow-xs">
                         <Table className="w-full border-collapse text-left text-xs">
                           <TableHeader>
-                            <TableRow className="bg-sunken border-b border-slate-200 text-slate-500 font-bold uppercase text-[9.5px]">
+                            <TableRow className="bg-sunken border-b border-slate-200 text-slate-500 font-bold uppercase text-[11px]">
                               <TableHead className="p-3">Date</TableHead>
                               <TableHead className="p-3">Course / Time</TableHead>
                               <TableHead className="p-3">Covering Staff</TableHead>
@@ -735,13 +742,13 @@ export const MentorProfileModal: React.FC<MentorProfileModalProps> = ({
                                 <TableCell className="p-3 font-semibold">{req.dateFormatted}</TableCell>
                                 <TableCell className="p-3">
                                   <span className="font-bold block text-slate-900">{req.course}</span>
-                                  <span className="text-[10px] text-slate-400">{req.day}, {formatTimeLabel(req.time)}</span>
+                                  <span className="text-[11px] text-slate-500">{req.day}, {formatTimeLabel(req.time)}</span>
                                 </TableCell>
                                 <TableCell className="p-3 font-bold text-slate-800">{req.targetStaffName}</TableCell>
                                 <TableCell className="p-3">
-                                  <span className={`inline-flex px-2 py-0.5 rounded text-[9px] font-black uppercase ${
-                                    req.status === "approved" ? "bg-teal-100 text-teal-800" :
-                                    req.status === "rejected" ? "bg-red-100 text-red-800" :
+                                  <span className={`inline-flex px-2 py-0.5 rounded text-[11px] font-black uppercase ${
+                                    req.status === "approved" ? "bg-emerald-100 text-emerald-800" :
+                                    req.status === "rejected" ? "bg-rose-100 text-rose-800" :
                                     "bg-amber-100 text-amber-800"
                                   }`}>
                                     {req.status}
@@ -757,16 +764,16 @@ export const MentorProfileModal: React.FC<MentorProfileModalProps> = ({
 
                   {/* Section 2: Handovers Covered */}
                   <div className="space-y-3">
-                    <h4 className="text-xs font-black text-slate-400 uppercase tracking-widest">Covered Handovers (Received)</h4>
+                    <h4 className="text-xs font-black text-slate-500 uppercase tracking-widest">Covered Handovers (Received)</h4>
                     {coveredHandovers.length === 0 ? (
                       <div className="text-center py-6 border border-slate-100 rounded-xl bg-slate-50/30">
-                        <p className="text-xs text-slate-500 italic">No classes covered by this mentor.</p>
+                        <p className="text-xs text-slate-500 italic">No classes covered.</p>
                       </div>
                     ) : (
                       <div className="overflow-x-auto border border-slate-200 rounded-xl shadow-xs">
                         <Table className="w-full border-collapse text-left text-xs">
                           <TableHeader>
-                            <TableRow className="bg-sunken border-b border-slate-200 text-slate-500 font-bold uppercase text-[9.5px]">
+                            <TableRow className="bg-sunken border-b border-slate-200 text-slate-500 font-bold uppercase text-[11px]">
                               <TableHead className="p-3">Date</TableHead>
                               <TableHead className="p-3">Class slot info</TableHead>
                               <TableHead className="p-3">Original Mentor</TableHead>
@@ -783,12 +790,12 @@ export const MentorProfileModal: React.FC<MentorProfileModalProps> = ({
                                     {slot ? (
                                       <>
                                         <span className="font-bold block text-slate-900">{slot.course}</span>
-                                        <span className="text-[10px] text-slate-400">
+                                        <span className="text-[11px] text-slate-500">
                                           {slot.day}, {formatTimeLabel(slot.time)} ({getClassGroupLabel(slot.classGroup)})
                                         </span>
                                       </>
                                     ) : (
-                                      <span className="text-slate-400 italic">Unknown class</span>
+                                      <span className="text-slate-500 italic">Unknown class</span>
                                     )}
                                   </TableCell>
                                   <TableCell className="p-3 font-bold text-slate-800">
@@ -805,16 +812,16 @@ export const MentorProfileModal: React.FC<MentorProfileModalProps> = ({
 
                   {/* Section 3: Compensation & Workload Balance Ledger */}
                   <div className="space-y-3">
-                    <h4 className="text-xs font-black text-slate-400 uppercase tracking-widest">Compensation &amp; Workload Balance Ledger</h4>
+                    <h4 className="text-xs font-black text-slate-500 uppercase tracking-widest">Compensation & Workload Balance</h4>
                     {ledgerList.length === 0 ? (
                       <div className="text-center py-6 border border-slate-100 rounded-xl bg-slate-50/30">
-                        <p className="text-xs text-slate-500 italic">No approved handover history to calculate balance.</p>
+                        <p className="text-xs text-slate-500 italic">No approved handover history.</p>
                       </div>
                     ) : (
                       <div className="overflow-x-auto border border-slate-200 rounded-xl shadow-xs">
                         <Table className="w-full border-collapse text-left text-xs">
                           <TableHeader>
-                            <TableRow className="bg-sunken border-b border-slate-200 text-slate-500 font-bold uppercase text-[9.5px]">
+                            <TableRow className="bg-sunken border-b border-slate-200 text-slate-500 font-bold uppercase text-[11px]">
                               <TableHead className="p-3">Month</TableHead>
                               <TableHead className="p-3">Subject</TableHead>
                               <TableHead className="p-3">Faculty Member</TableHead>
@@ -835,24 +842,24 @@ export const MentorProfileModal: React.FC<MentorProfileModalProps> = ({
                                   <TableCell className="p-3 font-bold text-slate-800">{row.otherName}</TableCell>
                                   <TableCell className="p-3 text-center font-semibold text-slate-500">{row.given}</TableCell>
                                   <TableCell className="p-3 text-center font-semibold text-slate-500">{row.received}</TableCell>
-                                  <TableCell className={`p-3 text-right font-black text-xs whitespace-nowrap ${row.balance > 0 ? "text-emerald-600" : row.balance < 0 ? "text-rose-600" : "text-slate-600"}`}>
+                                  <TableCell className={`p-3 text-right font-black text-xs whitespace-nowrap ${row.balance > 0 ? "text-emerald-700" : row.balance < 0 ? "text-rose-700" : "text-slate-600"}`}>
                                     {row.balance > 0 ? `+${row.balance}` : row.balance < 0 ? `-${Math.abs(row.balance)}` : "0"}
                                   </TableCell>
                                   <TableCell className="p-3 text-right whitespace-nowrap">
                                     {row.balance === 0 ? (
-                                      <span className="px-2.5 py-1 rounded bg-slate-100 text-slate-600 border border-slate-200 text-[9.5px] font-black uppercase inline-flex items-center">
+                                      <span className="px-2.5 py-1 rounded bg-slate-100 text-slate-600 border border-slate-200 text-[11px] font-black uppercase inline-flex items-center">
                                         Balanced (0)
                                       </span>
                                     ) : isPastMonth ? (
-                                      <span className="px-2.5 py-1 rounded bg-red-50 text-rose-700 border border-red-200 text-[9.5px] font-black uppercase inline-flex items-center animate-pulse">
+                                      <span className="px-2.5 py-1 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-black uppercase inline-flex items-center animate-pulse">
                                         {row.balance < 0 ? `You owe ${Math.abs(row.balance)} hr` : `Owed ${row.balance} hr`} — Overdue
                                       </span>
                                     ) : row.balance < 0 ? (
-                                      <span className="px-2.5 py-1 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[9.5px] font-black uppercase inline-flex items-center">
+                                      <span className="px-2.5 py-1 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-black uppercase inline-flex items-center">
                                         You owe them ({Math.abs(row.balance)})
                                       </span>
                                     ) : (
-                                      <span className="px-2.5 py-1 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 text-[9.5px] font-black uppercase inline-flex items-center">
+                                      <span className="px-2.5 py-1 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-black uppercase inline-flex items-center">
                                         They owe you ({row.balance})
                                       </span>
                                     )}

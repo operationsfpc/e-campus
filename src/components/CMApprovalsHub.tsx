@@ -5,7 +5,8 @@ import { Clock, CheckCircle2, XCircle, Search, CalendarRange, MapPin, Inbox, Shi
 import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from "@/components/ui/table";
 import { Pagination } from "@/components/ui/Pagination";
 import { isInCmQueue, cmRequestCategory } from "@/lib/requestStatus";
-import { cn } from "@/lib/utils";
+import { cn, parseCohort, resolveSubjectKindBadge } from "@/lib/utils";
+import { SubjectKindBadgePill } from "@/components/ui/subject-kind-badge";
 import { StudentODPanel } from "@/components/student/StudentODPanel";
 
 interface CMApprovalsHubProps {
@@ -14,8 +15,15 @@ interface CMApprovalsHubProps {
 }
 
 export function CMApprovalsHub({ collegeId, onCollegeChange }: CMApprovalsHubProps = {}) {
-  const { requests, mentors, colleges, currentCAM, approvedHandovers, handleRequest, currentRole, currentUser } = useApp();
+  const { requests, mentors, colleges, currentCAM, approvedHandovers, handleRequest, currentRole, currentUser, subjectsList } = useApp();
   const { toast, confirm: showConfirm } = useToast();
+  const resolveKind = (course?: string | null, classGroup?: string | null) => {
+    const cg = parseCohort(classGroup || "");
+    return resolveSubjectKindBadge(course, {
+      department: cg.courseName,
+      semester: cg.semester ? `Semester ${cg.semester}` : "",
+    }, subjectsList);
+  };
 
   const isCmUser = 
     currentRole === "cm" || 
@@ -182,7 +190,7 @@ export function CMApprovalsHub({ collegeId, onCollegeChange }: CMApprovalsHubPro
     if (!selectedRequest) return;
     // Declining is destructive and needs an auditable reason — block it upfront.
     if (status === "rejected" && !reviewReason.trim()) {
-      toast("Please add a reason before declining this request.", "warning");
+      toast("Add a reason before declining.", "warning");
       return;
     }
     setActionLoading(prev => ({ ...prev, [id]: true }));
@@ -199,10 +207,10 @@ export function CMApprovalsHub({ collegeId, onCollegeChange }: CMApprovalsHubPro
         }
         
         if (handoverSubject === "substitute_own") {
-          if (!selectedSubjName) { toast("Please select one of the subjects.", "warning"); return; }
+          if (!selectedSubjName) { toast("Select a subject.", "warning"); return; }
           finalCourseName = selectedSubjName;
         } else if (handoverSubject === "custom") {
-          if (!customSubjName.trim()) { toast("Please enter a custom subject name.", "warning"); return; }
+          if (!customSubjName.trim()) { toast("Enter custom subject name.", "warning"); return; }
           finalCourseName = customSubjName.trim();
         }
       }
@@ -367,7 +375,10 @@ export function CMApprovalsHub({ collegeId, onCollegeChange }: CMApprovalsHubPro
                       <TableCell className="p-4 text-slate-600 font-bold border-r border-slate-100">{originalMentor?.name || "Unknown"}</TableCell>
                       <TableCell className="p-4 font-black text-amber-700 border-r border-slate-100">{h.coverStaffName}</TableCell>
                       <TableCell className="p-4 font-bold text-slate-800">
-                        {h.course}
+                        <span className="inline-flex items-center gap-1.5 flex-wrap">
+                          <span>{h.course}</span>
+                          <SubjectKindBadgePill kind={resolveKind(h.course, req?.classGroup)} />
+                        </span>
                         {req && req.course !== h.course && (
                           <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded text-[10px] font-black uppercase bg-amber-50 text-amber-700 border border-amber-200">
                             Custom Subject
@@ -460,13 +471,17 @@ export function CMApprovalsHub({ collegeId, onCollegeChange }: CMApprovalsHubPro
                     <span className="text-xs font-bold text-slate-400">{req.dateFormatted}</span>
                   </div>
                   <h3 className="font-black text-slate-800 text-sm">{req.requestorName}</h3>
-                  <p className="text-xs font-semibold text-slate-500 mt-1 truncate">{req.course} • {req.classGroup || "General"}</p>
+                  <p className="text-xs font-semibold text-slate-500 mt-1 truncate flex items-center gap-1.5">
+                    <span className="truncate">{req.course}</span>
+                    <SubjectKindBadgePill kind={resolveKind(req.course, req.classGroup)} />
+                    <span className="truncate">• {req.classGroup || "General"}</span>
+                  </p>
                 </div>
               ))}
               {pendingRequests.length === 0 && (
                 <div className="text-center p-8 text-slate-400">
                   <Inbox className="w-12 h-12 mx-auto mb-3 opacity-20" />
-                  <p className="font-semibold text-sm">No pending requests found.</p>
+                  <p className="font-semibold text-sm">No pending requests.</p>
                   {(searchQuery || categoryFilter !== "all") && (
                     <>
                       <p className="text-xs font-semibold mt-1.5">
@@ -525,7 +540,10 @@ export function CMApprovalsHub({ collegeId, onCollegeChange }: CMApprovalsHubPro
                       <div className="space-y-4">
                         <div>
                           <h4 className="text-xs font-black text-slate-400 uppercase tracking-wider mb-1">Schedule Details</h4>
-                          <p className="font-bold text-slate-800">{selectedRequest.course}</p>
+                          <p className="font-bold text-slate-800 flex items-center gap-1.5 flex-wrap">
+                            <span>{selectedRequest.course}</span>
+                            <SubjectKindBadgePill kind={resolveKind(selectedRequest.course, selectedRequest.classGroup)} />
+                          </p>
                           <p className="text-sm font-semibold text-slate-600">{selectedRequest.classGroup || "General Class"} • {selectedRequest.time}</p>
                         </div>
                       
@@ -561,7 +579,7 @@ export function CMApprovalsHub({ collegeId, onCollegeChange }: CMApprovalsHubPro
                           aria-label="Assign Cover Faculty"
                           value={selectedCoverMentorId || ""}
                           onChange={e => setSelectedCoverMentorId(e.target.value)}
-                          className="w-full max-w-md bg-white dark:bg-[var(--surface-well)] border border-slate-200 dark:border-slate-800 rounded-lg px-4 py-2.5 text-sm font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
+                          className="w-full max-w-md bg-white border border-slate-200 rounded-lg px-4 py-2.5 text-sm font-bold text-slate-800 focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
                         >
                           <option value="">-- Keep originally requested cover staff --</option>
                           {availableMentors.map(m => (

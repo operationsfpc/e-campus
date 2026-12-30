@@ -188,7 +188,7 @@ export const CourseInfoModal: React.FC<CourseInfoModalProps> = ({
 
         {/* Modal Header */}
         <div className="flex items-start gap-3.5 pr-8 border-b border-slate-100 pb-4 shrink-0">
-          <div className="h-11 w-11 rounded-2xl bg-zinc-900 text-amber-400 border border-amber-500/30 flex items-center justify-center shadow-md shrink-0">
+          <div className="h-11 w-11 rounded-2xl bg-slate-900 text-amber-400 border border-amber-500/30 flex items-center justify-center shadow-md shrink-0">
             <GraduationCap className="h-6 w-6" />
           </div>
           <div className="min-w-0 flex-1">
@@ -238,7 +238,7 @@ export const CourseInfoModal: React.FC<CourseInfoModalProps> = ({
             onClick={() => setActiveTab("overview")}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
               activeTab === "overview"
-                ? "bg-zinc-900 text-amber-400 border border-amber-500 shadow-2xs font-black"
+                ? "bg-slate-900 text-amber-400 border border-amber-500 shadow-2xs font-black"
                 : "text-slate-500 hover:text-slate-800 hover:bg-slate-50"
             }`}
           >
@@ -249,7 +249,7 @@ export const CourseInfoModal: React.FC<CourseInfoModalProps> = ({
             onClick={() => setActiveTab("curriculum")}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
               activeTab === "curriculum"
-                ? "bg-zinc-900 text-amber-400 border border-amber-500 shadow-2xs font-black"
+                ? "bg-slate-900 text-amber-400 border border-amber-500 shadow-2xs font-black"
                 : "text-slate-500 hover:text-slate-800 hover:bg-slate-50"
             }`}
           >
@@ -263,7 +263,7 @@ export const CourseInfoModal: React.FC<CourseInfoModalProps> = ({
             onClick={() => setActiveTab("classrooms")}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
               activeTab === "classrooms"
-                ? "bg-zinc-900 text-amber-400 border border-amber-500 shadow-2xs font-black"
+                ? "bg-slate-900 text-amber-400 border border-amber-500 shadow-2xs font-black"
                 : "text-slate-500 hover:text-slate-800 hover:bg-slate-50"
             }`}
           >
@@ -399,7 +399,7 @@ export const CourseInfoModal: React.FC<CourseInfoModalProps> = ({
               {semKeys.length === 0 ? (
                 <div className="text-center py-8 text-slate-400 font-medium">
                   <BookOpen className="h-8 w-8 mx-auto text-slate-300 mb-2" />
-                  <p>No curriculum subjects mapped to this course yet.</p>
+                  <p>No subjects yet.</p>
                 </div>
               ) : (
                 semKeys.map(sem => (
@@ -521,7 +521,7 @@ export const CourseInfoButton: React.FC<CourseInfoButtonProps> = ({
   collegeId,
   size = "xs",
   className = "",
-  title = "View course details"
+  title = "Course details"
 }) => {
   const [isOpen, setIsOpen] = useState(false);
 
@@ -562,7 +562,7 @@ export const CourseInfoButton: React.FC<CourseInfoButtonProps> = ({
           e.preventDefault();
           e.stopPropagation();
         }}
-        className={`inline-flex items-center justify-center rounded-full bg-amber-50/90 hover:bg-zinc-900 text-amber-600 hover:text-white border border-amber-200/80 hover:border-amber-500 transition-all shadow-2xs hover:shadow-xs active:scale-90 cursor-pointer shrink-0 select-none ${sizeClasses} ${className}`}
+        className={`inline-flex items-center justify-center rounded-full bg-amber-50/90 hover:bg-slate-900 text-amber-600 hover:text-white border border-amber-200/80 hover:border-amber-500 transition-all shadow-2xs hover:shadow-xs active:scale-90 cursor-pointer shrink-0 select-none ${sizeClasses} ${className}`}
       >
         <Info className={`${iconSizes} stroke-[2.5]`} />
       </span>

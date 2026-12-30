@@ -1,22 +1,28 @@
 import {
+  Activity,
   AlertTriangle,
   Award,
-  BookOpen,
-  Building2,
-  Calendar,
+  BadgeCheck,
+  BarChart3,
+  BookOpenCheck,
   CalendarCheck2,
+  CalendarDays,
   CalendarRange,
-  Clock,
+  CircleUser,
   Code2,
-  FileText,
+  Fingerprint,
   GraduationCap,
   IndianRupee,
   Layers,
-  Settings,
+  LayoutDashboard,
+  Presentation,
   ShieldCheck,
-  User,
-  UserCheck,
-  Users,
+  SlidersHorizontal,
+  Sparkles,
+  Target,
+  UserPen,
+  UsersRound,
+  Video,
   type LucideIcon,
 } from "lucide-react";
 
@@ -44,43 +50,43 @@ export function cmNavGroups(isKAMView: boolean): CmNavGroup[] {
   return [
     {
       id: "dashboard",
-      title: "Dashboard",
-      icon: Building2,
-      items: [{ id: "overview", label: "Dashboard", icon: Building2, hint: "Campus health at a glance" }],
+      title: "Overview",
+      icon: LayoutDashboard,
+      items: [{ id: "overview", label: "Dashboard", icon: LayoutDashboard, hint: "Campus health at a glance" }],
     },
     {
       id: "academics",
       title: "Academics",
-      icon: BookOpen,
+      icon: BookOpenCheck,
       items: [
-        { id: "academic_tracker", label: "Academic Tracker", icon: BookOpen, hint: "Curriculum logs & weekly marks ledger" },
+        { id: "academic_tracker", label: "Academic Tracker", icon: BookOpenCheck, hint: "Curriculum logs & weekly marks ledger" },
         { id: "exams_and_marks", label: "Exams & Marks", icon: Award, hint: "Exam schedule and result entry" },
-        { id: "config", label: "Academic Configuration", icon: Settings, hint: "Departments, subjects & day orders" },
+        { id: "config", label: "Academic Setup", icon: SlidersHorizontal, hint: "Departments, subjects & day orders" },
         { id: "curriculum", label: "Batches & Sections", icon: Layers, hint: "Syllabus breakdown & metrics" },
       ],
     },
     {
       id: "faculty",
       title: "Faculty",
-      icon: Users,
+      icon: UsersRound,
       items: [
-        { id: "faculty", label: "Mentor Subject Allocation", icon: Users, hint: "Assign mentors to subjects" },
-        { id: "concerns", label: "Concerns", icon: AlertTriangle, hint: "Student & Mentor performance details" },
-        { id: "handovers", label: "Requests & Approvals", icon: CalendarCheck2, hint: "Approvals for swaps, leaves & late punches" },
-        { id: "faculty_weekly_plan", label: "Weekly Teaching Plan", icon: CalendarRange, hint: "Mentor weekly teaching plan" },
-        { id: "mentor_skill_tracker", label: "Mentor Skill Dev Tracker", icon: GraduationCap, hint: "Mentor skill submissions" },
-        { id: "mentor_attendance", label: "Faculty Attendance Logs", icon: Clock, hint: "Punch-in/out logs & punctuality telemetry" },
-        { id: "demo_schedule", label: "L&D Demo Schedule", icon: Award, hint: "Demo sessions and L&D allocation" },
+        { id: "faculty", label: "Subject Allocation", icon: UsersRound, hint: "Assign mentors to subjects" },
+        { id: "concerns", label: "Concerns", icon: AlertTriangle, hint: "Student & mentor performance details" },
+        { id: "handovers", label: "Approvals", icon: CalendarCheck2, hint: "Swaps, leaves & late punches" },
+        { id: "faculty_weekly_plan", label: "Weekly Plan", icon: CalendarRange, hint: "Mentor weekly teaching plans" },
+        { id: "mentor_skill_tracker", label: "Faculty Skills", icon: BadgeCheck, hint: "Mentor skill submissions" },
+        { id: "mentor_attendance", label: "Faculty Attendance", icon: Fingerprint, hint: "Punch-in/out logs & punctuality" },
+        { id: "demo_schedule", label: "Demo Schedule", icon: Presentation, hint: "Demo sessions and L&D allocation" },
       ],
     },
     {
       id: "schedules",
       title: "Schedules",
-      icon: Calendar,
+      icon: CalendarDays,
       items: [
-        { id: "timetable", label: "Timetable", icon: Calendar, hint: "Slot booking across the campus" },
-        { id: "monitoring", label: "Attendance Monitoring", icon: Clock, hint: "Class attendance tracking" },
-        { id: "interviews", label: "Interview Allocation", icon: Award, hint: "Placement interview scheduling" },
+        { id: "timetable", label: "Timetable", icon: CalendarDays, hint: "Slot booking across the campus" },
+        { id: "monitoring", label: "Attendance", icon: Activity, hint: "Class attendance tracking" },
+        { id: "interviews", label: "Interviews", icon: Video, hint: "Placement interview scheduling" },
       ],
     },
     {
@@ -88,48 +94,48 @@ export function cmNavGroups(isKAMView: boolean): CmNavGroup[] {
       title: "Students",
       icon: GraduationCap,
       items: [
-        { id: "students_list", label: "Student Directory", icon: isKAMView ? GraduationCap : Users, hint: isKAMView ? "Comprehensive student roster, attendance, exam marks & fee ledger" : "Enrolled student directory" },
-        { id: "tracker", label: "Skill Development Tracker", icon: GraduationCap, hint: "Weekly submissions ledger" },
-        { id: "coding_progress", label: "Coding Progress", icon: Code2, hint: "LeetCode & HackerRank question-level progress for students & mentors" },
-        { id: "profile_edits", label: "Student Profile Edit Requests", icon: UserCheck, hint: "Review student edit requests" },
+        { id: "students_list", label: "Students", icon: GraduationCap, hint: isKAMView ? "Student roster, attendance, marks & fees" : "Enrolled student directory" },
+        { id: "tracker", label: "Skill Tracker", icon: Target, hint: "Weekly submissions & assessments" },
+        { id: "coding_progress", label: "Coding Progress", icon: Code2, hint: "LeetCode & HackerRank progress" },
+        { id: "profile_edits", label: "Profile Requests", icon: UserPen, hint: "Review student edit requests" },
       ],
     },
     {
       id: "fees",
-      title: "Fee Collection",
+      title: "Fees",
       icon: IndianRupee,
-      items: [{ id: "fees", label: "Fee Collection", icon: IndianRupee, hint: "Track student fee dues" }],
+      items: [{ id: "fees", label: "Fees", icon: IndianRupee, hint: "Track student fee dues" }],
     },
     {
       id: "reports",
       title: isKAMView ? "Campus Insights" : "Campus Insight",
-      icon: FileText,
+      icon: BarChart3,
       items: [
         {
           id: "reports",
-          label: isKAMView ? "Campus Insights" : "Campus Insight",
-          icon: FileText,
-          hint: "Generate export metrics",
+          label: "Campus Insights",
+          icon: BarChart3,
+          hint: "Performance metrics & exports",
         },
       ],
     },
     {
       id: "audit",
-      title: "Campus E-Audit",
+      title: "Audit",
       icon: ShieldCheck,
-      items: [{ id: "audit", label: "Campus E-Audit & NPS", icon: ShieldCheck, hint: "Domain audits, peer reviews, ticketing & NPS" }],
+      items: [{ id: "audit", label: "Audit & NPS", icon: ShieldCheck, hint: "Domain audits, reviews, tickets & NPS" }],
     },
     {
       id: "events",
       title: "Events",
-      icon: Calendar,
-      items: [{ id: "events", label: "Events", icon: Calendar, hint: "Campus events, exams & milestone creation" }],
+      icon: Sparkles,
+      items: [{ id: "events", label: "Events", icon: Sparkles, hint: "Campus events, exams & milestones" }],
     },
     {
       id: "profile",
-      title: "My Profile",
-      icon: User,
-      items: [{ id: "profile", label: "My Profile", icon: User, hint: "Faculty lead details" }],
+      title: "Profile",
+      icon: CircleUser,
+      items: [{ id: "profile", label: "Profile", icon: CircleUser, hint: "Account details" }],
     },
   ];
 }
@@ -144,16 +150,16 @@ export interface CmMobileTab {
 }
 
 const PRIMARY_ICONS: Record<string, LucideIcon> = {
-  overview: Building2,
-  timetable: Calendar,
-  faculty: Users,
+  overview: LayoutDashboard,
+  timetable: CalendarDays,
+  faculty: UsersRound,
   handovers: CalendarCheck2,
 };
 
 export function cmMobileTabs(isKAMView: boolean): CmMobileTab[] {
   return CM_PRIMARY_TAB_IDS.map((id) => {
     const leaf = cmLeafById(cmNavGroups(isKAMView), id);
-    return { id, label: leaf?.label ?? id, icon: PRIMARY_ICONS[id] ?? Settings };
+    return { id, label: leaf?.label ?? id, icon: PRIMARY_ICONS[id] ?? SlidersHorizontal };
   });
 }
 

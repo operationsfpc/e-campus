@@ -1,6 +1,10 @@
-"use client";
+﻿"use client";
 
 import React, { useState, useEffect, useMemo, useCallback, useDeferredValue } from "react";
+import { Card } from "@/components/ui/card";
+import { LoadingButton } from "@/components/ui/LoadingButton";
+import { Progress } from "@/components/ui/progress";
+import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
 import { useApp, Mentor, Slot } from "@/context/AppContext";
 import { useToast } from "@/context/ToastContext";
@@ -14,7 +18,8 @@ import { formatSemesterLabel, getAvailableSectionsForCourse, getDeptFromClassGro
 import { Pagination } from "@/components/ui/Pagination";
 import { Dialog } from "@/components/ui/dialog";
 import { isActiveStudentStatus } from "@/lib/studentStatus";
-import { AlertCircle, BookOpen, CheckCircle, ClipboardList, Download, FileText, Filter, Loader2, Plus, Save, Search, Sparkles, Trash2, Upload, Users, X } from "lucide-react";
+import { AlertCircle, BookOpen, CheckCircle, ClipboardList, Download, FileSpreadsheet, FileText, Filter, Loader2, Plus, Save, Search, Sparkles, Trash2, Upload, Users, X } from "lucide-react";
+import { SkillAssessmentTab } from "./SkillAssessmentTab";
 
 export interface SkillTrackerStudioProps {
   currentMentor: Mentor;
@@ -55,6 +60,7 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
 
   const [deletingWeeklyTask, setDeletingWeeklyTask] = useState(false);
   const [isSavingTask, setIsSavingTask] = useState(false);
+  const [skillSubTab, setSkillSubTab] = useState<"tasks" | "assessment">("tasks");
 
   const [trackerDept, setTrackerDept] = useState<string>("");
   const [trackerSem, setTrackerSem] = useState<string>("");
@@ -586,13 +592,90 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
 
           return (
             <div className="space-y-6 font-sans">
+              {/* Sub-Tab Switcher: Skill Tasks & Submissions | Skill - Assessment */}
+              <Card className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white border border-slate-100 rounded-2xl p-4 shadow-card">
+                <div className="flex items-center gap-2 p-1.5 bg-slate-100 rounded-xl border border-slate-200/80 w-fit">
+                  <button
+                    type="button"
+                    onClick={() => setSkillSubTab("tasks")}
+                    className={`px-4 py-2 rounded-lg text-xs font-black transition cursor-pointer flex items-center gap-2 ${skillSubTab === "tasks"
+                      ? "bg-white text-slate-900 shadow-xs"
+                      : "text-slate-500 hover:text-slate-800"
+                    }`}
+                  >
+                    <ClipboardList className="h-4 w-4 text-amber-700" />
+                    <span>Skill Tasks &amp; Submissions</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSkillSubTab("assessment")}
+                    className={`px-4 py-2 rounded-lg text-xs font-black transition cursor-pointer flex items-center gap-2 ${skillSubTab === "assessment"
+                      ? "bg-white text-amber-700 shadow-xs"
+                      : "text-slate-500 hover:text-slate-800"
+                    }`}
+                  >
+                    <FileSpreadsheet className="h-4 w-4 text-amber-700" />
+                    <span>Skill - Assessment</span>
+                  </button>
+                </div>
+
+                <div className="text-[11px] font-bold text-slate-500">
+                  {skillSubTab === "tasks"
+                    ? "Weekly Skill Tasks, Submissions & Evaluation"
+                    : "Department-Wise Assessment Template & Score Import"}
+                </div>
+              </Card>
+
+              {skillSubTab === "assessment" && (
+                <SkillAssessmentTab
+                  collegeId={mentorCollegeId}
+                  mentorClasses={mentorClasses}
+                  deptOptions={deptOptions}
+                  activeDept={activeDept}
+                  onChangeDept={(newDept) => {
+                    setTrackerDept(newDept);
+                    setTrackerSem("");
+                    setTrackerSection("");
+                    setTrackerSubject("");
+                    const bestMatch = mentorClasses.find(c => c.toLowerCase().includes(newDept.toLowerCase()));
+                    if (bestMatch) setTrackerClassGroup(bestMatch);
+                  }}
+                  semOptions={finalSemOptions}
+                  activeSem={activeSem}
+                  onChangeSem={(newSem) => {
+                    setTrackerSem(newSem);
+                    setTrackerSection("");
+                    setTrackerSubject("");
+                    const semNum = newSem.replace(/\D/g, "");
+                    const bestMatch = mentorClasses.find(c =>
+                      c.toLowerCase().includes(activeDept.toLowerCase()) &&
+                      (c.toLowerCase().includes(`semester ${semNum}`) || c.toLowerCase().includes(`sem ${semNum}`))
+                    ) || mentorClasses.find(c => c.toLowerCase().includes(activeDept.toLowerCase()));
+                    if (bestMatch) setTrackerClassGroup(bestMatch);
+                  }}
+                  sectionOptions={trackerSectionOptions}
+                  activeSection={effectiveTrackerSection}
+                  onChangeSection={(sec) => setTrackerSection(sec)}
+                  subjectOptions={subjectOptions}
+                  activeSubj={activeSubj}
+                  onChangeSubj={(subj) => setTrackerSubject(subj)}
+                  activeWeek={trackerWeek}
+                  onChangeWeek={(wk) => setTrackerWeek(wk)}
+                  classStudents={classStudents}
+                  allCampusStudents={trackerCampusStudents}
+                  activeClassGroup={activeClassGroup}
+                />
+              )}
+
+              {skillSubTab === "tasks" && (
+                <>
               {/* Interactive 5-Dropdown Selector Bar: Department -> Semester -> Section -> Subject -> Week */}
-              <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card font-sans">
+              <Card className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card font-sans">
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 flex-1">
                     {/* 1. Department */}
                     <div className="space-y-1">
-                      <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Department</label>
+                      <label className="text-xs text-slate-500 font-extrabold uppercase tracking-wider block">Department</label>
                       <select
                         value={activeDept}
                         onChange={(e) => {
@@ -605,7 +688,7 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
                           const bestMatch = mentorClasses.find(c => c.toLowerCase().includes(newDept.toLowerCase()));
                           if (bestMatch) setTrackerClassGroup(bestMatch);
                         }}
-                        className="w-full text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 bg-white dark:bg-[var(--surface-well)] text-slate-800 dark:text-slate-100 cursor-pointer"
+                        className="w-full text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 bg-white text-slate-800 cursor-pointer"
                         aria-label="Department"
                       >
                         {deptOptions.map(d => <option key={d} value={d}>{d}</option>)}
@@ -614,7 +697,7 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
 
                     {/* 2. Semester */}
                     <div className="space-y-1">
-                      <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Semester</label>
+                      <label className="text-xs text-slate-500 font-extrabold uppercase tracking-wider block">Semester</label>
                       <select
                         value={activeSem}
                         onChange={(e) => {
@@ -630,7 +713,7 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
                           ) || mentorClasses.find(c => c.toLowerCase().includes(activeDept.toLowerCase()));
                           if (bestMatch) setTrackerClassGroup(bestMatch);
                         }}
-                        className="w-full text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 bg-white dark:bg-[var(--surface-well)] text-slate-800 dark:text-slate-100 cursor-pointer"
+                        className="w-full text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 bg-white text-slate-800 cursor-pointer"
                         aria-label="Semester"
                       >
                         {finalSemOptions.map(s => <option key={s} value={s}>{s}</option>)}
@@ -639,11 +722,11 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
 
                     {/* 3. Section (course + semester aware) */}
                     <div className="space-y-1">
-                      <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Section</label>
+                      <label className="text-xs text-slate-500 font-extrabold uppercase tracking-wider block">Section</label>
                       <select
                         value={effectiveTrackerSection}
                         onChange={(e) => setTrackerSection(e.target.value)}
-                        className="w-full text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 bg-white dark:bg-[var(--surface-well)] text-slate-800 dark:text-slate-100 cursor-pointer"
+                        className="w-full text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 bg-white text-slate-800 cursor-pointer"
                         aria-label="Section"
                       >
                         <option value="">All Sections</option>
@@ -653,15 +736,15 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
 
                     {/* 4. Subject */}
                     <div className="space-y-1">
-                      <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Subject</label>
+                      <label className="text-xs text-slate-500 font-extrabold uppercase tracking-wider block">Subject</label>
                       <select
                         value={activeSubj}
                         onChange={(e) => setTrackerSubject(e.target.value)}
-                        className="w-full text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 bg-white dark:bg-[var(--surface-well)] text-slate-800 dark:text-slate-100 cursor-pointer"
+                        className="w-full text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 bg-white text-slate-800 cursor-pointer"
                         aria-label="Subject"
                       >
                         {subjectOptions.length === 0 ? (
-                          <option value="">No skill subjects found \u2014 try another department or semester above</option>
+                            <option value="">No skill subjects. Try another dept or semester.</option>
                         ) : (
                           subjectOptions.map((s: string) => <option key={s} value={s}>{s}</option>)
                         )}
@@ -670,13 +753,13 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
 
                     {/* 4. Week */}
                     <div className="space-y-1">
-                      <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Week</label>
+                      <label className="text-xs text-slate-500 font-extrabold uppercase tracking-wider block">Week</label>
                       <select
                         value={trackerWeek}
                         onChange={(e) => {
                           setTrackerWeek(parseInt(e.target.value, 10));
                         }}
-                        className="w-full text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 bg-white dark:bg-[var(--surface-well)] text-slate-800 dark:text-slate-100 cursor-pointer"
+                        className="w-full text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 bg-white text-slate-800 cursor-pointer"
                         aria-label="Week"
                       >
                         {Array.from({ length: 15 }, (_, i) => i + 1).map(wk => (
@@ -688,18 +771,14 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
 
                   {/* Export Button */}
                   <div className="flex items-center gap-2 shrink-0 pt-2 lg:pt-0">
-                    <button
-                      type="button"
-                      onClick={exportTrackerData}
-                      disabled={classStudents.length === 0}
-                      className="px-4 py-2.5 rounded-xl text-xs font-bold border border-slate-200 hover:bg-slate-50 text-slate-700 flex items-center justify-center gap-2 cursor-pointer transition-all disabled:opacity-50 disabled:cursor-not-allowed bg-white shadow-xs"
-                    >
+                    <Button type="button" variant="outline" className="px-4 py-2.5 rounded-xl text-xs font-bold border border-slate-200 hover:bg-slate-50 text-slate-700 flex items-center justify-center gap-2 transition disabled:opacity-50 disabled:cursor-not-allowed bg-white shadow-xs h-auto" onClick={exportTrackerData}
+                      disabled={classStudents.length === 0}>
                       <Download className="h-4 w-4 text-slate-500" />
                       <span>Export Report</span>
-                    </button>
+                    </Button>
                   </div>
                 </div>
-              </div>
+              </Card>
 
               {/* Task Assignment Feature Card */}
               {(() => {
@@ -711,25 +790,25 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
                 );
 
                 return (
-                  <div className="bg-gradient-to-r from-amber-500/5 via-teal-500/5 to-transparent border border-amber-200 rounded-xl p-5 shadow-xs space-y-3 font-sans">
+                  <div className="bg-gradient-to-r from-amber-500/5 via-emerald-500/5 to-transparent border border-amber-200 rounded-xl p-5 shadow-xs space-y-3 font-sans">
                     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-200/50 pb-3">
                       <div className="flex items-center gap-2.5">
-                        <div className="p-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-600">
+                        <div className="p-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-700">
                           <BookOpen className="h-4 w-4" />
                         </div>
                         <div>
-                          <h3 className="text-xs font-black text-slate-800 uppercase tracking-widest flex items-center gap-2">
+                          <h2 className="text-xs font-black text-slate-800 uppercase tracking-widest flex items-center gap-2">
                             Week {trackerWeek} Task Assignment
                             {trackerWeek % 2 === 0 ? (
-                              <span className="px-2 py-0.5 bg-rose-100 text-rose-700 rounded-md text-[9px] font-extrabold tracking-wide border border-rose-200">
+                              <span className="px-2 py-0.5 bg-rose-100 text-rose-700 rounded-md text-xs font-extrabold tracking-wide border border-rose-200">
                                 BI-WEEKLY VIVA &amp; ASSESSMENT
                               </span>
                             ) : (
-                              <span className="px-2 py-0.5 bg-emerald-100 text-emerald-700 rounded-md text-[9px] font-extrabold tracking-wide border border-emerald-200">
+                              <span className="px-2 py-0.5 bg-emerald-100 text-emerald-700 rounded-md text-xs font-extrabold tracking-wide border border-emerald-200">
                                 REGULAR TASK
                               </span>
                             )}
-                          </h3>
+                          </h2>
                         </div>
                       </div>
 
@@ -745,9 +824,9 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
                                 setTrackerTaskDateTo(dateTo);
                                 setEditingTask(true);
                               }}
-                              className="px-3.5 py-1.5 rounded-xl text-xs font-bold border border-slate-200 hover:bg-slate-50 text-slate-700 bg-white shadow-xs flex items-center gap-1.5 cursor-pointer transition-all shrink-0"
+                              className="px-3.5 py-1.5 rounded-xl text-xs font-bold border border-slate-200 hover:bg-slate-50 text-slate-700 bg-white shadow-xs flex items-center gap-1.5 cursor-pointer transition shrink-0"
                             >
-                              <BookOpen className="h-3.5 w-3.5 text-amber-600" />
+                              <BookOpen className="h-3.5 w-3.5 text-amber-700" />
                               <span>Edit Task</span>
                             </button>
 
@@ -776,9 +855,9 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
                                   setDeletingWeeklyTask(false);
                                 }
                               }}
-                              className="px-3.5 py-1.5 rounded-xl text-xs font-bold border border-rose-200 hover:bg-rose-50 text-rose-600 bg-white shadow-xs flex items-center gap-1.5 cursor-pointer transition-all shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+                              className="px-3.5 py-1.5 rounded-xl text-xs font-bold border border-rose-200 hover:bg-rose-50 text-rose-700 bg-white shadow-xs flex items-center gap-1.5 cursor-pointer transition shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
                             >
-                              <Trash2 className="h-3.5 w-3.5 text-rose-600" />
+                              <Trash2 className="h-3.5 w-3.5 text-rose-700" />
                               <span>Delete Task</span>
                             </button>
                           </>
@@ -792,7 +871,7 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
                               setTrackerTaskDateTo(dateTo);
                               setEditingTask(true);
                             }}
-                            className="btn-gradient px-4 py-2 rounded-xl text-xs font-bold text-white shadow-sm flex items-center gap-1.5 cursor-pointer transition-all shrink-0"
+                            className="btn-gradient px-4 py-2 rounded-xl text-xs font-bold text-white shadow-sm flex items-center gap-1.5 cursor-pointer transition shrink-0"
                           >
                             <Plus className="h-3.5 w-3.5" />
                             <span>Assign Task</span>
@@ -805,7 +884,7 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
                       <div className="bg-white border border-slate-100 p-4 rounded-xl flex flex-col md:flex-row justify-between md:items-center gap-4 shadow-card">
                         <div className="space-y-2">
                           <div className="flex items-center gap-2">
-                            <span className="px-2 py-0.5 bg-amber-50 text-amber-800 text-[10px] font-extrabold font-mono rounded border border-amber-200">
+                            <span className="px-2 py-0.5 bg-amber-50 text-amber-800 text-xs font-extrabold font-mono rounded border border-amber-200">
                               Week {trackerWeek}
                             </span>
                             <div className="text-sm font-extrabold text-slate-900 leading-snug">
@@ -817,17 +896,17 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
                               href={currentTask.task_pdf_url}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex items-center gap-1.5 text-[10.5px] font-bold text-amber-600 bg-amber-50 border border-amber-200 px-3 py-1 rounded-lg hover:bg-amber-100 transition-colors"
+                              className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 px-3 py-1 rounded-lg hover:bg-amber-100 transition-colors"
                             >
-                              <FileText className="h-3.5 w-3.5 text-amber-600" />
+                              <FileText className="h-3.5 w-3.5 text-amber-700" />
                               <span>View Reference Document</span>
                             </a>
                           ) : (
-                            <span className="text-[10px] text-slate-400 italic block">No reference document attached</span>
+                            <span className="text-xs text-slate-500 italic block">No reference document attached</span>
                           )}
                         </div>
 
-                        <div className="flex flex-col md:items-end text-[10px] text-slate-500 font-medium gap-1 shrink-0 border-t md:border-t-0 pt-2 md:pt-0 border-slate-100">
+                        <div className="flex flex-col md:items-end text-xs text-slate-500 font-medium gap-1 shrink-0 border-t md:border-t-0 pt-2 md:pt-0 border-slate-100">
                           {(() => {
                             const taskWindow = resolveSkillTaskWindow(currentTask);
                             const nowMs = getServerTimestamp();
@@ -836,12 +915,12 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
                             return (
                               <>
                                 <div className="flex items-center gap-1">
-                                  <span className="text-slate-400 font-semibold">Date From:</span>
+                                  <span className="text-slate-500 font-semibold">Date From:</span>
                                   <span className="font-bold text-slate-700">{taskWindow.assignedDateObj.toLocaleDateString()}</span>
                                 </div>
                                 <div className="flex items-center gap-1">
-                                  <span className="text-slate-400 font-semibold">Date To (Deadline):</span>
-                                  <span className={`font-extrabold ${isExpired ? "text-rose-600" : isUpcoming ? "text-amber-600" : "text-emerald-600"}`}>
+                                  <span className="text-slate-500 font-semibold">Date To (Deadline):</span>
+                                  <span className={`font-extrabold ${isExpired ? "text-rose-700" : isUpcoming ? "text-amber-700" : "text-emerald-700"}`}>
                                     {taskWindow.deadlineDateObj.toLocaleDateString()}
                                     {isExpired ? " (Expired)" : isUpcoming ? " (Upcoming)" : ""}
                                   </span>
@@ -853,7 +932,7 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
                       </div>
                     ) : (
                       <div className="text-center py-6 bg-white/60 border border-dashed border-amber-200 rounded-xl flex flex-col items-center justify-center gap-2">
-                        <p className="text-xs text-slate-500 font-medium">No task assigned for Week {trackerWeek} in {activeSubj} yet.</p>
+                        <p className="text-xs text-slate-500 font-medium">No tasks for Week {trackerWeek} in {activeSubj}.</p>
                         <button
                           onClick={() => {
                             const { dateFrom, dateTo } = getDefaultSkillTaskDateRange(null);
@@ -863,7 +942,7 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
                             setTrackerTaskDateTo(dateTo);
                             setEditingTask(true);
                           }}
-                          className="px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white border border-white/10 text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-sm transition-all"
+                          className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white border border-white/10 text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-sm transition"
                         >
                           <Plus className="h-3.5 w-3.5" />
                           <span>Assign Week {trackerWeek} Task</span>
@@ -875,16 +954,16 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
               })()}
 
               {/* Student Submissions & Evaluation */}
-              <div className="bg-white border border-slate-100 rounded-2xl p-6 shadow-card space-y-5">
+              <Card className="bg-white border border-slate-100 rounded-2xl p-6 shadow-card space-y-5">
                 {/* Student Submissions Header */}
                 <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                   <div className="flex items-center gap-2.5">
                     <div className="p-2 rounded-xl bg-slate-700">
                       <ClipboardList className="h-4 w-4 text-white" />
                     </div>
-                    <h3 className="text-xs font-black text-slate-800 uppercase tracking-widest">
+                    <h2 className="text-xs font-black text-slate-800 uppercase tracking-widest">
                       Student Submissions &amp; Evaluation
-                    </h3>
+                    </h2>
                   </div>
                   {(() => {
                     // Use pre-computed memoized tracker stats — no inline nested loops
@@ -893,11 +972,11 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
                     const { overallPct, avgScore, assignedWeeksCount, currentWeekSubmittedCount, totalStudents } = stats;
 
                     return (
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[10px] font-bold">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs font-bold">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="bg-amber-50 text-amber-800 px-3 py-1.5 rounded-full border border-amber-200 flex items-center gap-1.5">
-                            <Sparkles className="h-3 w-3 text-amber-500" />
-                            <span>15-Wk Completion: <strong className="text-zinc-900">{overallPct}%</strong></span>
+                            <Sparkles className="h-3 w-3 text-amber-600" />
+                            <span>15-Wk Completion: <strong className="text-slate-900">{overallPct}%</strong></span>
                           </span>
                           <span className="bg-emerald-50 text-emerald-700 px-3 py-1.5 rounded-full border border-emerald-200">
                             Avg Marks: <strong className="text-emerald-900">{avgScore} / 10</strong>
@@ -928,7 +1007,7 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
                     if (isDataLoading) {
                       return (
                         <div className="text-center py-8 flex flex-col items-center justify-center gap-2">
-                          <Loader2 className="h-5 w-5 text-amber-500 animate-spin" />
+                          <Loader2 className="h-5 w-5 text-amber-600 animate-spin" />
                           <p className="text-xs text-slate-500 font-medium">Loading students for &ldquo;{activeClassGroup}&rdquo;&hellip;</p>
                         </div>
                       );
@@ -998,15 +1077,15 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
                           </select>
                         </div>
 
-                        <div className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider sm:text-right">
+                        <div className="text-xs text-slate-500 font-extrabold uppercase tracking-wider sm:text-right">
                           Showing {paginatedStudents.length} of {filteredClassStudents.length} Filtered ({classStudents.length} Total)
                         </div>
                       </div>
 
-                      <div className="max-h-[min(62dvh,640px)] overflow-auto overscroll-contain rounded-xl border border-slate-200 shadow-xs bg-white scroll-touch">
+                      <div className="overflow-x-auto rounded-xl border border-slate-200 shadow-xs bg-white">
                         <table className="w-full border-collapse text-left text-xs font-semibold min-w-[1180px]">
-                          <thead className="sticky top-0 z-10 bg-slate-50 shadow-[0_1px_0_0_rgba(226,232,240,1)]">
-                            <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase text-[9.5px] whitespace-nowrap">
+                          <thead className="sticky top-0 z-10 bg-slate-50 border-b border-slate-200">
+                            <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase text-xs whitespace-nowrap">
                               <th className="sticky top-0 z-20 bg-slate-50 p-4 w-[50px] text-center border-r border-slate-100/60">S.No</th>
                               <th className="sticky top-0 z-20 bg-slate-50 p-4 border-r border-slate-100/60 min-w-[180px]">Student Name / Roll</th>
                               <th className="sticky top-0 z-20 bg-slate-50 p-4 border-r border-slate-100/60 min-w-[260px]">15-Week Progress Matrix</th>
@@ -1033,19 +1112,19 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
 
                               return (
                                 <tr key={`${student.id}_wk${trackerWeek}`} className="hover:bg-slate-50/50 transition-colors">
-                                  <td className="p-4 text-center font-bold text-slate-400 border-r border-slate-100/60">
+                                  <td className="p-4 text-center font-bold text-slate-500 border-r border-slate-100/60">
                                     {absoluteIdx + 1}
                                   </td>
                                   <td className="p-4 border-r border-slate-100/60">
                                     <div className="font-bold text-slate-800">{student.name}</div>
-                                    <div className="text-[10px] text-slate-400 font-mono mt-0.5">{student.id}</div>
+                                    <div className="text-xs text-slate-500 font-mono mt-0.5">{student.id}</div>
                                     {(() => {
                                       const { lc, hr } = getStudentCodingStats(student);
                                       return (
                                         <div className="flex items-center gap-1 mt-1 flex-wrap">
                                           {lc && (
                                             <span
-                                              className="px-1.5 py-0.2 rounded bg-amber-50 text-amber-900 border border-amber-200 text-[8.5px] font-black"
+                                              className="px-1.5 py-0.2 rounded bg-amber-50 text-amber-900 border border-amber-200 text-xs font-black"
                                               title={`LeetCode solved (${lc.solvedTotal}: E${lc.solvedEasy}/M${lc.solvedMedium}/H${lc.solvedHard})`}
                                             >
                                               LC: {lc.solvedTotal}
@@ -1053,7 +1132,7 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
                                           )}
                                           {hr && (
                                             <span
-                                              className="px-1.5 py-0.2 rounded bg-emerald-50 text-emerald-900 border border-emerald-200 text-[8.5px] font-black"
+                                              className="px-1.5 py-0.2 rounded bg-emerald-50 text-emerald-900 border border-emerald-200 text-xs font-black"
                                               title={`HackerRank (${hr.rank ? `Rank #${hr.rank}` : `${hr.solved} Solved`})`}
                                             >
                                               HR: {hr.rank ? `#${hr.rank}` : `${hr.solved}`}
@@ -1061,7 +1140,7 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
                                           )}
                                           {!lc && !hr && (
                                             <span
-                                              className="px-1.5 py-0.2 rounded bg-slate-50 text-slate-500 border border-slate-200 text-[8.5px] font-bold"
+                                              className="px-1.5 py-0.2 rounded bg-slate-50 text-slate-500 border border-slate-200 text-xs font-bold"
                                               title="No LeetCode or HackerRank data"
                                             >
                                               Coding
@@ -1091,8 +1170,8 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
                                         if (isSubmitted) studentSubmittedWeeks++;
                                         if (isGraded) studentGradedWeeks++;
 
-                                        let colorClass = "bg-slate-100 text-slate-400 hover:bg-slate-200";
-                                        if (isGraded) colorClass = "bg-zinc-900 text-white font-bold shadow-xs";
+                                        let colorClass = "bg-slate-100 text-slate-500 hover:bg-slate-200";
+                                        if (isGraded) colorClass = "bg-slate-900 text-white font-bold shadow-xs";
                                         else if (isSubmitted) colorClass = "bg-emerald-500 text-white font-bold shadow-xs";
                                         else if (isAssigned) colorClass = "bg-rose-100 text-rose-700 font-bold border border-rose-200";
 
@@ -1105,8 +1184,8 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
                                             onClick={() => {
                                               setTrackerWeek(wk);
                                             }}
-                                            title={`Week ${wk}: ${isSubmitted ? (isGraded ? `Graded (${stEntry?.marks}/10)` : "Submitted") : isAssigned ? "Pending Submission" : "Unassigned"} - Click to view`}
-                                            className={`h-5 w-5 rounded-md text-[8.5px] font-black transition-all flex items-center justify-center cursor-pointer ${colorClass} ${isCurrent ? "ring-2 ring-amber-500 scale-110 z-10 shadow-sm" : ""
+                                            title={`Week ${wk}: ${isSubmitted ? (isGraded ? `Graded (${stEntry?.marks}/10)` : "Submitted") : isAssigned ? "Pending Submission" : "Unassigned"} - Tap to view`}
+                                            className={`h-6 w-6 rounded-md text-xs font-black transition flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${colorClass} ${isCurrent ? "ring-2 ring-amber-500 scale-110 z-10 shadow-sm" : ""
                                               }`}
                                           >
                                             {wk}
@@ -1118,20 +1197,15 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
 
                                       return (
                                         <div className="space-y-1.5 min-w-[220px]">
-                                          <div className="flex items-center justify-between text-[10px]">
+                                          <div className="flex items-center justify-between text-xs">
                                             <span className="font-extrabold text-slate-700">{studentSubmittedWeeks} / {assignedWeeksCount || 15} Wks ({completionPct}%)</span>
                                             {studentGradedWeeks > 0 && (
-                                              <span className="text-[9px] font-black text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
+                                              <span className="text-xs font-black text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
                                                 {studentGradedWeeks} Graded
                                               </span>
                                             )}
                                           </div>
-                                          <div className="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
-                                            <div
-                                              className="bg-gradient-to-r from-emerald-500 to-amber-500 h-1.5 rounded-full transition-all duration-300"
-                                              style={{ width: `${Math.min(100, completionPct)}%` }}
-                                            />
-                                          </div>
+                                          <Progress value={Math.min(100, completionPct)} variant="gradient" size="sm" />
                                           <div className="flex flex-wrap items-center gap-1 pt-0.5">
                                             {dots}
                                           </div>
@@ -1142,11 +1216,11 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
                                   <td className="p-4 border-r border-slate-100/60">
                                     <div className="flex items-center gap-2">
                                       {currentUrl ? (
-                                        <span className="text-[9px] font-black uppercase text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2 py-1 rounded-md">
+                                        <span className="text-xs font-black uppercase text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2 py-1 rounded-md">
                                           Submitted
                                         </span>
                                       ) : (
-                                        <span className="text-[9px] font-black uppercase text-rose-700 bg-rose-50 border border-rose-200/80 px-2 py-1 rounded-md">
+                                        <span className="text-xs font-black uppercase text-rose-700 bg-rose-50 border border-rose-200/80 px-2 py-1 rounded-md">
                                           Not Submitted
                                         </span>
                                       )}
@@ -1156,10 +1230,10 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
                                         <span className="w-3.5 h-3.5 border-2 border-amber-500 border-t-transparent rounded-full animate-spin"></span>
                                       )}
                                       {status === "saved" && (
-                                        <CheckCircle className="h-4 w-4 text-emerald-600" />
+                                        <CheckCircle className="h-4 w-4 text-emerald-700" />
                                       )}
                                       {status === "error" && (
-                                        <AlertCircle className="h-4 w-4 text-rose-500" />
+                                        <AlertCircle className="h-4 w-4 text-rose-600" />
                                       )}
                                     </div>
                                   </td>
@@ -1198,12 +1272,12 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
                                         }}
                                         placeholder="—"
                                         disabled={!currentUrl || (currentMarks !== "" && skillMarksDraft[student.id] === undefined)}
-                                        className="w-16 text-center text-xs font-bold px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 shadow-2xs disabled:bg-slate-50 disabled:text-slate-400"
+                                        className="w-16 text-center text-xs font-bold px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 shadow-2xs disabled:bg-slate-50 disabled:text-slate-500"
                                         aria-label="Marks (0-10)"
                                       />
                                     </div>
                                     {!currentUrl && (
-                                      <span className="block text-[9px] text-slate-400 mt-0.5">Pending work</span>
+                                      <span className="block text-xs text-slate-500 mt-0.5">Pending work</span>
                                     )}
                                   </td>
                                   <td className="p-3 border-r border-slate-100/60">
@@ -1233,7 +1307,7 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
                                       const hasSaved = currentMarks !== "" || currentFeedback.trim() !== "";
                                       if (hasSaved && !hasDraft) {
                                         return (
-                                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-md border border-emerald-200">
+                                          <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-1 rounded-md border border-emerald-200">
                                             <CheckCircle className="w-3.5 h-3.5" />
                                             <span>Saved</span>
                                           </span>
@@ -1244,7 +1318,7 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
                                           type="button"
                                           disabled={!hasDraft || status === "saving"}
                                           onClick={() => saveSkillMarkRow(student.id, student.classGroup || activeClassGroup, activeSubj, trackerWeek, currentMarks)}
-                                          className="inline-flex items-center justify-center gap-1 h-8 px-3 rounded-lg text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed shadow-xs transition-all active:scale-95 cursor-pointer"
+                                          className="inline-flex items-center justify-center gap-1 h-8 px-3 rounded-lg text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed shadow-xs transition active:scale-95 cursor-pointer"
                                         >
                                           {status === "saving" ? (
                                             <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1279,7 +1353,7 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
                     </div>
                   );
                 })()}
-              </div>
+              </Card>
 
               {/* Assign / Edit Task Modal — rendered outside the students empty-state return so it always opens */}
               {editingTask && (
@@ -1288,11 +1362,11 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
                           onOpenChange={(next) => { if (!next && !isSavingTask) setEditingTask(false); }}
                           ariaLabel={currentTask ? "Edit assignment details" : "Assign new task"}
                           overlayClassName="bg-slate-950/60 backdrop-blur-sm p-4"
-                          panelClassName="bg-white rounded-xl border-gray-100 shadow-card-lg max-w-2xl overflow-hidden flex flex-col max-h-[90vh] p-0 space-y-0"
+                          panelClassName="bg-white rounded-2xl border border-slate-200 shadow-card max-w-2xl overflow-hidden flex flex-col max-h-[90vh] p-6 space-y-0"
                         >
-                          <div className="flex justify-between items-center px-6 py-4 border-b border-gray-100 bg-gray-50">
-                            <h3 className="font-extrabold text-gray-900 text-sm flex items-center gap-1.5">
-                              <BookOpen className="h-5 w-5 text-amber-600" />
+                          <div className="flex justify-between items-center px-6 py-4 border-b border-slate-100 bg-slate-50">
+                            <h3 className="font-extrabold text-slate-900 text-sm flex items-center gap-1.5">
+                              <BookOpen className="h-5 w-5 text-amber-700" />
                               <span>{currentTask ? "Edit Assignment Details" : "Assign New Task"}</span>
                             </h3>
                             <button
@@ -1300,7 +1374,7 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
                               disabled={isSavingTask}
                               onClick={() => setEditingTask(false)}
                               aria-label="Close task form"
-                              className="p-1 hover:bg-gray-200 rounded-lg transition-colors cursor-pointer text-gray-500 hover:text-gray-800 disabled:opacity-50"
+                              className="p-1 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer text-slate-500 hover:text-slate-800 disabled:opacity-50"
                             >
                               <X className="h-4 w-4" />
                             </button>
@@ -1315,7 +1389,7 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
                                 return;
                               }
                               if (!trackerTaskDateFrom || !trackerTaskDateTo) {
-                                toast("Please select both Date From and Date To.", "warning");
+                                toast("Select both Date From and Date To.", "warning");
                                 return;
                               }
                               if (trackerTaskDateTo < trackerTaskDateFrom) {
@@ -1346,13 +1420,13 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
                                 setIsSavingTask(false);
                               }
                             }}
-                            className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-6 space-y-5"
+                            className="min-h-0 flex-1 overflow-y-auto overscroll-auto p-6 space-y-5"
                           >
                             <div className="space-y-4">
                               {/* Interactive Selectors in Modal - Synced directly with main filters */}
                               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                                 <div className="space-y-1">
-                                  <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wide block">Department &amp; Semester</label>
+                                  <label className="text-xs text-slate-500 font-extrabold uppercase tracking-wide block">Department &amp; Semester</label>
                                   <select
                                     value={activeDept}
                                     onChange={(e) => {
@@ -1367,7 +1441,7 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
                                   </select>
                                 </div>
                                 <div className="space-y-1">
-                                  <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wide block">Subject *</label>
+                                  <label className="text-xs text-slate-500 font-extrabold uppercase tracking-wide block">Subject *</label>
                                   <select
                                     value={activeSubj}
                                     onChange={(e) => setTrackerSubject(e.target.value)}
@@ -1375,14 +1449,14 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
                                     aria-label="Subject"
                                   >
                                     {subjectOptions.length === 0 ? (
-                          <option value="">No skill subjects found \u2014 try another department or semester above</option>
+                            <option value="">No skill subjects. Try another dept or semester.</option>
                         ) : (
                           subjectOptions.map((s: string) => <option key={s} value={s}>{s}</option>)
                         )}
                                   </select>
                                 </div>
                                 <div className="space-y-1">
-                                  <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wide block">Week *</label>
+                                  <label className="text-xs text-slate-500 font-extrabold uppercase tracking-wide block">Week *</label>
                                   <select
                                     value={trackerWeek}
                                     onChange={(e) => setTrackerWeek(parseInt(e.target.value, 10))}
@@ -1397,7 +1471,7 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
                               </div>
 
                               <div className="space-y-1.5">
-                                <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wide block">
+                                <label className="text-xs text-slate-500 font-extrabold uppercase tracking-wide block">
                                   Task Name / Description *
                                 </label>
                                 <input
@@ -1406,14 +1480,14 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
                                   value={trackerTaskName}
                                   onChange={(e) => setTrackerTaskName(e.target.value)}
                                   placeholder="e.g. Experiment 1: SQL Join Operations"
-                                  className="w-full text-xs font-semibold px-4 py-3 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 bg-sunken text-slate-800"
+                                  className="w-full text-xs font-semibold px-4 py-3 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 bg-sunken text-slate-800"
                                   aria-label="Task Name / Description"
                                 />
                               </div>
 
                               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div className="space-y-1.5">
-                                  <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wide block">
+                                  <label className="text-xs text-slate-500 font-extrabold uppercase tracking-wide block">
                                     Date From *
                                   </label>
                                   <input
@@ -1427,12 +1501,12 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
                                         setTrackerTaskDateTo(nextFrom);
                                       }
                                     }}
-                                    className="w-full text-xs font-bold px-3.5 py-2.5 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 bg-sunken text-slate-800 cursor-pointer"
+                                    className="w-full text-xs font-bold px-3.5 py-2.5 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 bg-sunken text-slate-800 cursor-pointer"
                                     aria-label="Date From"
                                   />
                                 </div>
                                 <div className="space-y-1.5">
-                                  <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wide block">
+                                  <label className="text-xs text-slate-500 font-extrabold uppercase tracking-wide block">
                                     Date To *
                                   </label>
                                   <input
@@ -1441,7 +1515,7 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
                                     min={trackerTaskDateFrom || undefined}
                                     value={trackerTaskDateTo}
                                     onChange={(e) => setTrackerTaskDateTo(e.target.value)}
-                                    className="w-full text-xs font-bold px-3.5 py-2.5 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 bg-sunken text-slate-800 cursor-pointer"
+                                    className="w-full text-xs font-bold px-3.5 py-2.5 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 bg-sunken text-slate-800 cursor-pointer"
                                     aria-label="Date To"
                                   />
                                 </div>
@@ -1452,14 +1526,14 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => setTrackerUploadType("url")}
-                                    className={`flex-1 py-2.5 text-xs font-bold rounded-xl border transition-all cursor-pointer ${trackerUploadType === "url" ? "bg-slate-900 text-white border-slate-900 shadow-xs" : "bg-white border-slate-200 text-slate-500 hover:bg-slate-50"}`}
+                                    className={`flex-1 py-2.5 text-xs font-bold rounded-xl border transition cursor-pointer ${trackerUploadType === "url" ? "bg-slate-900 text-white border-slate-900 shadow-xs" : "bg-white border-slate-200 text-slate-500 hover:bg-slate-50"}`}
                                   >
                                     URL Link
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => setTrackerUploadType("file")}
-                                    className={`flex-1 py-2.5 text-xs font-bold rounded-xl border transition-all cursor-pointer ${trackerUploadType === "file" ? "bg-slate-900 text-white border-slate-900 shadow-xs" : "bg-white border-slate-200 text-slate-500 hover:bg-slate-50"}`}
+                                    className={`flex-1 py-2.5 text-xs font-bold rounded-xl border transition cursor-pointer ${trackerUploadType === "file" ? "bg-slate-900 text-white border-slate-900 shadow-xs" : "bg-white border-slate-200 text-slate-500 hover:bg-slate-50"}`}
                                   >
                                     Upload File
                                   </button>
@@ -1467,7 +1541,7 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
 
                                 {trackerUploadType === "url" ? (
                                   <div className="space-y-1.5 mt-2">
-                                    <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wide block">
+                                    <label className="text-xs text-slate-500 font-extrabold uppercase tracking-wide block">
                                       Reference PDF URL / Drive Link
                                     </label>
                                     <input
@@ -1475,20 +1549,20 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
                                       value={trackerTaskPdf}
                                       onChange={(e) => setTrackerTaskPdf(e.target.value)}
                                       placeholder="e.g. https://drive.google.com/..."
-                                      className="w-full text-xs font-semibold px-4 py-3 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 bg-sunken text-slate-800"
+                                      className="w-full text-xs font-semibold px-4 py-3 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 bg-sunken text-slate-800"
                                       aria-label="Reference PDF URL / Drive Link"
                                     />
                                   </div>
                                 ) : (
                                   <div className="space-y-1.5 mt-2">
-                                    <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wide block">
+                                    <label className="text-xs text-slate-500 font-extrabold uppercase tracking-wide block">
                                       Choose Reference File
                                     </label>
-                                    <label className="flex flex-col items-center justify-center w-full h-24 border-2 border-slate-300 border-dashed rounded-xl cursor-pointer bg-slate-50 hover:bg-slate-100 hover:border-amber-500/40 transition-all">
+                                    <label className="flex flex-col items-center justify-center w-full h-24 border-2 border-slate-300 border-dashed rounded-xl cursor-pointer bg-slate-50 hover:bg-slate-100 hover:border-amber-500/40 transition">
                                       <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                                        <Upload className="w-5 h-5 mb-1 text-slate-400" />
-                                        <p className="text-[10px] text-slate-500 font-medium">Click to upload or drag and drop</p>
-                                        <p className="text-[9px] text-slate-400 font-semibold mt-0.5">PDF, DOCX (MAX. 10MB)</p>
+                                        <Upload className="w-5 h-5 mb-1 text-slate-500" />
+                                        <p className="text-xs text-slate-500 font-medium">Tap to upload or drop</p>
+                                        <p className="text-xs text-slate-500 font-semibold mt-0.5">PDF, DOCX (MAX. 10MB)</p>
                                       </div>
                                       <input type="file" className="hidden" accept=".pdf,.docx,.doc,.pptx" onChange={(e) => {
                                         if (e.target.files && e.target.files[0]) {
@@ -1502,7 +1576,7 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
                               </div>
                             </div>
 
-                            <div className="p-3 bg-slate-50 border border-slate-100 rounded-xl flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-700 font-medium">
+                            <div className="p-3 bg-slate-50 border border-slate-100 rounded-xl flex flex-wrap items-center justify-between gap-2 text-xs text-slate-700 font-medium">
                               <span>
                                 Window:{" "}
                                 <strong className="font-extrabold text-slate-900">
@@ -1515,35 +1589,29 @@ export const SkillTrackerStudio: React.FC<SkillTrackerStudioProps> = ({
                                   </span>
                                 )}
                               </span>
-                              <span className="px-2 py-0.5 bg-slate-200/80 text-slate-700 font-bold rounded-lg uppercase tracking-wider text-[9px]">
+                              <span className="px-2 py-0.5 bg-slate-200/80 text-slate-700 font-bold rounded-lg uppercase tracking-wider text-xs">
                                 {trackerWeek % 2 === 0 ? "ASSESSMENT WEEK" : "REGULAR WEEK"}
                               </span>
                             </div>
 
-                            <div className="flex justify-end gap-2.5 pt-2 border-t border-gray-100">
+                            <div className="flex justify-end gap-2.5 pt-2 border-t border-slate-100">
                               <button
                                 type="button"
                                 disabled={isSavingTask}
                                 onClick={() => setEditingTask(false)}
-                                className="px-4 py-2 hover:bg-gray-100 text-gray-700 rounded-xl transition-all font-bold cursor-pointer text-xs disabled:opacity-50"
+                                className="px-4 py-2 hover:bg-slate-100 text-slate-700 rounded-xl transition font-bold cursor-pointer text-xs disabled:opacity-50"
                               >
                                 Cancel
                               </button>
-                              <button
-                                type="submit"
-                                disabled={isSavingTask}
-                                className="btn-gradient px-5 py-2 text-white rounded-xl shadow-sm transition-all font-bold cursor-pointer text-xs flex items-center gap-1.5 disabled:opacity-60 disabled:cursor-not-allowed"
-                              >
-                                {isSavingTask ? (
-                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                ) : (
-                                  <BookOpen className="h-3.5 w-3.5" />
-                                )}
-                                <span>{isSavingTask ? "Saving..." : "Save Task"}</span>
-                              </button>
+                              <LoadingButton type="submit" isLoading={isSavingTask} loadingText="Saving..." variant="brand" className="btn-gradient px-5 py-2 text-white rounded-xl shadow-sm transition font-bold text-xs flex items-center gap-1.5 h-auto border-0" disabled={isSavingTask}>
+                                <BookOpen className="h-3.5 w-3.5" />
+                                <span>Save Task</span>
+                              </LoadingButton>
                             </div>
                           </form>
                         </Dialog>
+              )}
+                </>
               )}
             </div>
           );

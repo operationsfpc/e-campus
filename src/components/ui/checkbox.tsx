@@ -64,22 +64,22 @@ const Checkbox = React.forwardRef<HTMLButtonElement, CheckboxProps>(
             "shrink-0 rounded-md border-2 transition-all outline-none focus-visible:ring-2 focus-visible:ring-amber-500/40 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 flex items-center justify-center",
             sz.box,
             isOn || isIndeterminate
-              ? "bg-zinc-900 border-zinc-900 dark:bg-zinc-100 dark:border-zinc-100"
-              : "border-slate-300 dark:border-slate-600 bg-white dark:bg-[var(--surface-1)] hover:border-amber-400",
+              ? "bg-slate-900 border-slate-900"
+              : "border-slate-300 bg-white hover:border-amber-400",
             className
           )}
           {...props}
         >
           {isIndeterminate ? (
-            <Minus className={cn(sz.icon, "text-amber-400 dark:text-zinc-900 stroke-[3]")} />
+            <Minus className={cn(sz.icon, "text-amber-400 stroke-[3]")} />
           ) : isOn ? (
-            <Check className={cn(sz.icon, "text-amber-400 dark:text-zinc-900 stroke-[3]")} />
+            <Check className={cn(sz.icon, "text-amber-400 stroke-[3]")} />
           ) : null}
         </button>
         {label && (
           <label
             htmlFor={checkId}
-            className="text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer select-none"
+            className="text-xs font-semibold text-slate-700 cursor-pointer select-none"
           >
             {label}
           </label>

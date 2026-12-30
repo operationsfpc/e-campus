@@ -775,9 +775,9 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
       } p-0 space-y-0`}
     >
       {/* Modal Header */}
-      <div className="flex justify-between items-center px-6 py-4 border-b border-gray-100 bg-gray-50">
+      <div className="flex justify-between items-center px-6 py-4 border-b border-slate-100 bg-slate-50">
         <div className="flex items-center gap-3">
-          <h3 className="font-extrabold text-gray-900 text-sm flex items-center gap-1.5">
+          <h3 className="font-extrabold text-slate-900 text-sm flex items-center gap-1.5">
             <Building2 className="h-5 w-5 text-amber-500" />
             {editingCampus ? "Edit Campus" : campusSuccessCreatedId ? "Campus Created!" : "Add New Campus"}
           </h3>
@@ -816,7 +816,7 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
               onOpenChange(false);
               setCampusSuccessCreatedId(null);
             }}
-            className="h-auto w-auto p-1 hover:bg-gray-200 rounded-lg transition-colors cursor-pointer text-gray-500 hover:text-gray-800"
+            className="h-auto w-auto p-1 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer text-slate-500 hover:text-slate-800"
           >
             <X className="h-4 w-4" />
           </Button>
@@ -830,8 +830,8 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
             <div className="h-16 w-16 rounded-full bg-emerald-100 flex items-center justify-center mx-auto text-emerald-600">
               <Building2 className="h-8 w-8" />
             </div>
-            <h4 className="font-black text-gray-900 text-base">Campus Created Successfully!</h4>
-            <p className="text-xs text-gray-500 font-semibold">What would you like to do next?</p>
+            <h4 className="font-black text-slate-900 text-base">Campus Created Successfully!</h4>
+            <p className="text-xs text-slate-500 font-semibold">What would you like to do next?</p>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <button
@@ -845,7 +845,7 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
                   router.push("/admin/campuses");
                 }
               }}
-              className="flex flex-col items-center gap-1.5 p-4 bg-zinc-900 hover:bg-zinc-800 border border-amber-500/30 rounded-xl transition-all cursor-pointer group shadow-xs"
+              className="flex flex-col items-center gap-1.5 p-4 bg-slate-900 hover:bg-slate-800 border border-amber-500/30 rounded-xl transition-all cursor-pointer group shadow-xs"
             >
               <Building2 className="h-5 w-5 text-amber-400 group-hover:scale-110 transition-transform" />
               <span className="text-xs font-extrabold text-amber-300">Open Campus</span>
@@ -893,7 +893,7 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
               onOpenChange(false);
               setCampusSuccessCreatedId(null);
             }}
-            className="w-full py-2.5 text-gray-500 hover:text-gray-800 font-bold text-xs transition-colors cursor-pointer"
+            className="w-full py-2.5 text-slate-500 hover:text-slate-800 font-bold text-xs transition-colors cursor-pointer"
           >
             Close
           </button>
@@ -901,7 +901,7 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
       ) : (
         <form onSubmit={handleCampusSubmit} className="flex flex-col flex-1 min-h-0 text-xs font-semibold">
           {/* Stepper */}
-          <div className="flex items-center px-6 py-4 bg-gray-50 border-b border-gray-200 shrink-0 gap-0">
+          <div className="flex items-center px-6 py-4 bg-slate-50 border-b border-slate-200 shrink-0 gap-0">
             {[
               { step: 1, label: "Campus Info" },
               { step: 2, label: "Courses" },
@@ -915,7 +915,7 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
                   <div className="flex items-center gap-1.5 shrink-0">
                     <div
                       className={`h-7 w-7 rounded-full flex items-center justify-center text-[11px] font-black transition-all ${
-                        isDone ? "text-white" : isActive ? "text-white" : "text-gray-400"
+                        isDone ? "text-white" : isActive ? "text-white" : "text-slate-400"
                       }`}
                       style={{
                         background: isDone
@@ -932,7 +932,7 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
                     </div>
                     <span
                       className={`text-[9.5px] uppercase tracking-wider font-extrabold whitespace-nowrap transition-colors ${
-                        isActive ? "" : isDone ? "text-emerald-600" : "text-gray-400"
+                        isActive ? "" : isDone ? "text-emerald-600" : "text-slate-400"
                       }`}
                       style={isActive ? { color: chart.goldDeep } : {}}
                     >
@@ -967,13 +967,13 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
             {/* ────────────────── STEP 1: CAMPUS INFO ────────────────── */}
             {campusWizardStep === 1 && (
               <div className="space-y-4 animate-fadeIn">
-                <div className="pb-1 border-b border-gray-100">
-                  <h4 className="text-xs font-black text-gray-800 uppercase tracking-wider">Campus Details</h4>
+                <div className="pb-1 border-b border-slate-100">
+                  <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider">Campus Details</h4>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1 col-span-2">
-                    <label className="text-[10px] text-gray-400 uppercase tracking-wider block font-bold">Campus Name *</label>
+                    <label className="text-[10px] text-slate-400 uppercase tracking-wider block font-bold">Campus Name *</label>
                     <Input
                       aria-label="Campus Name"
                       type="text"
@@ -989,13 +989,13 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
                           code: isCampusCodeCustomized ? prev.code : autoCode
                         }));
                       }}
-                      className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
                     />
                   </div>
 
                   <div className="space-y-1">
                     <div className="flex items-center justify-between">
-                      <label className="text-[10px] text-gray-400 uppercase tracking-wider block font-bold">
+                      <label className="text-[10px] text-slate-400 uppercase tracking-wider block font-bold">
                         Campus Code
                         <span className="ml-1 text-amber-600 font-bold normal-case">(Auto-generated)</span>
                       </label>
@@ -1028,20 +1028,20 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
                         setIsCampusCodeCustomized(true);
                         setCampusForm(prev => ({ ...prev, code: e.target.value.toUpperCase() }));
                       }}
-                      className={`w-full border border-gray-200 rounded-xl px-3.5 py-2.5 font-bold tracking-wider uppercase focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 ${
-                        editingCampus ? "bg-gray-100 text-gray-400 cursor-not-allowed" : "bg-gray-50 text-gray-900"
+                      className={`w-full border border-slate-200 rounded-xl px-3.5 py-2.5 font-bold tracking-wider uppercase focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 ${
+                        editingCampus ? "bg-slate-100 text-slate-400 cursor-not-allowed" : "bg-slate-50 text-slate-900"
                       }`}
                     />
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-[10px] text-gray-400 uppercase tracking-wider block font-bold">Academic Year *</label>
+                    <label className="text-[10px] text-slate-400 uppercase tracking-wider block font-bold">Academic Year *</label>
                     <Select
                       aria-label="Academic Year"
                       required
                       value={campusForm.academic_year}
                       onChange={e => setCampusForm({ ...campusForm, academic_year: e.target.value })}
-                      className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
                     >
                       {Array.from(new Set([campusForm.academic_year, ...getAcademicYearOptions()].filter(Boolean))).sort().map(yr => (
                         <option key={yr} value={yr}>
@@ -1052,7 +1052,7 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
                   </div>
 
                   <div className="space-y-1 col-span-2">
-                    <label className="text-[10px] text-gray-400 uppercase tracking-wider block font-bold">Address / Location *</label>
+                    <label className="text-[10px] text-slate-400 uppercase tracking-wider block font-bold">Address / Location *</label>
                     <Input
                       aria-label="Address / Location"
                       type="text"
@@ -1060,18 +1060,18 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
                       placeholder="e.g. 78, West Tambaram, Chennai"
                       value={campusForm.address}
                       onChange={e => setCampusForm({ ...campusForm, address: e.target.value })}
-                      className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
                     />
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-[10px] text-gray-400 uppercase tracking-wider block font-bold">KAM (Key Account Manager) *</label>
+                    <label className="text-[10px] text-slate-400 uppercase tracking-wider block font-bold">KAM (Key Account Manager) *</label>
                     <Select
                       aria-label="KAM (Key Account Manager)"
                       required
                       value={campusForm.kam_id}
                       onChange={e => setCampusForm({ ...campusForm, kam_id: e.target.value })}
-                      className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
                     >
                       <option value="">Select KAM</option>
                       {kamList.map((kam: any) => (
@@ -1083,14 +1083,14 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-[10px] text-gray-400 uppercase tracking-wider block font-bold">
-                      Campus Manager <span className="text-gray-400 font-semibold normal-case">(Optional)</span>
+                    <label className="text-[10px] text-slate-400 uppercase tracking-wider block font-bold">
+                      Campus Manager <span className="text-slate-400 font-semibold normal-case">(Optional)</span>
                     </label>
                     <Select
                       aria-label="Campus Manager (Optional)"
                       value={campusForm.manager}
                       onChange={e => setCampusForm({ ...campusForm, manager: e.target.value })}
-                      className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
                     >
                       <option value="">Select CM (Optional)</option>
                       {camList
@@ -1106,7 +1106,7 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
 
                 {/* Shift Mode Toggle */}
                 <div className="space-y-1">
-                  <label className="text-[10px] text-gray-400 uppercase tracking-wider block font-bold">Shift Mode *</label>
+                  <label className="text-[10px] text-slate-400 uppercase tracking-wider block font-bold">Shift Mode *</label>
                   <div className="flex gap-3">
                     <button
                       type="button"
@@ -1120,11 +1120,11 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
                       }}
                       className={`flex-1 flex items-center gap-2 p-3 rounded-xl border-2 transition-all cursor-pointer ${
                         campusForm.has_shifts === 0
-                          ? "border-amber-500 bg-amber-50/70 text-zinc-900 font-black"
-                          : "border-gray-200 bg-white text-gray-500 hover:border-gray-300"
+                          ? "border-amber-500 bg-amber-50/70 text-slate-900 font-black"
+                          : "border-slate-200 bg-white text-slate-500 hover:border-slate-300"
                       }`}
                     >
-                      <div className={`h-4 w-4 rounded-full border-2 flex items-center justify-center ${campusForm.has_shifts === 0 ? "border-amber-500" : "border-gray-300"}`}>
+                      <div className={`h-4 w-4 rounded-full border-2 flex items-center justify-center ${campusForm.has_shifts === 0 ? "border-amber-500" : "border-slate-300"}`}>
                         {campusForm.has_shifts === 0 && <div className="h-2 w-2 rounded-full bg-amber-500" />}
                       </div>
                       <div className="text-left">
@@ -1140,11 +1140,11 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
                       }}
                       className={`flex-1 flex items-center gap-2 p-3 rounded-xl border-2 transition-all cursor-pointer ${
                         campusForm.has_shifts === 1
-                          ? "border-amber-500 bg-amber-50/70 text-zinc-900 font-black"
-                          : "border-gray-200 bg-white text-gray-500 hover:border-gray-300"
+                          ? "border-amber-500 bg-amber-50/70 text-slate-900 font-black"
+                          : "border-slate-200 bg-white text-slate-500 hover:border-slate-300"
                       }`}
                     >
-                      <div className={`h-4 w-4 rounded-full border-2 flex items-center justify-center ${campusForm.has_shifts === 1 ? "border-amber-500" : "border-gray-300"}`}>
+                      <div className={`h-4 w-4 rounded-full border-2 flex items-center justify-center ${campusForm.has_shifts === 1 ? "border-amber-500" : "border-slate-300"}`}>
                         {campusForm.has_shifts === 1 && <div className="h-2 w-2 rounded-full bg-amber-500" />}
                       </div>
                       <div className="text-left">
@@ -1157,18 +1157,18 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
 
                 {/* Working Days Config */}
                 <div className="space-y-1">
-                  <label className="text-[10px] text-gray-400 uppercase tracking-wider block font-bold">Working Days *</label>
+                  <label className="text-[10px] text-slate-400 uppercase tracking-wider block font-bold">Working Days *</label>
                   <div className="flex gap-3">
                     <button
                       type="button"
                       onClick={() => setCampusForm({ ...campusForm, working_days: 5 })}
                       className={`flex-1 flex items-center gap-2 p-3 rounded-xl border-2 transition-all cursor-pointer ${
                         (campusForm.working_days ?? 5) === 5
-                          ? "border-amber-500 bg-amber-50/70 text-zinc-900 font-black"
-                          : "border-gray-200 bg-white text-gray-500 hover:border-gray-300"
+                          ? "border-amber-500 bg-amber-50/70 text-slate-900 font-black"
+                          : "border-slate-200 bg-white text-slate-500 hover:border-slate-300"
                       }`}
                     >
-                      <div className={`h-4 w-4 rounded-full border-2 flex items-center justify-center ${(campusForm.working_days ?? 5) === 5 ? "border-amber-500" : "border-gray-300"}`}>
+                      <div className={`h-4 w-4 rounded-full border-2 flex items-center justify-center ${(campusForm.working_days ?? 5) === 5 ? "border-amber-500" : "border-slate-300"}`}>
                         {(campusForm.working_days ?? 5) === 5 && <div className="h-2 w-2 rounded-full bg-amber-500" />}
                       </div>
                       <div className="text-left">
@@ -1181,11 +1181,11 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
                       onClick={() => setCampusForm({ ...campusForm, working_days: 6 })}
                       className={`flex-1 flex items-center gap-2 p-3 rounded-xl border-2 transition-all cursor-pointer ${
                         (campusForm.working_days ?? 5) === 6
-                          ? "border-amber-500 bg-amber-50/70 text-zinc-900 font-black"
-                          : "border-gray-200 bg-white text-gray-500 hover:border-gray-300"
+                          ? "border-amber-500 bg-amber-50/70 text-slate-900 font-black"
+                          : "border-slate-200 bg-white text-slate-500 hover:border-slate-300"
                       }`}
                     >
-                      <div className={`h-4 w-4 rounded-full border-2 flex items-center justify-center ${(campusForm.working_days ?? 5) === 6 ? "border-amber-500" : "border-gray-300"}`}>
+                      <div className={`h-4 w-4 rounded-full border-2 flex items-center justify-center ${(campusForm.working_days ?? 5) === 6 ? "border-amber-500" : "border-slate-300"}`}>
                         {(campusForm.working_days ?? 5) === 6 && <div className="h-2 w-2 rounded-full bg-amber-500" />}
                       </div>
                       <div className="text-left">
@@ -1201,8 +1201,8 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
             {/* ────────────────── STEP 2: COURSES (SIMPLIFIED & DUPLICATE SUPPORT) ────────────────── */}
             {campusWizardStep === 2 && (
               <div className="space-y-4 animate-fadeIn">
-                <div className="pb-1 border-b border-gray-100 flex items-center justify-between">
-                  <h4 className="text-xs font-black text-gray-800 uppercase tracking-wider">Courses</h4>
+                <div className="pb-1 border-b border-slate-100 flex items-center justify-between">
+                  <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider">Courses</h4>
                   <span className="text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
                     {wizardCourses.length} Course{wizardCourses.length !== 1 ? "s" : ""}
                   </span>
@@ -1212,10 +1212,10 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
                 {wizardCourses.length > 0 && (
                   <div className="space-y-2 max-h-[260px] overflow-y-auto pr-1">
                     {wizardCourses.map((c, idx) => (
-                      <div key={idx} className="bg-zinc-50 border border-zinc-200 p-3 rounded-xl flex items-center justify-between gap-3 hover:border-amber-500/30 transition-colors">
+                      <div key={idx} className="bg-slate-50 border border-slate-200 p-3 rounded-xl flex items-center justify-between gap-3 hover:border-amber-500/30 transition-colors">
                         <div className="space-y-1 flex-1 min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="font-extrabold text-xs text-gray-800">{c.name}</span>
+                            <span className="font-extrabold text-xs text-slate-800">{c.name}</span>
                             <span className="px-1.5 rounded bg-amber-50 border border-amber-200 text-amber-700 text-[8px] font-extrabold uppercase shrink-0">
                               {c.years} Yrs · {c.years * 2} Sem
                             </span>
@@ -1232,7 +1232,7 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
                               title="Edit this course"
                               className={`px-1.5 py-0.5 rounded text-[8.5px] font-extrabold flex items-center gap-1 cursor-pointer transition-all border shrink-0 ${
                                 editingCourseIndex === idx
-                                  ? "bg-amber-500 text-zinc-950 border-amber-500 shadow-2xs font-black"
+                                  ? "bg-amber-500 text-slate-950 border-amber-500 shadow-2xs font-black"
                                   : "bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-300 hover:border-amber-400"
                               }`}
                             >
@@ -1255,8 +1255,8 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
                             title="Edit this course"
                             className={`h-auto text-[10px] font-extrabold px-2 py-1 rounded-xl transition-colors cursor-pointer flex items-center gap-1 shadow-2xs border ${
                               editingCourseIndex === idx
-                                ? "bg-amber-500 text-zinc-950 border-amber-500 font-black"
-                                : "text-zinc-700 hover:text-amber-600 bg-white border-zinc-200 hover:border-amber-300 hover:bg-amber-50/50"
+                                ? "bg-amber-500 text-slate-950 border-amber-500 font-black"
+                                : "text-slate-700 hover:text-amber-600 bg-white border-slate-200 hover:border-amber-300 hover:bg-amber-50/50"
                             }`}
                           >
                             <Edit className="h-3 w-3" /> Edit
@@ -1266,7 +1266,7 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
                             type="button"
                             onClick={() => handleDuplicateCourse(idx)}
                             title="Duplicate this course"
-                            className="h-auto text-[10px] text-zinc-700 font-extrabold hover:text-amber-600 bg-white border border-zinc-200 hover:border-amber-300 hover:bg-amber-50/50 px-2 py-1 rounded-xl transition-colors cursor-pointer flex items-center gap-1 shadow-2xs"
+                            className="h-auto text-[10px] text-slate-700 font-extrabold hover:text-amber-600 bg-white border border-slate-200 hover:border-amber-300 hover:bg-amber-50/50 px-2 py-1 rounded-xl transition-colors cursor-pointer flex items-center gap-1 shadow-2xs"
                           >
                             <Copy className="h-3 w-3" /> Duplicate
                           </Button>
@@ -1304,14 +1304,14 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
                           <Edit className="h-3 w-3 text-amber-600" /> Editing Course #{editingCourseIndex + 1}: <span className="underline decoration-amber-400">{wizardCourses[editingCourseIndex]?.name || "Course"}</span>
                         </span>
                       ) : (
-                        <span className="text-gray-500">+ Add Course</span>
+                        <span className="text-slate-500">+ Add Course</span>
                       )}
                     </div>
                     {editingCourseIndex !== null && (
                       <button
                         type="button"
                         onClick={handleCancelEditCourse}
-                        className="text-[9.5px] font-bold text-gray-500 hover:text-gray-800 bg-white hover:bg-gray-100 border border-gray-200 px-2 py-0.5 rounded-lg cursor-pointer transition-colors"
+                        className="text-[9.5px] font-bold text-slate-500 hover:text-slate-800 bg-white hover:bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-lg cursor-pointer transition-colors"
                       >
                         ✕ Cancel Edit
                       </button>
@@ -1320,7 +1320,7 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
 
                   {/* Course Name */}
                   <div className="space-y-1">
-                    <label className={`text-[9.5px] uppercase font-bold block transition-colors ${courseFieldErrors.name ? "text-rose-500" : "text-gray-400"}`}>
+                    <label className={`text-[9.5px] uppercase font-bold block transition-colors ${courseFieldErrors.name ? "text-rose-500" : "text-slate-400"}`}>
                       Course Name *
                     </label>
                     <Input
@@ -1336,7 +1336,7 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
                       className={`w-full rounded-xl px-3 py-2 font-bold text-xs focus:outline-none focus:ring-2 transition-all ${
                         courseFieldErrors.name
                           ? "border-2 border-rose-400 bg-rose-50 focus:ring-rose-200"
-                          : "bg-white border border-gray-200 focus:ring-amber-500/30 focus:border-amber-500"
+                          : "bg-white border border-slate-200 focus:ring-amber-500/30 focus:border-amber-500"
                       }`}
                     />
                     {courseFieldErrors.name && <p role="alert" className="text-[9px] text-rose-500 font-bold mt-0.5">Course name is required</p>}
@@ -1345,7 +1345,7 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
                   {/* Duration Buttons */}
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <label className="text-[9.5px] text-gray-400 uppercase font-bold block">Duration *</label>
+                      <label className="text-[9.5px] text-slate-400 uppercase font-bold block">Duration *</label>
                       <span className="text-[9px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
                         {wizardCourseForm.years * 2} Semesters (Auto)
                       </span>
@@ -1358,8 +1358,8 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
                           onClick={() => setWizardCourseForm(prev => ({ ...prev, years: y }))}
                           className={`flex-1 py-2 rounded-xl font-extrabold text-xs transition-all cursor-pointer border-2 ${
                             wizardCourseForm.years === y
-                              ? "bg-zinc-900 border-amber-500 text-amber-400 shadow-xs ring-1 ring-amber-500/30"
-                              : "bg-white border-gray-200 text-gray-600 hover:border-amber-400/50"
+                              ? "bg-slate-900 border-amber-500 text-amber-400 shadow-xs ring-1 ring-amber-500/30"
+                              : "bg-white border-slate-200 text-slate-600 hover:border-amber-400/50"
                           }`}
                         >
                           {y} Yrs
@@ -1370,7 +1370,7 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
 
                   {/* Single Room Input */}
                   <div className="space-y-1">
-                    <label className={`text-[11px] uppercase font-bold block transition-colors ${courseFieldErrors.room ? "text-rose-500" : "text-gray-400"}`}>
+                    <label className={`text-[11px] uppercase font-bold block transition-colors ${courseFieldErrors.room ? "text-rose-500" : "text-slate-400"}`}>
                       Room / Classroom *
                     </label>
                     <RoomInput
@@ -1390,7 +1390,7 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
 
                   {/* Sections */}
                   <div className="space-y-1">
-                    <label className="text-[11px] text-gray-400 uppercase font-bold block">
+                    <label className="text-[11px] text-slate-400 uppercase font-bold block">
                       Sections <span className="normal-case font-semibold text-slate-400">(Optional — add each section code)</span>
                     </label>
                     <SectionListEditor
@@ -1402,12 +1402,12 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
 
                   {/* Default Shift */}
                   <div className="space-y-1">
-                    <label className="text-[9.5px] text-gray-400 uppercase font-bold block">Default Shift</label>
+                    <label className="text-[9.5px] text-slate-400 uppercase font-bold block">Default Shift</label>
                     <Select
                       aria-label="Default Shift"
                       value={wizardCourseForm.default_shift}
                       onChange={e => setWizardCourseForm({ ...wizardCourseForm, default_shift: e.target.value })}
-                      className="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 font-bold text-xs cursor-pointer focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 outline-none text-gray-800"
+                      className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 font-bold text-xs cursor-pointer focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 outline-none text-slate-800"
                     >
                       <option value="general">General Shift</option>
                       {campusForm.has_shifts === 1 && (
@@ -1481,10 +1481,10 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
             {/* ────────────────── STEP 3: SHIFT CONFIG ────────────────── */}
             {campusWizardStep === 3 && (
               <div className="space-y-4 animate-fadeIn">
-                <div className="pb-1 border-b border-gray-100 flex items-center justify-between">
-                  <h4 className="text-xs font-black text-gray-800 uppercase tracking-wider">Shift Configuration</h4>
+                <div className="pb-1 border-b border-slate-100 flex items-center justify-between">
+                  <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider">Shift Configuration</h4>
                   {campusForm.has_shifts === 1 && (
-                    <div className="flex bg-gray-100 p-1 rounded-xl gap-1">
+                    <div className="flex bg-slate-100 p-1 rounded-xl gap-1">
                       {(["shift_1", "shift_2"] as const).map(sh => (
                         <button
                           key={sh}
@@ -1496,7 +1496,7 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
                           className={`px-3 py-1 rounded-lg text-[10px] font-extrabold transition-all cursor-pointer ${
                             activeConfigShift === sh
                               ? "bg-white text-amber-500 shadow-sm"
-                              : "text-gray-500 hover:text-gray-800"
+                              : "text-slate-500 hover:text-slate-800"
                           }`}
                         >
                           {shiftConfigsParams[sh]?.label || (sh === "shift_1" ? "Shift 1" : "Shift 2")}
@@ -1516,7 +1516,7 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
                         aria-label="Semester"
                         value={activeConfigSemester}
                         onChange={e => handleSemesterChange(e.target.value)}
-                        className="flex-1 bg-white border border-gray-200 rounded-lg px-2.5 py-1.5 font-bold text-xs focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
+                        className="flex-1 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 font-bold text-xs focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
                       >
                         <option value="All Semesters">All Semesters (Default Fallback)</option>
                         {ALL_SEMESTERS.map(sem => (
@@ -1530,7 +1530,7 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
                     <div className="bg-slate-50/50 p-4 border border-slate-100 rounded-xl space-y-3.5">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div className="space-y-1">
-                          <label className="text-[10px] text-gray-400 uppercase tracking-wider block font-bold">Shift Name / Label</label>
+                          <label className="text-[10px] text-slate-400 uppercase tracking-wider block font-bold">Shift Name / Label</label>
                           <Input
                             aria-label="Shift Name / Label"
                             type="text"
@@ -1544,14 +1544,14 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
                               }));
                             }}
                             placeholder="e.g. Regular Shift"
-                            className="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-xs"
+                            className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-xs"
                           />
                         </div>
 
                         {/* Start Time with Clock Widget */}
                         <div className="space-y-1 relative">
                           <div className="flex items-center justify-between">
-                            <label className="text-[10px] text-gray-400 uppercase tracking-wider block font-bold">Start Time (Clock Widget)</label>
+                            <label className="text-[10px] text-slate-400 uppercase tracking-wider block font-bold">Start Time (Clock Widget)</label>
                             <Button
                               variant="link"
                               size="sm"
@@ -1576,7 +1576,7 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
                                 }));
                               }}
                               placeholder="e.g. 08:30 AM"
-                              className="w-full bg-white border border-gray-200 rounded-xl pl-3 pr-10 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-xs"
+                              className="w-full bg-white border border-slate-200 rounded-xl pl-3 pr-10 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-xs"
                             />
                             <div className="absolute right-2 flex items-center gap-1">
                               <Input
@@ -1612,7 +1612,7 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
                           {/* Clock Presets Dropdown */}
                           {showClockPresets && (
                             <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-amber-500/20 rounded-xl p-2.5 shadow-lg z-30 space-y-1.5 animate-fadeIn">
-                              <div className="text-[9px] font-black text-gray-400 uppercase tracking-wider px-1">Quick Clock Presets</div>
+                              <div className="text-[9px] font-black text-slate-400 uppercase tracking-wider px-1">Quick Clock Presets</div>
                               <div className="grid grid-cols-1 sm:grid-cols-4 gap-1">
                                 {["07:30 AM", "08:00 AM", "08:30 AM", "09:00 AM", "09:30 AM", "10:00 AM", "01:00 PM", "01:30 PM", "02:00 PM", "05:00 PM", "06:00 PM", "09:30 PM"].map(timePreset => (
                                   <button
@@ -1627,8 +1627,8 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
                                     }}
                                     className={`py-1.5 rounded-lg text-[10px] font-extrabold transition-all border cursor-pointer ${
                                       shiftConfigsParams[activeConfigShift].startTime === timePreset
-                                        ? "bg-zinc-900 border-amber-500 text-amber-400 shadow-2xs"
-                                        : "bg-gray-50 border-gray-200 text-gray-700 hover:bg-amber-50 hover:border-amber-300"
+                                        ? "bg-slate-900 border-amber-500 text-amber-400 shadow-2xs"
+                                        : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-amber-50 hover:border-amber-300"
                                     }`}
                                   >
                                     {timePreset}
@@ -1642,7 +1642,7 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div className="space-y-1">
-                          <label className="text-[10px] text-gray-400 uppercase tracking-wider block font-bold">Period Duration (minutes)</label>
+                          <label className="text-[10px] text-slate-400 uppercase tracking-wider block font-bold">Period Duration (minutes)</label>
                           <Input
                             aria-label="Period Duration (minutes)"
                             type="number"
@@ -1656,12 +1656,12 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
                                 [activeConfigShift]: { ...prev[activeConfigShift], periodDuration: val }
                               }));
                             }}
-                            className="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-xs"
+                            className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-xs"
                           />
                         </div>
 
                         <div className="space-y-1">
-                          <label className="text-[10px] text-gray-400 uppercase tracking-wider block font-bold">Calculation Mode</label>
+                          <label className="text-[10px] text-slate-400 uppercase tracking-wider block font-bold">Calculation Mode</label>
                           <Select
                             aria-label="Calculation Mode"
                             value={shiftConfigsParams[activeConfigShift].mode}
@@ -1676,7 +1676,7 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
                                 }
                               }));
                             }}
-                            className="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-xs cursor-pointer"
+                            className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-xs cursor-pointer"
                           >
                             <option value="duration">Specify Number of Periods</option>
                             <option value="fixed">Specify Shift End Time</option>
@@ -1687,7 +1687,7 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         {shiftConfigsParams[activeConfigShift].mode === "duration" ? (
                           <div className="space-y-1">
-                            <label className="text-[10px] text-gray-400 uppercase tracking-wider block font-bold">Number of Periods</label>
+                            <label className="text-[10px] text-slate-400 uppercase tracking-wider block font-bold">Number of Periods</label>
                             <Input
                               aria-label="Number of Periods"
                               type="number"
@@ -1701,12 +1701,12 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
                                   [activeConfigShift]: { ...prev[activeConfigShift], periodsCount: val }
                                 }));
                               }}
-                              className="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-xs"
+                              className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-xs"
                             />
                           </div>
                         ) : (
                           <div className="space-y-1">
-                            <label className="text-[10px] text-gray-400 uppercase tracking-wider block font-bold">Shift End Time</label>
+                            <label className="text-[10px] text-slate-400 uppercase tracking-wider block font-bold">Shift End Time</label>
                             <Input
                               aria-label="Shift End Time"
                               type="text"
@@ -1720,7 +1720,7 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
                                 }));
                               }}
                               placeholder="e.g. 04:30 PM"
-                              className="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-xs"
+                              className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-xs"
                             />
                           </div>
                         )}
@@ -1729,22 +1729,22 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
 
                     {/* Configured Breaks List */}
                     <div className="space-y-3 bg-white p-4 border border-slate-100 rounded-2xl shadow-card">
-                      <div className="flex items-center justify-between border-b border-gray-100 pb-2">
-                        <span className="text-[10px] uppercase font-bold text-gray-500 tracking-wider">Configured Breaks</span>
+                      <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                        <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider">Configured Breaks</span>
                         <span className="text-[9px] text-amber-600 font-bold bg-amber-50 px-2 py-0.5 rounded-full">
                           {shiftConfigsParams[activeConfigShift].breaks.length} Breaks
                         </span>
                       </div>
 
                       {shiftConfigsParams[activeConfigShift].breaks.length === 0 ? (
-                        <p className="text-[10px] text-gray-400 font-semibold text-center py-2">No breaks configured for this shift.</p>
+                        <p className="text-[10px] text-slate-400 font-semibold text-center py-2">No breaks configured for this shift.</p>
                       ) : (
                         <div className="space-y-2">
                           {shiftConfigsParams[activeConfigShift].breaks.map(brk => (
-                            <div key={brk.id} className="flex items-center justify-between bg-slate-50/50 p-2.5 rounded-xl border border-gray-200">
+                            <div key={brk.id} className="flex items-center justify-between bg-slate-50/50 p-2.5 rounded-xl border border-slate-200">
                               <div>
-                                <div className="font-extrabold text-xs text-gray-800">{brk.name}</div>
-                                <div className="text-[9.5px] font-bold text-gray-500 mt-0.5">
+                                <div className="font-extrabold text-xs text-slate-800">{brk.name}</div>
+                                <div className="text-[9.5px] font-bold text-slate-500 mt-0.5">
                                   {brk.duration} min • Occurs after Period {brk.afterPeriod}
                                 </div>
                               </div>
@@ -1764,7 +1764,7 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
                                       [activeConfigShift]: { ...prev[activeConfigShift], breaks: updatedBreaks }
                                     }));
                                   }}
-                                  className="h-auto w-auto p-1 text-gray-400 hover:text-amber-500 hover:bg-slate-100 rounded-lg cursor-pointer transition-colors disabled:opacity-30 disabled:pointer-events-none"
+                                  className="h-auto w-auto p-1 text-slate-400 hover:text-amber-500 hover:bg-slate-100 rounded-lg cursor-pointer transition-colors disabled:opacity-30 disabled:pointer-events-none"
                                 >
                                   ▲
                                 </Button>
@@ -1782,7 +1782,7 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
                                       [activeConfigShift]: { ...prev[activeConfigShift], breaks: updatedBreaks }
                                     }));
                                   }}
-                                  className="h-auto w-auto p-1 text-gray-400 hover:text-amber-500 hover:bg-slate-100 rounded-lg cursor-pointer transition-colors"
+                                  className="h-auto w-auto p-1 text-slate-400 hover:text-amber-500 hover:bg-slate-100 rounded-lg cursor-pointer transition-colors"
                                 >
                                   ▼
                                 </Button>
@@ -1807,40 +1807,40 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
                         </div>
                       )}
 
-                      <div className="bg-slate-50/50 p-3 rounded-xl border border-gray-200 border-dashed space-y-3 mt-3">
-                        <div className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Add Custom Break</div>
+                      <div className="bg-slate-50/50 p-3 rounded-xl border border-slate-200 border-dashed space-y-3 mt-3">
+                        <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Add Custom Break</div>
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                           <div className="space-y-1">
-                            <label className="text-[9px] text-gray-400 uppercase font-bold block">Break Name</label>
+                            <label className="text-[9px] text-slate-400 uppercase font-bold block">Break Name</label>
                             <Input
                               aria-label="Break Name"
                               type="text"
                               value={newBreakName}
                               onChange={e => setNewBreakName(e.target.value)}
                               placeholder="e.g. Lunch"
-                              className="w-full bg-white border border-gray-200 rounded-lg px-2 py-1.5 font-bold text-xs"
+                              className="w-full bg-white border border-slate-200 rounded-lg px-2 py-1.5 font-bold text-xs"
                             />
                           </div>
                           <div className="space-y-1">
-                            <label className="text-[9px] text-gray-400 uppercase font-bold block">Duration (min)</label>
+                            <label className="text-[9px] text-slate-400 uppercase font-bold block">Duration (min)</label>
                             <Input
                               aria-label="Duration (min)"
                               type="number"
                               min="1"
                               value={newBreakDuration}
                               onChange={e => setNewBreakDuration(parseInt(e.target.value, 10) || 0)}
-                              className="w-full bg-white border border-gray-200 rounded-lg px-2 py-1.5 font-bold text-xs"
+                              className="w-full bg-white border border-slate-200 rounded-lg px-2 py-1.5 font-bold text-xs"
                             />
                           </div>
                           <div className="space-y-1">
-                            <label className="text-[9px] text-gray-400 uppercase font-bold block">After Period #</label>
+                            <label className="text-[9px] text-slate-400 uppercase font-bold block">After Period #</label>
                             <Input
                               aria-label="After Period #"
                               type="number"
                               min="1"
                               value={newBreakAfterPeriod}
                               onChange={e => setNewBreakAfterPeriod(parseInt(e.target.value, 10) || 1)}
-                              className="w-full bg-white border border-gray-200 rounded-lg px-2 py-1.5 font-bold text-xs"
+                              className="w-full bg-white border border-slate-200 rounded-lg px-2 py-1.5 font-bold text-xs"
                             />
                           </div>
                         </div>
@@ -2037,7 +2037,7 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
                                                 }
                                               }));
                                             }}
-                                            className="h-auto w-auto h-5 w-5 bg-zinc-900 hover:bg-amber-500 text-white font-black rounded-md flex items-center justify-center cursor-pointer"
+                                            className="h-auto w-auto h-5 w-5 bg-slate-900 hover:bg-amber-500 text-white font-black rounded-md flex items-center justify-center cursor-pointer"
                                           >
                                             +
                                           </Button>
@@ -2132,8 +2132,8 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
             {/* ────────────────── STEP 4: REVIEW ────────────────── */}
             {campusWizardStep === 4 && (
               <div className="space-y-4 animate-fadeIn">
-                <div className="pb-1 border-b border-gray-100">
-                  <h4 className="text-xs font-black text-gray-800 uppercase tracking-wider">Review & Create</h4>
+                <div className="pb-1 border-b border-slate-100">
+                  <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider">Review & Create</h4>
                 </div>
 
                 {/* Campus Info Summary */}
@@ -2141,42 +2141,42 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
                   <div className="text-[10px] font-black text-amber-700 uppercase tracking-wider mb-2">Campus Info</div>
                   <div className="grid grid-cols-2 gap-x-4 gap-y-1.5">
                     <div>
-                      <div className="text-[9px] text-gray-400 uppercase font-bold">Campus Name</div>
-                      <div className="text-xs font-extrabold text-gray-800">{campusForm.name || "—"}</div>
+                      <div className="text-[9px] text-slate-400 uppercase font-bold">Campus Name</div>
+                      <div className="text-xs font-extrabold text-slate-800">{campusForm.name || "—"}</div>
                     </div>
                     <div>
-                      <div className="text-[9px] text-gray-400 uppercase font-bold">Code</div>
-                      <div className="text-xs font-extrabold text-gray-800">{campusForm.code || "—"}</div>
+                      <div className="text-[9px] text-slate-400 uppercase font-bold">Code</div>
+                      <div className="text-xs font-extrabold text-slate-800">{campusForm.code || "—"}</div>
                     </div>
                     <div>
-                      <div className="text-[9px] text-gray-400 uppercase font-bold">Academic Year</div>
-                      <div className="text-xs font-extrabold text-gray-800">{campusForm.academic_year || "—"}</div>
+                      <div className="text-[9px] text-slate-400 uppercase font-bold">Academic Year</div>
+                      <div className="text-xs font-extrabold text-slate-800">{campusForm.academic_year || "—"}</div>
                     </div>
                     <div>
-                      <div className="text-[9px] text-gray-400 uppercase font-bold">Shift Mode</div>
-                      <div className="text-xs font-extrabold text-gray-800">{campusForm.has_shifts === 1 ? "Multiple Shifts" : "General Shift"}</div>
+                      <div className="text-[9px] text-slate-400 uppercase font-bold">Shift Mode</div>
+                      <div className="text-xs font-extrabold text-slate-800">{campusForm.has_shifts === 1 ? "Multiple Shifts" : "General Shift"}</div>
                     </div>
                     <div>
-                      <div className="text-[9px] text-gray-400 uppercase font-bold">Working Days</div>
-                      <div className="text-xs font-extrabold text-gray-800">{campusForm.working_days ?? 5} Days ({campusForm.working_days === 6 ? "Mon-Sat" : "Mon-Fri"})</div>
+                      <div className="text-[9px] text-slate-400 uppercase font-bold">Working Days</div>
+                      <div className="text-xs font-extrabold text-slate-800">{campusForm.working_days ?? 5} Days ({campusForm.working_days === 6 ? "Mon-Sat" : "Mon-Fri"})</div>
                     </div>
                     <div>
-                      <div className="text-[9px] text-gray-400 uppercase font-bold">Rooms Aggregated</div>
-                      <div className="text-xs font-extrabold text-gray-800">{wizardCourses.length > 0 ? "Auto-computed from courses" : campusForm.rooms || "—"}</div>
+                      <div className="text-[9px] text-slate-400 uppercase font-bold">Rooms Aggregated</div>
+                      <div className="text-xs font-extrabold text-slate-800">{wizardCourses.length > 0 ? "Auto-computed from courses" : campusForm.rooms || "—"}</div>
                     </div>
                     <div className="col-span-2">
-                      <div className="text-[9px] text-gray-400 uppercase font-bold">Address</div>
-                      <div className="text-xs font-extrabold text-gray-800">{campusForm.address || "—"}</div>
+                      <div className="text-[9px] text-slate-400 uppercase font-bold">Address</div>
+                      <div className="text-xs font-extrabold text-slate-800">{campusForm.address || "—"}</div>
                     </div>
                     <div>
-                      <div className="text-[9px] text-gray-400 uppercase font-bold">KAM</div>
-                      <div className="text-xs font-extrabold text-gray-800">
+                      <div className="text-[9px] text-slate-400 uppercase font-bold">KAM</div>
+                      <div className="text-xs font-extrabold text-slate-800">
                         {kamList.find((k: any) => k.id === campusForm.kam_id)?.name || "—"}
                       </div>
                     </div>
                     <div>
-                      <div className="text-[9px] text-gray-400 uppercase font-bold">Campus Manager</div>
-                      <div className="text-xs font-extrabold text-gray-800">
+                      <div className="text-[9px] text-slate-400 uppercase font-bold">Campus Manager</div>
+                      <div className="text-xs font-extrabold text-slate-800">
                         {camList.find((c: any) => c.id === campusForm.manager)?.name || "Not assigned"}
                       </div>
                     </div>
@@ -2185,21 +2185,21 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
 
                 {/* Courses Summary */}
                 <div className="bg-slate-50 border border-slate-100 rounded-xl p-4 space-y-2">
-                  <div className="text-[10px] font-black text-gray-700 uppercase tracking-wider mb-2">
+                  <div className="text-[10px] font-black text-slate-700 uppercase tracking-wider mb-2">
                     Courses ({wizardCourses.length})
                   </div>
                   {wizardCourses.length === 0 ? (
-                    <p className="text-[10px] text-gray-400 font-semibold">No courses added.</p>
+                    <p className="text-[10px] text-slate-400 font-semibold">No courses added.</p>
                   ) : (
                     <div className="space-y-2">
                       {wizardCourses.map((c, idx) => (
                         <div key={idx} className="bg-white border border-slate-100 rounded-2xl p-3 flex items-center justify-between gap-3 shadow-card">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-extrabold text-xs text-gray-800">{c.name}</span>
+                            <span className="font-extrabold text-xs text-slate-800">{c.name}</span>
                             <span className="text-[8px] font-extrabold bg-amber-50 border border-amber-200 text-amber-700 px-1.5 py-0.2 rounded uppercase">
                               {c.years}Y · {c.years * 2} Sem
                             </span>
-                            <span className="text-[8.5px] font-bold text-gray-600 bg-gray-50 border border-gray-200 px-1.5 py-0.5 rounded-lg">
+                            <span className="text-[8.5px] font-bold text-slate-600 bg-slate-50 border border-slate-200 px-1.5 py-0.5 rounded-lg">
                               Room: {c.default_room || c.room || "—"}
                             </span>
                           </div>
@@ -2211,14 +2211,14 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
 
                 {/* Shift Summary */}
                 <div className="bg-slate-50 border border-slate-100 rounded-xl p-4 space-y-2">
-                  <div className="text-[10px] font-black text-gray-700 uppercase tracking-wider mb-2">Shift Schedule</div>
+                  <div className="text-[10px] font-black text-slate-700 uppercase tracking-wider mb-2">Shift Schedule</div>
                   {(campusForm.has_shifts === 1 ? (["shift_1", "shift_2"] as const) : (["general"] as const)).map(sh => {
                     const p = shiftConfigsParams[sh];
                     const schedule = calculateShiftSchedule(p);
                     return (
                       <div key={sh} className="space-y-1">
                         <div className="text-[10px] font-extrabold text-amber-700">{p.label}</div>
-                        <div className="text-[9.5px] text-gray-600 font-bold">
+                        <div className="text-[9.5px] text-slate-600 font-bold">
                           Start: {p.startTime} · {p.periodsCount} Periods · {p.periodDuration} min/period
                           {schedule.overallEndTime && ` · Ends: ${schedule.overallEndTime}`}
                         </div>
@@ -2240,7 +2240,7 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
           </div>
 
           {/* Footer Navigation */}
-          <div className="flex justify-between gap-2 px-6 py-4 border-t border-gray-100 bg-gray-50/50 rounded-b-3xl shrink-0">
+          <div className="flex justify-between gap-2 px-6 py-4 border-t border-slate-100 bg-slate-50/50 rounded-b-3xl shrink-0">
             <div>
               {campusWizardStep > 1 && (
                 <Button
@@ -2250,7 +2250,7 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
                     setCampusWizardStep(campusWizardStep - 1);
                     setModalError(null);
                   }}
-                  className="h-auto px-4 py-2 hover:bg-gray-100 text-gray-500 rounded-xl transition-all font-bold cursor-pointer"
+                  className="h-auto px-4 py-2 hover:bg-slate-100 text-slate-500 rounded-xl transition-all font-bold cursor-pointer"
                 >
                   ← Back
                 </Button>
@@ -2264,7 +2264,7 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
                   onOpenChange(false);
                   setCampusSuccessCreatedId(null);
                 }}
-                className="h-auto px-4 py-2 hover:bg-gray-100 text-gray-500 rounded-xl transition-all font-bold cursor-pointer"
+                className="h-auto px-4 py-2 hover:bg-slate-100 text-slate-500 rounded-xl transition-all font-bold cursor-pointer"
               >
                 Cancel
               </Button>

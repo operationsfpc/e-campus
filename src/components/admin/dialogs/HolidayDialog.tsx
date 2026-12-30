@@ -38,8 +38,8 @@ export const HolidayDialog: React.FC<HolidayDialogProps> = ({
       overlayClassName="p-4 bg-slate-950/60 backdrop-blur-sm"
       panelClassName="max-w-md overflow-hidden animate-slideUp p-0 space-y-0 max-h-[90vh]"
     >
-      <div className="flex justify-between items-center p-6 border-b border-gray-100 bg-gray-50">
-        <h3 className="font-extrabold text-gray-900 text-sm flex items-center gap-1.5">
+      <div className="flex justify-between items-center p-6 border-b border-slate-100 bg-slate-50">
+        <h3 className="font-extrabold text-slate-900 text-sm flex items-center gap-1.5">
           <Calendar className="h-5 w-5 text-amber-500" />
           Schedule Campus Holiday
         </h3>
@@ -48,7 +48,7 @@ export const HolidayDialog: React.FC<HolidayDialogProps> = ({
           size="icon"
           aria-label="Close holiday dialog"
           onClick={() => onOpenChange(false)}
-          className="h-auto w-auto p-1 hover:bg-gray-200 rounded-lg transition-colors cursor-pointer text-gray-500 hover:text-gray-800"
+          className="h-auto w-auto p-1 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer text-slate-500 hover:text-slate-800"
         >
           <X className="h-4 w-4" />
         </Button>
@@ -56,7 +56,7 @@ export const HolidayDialog: React.FC<HolidayDialogProps> = ({
 
       <form onSubmit={onSubmit} className="p-6 space-y-4 text-xs font-semibold">
         <div className="space-y-1">
-          <label className="text-[10px] text-gray-400 uppercase tracking-wider block">Holiday Title</label>
+          <label className="text-[10px] text-slate-400 uppercase tracking-wider block">Holiday Title</label>
           <Input
             aria-label="Holiday Title"
             type="text"
@@ -64,31 +64,31 @@ export const HolidayDialog: React.FC<HolidayDialogProps> = ({
             placeholder="e.g. Independence Day"
             value={form.title}
             onChange={(e) => onFormChange({ ...form, title: e.target.value })}
-            className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
+            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
           />
         </div>
 
         <div className="space-y-1">
-          <label className="text-[10px] text-gray-400 uppercase tracking-wider block">Date</label>
+          <label className="text-[10px] text-slate-400 uppercase tracking-wider block">Date</label>
           <Input
             aria-label="Date"
             type="date"
             required
             value={form.date}
             onChange={(e) => onFormChange({ ...form, date: e.target.value })}
-            className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-gray-800"
+            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-slate-800"
           />
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
           <div className="space-y-1">
-            <label className="text-[10px] text-gray-400 uppercase tracking-wider block">Holiday Type</label>
+            <label className="text-[10px] text-slate-400 uppercase tracking-wider block">Holiday Type</label>
             <Select
               aria-label="Holiday Type"
               required
               value={form.type}
               onChange={(e) => onFormChange({ ...form, type: e.target.value })}
-              className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
             >
               <option value="National Holiday">National Holiday</option>
               <option value="Regional Holiday">Regional Holiday</option>
@@ -98,12 +98,12 @@ export const HolidayDialog: React.FC<HolidayDialogProps> = ({
           </div>
 
           <div className="space-y-1">
-            <label className="text-[10px] text-gray-400 uppercase tracking-wider block">Campus scope</label>
+            <label className="text-[10px] text-slate-400 uppercase tracking-wider block">Campus scope</label>
             <Select
               aria-label="Campus scope"
               value={form.college_id}
               onChange={(e) => onFormChange({ ...form, college_id: e.target.value })}
-              className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
             >
               <option value="">All Campuses</option>
               {colleges.map(c => (
@@ -113,12 +113,12 @@ export const HolidayDialog: React.FC<HolidayDialogProps> = ({
           </div>
         </div>
 
-        <div className="flex justify-end gap-2 pt-4 border-t border-gray-100">
+        <div className="flex justify-end gap-2 pt-4 border-t border-slate-100">
           <Button
             variant="ghost"
             type="button"
             onClick={() => onOpenChange(false)}
-            className="h-auto px-4 py-2 hover:bg-gray-100 text-gray-500 rounded-xl transition-all font-bold cursor-pointer"
+            className="h-auto px-4 py-2 hover:bg-slate-100 text-slate-500 rounded-xl transition-all font-bold cursor-pointer"
           >
             Cancel
           </Button>

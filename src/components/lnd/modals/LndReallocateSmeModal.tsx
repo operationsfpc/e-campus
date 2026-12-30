@@ -261,7 +261,7 @@ export default function LndReallocateSmeModal({
 
     if (mode === "reassign" || mode === "reschedule") {
       if (!selectedSmeId) {
-        setErrorMessage("Please select a candidate SME to allocate.");
+        setErrorMessage("Select a candidate SME.");
         return;
       }
 
@@ -269,7 +269,7 @@ export default function LndReallocateSmeModal({
       const effSlot = mode === "reschedule" ? targetTimeSlot : sessionTime;
 
       if (!effDate || !effSlot) {
-        setErrorMessage("Please specify a valid date and time slot.");
+        setErrorMessage("Enter a valid date and time.");
         return;
       }
 
@@ -309,7 +309,7 @@ export default function LndReallocateSmeModal({
       }
     } else if (mode === "swap") {
       if (!selectedSwapSessionId) {
-        setErrorMessage("Please select an upcoming demo session to swap evaluators with.");
+        setErrorMessage("Select an upcoming demo session to swap evaluators.");
         return;
       }
 
@@ -357,24 +357,24 @@ export default function LndReallocateSmeModal({
       }}
       ariaLabel="Reallocate SME Evaluator"
       overlayClassName="bg-slate-950/60 backdrop-blur-xs"
-      panelClassName="max-w-3xl rounded-2xl p-0 overflow-hidden flex flex-col max-h-[90vh] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl"
+      panelClassName="max-w-3xl rounded-2xl p-0 overflow-hidden flex flex-col max-h-[90vh] bg-white border border-slate-200 shadow-2xl"
     >
       {/* ── HEADER ── */}
-      <div className="px-6 py-4.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0 bg-slate-50/70 dark:bg-slate-900/80">
+      <div className="px-6 py-4.5 border-b border-slate-100 flex items-center justify-between shrink-0 bg-slate-50/70">
         <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 border border-amber-500/20">
+          <div className="h-10 w-10 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center shrink-0 border border-amber-500/20">
             <RefreshCw className="h-5 w-5" />
           </div>
           <div>
-            <h3 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+            <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
               <span>Allocate &amp; Reallocate SME</span>
               {isReallocationRequired && (
-                <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-300 dark:border-amber-700">
+                <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-amber-100 text-amber-800 border border-amber-300">
                   Reallocation Needed
                 </span>
               )}
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">
+            <p className="text-xs text-slate-500 font-medium mt-0.5">
               Live SME availability checker, evaluator swaps, and audit-compliant reason tracking.
             </p>
           </div>
@@ -386,8 +386,8 @@ export default function LndReallocateSmeModal({
             onClick={() => setShowHistory(!showHistory)}
             className={`p-2 rounded-xl text-xs font-bold border transition-colors flex items-center gap-1.5 cursor-pointer ${
               showHistory
-                ? "bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800"
-                : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                ? "bg-amber-50 text-amber-700 border-amber-200"
+                : "border-slate-200 text-slate-600 hover:bg-slate-100"
             }`}
             title="View Reallocation Audit Trail"
           >
@@ -398,7 +398,7 @@ export default function LndReallocateSmeModal({
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
@@ -406,13 +406,13 @@ export default function LndReallocateSmeModal({
       </div>
 
       {/* ── SESSION CONTEXT CARD ── */}
-      <div className="px-6 py-3.5 bg-amber-50/40 dark:bg-amber-950/15 border-b border-amber-100/60 dark:border-amber-900/30 shrink-0">
+      <div className="px-6 py-3.5 bg-amber-50/40 border-b border-amber-100/60 shrink-0">
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
           <div>
             <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-0.5">
               Faculty / Mentor
             </span>
-            <span className="font-extrabold text-slate-900 dark:text-white flex items-center gap-1 truncate">
+            <span className="font-extrabold text-slate-900 flex items-center gap-1 truncate">
               <User className="h-3.5 w-3.5 text-amber-600 shrink-0" />
               {sessionMentorName}
             </span>
@@ -422,7 +422,7 @@ export default function LndReallocateSmeModal({
             <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-0.5">
               Subject &amp; Stream
             </span>
-            <span className="font-bold text-slate-800 dark:text-slate-200 block truncate" title={sessionSubject}>
+            <span className="font-bold text-slate-800 block truncate" title={sessionSubject}>
               {sessionSubject} {session.week ? `· Wk ${session.week}` : ""}
             </span>
           </div>
@@ -431,7 +431,7 @@ export default function LndReallocateSmeModal({
             <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-0.5">
               Scheduled Date &amp; Slot
             </span>
-            <span className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1">
+            <span className="font-bold text-slate-800 flex items-center gap-1">
               <Calendar className="h-3.5 w-3.5 text-slate-400 shrink-0" />
               {sessionDate} · {sessionTime?.split("(")[0]?.trim() || sessionTime}
             </span>
@@ -441,7 +441,7 @@ export default function LndReallocateSmeModal({
             <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-0.5">
               Current Evaluator (SME)
             </span>
-            <span className="font-extrabold text-amber-700 dark:text-amber-400 flex items-center gap-1 truncate">
+            <span className="font-extrabold text-amber-700 flex items-center gap-1 truncate">
               <span className="h-2 w-2 rounded-full bg-amber-500 shrink-0" />
               {sessionSmeName}
             </span>
@@ -449,7 +449,7 @@ export default function LndReallocateSmeModal({
         </div>
 
         {isReallocationRequired && (
-          <div className="mt-2.5 pt-2 border-t border-amber-200/50 dark:border-amber-900/40 flex items-center gap-2 text-xs font-semibold text-amber-800 dark:text-amber-300">
+          <div className="mt-2.5 pt-2 border-t border-amber-200/50 flex items-center gap-2 text-xs font-semibold text-amber-800">
             <AlertTriangle className="h-3.5 w-3.5 text-amber-600 shrink-0" />
             <span>
               This session was flagged for reallocation due to faculty leave or SME conflict. Choose an available evaluator or swap below.
@@ -462,8 +462,8 @@ export default function LndReallocateSmeModal({
       <div className="flex-1 overflow-y-auto overscroll-contain scroll-touch">
         {showHistory ? (
         <div className="flex-1 overflow-y-auto p-6 space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-            <h4 className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-2">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h4 className="text-xs font-black uppercase tracking-wider text-slate-900 flex items-center gap-2">
               <History className="h-4 w-4 text-amber-600" />
               Reallocation &amp; Audit Trail for this Session
             </h4>
@@ -486,10 +486,10 @@ export default function LndReallocateSmeModal({
               {sessionHistory.map((item: any) => (
                 <div
                   key={item.id}
-                  className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/30 text-xs space-y-2"
+                  className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60 text-xs space-y-2"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300">
+                    <span className="px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider bg-slate-200 text-slate-700">
                       {item.request_kind || item.requestKind || "Reallocation"}
                     </span>
                     <span className="text-[10px] font-mono text-slate-400">
@@ -497,10 +497,10 @@ export default function LndReallocateSmeModal({
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2 text-slate-700 dark:text-slate-300">
+                  <div className="grid grid-cols-2 gap-2 text-slate-700">
                     <div>
                       <span className="text-[9px] font-black text-slate-400 uppercase block">Evaluator</span>
-                      <span className="font-bold text-slate-900 dark:text-white">{item.sme_name || item.smeName || "—"}</span>
+                      <span className="font-bold text-slate-900">{item.sme_name || item.smeName || "—"}</span>
                     </div>
                     <div>
                       <span className="text-[9px] font-black text-slate-400 uppercase block">Authorized By</span>
@@ -508,7 +508,7 @@ export default function LndReallocateSmeModal({
                     </div>
                   </div>
 
-                  <div className="pt-1 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-600 dark:text-slate-400">
+                  <div className="pt-1 border-t border-slate-100 text-[11px] text-slate-600">
                     <p><strong>Reason:</strong> {item.reason || "Not specified"}</p>
                     {item.decision_notes && (
                       <p className="mt-0.5 italic text-slate-500"><strong>Notes:</strong> {item.decision_notes}</p>
@@ -523,14 +523,14 @@ export default function LndReallocateSmeModal({
         /* ── WORKFLOW TABS & CONTENT ── */
         <div className="flex-1 overflow-y-auto flex flex-col">
           {/* Mode Selector Tabs */}
-          <div className="px-6 pt-3 pb-2 border-b border-slate-100 dark:border-slate-800 flex gap-2 shrink-0 bg-slate-50/40 dark:bg-slate-900/40">
+          <div className="px-6 pt-3 pb-2 border-b border-slate-100 flex gap-2 shrink-0 bg-slate-50/40">
             <button
               type="button"
               onClick={() => setMode("reassign")}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
                 mode === "reassign"
-                  ? "bg-slate-900 text-white dark:bg-amber-500 dark:text-slate-950 shadow-xs"
-                  : "text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-800"
+                  ? "bg-slate-900 text-white shadow-xs"
+                  : "text-slate-600 hover:bg-slate-200/60"
               }`}
             >
               <User className="h-3.5 w-3.5" />
@@ -542,8 +542,8 @@ export default function LndReallocateSmeModal({
               onClick={() => setMode("swap")}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
                 mode === "swap"
-                  ? "bg-slate-900 text-white dark:bg-amber-500 dark:text-slate-950 shadow-xs"
-                  : "text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-800"
+                  ? "bg-slate-900 text-white shadow-xs"
+                  : "text-slate-600 hover:bg-slate-200/60"
               }`}
             >
               <ArrowLeftRight className="h-3.5 w-3.5" />
@@ -555,8 +555,8 @@ export default function LndReallocateSmeModal({
               onClick={() => setMode("reschedule")}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
                 mode === "reschedule"
-                  ? "bg-slate-900 text-white dark:bg-amber-500 dark:text-slate-950 shadow-xs"
-                  : "text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-800"
+                  ? "bg-slate-900 text-white shadow-xs"
+                  : "text-slate-600 hover:bg-slate-200/60"
               }`}
             >
               <Clock className="h-3.5 w-3.5" />
@@ -570,16 +570,16 @@ export default function LndReallocateSmeModal({
               <div className="space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <h4 className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">
+                    <h4 className="text-xs font-black uppercase tracking-wider text-slate-900">
                       Available Evaluators for {sessionDate} ({sessionTime})
                     </h4>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    <p className="text-[11px] text-slate-500">
                       Evaluators with green badges are confirmed free in real time for this period.
                     </p>
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <label className="flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer">
+                    <label className="flex items-center gap-1.5 text-xs font-bold text-slate-600 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={onlyFreeSmes}
@@ -599,7 +599,7 @@ export default function LndReallocateSmeModal({
                     placeholder="Search candidate SME by name, email, or domain expertise..."
                     value={smeSearchQuery}
                     onChange={(e) => setSmeSearchQuery(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2 text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500 shadow-xs"
+                    className="w-full pl-9 pr-3 py-2 text-xs font-bold rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 shadow-xs"
                   />
                 </div>
 
@@ -611,8 +611,8 @@ export default function LndReallocateSmeModal({
                       Checking real-time SME availability...
                     </div>
                   ) : filteredSmes.length === 0 ? (
-                    <div className="py-10 text-center text-slate-400 text-xs font-medium italic border border-dashed border-slate-200 dark:border-slate-800 rounded-xl">
-                      No candidate SMEs found matching your search.
+                    <div className="py-10 text-center text-slate-400 text-xs font-medium italic border border-dashed border-slate-200 rounded-xl">
+                      No candidate SMEs match search.
                     </div>
                   ) : (
                     filteredSmes.map((sme) => {
@@ -625,8 +625,8 @@ export default function LndReallocateSmeModal({
                           onClick={() => setSelectedSmeId(sme.id)}
                           className={`p-3 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-3 ${
                             isSelected
-                              ? "border-amber-500 bg-amber-50/30 dark:bg-amber-950/20 ring-1 ring-amber-500"
-                              : "border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-800/40"
+                              ? "border-amber-500 bg-amber-50/30 ring-1 ring-amber-500"
+                              : "border-slate-200 hover:border-slate-300 bg-white"
                           }`}
                         >
                           <div className="flex items-center gap-3 min-w-0">
@@ -634,7 +634,7 @@ export default function LndReallocateSmeModal({
                               className={`h-8 w-8 rounded-lg flex items-center justify-center text-xs font-black shrink-0 ${
                                 isSelected
                                   ? "bg-amber-500 text-white"
-                                  : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
+                                  : "bg-slate-100 text-slate-700"
                               }`}
                             >
                               {sme.name?.charAt(0) || "S"}
@@ -642,16 +642,16 @@ export default function LndReallocateSmeModal({
 
                             <div className="min-w-0">
                               <div className="flex items-center gap-2 flex-wrap">
-                                <span className="font-extrabold text-xs text-slate-900 dark:text-white truncate">
+                                <span className="font-extrabold text-xs text-slate-900 truncate">
                                   {sme.name}
                                 </span>
                                 {isCurrent && (
-                                  <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+                                  <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-slate-100 text-slate-600">
                                     Current
                                   </span>
                                 )}
                                 {sme.subjectMatch && (
-                                  <span className="px-1.5 py-0.2 rounded text-[9px] font-black uppercase bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700 flex items-center gap-0.5">
+                                  <span className="px-1.5 py-0.2 rounded text-[9px] font-black uppercase bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center gap-0.5">
                                     <Sparkles className="h-2.5 w-2.5" /> Domain Match
                                   </span>
                                 )}
@@ -661,7 +661,7 @@ export default function LndReallocateSmeModal({
                                 <span>·</span>
                                 <span className="truncate">{sme.subject}</span>
                                 <span>·</span>
-                                <span className="font-semibold text-slate-500 dark:text-slate-300">
+                                <span className="font-semibold text-slate-500">
                                   {sme.demoCount || 0} active demo{sme.demoCount === 1 ? "" : "s"}
                                 </span>
                               </div>
@@ -670,13 +670,13 @@ export default function LndReallocateSmeModal({
 
                           <div className="text-right shrink-0 flex items-center gap-2">
                             {sme.available ? (
-                              <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 flex items-center gap-1">
+                              <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1">
                                 <CheckCircle2 className="h-3 w-3" />
                                 Free
                               </span>
                             ) : (
                               <span
-                                className="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400 border border-rose-200 dark:border-rose-800 flex items-center gap-1 max-w-[170px] truncate"
+                                className="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase bg-rose-50 text-rose-700 border border-rose-200 flex items-center gap-1 max-w-[170px] truncate"
                                 title={sme.reason || "Busy"}
                               >
                                 <XCircle className="h-3 w-3 shrink-0" />
@@ -688,7 +688,7 @@ export default function LndReallocateSmeModal({
                               className={`h-4 w-4 rounded-full border flex items-center justify-center shrink-0 ${
                                 isSelected
                                   ? "border-amber-600 bg-amber-600 text-white"
-                                  : "border-slate-300 dark:border-slate-600"
+                                  : "border-slate-300"
                               }`}
                             >
                               {isSelected && <Check className="h-2.5 w-2.5" />}
@@ -706,10 +706,10 @@ export default function LndReallocateSmeModal({
             {mode === "swap" && (
               <div className="space-y-4">
                 <div>
-                  <h4 className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">
+                  <h4 className="text-xs font-black uppercase tracking-wider text-slate-900">
                     Select Upcoming Demo Session to Swap Evaluator With
                   </h4>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  <p className="text-[11px] text-slate-500">
                     Live compatibility checks confirm both evaluators are free for each other&apos;s scheduled timeslot.
                   </p>
                 </div>
@@ -721,7 +721,7 @@ export default function LndReallocateSmeModal({
                       Evaluating swap matrix &amp; timetables...
                     </div>
                   ) : swapCandidates.length === 0 ? (
-                    <div className="py-10 text-center text-slate-400 text-xs font-medium italic border border-dashed border-slate-200 dark:border-slate-800 rounded-xl">
+                    <div className="py-10 text-center text-slate-400 text-xs font-medium italic border border-dashed border-slate-200 rounded-xl">
                       No other upcoming demo sessions available for swapping.
                     </div>
                   ) : (
@@ -734,13 +734,13 @@ export default function LndReallocateSmeModal({
                           onClick={() => setSelectedSwapSessionId(other.id)}
                           className={`p-3.5 rounded-xl border transition-all cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
                             isSelected
-                              ? "border-amber-500 bg-amber-50/30 dark:bg-amber-950/20 ring-1 ring-amber-500"
-                              : "border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-800/40"
+                              ? "border-amber-500 bg-amber-50/30 ring-1 ring-amber-500"
+                              : "border-slate-200 hover:border-slate-300 bg-white"
                           }`}
                         >
                           <div className="space-y-1 min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
-                              <span className="font-extrabold text-xs text-slate-900 dark:text-white">
+                              <span className="font-extrabold text-xs text-slate-900">
                                 {other.mentorName}
                               </span>
                               <span className="text-[10px] text-slate-400 font-semibold">
@@ -748,7 +748,7 @@ export default function LndReallocateSmeModal({
                               </span>
                             </div>
 
-                            <div className="text-[10px] text-slate-500 dark:text-slate-400 flex items-center gap-3">
+                            <div className="text-[10px] text-slate-500 flex items-center gap-3">
                               <span className="flex items-center gap-1">
                                 <Calendar className="h-3 w-3 text-slate-400" />
                                 {other.dateStr}
@@ -757,13 +757,13 @@ export default function LndReallocateSmeModal({
                                 <Clock className="h-3 w-3 text-slate-400" />
                                 {other.timeSlot}
                               </span>
-                              <span className="font-bold text-amber-700 dark:text-amber-400">
+                              <span className="font-bold text-amber-700">
                                 SME: {other.smeName}
                               </span>
                             </div>
 
                             {other.clashNote && (
-                              <p className="text-[9.5px] text-rose-600 dark:text-rose-400 font-semibold mt-0.5">
+                              <p className="text-[9.5px] text-rose-600 font-semibold mt-0.5">
                                 {other.clashNote}
                               </p>
                             )}
@@ -771,12 +771,12 @@ export default function LndReallocateSmeModal({
 
                           <div className="text-right shrink-0 flex items-center gap-3 self-end sm:self-center">
                             {other.compatible ? (
-                              <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 flex items-center gap-1">
+                              <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1">
                                 <CheckCircle2 className="h-3 w-3" />
                                 Compatible Swap
                               </span>
                             ) : (
-                              <span className="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                              <span className="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase bg-amber-50 text-amber-800 border border-amber-200">
                                 Clash Detected
                               </span>
                             )}
@@ -785,7 +785,7 @@ export default function LndReallocateSmeModal({
                               className={`h-4 w-4 rounded-full border flex items-center justify-center shrink-0 ${
                                 isSelected
                                   ? "border-amber-600 bg-amber-600 text-white"
-                                  : "border-slate-300 dark:border-slate-600"
+                                  : "border-slate-300"
                               }`}
                             >
                               {isSelected && <Check className="h-2.5 w-2.5" />}
@@ -803,15 +803,15 @@ export default function LndReallocateSmeModal({
             {mode === "reschedule" && (
               <div className="space-y-4">
                 <div>
-                  <h4 className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">
+                  <h4 className="text-xs font-black uppercase tracking-wider text-slate-900">
                     Pick New Date &amp; Period Slot
                   </h4>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  <p className="text-[11px] text-slate-500">
                     SME availability will be checked dynamically for the chosen target timeslot.
                   </p>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
                   <div>
                     <label className="text-[10px] font-black uppercase text-slate-400 block mb-1">
                       New Proposed Date
@@ -823,7 +823,7 @@ export default function LndReallocateSmeModal({
                         setTargetDateStr(e.target.value);
                         fetchCandidateSmes(e.target.value, targetTimeSlot);
                       }}
-                      className="w-full px-3 py-2 text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs focus:ring-2 focus:ring-amber-500 cursor-pointer"
+                      className="w-full px-3 py-2 text-xs font-bold rounded-xl border border-slate-200 bg-white text-slate-900 shadow-xs focus:ring-2 focus:ring-amber-500 cursor-pointer"
                     />
                   </div>
 
@@ -837,7 +837,7 @@ export default function LndReallocateSmeModal({
                         setTargetTimeSlot(e.target.value);
                         fetchCandidateSmes(targetDateStr, e.target.value);
                       }}
-                      className="w-full px-3 py-2 text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs focus:ring-2 focus:ring-amber-500 cursor-pointer"
+                      className="w-full px-3 py-2 text-xs font-bold rounded-xl border border-slate-200 bg-white text-slate-900 shadow-xs focus:ring-2 focus:ring-amber-500 cursor-pointer"
                     >
                       {effectivePeriodSlots.map((slot) => (
                         <option key={slot} value={slot}>
@@ -861,7 +861,7 @@ export default function LndReallocateSmeModal({
                     </div>
                   ) : filteredSmes.length === 0 ? (
                     <div className="py-8 text-center text-slate-400 text-xs font-medium italic">
-                      No candidate SMEs found for this slot.
+                      No candidate SMEs for this slot.
                     </div>
                   ) : (
                     filteredSmes.map((sme) => {
@@ -872,17 +872,17 @@ export default function LndReallocateSmeModal({
                           onClick={() => setSelectedSmeId(sme.id)}
                           className={`p-3 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-3 ${
                             isSelected
-                              ? "border-amber-500 bg-amber-50/30 dark:bg-amber-950/20 ring-1 ring-amber-500"
-                              : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/40"
+                              ? "border-amber-500 bg-amber-50/30 ring-1 ring-amber-500"
+                              : "border-slate-200 bg-white"
                           }`}
                         >
                           <div>
                             <div className="flex items-center gap-2">
-                              <span className="font-extrabold text-xs text-slate-900 dark:text-white">
+                              <span className="font-extrabold text-xs text-slate-900">
                                 {sme.name}
                               </span>
                               {sme.subjectMatch && (
-                                <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+                                <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-emerald-100 text-emerald-800">
                                   Match
                                 </span>
                               )}
@@ -892,11 +892,11 @@ export default function LndReallocateSmeModal({
 
                           <div className="flex items-center gap-2">
                             {sme.available ? (
-                              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+                              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">
                                 Free
                               </span>
                             ) : (
-                              <span className="px-2 py-0.5 rounded text-[9px] font-bold bg-rose-100 text-rose-800 dark:bg-rose-950/40 dark:text-rose-300 max-w-[130px] truncate">
+                              <span className="px-2 py-0.5 rounded text-[9px] font-bold bg-rose-100 text-rose-800 max-w-[130px] truncate">
                                 {sme.reason || "Busy"}
                               </span>
                             )}
@@ -905,7 +905,7 @@ export default function LndReallocateSmeModal({
                               className={`h-4 w-4 rounded-full border flex items-center justify-center shrink-0 ${
                                 isSelected
                                   ? "border-amber-600 bg-amber-600 text-white"
-                                  : "border-slate-300 dark:border-slate-600"
+                                  : "border-slate-300"
                               }`}
                             >
                               {isSelected && <Check className="h-2.5 w-2.5" />}
@@ -920,9 +920,9 @@ export default function LndReallocateSmeModal({
             )}
 
             {/* ── REALLOCATION REASON & AUDIT TRACKING SECTION ── */}
-            <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3 bg-slate-50/60 dark:bg-slate-850 p-4 rounded-2xl">
+            <div className="pt-4 border-t border-slate-200 space-y-3 bg-slate-50/60 p-4 rounded-2xl">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
                   <FileText className="h-3.5 w-3.5 text-amber-600" />
                   Mandatory Reallocation Reason &amp; Audit Log
                 </span>
@@ -939,7 +939,7 @@ export default function LndReallocateSmeModal({
                   <select
                     value={selectedReason}
                     onChange={(e) => setSelectedReason(e.target.value)}
-                    className="w-full px-3 py-2 text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs focus:ring-2 focus:ring-amber-500 cursor-pointer"
+                    className="w-full px-3 py-2 text-xs font-bold rounded-xl border border-slate-200 bg-white text-slate-900 shadow-xs focus:ring-2 focus:ring-amber-500 cursor-pointer"
                   >
                     {REALLOCATION_REASONS.map((r) => (
                       <option key={r} value={r}>
@@ -958,7 +958,7 @@ export default function LndReallocateSmeModal({
                     value={decidedBy}
                     onChange={(e) => setDecidedBy(e.target.value)}
                     placeholder="e.g. L&D Manager, Coordinator"
-                    className="w-full px-3 py-2 text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs focus:ring-2 focus:ring-amber-500"
+                    className="w-full px-3 py-2 text-xs font-bold rounded-xl border border-slate-200 bg-white text-slate-900 shadow-xs focus:ring-2 focus:ring-amber-500"
                   />
                 </div>
               </div>
@@ -972,18 +972,18 @@ export default function LndReallocateSmeModal({
                   value={customNotes}
                   onChange={(e) => setCustomNotes(e.target.value)}
                   placeholder="Record specific rationale for future audit and review (e.g. faculty requested due to lab exam duty, SME swapped to balance stream specialty)..."
-                  className="w-full px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs focus:ring-2 focus:ring-amber-500 placeholder-slate-400 resize-none"
+                  className="w-full px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 bg-white text-slate-900 shadow-xs focus:ring-2 focus:ring-amber-500 placeholder-slate-400 resize-none"
                 />
               </div>
 
               {/* Clash Override Toggle if error occurs */}
               {errorMessage && errorMessage.includes("Cannot") && (
-                <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 flex items-center justify-between gap-3 text-xs">
-                  <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300">
+                <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-3 text-xs">
+                  <div className="flex items-center gap-2 text-amber-800">
                     <AlertTriangle className="h-4 w-4 shrink-0" />
                     <span>L&D Manager Override: Proceed despite timetable warning?</span>
                   </div>
-                  <label className="flex items-center gap-1.5 font-bold cursor-pointer text-amber-900 dark:text-amber-200">
+                  <label className="flex items-center gap-1.5 font-bold cursor-pointer text-amber-900">
                     <input
                       type="checkbox"
                       checked={allowOverride}
@@ -998,7 +998,7 @@ export default function LndReallocateSmeModal({
 
             {/* Error Message Box */}
             {errorMessage && (
-              <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300 flex items-center gap-2">
+              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-center gap-2">
                 <XCircle className="h-4 w-4 shrink-0 text-rose-500" />
                 <span>{errorMessage}</span>
               </div>
@@ -1009,11 +1009,11 @@ export default function LndReallocateSmeModal({
       </div>
 
       {/* ── FOOTER ACTIONS ── */}
-      <div className="px-6 py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/80 flex items-center justify-between gap-3 shrink-0">
+      <div className="px-6 py-4 border-t border-slate-100 bg-slate-50/70 flex items-center justify-between gap-3 shrink-0">
         <button
           type="button"
           onClick={onClose}
-          className="px-4 py-2.5 rounded-xl text-xs font-extrabold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 transition-colors cursor-pointer"
+          className="px-4 py-2.5 rounded-xl text-xs font-extrabold border border-slate-200 hover:bg-slate-100 text-slate-700 transition-colors cursor-pointer"
         >
           Cancel
         </button>
@@ -1028,7 +1028,7 @@ export default function LndReallocateSmeModal({
               (mode === "reschedule" && !selectedSmeId)
             }
             onClick={handleExecuteReallocation}
-            className="px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider bg-zinc-900 dark:bg-amber-500 hover:bg-zinc-800 dark:hover:bg-amber-400 text-white dark:text-slate-950 transition-all cursor-pointer shadow-md disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+            className="px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider bg-slate-900 hover:bg-slate-800 text-white transition-all cursor-pointer shadow-md disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
           >
             {isSubmitting ? (
               <>

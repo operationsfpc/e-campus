@@ -47,16 +47,16 @@ export function BulkOperationDialog({ operation }: { operation: ReturnType<typeo
   if (!s) return null;
   const busy = s.phase === "working";
   const Icon = s.phase === "warning" ? TriangleAlert : !busy ? CheckCircle2 : s.danger ? Trash2 : FileSpreadsheet;
-  const tone = s.phase === "warning" ? "bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300" :
-    !busy ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300" :
-    s.danger ? "bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300" :
-    "bg-amber-50 text-amber-700 dark:bg-zinc-900/40 dark:text-amber-300";
+  const tone = s.phase === "warning" ? "bg-amber-50 text-amber-700" :
+    !busy ? "bg-emerald-50 text-emerald-700" :
+    s.danger ? "bg-rose-50 text-rose-700" :
+    "bg-amber-50 text-amber-700";
   return (
     <Dialog open onOpenChange={open => { if (!open) operation.close(); }} ariaLabel={s.title} panelClassName="max-w-md">
       <DialogHeader>
         <div className="flex items-center gap-3">
           <div className={`rounded-xl p-2.5 ${tone}`}><Icon className="size-5" aria-hidden /></div>
-          <div><p className="text-xs font-semibold text-slate-500 dark:text-slate-400">{s.campus}</p><DialogTitle>{s.title}</DialogTitle></div>
+          <div><p className="text-xs font-semibold text-slate-500">{s.campus}</p><DialogTitle>{s.title}</DialogTitle></div>
         </div>
       </DialogHeader>
       <div role="status" aria-live="polite" aria-atomic="true" className="space-y-2">
@@ -64,7 +64,7 @@ export function BulkOperationDialog({ operation }: { operation: ReturnType<typeo
           {busy && <Loader2 aria-hidden className="size-4 animate-spin motion-reduce:animate-none" />}
           {busy ? "In progress" : s.phase === "warning" ? "Needs attention" : "Complete"}
         </p>
-        <p className="break-words text-sm text-slate-600 dark:text-slate-300">{s.detail}</p>
+        <p className="break-words text-sm text-slate-600">{s.detail}</p>
       </div>
       {busy && (
         <Progress

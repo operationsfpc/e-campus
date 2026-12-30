@@ -88,7 +88,7 @@ export function AdminInsightTab({ subTab, title, subtitle, icon }: AdminInsightT
           </div>
         ) : (
           <div className="rounded-2xl border border-slate-100 bg-white shadow-card p-10 text-center text-xs font-semibold text-slate-400">
-            No campuses configured yet — reports need at least one campus.
+            No campuses configured. Reports need at least one campus.
           </div>
         )}
       </div>

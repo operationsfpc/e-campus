@@ -50,7 +50,7 @@ const SCORE_CONFIG: Record<
     icon: ThumbsUp,
     accentColor: "text-amber-500",
     checkedClasses:
-      "peer-checked:border-amber-500 peer-checked:bg-amber-50/90 peer-checked:text-zinc-900 peer-checked:ring-1 peer-checked:ring-amber-400/30 shadow-xs"
+      "peer-checked:border-amber-500 peer-checked:bg-amber-50/90 peer-checked:text-slate-900 peer-checked:ring-1 peer-checked:ring-amber-400/30 shadow-xs"
   },
   4: {
     label: "Good",
@@ -234,7 +234,7 @@ export function StudentMonthlyNpsCard({
                   <span className="text-xs font-semibold text-slate-500">
                     {mentorName ? `${mentorName}:` : "Faculty Mentor:"}
                   </span>
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50/80 border border-amber-200 text-xs font-black text-zinc-950 shadow-2xs">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50/80 border border-amber-200 text-xs font-black text-slate-950 shadow-2xs">
                     <UserCheck className="h-3.5 w-3.5 text-amber-500" />
                     <span>
                       {saved.mentor_score}/5 · {SCORE_CONFIG[saved.mentor_score]?.label || "Rated"}

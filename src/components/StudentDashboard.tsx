@@ -13,12 +13,17 @@ import { getServerNow, getServerDateStr, getServerTimestamp, isPastServerDeadlin
 import { resolveSkillTaskWindow } from "@/lib/skillTaskDates";
 import { getExamTimeRange, getExamTimelineStatus } from "@/lib/examScheduleTime";
 import { matchesStudentToClassGroup, resolveCourseInchargeForCohort } from "@/lib/utils";
+import { StudentSkillAssessmentView } from "@/components/student/StudentSkillAssessmentView";
 import { Dialog } from "@/components/ui/dialog";
-import { CodingQuestionDrawer } from "@/components/coding/CodingQuestionDrawer";
 import { Button } from "./Button";
 import {
   Calendar,
+  CalendarCheck,
   CalendarDays,
+  CircleUser,
+  LayoutDashboard,
+  Library,
+  Target,
   User,
   Clock,
   BookOpen,
@@ -110,15 +115,15 @@ export interface StudentDashboardProps {
 }
 
 const STUDENT_NAV_ITEMS = [
-  { id: "dashboard", label: "Dashboard", icon: Activity, desc: "Today's classes, tasks & alerts" },
-  { id: "schedule", label: "Timetable", icon: Calendar, desc: "Weekly class timetable" },
-  { id: "interviews", label: "My Interviews", icon: Award, desc: "Mock interview schedule & feedback" },
-  { id: "tracker", label: "Skill Development Tracker", icon: GraduationCap, desc: "Weekly skill tasks & submissions" },
-  { id: "exams", label: "Exams & Marks", icon: BookOpen, desc: "Exam schedule and marks" },
-  { id: "materials", label: "Subject Materials", icon: Book, desc: "Notes, PPTs & question banks" },
+  { id: "dashboard", label: "Dashboard", icon: LayoutDashboard, desc: "Today's classes, tasks & alerts" },
+  { id: "schedule", label: "Timetable", icon: CalendarDays, desc: "Weekly class timetable" },
+  { id: "interviews", label: "Interviews", icon: Video, desc: "Mock interview schedule & feedback" },
+  { id: "tracker", label: "Skill Tracker", icon: Target, desc: "Weekly skill tasks & submissions" },
+  { id: "exams", label: "Exams & Marks", icon: Award, desc: "Exam schedule and marks" },
+  { id: "materials", label: "Materials", icon: Library, desc: "Notes, PPTs & question banks" },
   { id: "fees", label: "Fees", icon: CreditCard, desc: "Fee statement & dues" },
-  { id: "on_duty", label: "On Duty", icon: CalendarDays, desc: "On-duty & leave requests" },
-  { id: "profile", label: "My Profile", icon: User, desc: "Your details & edit requests" },
+  { id: "on_duty", label: "On Duty", icon: CalendarCheck, desc: "On-duty & leave requests" },
+  { id: "profile", label: "Profile", icon: CircleUser, desc: "Your details & edit requests" },
 ] as const;
 
 export const StudentDashboard: React.FC<StudentDashboardProps> = ({
@@ -371,7 +376,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   }, []);
 
   // Student Tracker states (Skill vs Academic)
-  const [studentTrackerCategory, setStudentTrackerCategory] = useState<"skill" | "academic">("academic");
+  const [studentTrackerCategory, setStudentTrackerCategory] = useState<"skill" | "academic" | "assessment">("academic");
   const [studentTrackerSubject, setStudentTrackerSubject] = useState("");
   const [studentAcadSubject, setStudentAcadSubject] = useState("");
   const [studentTrackerWeek, setStudentTrackerWeek] = useState<number>(1);
@@ -489,6 +494,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
   // State for Class Attendance Calendar Month Navigation
   const [attendanceMonthOffset, setAttendanceMonthOffset] = useState<number>(0);
+  const [selectedAttendanceDate, setSelectedAttendanceDate] = useState<string | null>(null);
 
   const studentInterviewsQuery = useQuery<any[]>({
     queryKey: qk.studentInterviews(
@@ -569,7 +575,6 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   });
   const codingStatsData = codingStatsQuery.data || null;
   const loadingCodingStats = codingStatsQuery.isFetching;
-  const [showSolvedQuestions, setShowSolvedQuestions] = useState(false);
 
   useEffect(() => {
     if (currentStudent) {
@@ -683,7 +688,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   if (!currentStudent) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center min-h-[60vh] p-6 text-center">
-        <div className="h-12 w-12 rounded-2xl bg-zinc-100 border border-zinc-200 flex items-center justify-center text-amber-500 mb-4 animate-pulse">
+        <div className="h-12 w-12 rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-center text-amber-500 mb-4 animate-pulse">
           <Loader2 className="h-6 w-6 animate-spin" />
         </div>
         <h3 className="text-base font-bold text-slate-900 mb-1">Loading Student Portal…</h3>
@@ -785,6 +790,13 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
     }
 
     // C. Subject match fallback: slot course matches one of student's semester subjects
+    // Only for slots without an explicit conflicting cohort — otherwise shared subjects
+    // (Aptitude, Communication, Mock Interview, etc.) leak other departments' slots and mentors.
+    if (s.classGroup) return false;
+    if (studentDept && slotDept && !(studentDept.toLowerCase().trim() === slotDept.toLowerCase().trim() ||
+      getDeptFromClassGroup(studentDept).toLowerCase() === getDeptFromClassGroup(slotDept).toLowerCase())) {
+      return false;
+    }
     if (s.course && studentClassDetails?.sem) {
       const isSubjMatch = studentSubjects.some(sub => isSubjectNameMatch(sub.name, s.course));
       if (isSubjMatch) return true;
@@ -971,57 +983,184 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
     const year = d.getFullYear();
     const month = d.getMonth();
     const monthName = d.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+    const todayStr = getLocalDateStr();
 
     // Monday = 0, Tuesday = 1, ... Sunday = 6
     const firstDayIndex = (d.getDay() + 6) % 7;
     const totalDaysInMonth = new Date(year, month + 1, 0).getDate();
 
-    const attendanceByDate = new Map<string, { present: number; absent: number; total: number }>();
-    myAttendance.forEach(att => {
-      const entry = attendanceByDate.get(att.dateStr) || { present: 0, absent: 0, total: 0 };
-      if (att.status === "present") entry.present++;
-      else entry.absent++;
-      entry.total++;
-      attendanceByDate.set(att.dateStr, entry);
+    const mentorsById = new Map<string, string>();
+    (mentors || []).forEach((m: any) => {
+      if (m?.id) mentorsById.set(String(m.id), String(m.name || "Faculty"));
     });
 
-    const days: Array<{
+    const slotsById = new Map<string, Slot>();
+    (slots || []).forEach((s: Slot) => {
+      if (s?.id) slotsById.set(String(s.id), s);
+    });
+
+    const recordsByDate = new Map<string, any[]>();
+    myAttendance.forEach((att: any) => {
+      const ds = String(att.dateStr || att.datestr || "").slice(0, 10);
+      if (!ds) return;
+      const arr = recordsByDate.get(ds) || [];
+      arr.push(att);
+      recordsByDate.set(ds, arr);
+    });
+
+    type PeriodRow = {
+      key: string;
+      time: string;
+      startMin: number;
+      course: string;
+      mentorName: string;
+      status: "present" | "absent" | "od" | "late" | "not_marked";
+      markedByMentor: boolean;
+      notes?: string;
+    };
+
+    type DayEntry = {
       type: "pad" | "day";
       day?: number;
       dateStr?: string;
-      status?: "present" | "absent" | "holiday" | "event" | "exam" | "unmarked";
+      status?: "present" | "partial_absent" | "absent" | "od" | "unmarked_past" | "holiday" | "event" | "exam" | "unmarked";
       dayConfig?: any;
-      attRecord?: any;
+      pCount?: number;
+      aCount?: number;
+      odCount?: number;
+      lateCount?: number;
+      unmarkedCount?: number;
+      totalScheduled?: number;
+      totalMarked?: number;
+      isSunday?: boolean;
+      isFuture?: boolean;
+      isToday?: boolean;
+      periods?: PeriodRow[];
       key: string;
-    }> = [];
+    };
 
+    const days: DayEntry[] = [];
     for (let i = 0; i < firstDayIndex; i++) {
       days.push({ type: "pad", key: `pad-${i}` });
     }
 
     let monthPresentDays = 0;
     let monthAbsentDays = 0;
+    let monthOdDays = 0;
+    let monthUnmarkedDays = 0;
     let monthTotalMarked = 0;
+
+    const weekdayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
     for (let day = 1; day <= totalDaysInMonth; day++) {
       const dateStr = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
       const dayDate = new Date(year, month, day);
       const isSunday = dayDate.getDay() === 0;
+      const defaultWeekday = weekdayNames[dayDate.getDay()];
+      const isFuture = dateStr > todayStr;
+      const isToday = dateStr === todayStr;
 
-      const dayConfig = dailyConfigsList.find((c: any) => c.dateStr === dateStr);
+      const dayConfig = dailyConfigsList.find((c: any) => String(c.dateStr || c.datestr || "").slice(0, 10) === dateStr);
       const isHoliday = isSunday || dayConfig?.day_type === "holiday";
       const isEvent = dayConfig?.day_type === "event";
       const isExam = dayConfig?.day_type === "exam_day" || dayConfig?.day_type === "exam";
 
-      // Sundays are weekly holidays and never have regular working attendance
-      const attRecord = !isSunday || isExam || isEvent ? attendanceByDate.get(dateStr) : undefined;
-      let status: "present" | "absent" | "holiday" | "event" | "exam" | "unmarked" = "unmarked";
+      const dayRecs = !isSunday || isExam || isEvent ? (recordsByDate.get(dateStr) || []) : [];
 
-      if (attRecord && attRecord.total > 0) {
+      // Resolve scheduled periods for this date via Day Order (falling back to weekday)
+      const effectiveDayName = isHoliday
+        ? ""
+        : dayConfig?.day_order && dayConfig.day_order !== "None"
+          ? mapDayOrderToDayName(dayConfig.day_order, defaultWeekday)
+          : defaultWeekday;
+
+      const scheduledSlots = (!isHoliday && effectiveDayName)
+        ? myClassSlots.filter((s) => String(s.day || "").toLowerCase() === effectiveDayName.toLowerCase())
+        : [];
+
+      const usedRecIds = new Set<string>();
+      const recBySlotId = new Map<string, any>();
+      dayRecs.forEach((rec: any) => {
+        const sid = String(rec.slotId || rec.slotid || "");
+        if (sid) recBySlotId.set(sid, rec);
+      });
+
+      const periods: PeriodRow[] = [];
+
+      scheduledSlots.forEach((slot) => {
+        const rec = recBySlotId.get(String(slot.id));
+        if (rec?.id) usedRecIds.add(String(rec.id));
+        const rawStatus = String(rec?.status || "").toLowerCase().trim();
+        const status: PeriodRow["status"] =
+          !rec ? "not_marked"
+            : rawStatus === "present" ? "present"
+            : rawStatus === "absent" ? "absent"
+            : rawStatus === "od" ? "od"
+            : rawStatus === "late" ? "late"
+            : "absent";
+        const markerId = String(rec?.markedBy || rec?.markedby || slot.mentorId || "");
+        const startTimeStr = String(slot.time || "").split(/\s*-\s*/)[0] || "";
+        periods.push({
+          key: `${dateStr}-${slot.id}`,
+          time: String(slot.time || "—"),
+          startMin: parseTimeToMinutes(startTimeStr),
+          course: String(slot.course || "Class"),
+          mentorName: mentorsById.get(markerId) || "Faculty",
+          status,
+          markedByMentor: !!rec,
+          notes: rec?.notes ? String(rec.notes) : undefined,
+        });
+      });
+
+      // Include any marked attendance records whose slot wasn't matched above (e.g. extra/substituted slot)
+      dayRecs.forEach((rec: any, idx: number) => {
+        if (rec?.id && usedRecIds.has(String(rec.id))) return;
+        const sid = String(rec.slotId || rec.slotid || "");
+        if (sid && scheduledSlots.some((s) => String(s.id) === sid)) return;
+        const linkedSlot = slotsById.get(sid);
+        const rawStatus = String(rec?.status || "").toLowerCase().trim();
+        const status: PeriodRow["status"] =
+          rawStatus === "present" ? "present"
+            : rawStatus === "absent" ? "absent"
+            : rawStatus === "od" ? "od"
+            : rawStatus === "late" ? "late"
+            : "absent";
+        const timeStr = String(linkedSlot?.time || "—");
+        const startTimeStr = timeStr.split(/\s*-\s*/)[0] || "";
+        const markerId = String(rec?.markedBy || rec?.markedby || linkedSlot?.mentorId || "");
+        periods.push({
+          key: `${dateStr}-extra-${rec?.id || idx}`,
+          time: timeStr,
+          startMin: parseTimeToMinutes(startTimeStr),
+          course: String(rec?.coveredSubject || rec?.coveredsubject || linkedSlot?.course || "Class"),
+          mentorName: mentorsById.get(markerId) || "Faculty",
+          status,
+          markedByMentor: true,
+          notes: rec?.notes ? String(rec.notes) : undefined,
+        });
+      });
+
+      periods.sort((a, b) => a.startMin - b.startMin);
+
+      const pCount = periods.filter((p) => p.status === "present").length;
+      const aCount = periods.filter((p) => p.status === "absent").length;
+      const odCount = periods.filter((p) => p.status === "od").length;
+      const lateCount = periods.filter((p) => p.status === "late").length;
+      const unmarkedCount = periods.filter((p) => p.status === "not_marked").length;
+      const totalMarked = pCount + aCount + odCount + lateCount;
+      const totalScheduled = periods.length;
+
+      let status: DayEntry["status"] = "unmarked";
+
+      if (totalMarked > 0) {
         monthTotalMarked++;
-        if (attRecord.absent > 0) {
-          status = "absent";
+        if (aCount > 0) {
+          status = (pCount > 0 || odCount > 0 || lateCount > 0) ? "partial_absent" : "absent";
           monthAbsentDays++;
+        } else if (odCount > 0 && pCount === 0 && lateCount === 0) {
+          status = "od";
+          monthOdDays++;
+          monthPresentDays++;
         } else {
           status = "present";
           monthPresentDays++;
@@ -1032,6 +1171,9 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         status = "event";
       } else if (isExam) {
         status = "exam";
+      } else if (!isFuture && totalScheduled > 0) {
+        status = "unmarked_past";
+        monthUnmarkedDays++;
       }
 
       days.push({
@@ -1040,7 +1182,17 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         dateStr,
         status,
         dayConfig,
-        attRecord,
+        pCount,
+        aCount,
+        odCount,
+        lateCount,
+        unmarkedCount,
+        totalScheduled,
+        totalMarked,
+        isSunday,
+        isFuture,
+        isToday,
+        periods,
         key: dateStr
       });
     }
@@ -1052,10 +1204,12 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
       days,
       monthPresentDays,
       monthAbsentDays,
+      monthOdDays,
+      monthUnmarkedDays,
       monthTotalMarked,
       monthPercentage
     };
-  }, [attendanceMonthOffset, myAttendance, dailyConfigsList]);
+  }, [attendanceMonthOffset, myAttendance, dailyConfigsList, myClassSlots, mentors, slots]);
 
   // Cohort Weekly Tasks for Dashboard View
   const dashboardCohortTasks = useMemo(() => {
@@ -1560,7 +1714,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   });
 
   return (
-    <div className="flex-1 flex flex-col md:flex-row bg-warm-canvas text-slate-800 h-full overflow-hidden">
+    <div className="flex-1 flex flex-col md:flex-row bg-warm-canvas text-slate-800 min-h-full">
       {/* Dynamic sidebar for student portal modules */}
       {(() => {
         const pendingTrackerCount = recentPendingSkillTasks.length;
@@ -1572,7 +1726,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         };
 
         return (
-          <aside className={`hidden md:flex shrink-0 flex-col justify-between floating-sidebar transition-all duration-300 ${isCollapsed ? "w-20 p-3" : "w-64 p-6"}`}>
+          <aside className={`hidden md:flex shrink-0 flex-col justify-between sticky top-[5.5rem] z-30 floating-sidebar transition-all duration-300 ${isCollapsed ? "w-20 p-3" : "w-64 p-6"}`}>
             <div className="flex flex-col flex-1 min-h-0 overflow-y-auto pr-0.5">
               <QuickJumpTrigger collapsed={isCollapsed} onOpen={openJump} />
               {/* Sidebar Link items */}
@@ -1647,7 +1801,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                   }
                   setActiveTab(t.id as typeof activeTab);
                 }}
-                className={`relative flex flex-col items-center justify-center gap-0.5 min-h-[3.5rem] flex-1 rounded-xl transition-all cursor-pointer ${isActive ? "text-zinc-950 dark:text-white" : "text-slate-400"
+                className={`relative flex flex-col items-center justify-center gap-0.5 min-h-[3.5rem] flex-1 rounded-xl transition-all cursor-pointer ${isActive ? "text-slate-950" : "text-slate-400"
                   }`}
               >
                 <div className="relative">
@@ -1658,7 +1812,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                     </span>
                   )}
                 </div>
-                <span className={`text-[8px] font-semibold tracking-wide leading-none ${isActive ? "text-zinc-950 dark:text-white" : "text-slate-400"}`}>
+                <span className={`text-[8px] font-semibold tracking-wide leading-none ${isActive ? "text-slate-950" : "text-slate-400"}`}>
                   {t.label}
                 </span>
                 {isActive && <span className="absolute top-0 inset-x-1 h-0.5 bg-amber-500 rounded-full" />}
@@ -1668,7 +1822,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         </div>
       </nav>
 
-      <main className="flex-1 floating-main-panel p-4 md:p-6 lg:p-8 space-y-6 pb-20 md:pb-12 overflow-y-auto h-full scroll-touch">
+      <main className="flex-1 min-w-0 floating-main-panel p-4 md:p-6 lg:p-8 space-y-6 pb-20 md:pb-12 scroll-touch">
         {/* Portal Header Summary */}
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
           <div className="flex items-center gap-3">
@@ -1757,14 +1911,14 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                   e.preventDefault();
                   setActiveTab("interviews");
                 }}
-                className="p-5 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl text-left hover:border-amber-400 hover:ring-2 hover:ring-amber-500/20 transition-all flex items-center gap-4 shadow-card cursor-pointer group"
+                className="p-5 bg-white border border-slate-100 rounded-2xl text-left hover:border-amber-400 hover:ring-2 hover:ring-amber-500/20 transition-all flex items-center gap-4 shadow-card cursor-pointer group"
               >
-                <div className="h-10 w-10 rounded-xl bg-amber-50 dark:bg-zinc-900/25 flex items-center justify-center text-amber-700 shrink-0 group-hover:scale-105 transition-transform">
+                <div className="h-10 w-10 rounded-xl bg-amber-50 flex items-center justify-center text-amber-700 shrink-0 group-hover:scale-105 transition-transform">
                   <Award className="h-5 w-5" />
                 </div>
                 <div>
-                  <span className="block text-xs font-bold text-slate-800 dark:text-slate-200">My Interviews</span>
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">Join Google Meet, view slots & rubric scores</span>
+                  <span className="block text-xs font-bold text-slate-800">My Interviews</span>
+                  <span className="text-[10px] text-slate-500 font-medium">Join Google Meet, view slots & rubric scores</span>
                 </div>
               </a>
 
@@ -1775,14 +1929,14 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                   e.preventDefault();
                   setActiveTab("exams");
                 }}
-                className="p-5 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl text-left hover:border-amber-400 hover:ring-2 hover:ring-amber-500/20 transition-all flex items-center gap-4 shadow-card cursor-pointer group"
+                className="p-5 bg-white border border-slate-100 rounded-2xl text-left hover:border-amber-400 hover:ring-2 hover:ring-amber-500/20 transition-all flex items-center gap-4 shadow-card cursor-pointer group"
               >
-                <div className="h-10 w-10 rounded-xl bg-rose-50 dark:bg-rose-900/25 flex items-center justify-center text-rose-500 shrink-0 group-hover:scale-105 transition-transform">
+                <div className="h-10 w-10 rounded-xl bg-rose-50 flex items-center justify-center text-rose-500 shrink-0 group-hover:scale-105 transition-transform">
                   <BookOpen className="h-5 w-5" />
                 </div>
                 <div>
-                  <span className="block text-xs font-bold text-slate-800 dark:text-slate-200">Examinations & Test Marks</span>
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">View test marks, scorecards & timetables</span>
+                  <span className="block text-xs font-bold text-slate-800">Examinations & Test Marks</span>
+                  <span className="text-[10px] text-slate-500 font-medium">View test marks, scorecards & timetables</span>
                 </div>
               </a>
 
@@ -1793,14 +1947,14 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                   e.preventDefault();
                   setActiveTab("materials");
                 }}
-                className="p-5 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl text-left hover:border-amber-400 hover:ring-2 hover:ring-amber-500/20 transition-all flex items-center gap-4 shadow-card cursor-pointer group"
+                className="p-5 bg-white border border-slate-100 rounded-2xl text-left hover:border-amber-400 hover:ring-2 hover:ring-amber-500/20 transition-all flex items-center gap-4 shadow-card cursor-pointer group"
               >
-                <div className="h-10 w-10 rounded-xl bg-rose-50 dark:bg-rose-900/25 flex items-center justify-center text-rose-500 shrink-0 group-hover:scale-105 transition-transform">
+                <div className="h-10 w-10 rounded-xl bg-rose-50 flex items-center justify-center text-rose-500 shrink-0 group-hover:scale-105 transition-transform">
                   <Book className="h-5 w-5" />
                 </div>
                 <div>
-                  <span className="block text-xs font-bold text-slate-800 dark:text-slate-200">Subject Materials</span>
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">Unit-wise notes, slides & question banks</span>
+                  <span className="block text-xs font-bold text-slate-800">Subject Materials</span>
+                  <span className="text-[10px] text-slate-500 font-medium">Unit-wise notes, slides & question banks</span>
                 </div>
               </a>
 
@@ -1811,14 +1965,14 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                   e.preventDefault();
                   setActiveTab("fees");
                 }}
-                className="p-5 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl text-left hover:border-amber-400 hover:ring-2 hover:ring-amber-500/20 transition-all flex items-center gap-4 shadow-card cursor-pointer group"
+                className="p-5 bg-white border border-slate-100 rounded-2xl text-left hover:border-amber-400 hover:ring-2 hover:ring-amber-500/20 transition-all flex items-center gap-4 shadow-card cursor-pointer group"
               >
-                <div className="h-10 w-10 rounded-xl bg-emerald-50 dark:bg-emerald-900/25 flex items-center justify-center text-emerald-600 shrink-0 group-hover:scale-105 transition-transform">
+                <div className="h-10 w-10 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-600 shrink-0 group-hover:scale-105 transition-transform">
                   <CreditCard className="h-5 w-5" />
                 </div>
                 <div>
-                  <span className="block text-xs font-bold text-slate-800 dark:text-slate-200">Fees</span>
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
+                  <span className="block text-xs font-bold text-slate-800">Fees</span>
+                  <span className="text-[10px] text-slate-500 font-medium">
                     {(feeData?.stats?.unpaidCount || 0) > 0
                       ? `${feeData?.stats?.unpaidCount} fee record${feeData?.stats?.unpaidCount === 1 ? "" : "s"} pending`
                       : "Semester fees, receipts & payment links"}
@@ -1833,14 +1987,14 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                   e.preventDefault();
                   setActiveTab("profile");
                 }}
-                className="p-5 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl text-left hover:border-amber-400 hover:ring-2 hover:ring-amber-500/20 transition-all flex items-center gap-4 shadow-card cursor-pointer group sm:col-span-2"
+                className="p-5 bg-white border border-slate-100 rounded-2xl text-left hover:border-amber-400 hover:ring-2 hover:ring-amber-500/20 transition-all flex items-center gap-4 shadow-card cursor-pointer group sm:col-span-2"
               >
-                <div className="h-10 w-10 rounded-xl bg-slate-100 dark:bg-slate-800/80 flex items-center justify-center text-slate-600 dark:text-slate-300 shrink-0 group-hover:scale-105 transition-transform">
+                <div className="h-10 w-10 rounded-xl bg-slate-100 flex items-center justify-center text-slate-600 shrink-0 group-hover:scale-105 transition-transform">
                   <User className="h-5 w-5" />
                 </div>
                 <div>
-                  <span className="block text-xs font-bold text-slate-800 dark:text-slate-200">My Profile</span>
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">Personal info and settings</span>
+                  <span className="block text-xs font-bold text-slate-800">My Profile</span>
+                  <span className="text-[10px] text-slate-500 font-medium">Personal info and settings</span>
                 </div>
               </a>
             </div>
@@ -1993,7 +2147,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                         <span className="text-[10.5px] font-bold text-slate-500">
                           {upcomingInterview?.target_date ? `Date: ${upcomingInterview.target_date}` : `${evaluatedCount} Evaluated`}
                         </span>
-                        <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-zinc-100 text-zinc-900 border border-zinc-200">
+                        <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-slate-100 text-slate-900 border border-slate-200">
                           {upcomingInterview ? upcomingInterview.status || "Scheduled" : "Active"}
                         </span>
                       </div>
@@ -2084,7 +2238,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                             <div className={`h-8 w-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5 text-[10px] font-black uppercase ${isGraded
                               ? "bg-emerald-100 text-emerald-800 border border-emerald-200"
                               : isSubmitted
-                                ? "bg-zinc-100 text-zinc-900 border border-zinc-200"
+                                ? "bg-slate-100 text-slate-900 border border-slate-200"
                                 : "bg-amber-100 text-amber-800 border border-amber-200"
                               }`}>
                               W{task.week_number}
@@ -2213,109 +2367,368 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                   <div className="grid grid-cols-7 gap-1.5">
                     {attendanceCalendarData.days.map((item) => {
                       if (item.type === "pad") {
-                        return <div key={item.key} className="h-9 w-full" />;
+                        return <div key={item.key} className="h-11 w-full" />;
                       }
 
                       const dayNum = item.day;
                       const status = item.status;
                       const dateStr = item.dateStr || "";
+                      const pCount = item.pCount || 0;
+                      const aCount = item.aCount || 0;
+                      const odCount = item.odCount || 0;
+                      const totalMarked = item.totalMarked || 0;
+                      const totalScheduled = item.totalScheduled || 0;
+                      const unmarkedCount = item.unmarkedCount || 0;
+                      const isSelected = selectedAttendanceDate === dateStr;
+                      const openDay = () => setSelectedAttendanceDate(dateStr);
+                      const baseBtn = `h-11 rounded-xl flex flex-col items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 tabular-nums ${isSelected ? "ring-2 ring-slate-900" : ""}`;
 
                       if (status === "present") {
+                        const subLabel = unmarkedCount > 0 ? `${pCount}/${totalScheduled}` : `${pCount}/${totalMarked}`;
                         return (
-                          <div
+                          <button
                             key={item.key}
-                            className="h-9 rounded-xl flex flex-col items-center justify-center bg-emerald-50 border border-emerald-200 text-emerald-800 transition-all hover:scale-105 shadow-2xs cursor-default relative group"
-                            title={`Date: ${dateStr} - Present (Attended)`}
+                            type="button"
+                            onClick={openDay}
+                            aria-label={`${dateStr}: Present (${pCount} of ${totalScheduled || totalMarked} periods${unmarkedCount > 0 ? `, ${unmarkedCount} not marked` : ""})`}
+                            title={`${dateStr} — Present (${pCount}P${odCount ? ` · ${odCount}OD` : ""}${unmarkedCount ? ` · ${unmarkedCount} not marked` : ""}). Click for details.`}
+                            className={`${baseBtn} bg-emerald-50 border border-emerald-200 text-emerald-900 hover:bg-emerald-100/80`}
                           >
-                            <span className="text-[9px] font-black leading-none">{dayNum}</span>
-                            <Check className="h-3 w-3 text-emerald-600 stroke-[3] mt-0.5" />
-                          </div>
+                            <span className="text-[11px] font-bold leading-none">{dayNum}</span>
+                            <span className="mt-0.5 inline-flex items-center gap-0.5 text-[10px] font-semibold text-emerald-700 leading-none">
+                              <Check className="h-2.5 w-2.5 stroke-[3]" />
+                              {subLabel}
+                            </span>
+                          </button>
+                        );
+                      }
+
+                      if (status === "partial_absent") {
+                        return (
+                          <button
+                            key={item.key}
+                            type="button"
+                            onClick={openDay}
+                            aria-label={`${dateStr}: Absent (partial — ${pCount} present, ${aCount} absent of ${totalScheduled || totalMarked} periods)`}
+                            title={`${dateStr} — Partial Absent (${pCount}P · ${aCount}A${unmarkedCount ? ` · ${unmarkedCount} not marked` : ""}). Click to see missed period(s).`}
+                            className={`${baseBtn} bg-amber-50 border border-amber-300 text-amber-950 hover:bg-amber-100/80`}
+                          >
+                            <span className="text-[11px] font-bold leading-none">{dayNum}</span>
+                            <span className="mt-0.5 text-[10px] font-bold text-rose-700 leading-none">{pCount}/{totalScheduled || totalMarked}</span>
+                          </button>
                         );
                       }
 
                       if (status === "absent") {
                         return (
-                          <div
+                          <button
                             key={item.key}
-                            className="h-9 rounded-xl flex flex-col items-center justify-center bg-rose-50 border border-rose-200 text-rose-800 transition-all hover:scale-105 shadow-2xs cursor-default relative group"
-                            title={`Date: ${dateStr} - Absent`}
+                            type="button"
+                            onClick={openDay}
+                            aria-label={`${dateStr}: Full day absent (${aCount} of ${totalScheduled || totalMarked} periods)`}
+                            title={`${dateStr} — Full day absent (0P · ${aCount}A). Click for details.`}
+                            className={`${baseBtn} bg-rose-50 border border-rose-200 text-rose-900 hover:bg-rose-100/80`}
                           >
-                            <span className="text-[9px] font-black leading-none">{dayNum}</span>
-                            <X className="h-3 w-3 text-rose-600 stroke-[3] mt-0.5" />
-                          </div>
+                            <span className="text-[11px] font-bold leading-none">{dayNum}</span>
+                            <span className="mt-0.5 inline-flex items-center gap-0.5 text-[10px] font-semibold text-rose-700 leading-none">
+                              <X className="h-2.5 w-2.5 stroke-[3]" />
+                              0/{totalScheduled || totalMarked}
+                            </span>
+                          </button>
+                        );
+                      }
+
+                      if (status === "od") {
+                        return (
+                          <button
+                            key={item.key}
+                            type="button"
+                            onClick={openDay}
+                            aria-label={`${dateStr}: On Duty (${odCount} periods)`}
+                            title={`${dateStr} — On Duty (${odCount}OD). Click for details.`}
+                            className={`${baseBtn} bg-amber-50 border border-amber-200 text-amber-900 hover:bg-amber-100/80`}
+                          >
+                            <span className="text-[11px] font-bold leading-none">{dayNum}</span>
+                            <span className="mt-0.5 text-[10px] font-bold text-amber-700 leading-none">OD</span>
+                          </button>
+                        );
+                      }
+
+                      if (status === "unmarked_past") {
+                        return (
+                          <button
+                            key={item.key}
+                            type="button"
+                            onClick={openDay}
+                            aria-label={`${dateStr}: Not marked by mentor yet`}
+                            title={`${dateStr} — Not marked by mentor yet (${totalScheduled} scheduled). Click for details.`}
+                            className={`${baseBtn} bg-slate-50 border border-dashed border-slate-300 text-slate-600 hover:bg-slate-100`}
+                          >
+                            <span className="text-[11px] font-bold leading-none">{dayNum}</span>
+                            <span className="mt-0.5 text-[10px] font-semibold text-slate-500 leading-none">—</span>
+                          </button>
                         );
                       }
 
                       if (status === "holiday") {
                         return (
-                          <div
+                          <button
                             key={item.key}
-                            className="h-9 rounded-xl flex flex-col items-center justify-center bg-rose-50/40 border border-dashed border-rose-200/80 text-rose-600 cursor-default"
-                            title={`Date: ${dateStr} - Holiday (${item.dayConfig?.notes || "College Holiday"})`}
+                            type="button"
+                            onClick={openDay}
+                            aria-label={`${dateStr}: Holiday (${item.dayConfig?.notes || "College Holiday"})`}
+                            title={`${dateStr} — Holiday (${item.dayConfig?.notes || "College Holiday"}).`}
+                            className={`${baseBtn} bg-rose-50/40 border border-dashed border-rose-200 text-rose-700 hover:bg-rose-50`}
                           >
-                            <span className="text-[9px] font-black leading-none">{dayNum}</span>
-                            <span className="text-[7.5px] font-black text-rose-500 mt-0.5 uppercase">H</span>
-                          </div>
+                            <span className="text-[11px] font-bold leading-none">{dayNum}</span>
+                            <span className="mt-0.5 text-[10px] font-bold text-rose-600 leading-none">H</span>
+                          </button>
                         );
                       }
 
                       if (status === "event") {
                         return (
-                          <div
+                          <button
                             key={item.key}
-                            className="h-9 rounded-xl flex flex-col items-center justify-center bg-amber-50/60 border border-amber-200 text-amber-700 cursor-default"
-                            title={`Date: ${dateStr} - Campus Event (${item.dayConfig?.notes || "Activity"})`}
+                            type="button"
+                            onClick={openDay}
+                            aria-label={`${dateStr}: Campus Event (${item.dayConfig?.notes || "Activity"})`}
+                            title={`${dateStr} — Campus Event (${item.dayConfig?.notes || "Activity"}).`}
+                            className={`${baseBtn} bg-amber-50/60 border border-amber-200 text-amber-800 hover:bg-amber-100/70`}
                           >
-                            <span className="text-[9px] font-black leading-none">{dayNum}</span>
-                            <span className="text-[7.5px] font-black text-amber-600 mt-0.5 uppercase">E</span>
-                          </div>
+                            <span className="text-[11px] font-bold leading-none">{dayNum}</span>
+                            <span className="mt-0.5 text-[10px] font-bold text-amber-700 leading-none">E</span>
+                          </button>
                         );
                       }
 
                       if (status === "exam") {
                         return (
-                          <div
+                          <button
                             key={item.key}
-                            className="h-9 rounded-xl flex flex-col items-center justify-center bg-amber-50/60 border border-amber-200 text-amber-800 cursor-default"
-                            title={`Date: ${dateStr} - Exam Day (${item.dayConfig?.notes || "Assessment"})`}
+                            type="button"
+                            onClick={openDay}
+                            aria-label={`${dateStr}: Exam Day (${item.dayConfig?.notes || "Assessment"})`}
+                            title={`${dateStr} — Exam Day (${item.dayConfig?.notes || "Assessment"}).`}
+                            className={`${baseBtn} bg-amber-50/60 border border-amber-200 text-amber-900 hover:bg-amber-100/70`}
                           >
-                            <span className="text-[9px] font-black leading-none">{dayNum}</span>
-                            <span className="text-[7.5px] font-black text-amber-700 mt-0.5 uppercase">Ex</span>
-                          </div>
+                            <span className="text-[11px] font-bold leading-none">{dayNum}</span>
+                            <span className="mt-0.5 text-[10px] font-bold text-amber-800 leading-none">Ex</span>
+                          </button>
                         );
                       }
 
                       return (
-                        <div
+                        <button
                           key={item.key}
-                          className="h-9 rounded-xl flex items-center justify-center border border-slate-100 bg-slate-50/40 text-slate-400 text-[10px] font-bold"
-                          title={`Date: ${dateStr}`}
+                          type="button"
+                          onClick={openDay}
+                          aria-label={`${dateStr}: ${item.isSunday ? "Sunday" : "No attendance recorded"}`}
+                          title={`${dateStr}${item.isSunday ? " — Sunday" : item.isFuture ? " — Upcoming" : ""}`}
+                          className={`${baseBtn} border border-slate-100 bg-slate-50/40 text-slate-500 hover:bg-slate-100/70`}
                         >
-                          {dayNum}
-                        </div>
+                          <span className="text-[11px] font-semibold leading-none">{dayNum}</span>
+                        </button>
                       );
                     })}
                   </div>
                 </div>
 
                 {/* Calendar Legend & Stats Bar */}
-                <div className="space-y-2 border-t border-slate-100/70 pt-3">
-                  <div className="flex items-center justify-between text-[10px] font-extrabold uppercase text-slate-500">
-                    <div className="flex items-center gap-1">
-                      <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
-                      <span>Present: <strong className="text-slate-800">{attendanceCalendarData.monthPresentDays}</strong></span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <span className="h-2 w-2 rounded-full bg-rose-500 shrink-0" />
-                      <span>Absent: <strong className="text-slate-800">{attendanceCalendarData.monthAbsentDays}</strong></span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <span className="text-[9px] font-black px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200/60">
-                        {attendanceCalendarData.monthPercentage}%
+                <div className="space-y-2.5 border-t border-slate-100 pt-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-slate-600 tabular-nums">
+                    <div className="flex items-center gap-3">
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="h-2.5 w-2.5 rounded-full bg-emerald-500 shrink-0" />
+                        Present <strong className="text-slate-900">{attendanceCalendarData.monthPresentDays}</strong>
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="h-2.5 w-2.5 rounded-full bg-rose-500 shrink-0" />
+                        Absent <strong className="text-slate-900">{attendanceCalendarData.monthAbsentDays}</strong>
                       </span>
                     </div>
+                    <span className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-900 border border-amber-200 text-xs font-bold">
+                      {attendanceCalendarData.monthPercentage}%
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+                    <span className="inline-flex items-center gap-1">
+                      <span className="h-2 w-2 rounded-sm bg-amber-200 border border-amber-400 shrink-0" />
+                      Partial absent
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <span className="h-2 w-2 rounded-sm bg-slate-100 border border-dashed border-slate-400 shrink-0" />
+                      Not marked
+                    </span>
+                    <span className="ml-auto text-slate-500">Click date for details</span>
                   </div>
                 </div>
+
+                {/* Day Attendance Detail Dialog */}
+                {selectedAttendanceDate && (() => {
+                  const detail = attendanceCalendarData.days.find((x) => x.type === "day" && x.dateStr === selectedAttendanceDate);
+                  if (!detail) return null;
+                  const formattedHeading = parseDbDate(selectedAttendanceDate).toLocaleDateString("en-IN", {
+                    weekday: "long",
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
+                  });
+                  const periods = detail.periods || [];
+                  const pCount = detail.pCount || 0;
+                  const aCount = detail.aCount || 0;
+                  const odCount = detail.odCount || 0;
+                  const lateCount = detail.lateCount || 0;
+                  const unmarkedCount = detail.unmarkedCount || 0;
+                  const totalMarked = detail.totalMarked || 0;
+                  const missedPeriods = periods.filter((p) => p.status === "absent");
+
+                  const verdict =
+                    detail.status === "present"
+                      ? { label: "Present", cls: "bg-emerald-50 text-emerald-800 border-emerald-200" }
+                      : detail.status === "partial_absent"
+                        ? { label: `Absent (${aCount} missed)`, cls: "bg-amber-50 text-amber-900 border-amber-300" }
+                        : detail.status === "absent"
+                          ? { label: "Full Day Absent", cls: "bg-rose-50 text-rose-800 border-rose-200" }
+                          : detail.status === "od"
+                            ? { label: "On Duty", cls: "bg-amber-50 text-amber-900 border-amber-200" }
+                            : detail.status === "holiday"
+                              ? { label: "Holiday", cls: "bg-rose-50 text-rose-700 border-rose-200" }
+                              : detail.status === "event"
+                                ? { label: "Event Day", cls: "bg-amber-50 text-amber-800 border-amber-200" }
+                                : detail.status === "exam"
+                                  ? { label: "Exam Day", cls: "bg-amber-50 text-amber-900 border-amber-200" }
+                                  : detail.status === "unmarked_past"
+                                    ? { label: "Not Marked Yet", cls: "bg-slate-100 text-slate-700 border-slate-300" }
+                                    : { label: detail.isSunday ? "Sunday Off" : "Upcoming", cls: "bg-slate-100 text-slate-600 border-slate-200" };
+
+                  const reasonText =
+                    detail.status === "partial_absent"
+                      ? `Marked absent in ${aCount} period${aCount === 1 ? "" : "s"} (${missedPeriods.map((p) => formatTimeLabel(p.time)).join(", ")}). Any single absent period counts the full day as Absent.`
+                      : detail.status === "absent"
+                        ? `All ${aCount} marked period${aCount === 1 ? "" : "s"} were marked Absent by faculty.`
+                        : detail.status === "unmarked_past"
+                          ? `Your mentor has not marked attendance for this day yet (${periods.length} period${periods.length === 1 ? "" : "s"} scheduled).`
+                          : detail.status === "present"
+                            ? unmarkedCount > 0
+                              ? `Present in all ${pCount} marked period${pCount === 1 ? "" : "s"}. ${unmarkedCount} period${unmarkedCount === 1 ? " is" : "s are"} not marked by mentor yet.`
+                              : `Attended all ${pCount + odCount + lateCount} period${pCount + odCount + lateCount === 1 ? "" : "s"}.`
+                            : detail.status === "od"
+                              ? `Recorded as On Duty for ${odCount} period${odCount === 1 ? "" : "s"}.`
+                              : detail.status === "holiday"
+                                ? (detail.dayConfig?.notes || "College holiday — no regular classes.")
+                                : detail.status === "event"
+                                  ? (detail.dayConfig?.notes || "Campus event day.")
+                                  : detail.status === "exam"
+                                    ? (detail.dayConfig?.notes || "Exam day.")
+                                    : detail.isSunday
+                                      ? "Weekly holiday — no classes scheduled."
+                                      : "Upcoming day — attendance not open yet.";
+
+                  const dayMeta = [
+                    detail.dayConfig?.day_order && detail.dayConfig.day_order !== "None" ? detail.dayConfig.day_order : null,
+                    detail.dayConfig?.session_mode ? String(detail.dayConfig.session_mode) : null,
+                  ].filter(Boolean).join(" · ");
+
+                  return (
+                    <Dialog
+                      open={true}
+                      onOpenChange={(next) => { if (!next) setSelectedAttendanceDate(null); }}
+                      ariaLabel={`Attendance details for ${formattedHeading}`}
+                      overlayClassName="bg-slate-950/60 backdrop-blur-sm p-4"
+                      panelClassName="max-w-lg w-full bg-white rounded-2xl border border-slate-200 p-0 overflow-hidden max-h-[85vh] flex flex-col"
+                    >
+                      <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-slate-100 shrink-0">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="text-base font-extrabold text-slate-900 tracking-tight">{formattedHeading}</h3>
+                            <span className={`px-2 py-0.5 rounded-full text-xs font-semibold border ${verdict.cls}`}>
+                              {verdict.label}
+                            </span>
+                          </div>
+                          {dayMeta && (
+                            <p className="text-xs font-medium text-slate-500 mt-1">{dayMeta}</p>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedAttendanceDate(null)}
+                          aria-label="Close attendance details"
+                          className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 cursor-pointer transition-colors shrink-0"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </div>
+
+                      <div className="px-5 py-3 bg-slate-50 border-b border-slate-100 shrink-0">
+                        <p className="text-xs leading-relaxed text-slate-700 font-medium">{reasonText}</p>
+                      </div>
+
+                      <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-slate-100">
+                        {periods.length === 0 ? (
+                          <div className="px-5 py-10 text-center">
+                            <p className="text-sm font-semibold text-slate-700">No periods scheduled</p>
+                            <p className="text-xs text-slate-500 mt-1">There are no classes recorded for this date.</p>
+                          </div>
+                        ) : (
+                          periods.map((p, idx) => {
+                            const pill =
+                              p.status === "present"
+                                ? { label: "Present", cls: "bg-emerald-50 text-emerald-800 border-emerald-200", icon: CheckCircle2 }
+                                : p.status === "absent"
+                                  ? { label: "Absent", cls: "bg-rose-50 text-rose-800 border-rose-200", icon: XCircle }
+                                  : p.status === "od"
+                                    ? { label: "OD", cls: "bg-amber-50 text-amber-900 border-amber-200", icon: Clock }
+                                    : p.status === "late"
+                                      ? { label: "Late", cls: "bg-sky-50 text-sky-800 border-sky-200", icon: Clock }
+                                      : { label: "Not marked", cls: "bg-slate-50 text-slate-600 border-dashed border-slate-300", icon: AlertCircle };
+                            const PillIcon = pill.icon;
+                            return (
+                              <div
+                                key={p.key}
+                                className={`flex items-center justify-between gap-3 px-5 py-3 ${
+                                  p.status === "absent" ? "bg-rose-50/40" : p.status === "not_marked" ? "bg-slate-50/40" : "bg-white"
+                                }`}
+                              >
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-center gap-2">
+                                    <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">P{idx + 1}</span>
+                                    <span className="text-sm font-semibold text-slate-900 truncate">{p.course}</span>
+                                  </div>
+                                  <p className="text-xs text-slate-500 mt-0.5 tabular-nums truncate">
+                                    {p.time} · {p.markedByMentor ? `Marked by ${p.mentorName}` : `Mentor: ${p.mentorName}`}
+                                  </p>
+                                  {p.notes && (
+                                    <p className="text-xs text-slate-600 mt-0.5">{p.notes}</p>
+                                  )}
+                                </div>
+                                <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border shrink-0 ${pill.cls}`}>
+                                  <PillIcon className="h-3.5 w-3.5" />
+                                  {pill.label}
+                                </span>
+                              </div>
+                            );
+                          })
+                        )}
+                      </div>
+
+                      <div className="flex items-center justify-between gap-3 px-5 py-3 border-t border-slate-100 bg-white shrink-0">
+                        <p className="text-xs font-semibold text-slate-600 tabular-nums">
+                          {totalMarked === 0 && periods.length > 0
+                            ? `${unmarkedCount} not marked`
+                            : `${pCount} Present · ${aCount} Absent${odCount ? ` · ${odCount} OD` : ""}${lateCount ? ` · ${lateCount} Late` : ""}${unmarkedCount ? ` · ${unmarkedCount} Not marked` : ""}`}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedAttendanceDate(null)}
+                          className="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer transition-colors"
+                        >
+                          Close
+                        </button>
+                      </div>
+                    </Dialog>
+                  );
+                })()}
               </div>
 
               {/* My Schedule Card */}
@@ -2349,7 +2762,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                             I
                           </div>
                           <div className="min-w-0">
-                            <span className="text-xs font-black text-zinc-900 block truncate">{todayInterview.subject}</span>
+                            <span className="text-xs font-black text-slate-900 block truncate">{todayInterview.subject}</span>
                             <span className="text-[10px] text-amber-800 block truncate font-semibold mt-0.5">
                               Evaluator: {evaluator} • {timing} {isInternal ? "• In-Person" : ""}
                             </span>
@@ -2361,7 +2774,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                               href={meetLink}
                               target="_blank"
                               rel="noreferrer"
-                              className="px-2.5 py-1 bg-zinc-900 hover:bg-zinc-800 text-white border border-white/10 rounded-lg text-[9.5px] font-black inline-flex items-center gap-1 shadow-2xs"
+                              className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-white border border-white/10 rounded-lg text-[9.5px] font-black inline-flex items-center gap-1 shadow-2xs"
                             >
                               <Video className="w-3 h-3" /> Join Room
                             </a>
@@ -2425,29 +2838,29 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
             || effectiveWeekDates[0];
 
           return (
-            <div className="bg-white dark:bg-[var(--surface-0)] border border-slate-100 dark:border-white/5 rounded-2xl p-4 md:p-6 space-y-4 shadow-card">
-              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 dark:border-white/5 pb-3">
+            <div className="bg-white border border-slate-100 rounded-2xl p-4 md:p-6 space-y-4 shadow-card">
+              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-3">
                 <div>
                   <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wider">Weekly Class Timetable</h2>
                 </div>
 
-                <div className="flex items-center gap-1 bg-slate-100 dark:bg-white/5 p-1 rounded-xl border border-slate-200/60 dark:border-white/10 shadow-inner shrink-0">
+                <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200/60 shadow-inner shrink-0">
                   <button
                     type="button"
                     onClick={() => setWeekOffset(weekOffset - 1)}
-                    className="min-h-[36px] min-w-[36px] p-2 hover:bg-white dark:hover:bg-white/10 rounded-lg text-slate-600 dark:text-slate-300 hover:text-amber-600 transition-all cursor-pointer flex items-center justify-center"
+                    className="min-h-[36px] min-w-[36px] p-2 hover:bg-white rounded-lg text-slate-600 hover:text-amber-600 transition-all cursor-pointer flex items-center justify-center"
                     title="Previous Week"
                     aria-label="Previous Week"
                   >
                     <ChevronLeft className="h-4 w-4" />
                   </button>
-                  <span className="text-xs font-bold text-slate-800 dark:text-slate-200 px-3 min-w-[130px] text-center select-none font-sans">
+                  <span className="text-xs font-bold text-slate-800 px-3 min-w-[130px] text-center select-none font-sans">
                     {weekOffset === 0 ? "Current Week" : `${effectiveWeekDates[0]?.formatted} – ${effectiveWeekDates[effectiveWeekDates.length - 1]?.formatted}`}
                   </span>
                   <button
                     type="button"
                     onClick={() => setWeekOffset(weekOffset + 1)}
-                    className="min-h-[36px] min-w-[36px] p-2 hover:bg-white dark:hover:bg-white/10 rounded-lg text-slate-600 dark:text-slate-300 hover:text-amber-600 transition-all cursor-pointer flex items-center justify-center"
+                    className="min-h-[36px] min-w-[36px] p-2 hover:bg-white rounded-lg text-slate-600 hover:text-amber-600 transition-all cursor-pointer flex items-center justify-center"
                     title="Next Week"
                     aria-label="Next Week"
                   >
@@ -2476,11 +2889,11 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                           isSelected
                             ? "bg-amber-600 text-white border-amber-600 shadow-sm"
                             : isToday
-                            ? "bg-amber-50 text-amber-900 border-amber-300 dark:bg-amber-950/30 dark:text-amber-200 dark:border-amber-800"
-                            : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 dark:bg-[var(--surface-well)] dark:text-slate-300 dark:border-white/10"
+                            ? "bg-amber-50 text-amber-900 border-amber-300"
+                            : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
                         }`}
                       >
-                        <span className={`text-xs font-extrabold uppercase leading-none ${isSelected ? "text-white" : "text-slate-900 dark:text-white"}`}>
+                        <span className={`text-xs font-extrabold uppercase leading-none ${isSelected ? "text-white" : "text-slate-900"}`}>
                           {date.day.slice(0, 3)}
                         </span>
                         <span className={`text-[10px] font-bold mt-1 leading-none ${isSelected ? "text-amber-100" : "text-slate-500"}`}>
@@ -2508,7 +2921,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                     <div className="space-y-3">
                       <div className="flex items-center justify-between px-1">
                         <div className="flex items-center gap-2">
-                          <span className="text-sm font-black text-slate-900 dark:text-white">
+                          <span className="text-sm font-black text-slate-900">
                             {activeMobileDate.day}
                           </span>
                           <span className="text-xs text-slate-500 font-semibold">
@@ -2523,8 +2936,8 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                       </div>
 
                       {isHoliday && (
-                        <div className="p-4 rounded-xl border border-dashed border-rose-200 bg-rose-50/60 dark:bg-rose-950/20 text-center">
-                          <p className="text-xs font-black uppercase text-rose-700 dark:text-rose-400">Campus Holiday</p>
+                        <div className="p-4 rounded-xl border border-dashed border-rose-200 bg-rose-50/60 text-center">
+                          <p className="text-xs font-black uppercase text-rose-700">Campus Holiday</p>
                           <p className="text-xs text-rose-600 mt-1">{dayConfig?.notes || "No Classes Scheduled"}</p>
                         </div>
                       )}
@@ -2534,7 +2947,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                           {rows.map((col, idx) => {
                             if (col.type === "break" || col.type === "lunch") {
                               return (
-                                <div key={`m-break-${idx}`} className="py-2 px-3 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-dashed border-slate-200 dark:border-slate-700/50 flex items-center justify-between text-xs text-slate-500">
+                                <div key={`m-break-${idx}`} className="py-2 px-3 rounded-lg bg-slate-50 border border-dashed border-slate-200 flex items-center justify-between text-xs text-slate-500">
                                   <span className="font-bold uppercase tracking-wider">{col.label}</span>
                                   <span className="text-[11px] font-medium">{formatTimeLabel(col.timeRange)}</span>
                                 </div>
@@ -2573,18 +2986,18 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                               const evaluatorName = mySlot?.mentor_name || interviewForSlot.mentor_name || "Faculty Evaluator";
 
                               return (
-                                <div key={`m-slot-${time}`} className="p-3.5 rounded-xl border border-amber-200 dark:border-zinc-800/60 bg-amber-50/70 dark:bg-zinc-900/30 space-y-2">
+                                <div key={`m-slot-${time}`} className="p-3.5 rounded-xl border border-amber-200 bg-amber-50/70 space-y-2">
                                   <div className="flex items-center justify-between">
-                                    <span className="text-xs font-bold text-amber-800 dark:text-amber-400 font-mono">
+                                    <span className="text-xs font-bold text-amber-800 font-mono">
                                       {formatTimeLabel(time)}
                                     </span>
-                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-amber-100 text-zinc-900 border border-amber-200">
+                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-amber-100 text-slate-900 border border-amber-200">
                                       Interview ({interviewForSlot.type?.toUpperCase() || "EXTERNAL"})
                                     </span>
                                   </div>
                                   <div>
-                                    <p className="text-sm font-extrabold text-zinc-900 dark:text-amber-400">{interviewForSlot.subject}</p>
-                                    <p className="text-xs text-amber-800 dark:text-amber-400 font-medium mt-0.5">Evaluator: {evaluatorName}</p>
+                                    <p className="text-sm font-extrabold text-slate-900">{interviewForSlot.subject}</p>
+                                    <p className="text-xs text-amber-800 font-medium mt-0.5">Evaluator: {evaluatorName}</p>
                                   </div>
                                   <div className="flex items-center justify-between pt-2 border-t border-amber-200/60">
                                     {!isInternal && meetLink ? (
@@ -2597,7 +3010,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                                         <Video className="w-3.5 h-3.5" /> Join GMeet
                                       </a>
                                     ) : (
-                                      <span className="text-xs font-medium text-amber-800 dark:text-amber-400 font-mono">
+                                      <span className="text-xs font-medium text-amber-800 font-mono">
                                         {isInternal ? "In-Person Campus Session" : (mySlot?.slot_start_time || "Time TBA")}
                                       </span>
                                     )}
@@ -2614,21 +3027,21 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                             if (cellData?.type === "exam") {
                               const examInfo = cellData.exam;
                               return (
-                                <div key={`m-slot-${time}`} className="p-3.5 rounded-xl border border-amber-200 dark:border-zinc-800 bg-amber-50/70 dark:bg-zinc-900/30 space-y-2">
+                                <div key={`m-slot-${time}`} className="p-3.5 rounded-xl border border-amber-200 bg-amber-50/70 space-y-2">
                                   <div className="flex items-center justify-between">
-                                    <span className="text-xs font-bold text-amber-800 dark:text-amber-400 font-mono">
+                                    <span className="text-xs font-bold text-amber-800 font-mono">
                                       {examInfo?.session_time || formatTimeLabel(time)}
                                     </span>
-                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-zinc-900 text-white">
+                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-slate-900 text-white">
                                       Exam: {examInfo?.exam_type || "Assessment"}
                                     </span>
                                   </div>
                                   <div>
-                                    <p className="text-sm font-extrabold text-zinc-900 dark:text-amber-400">
+                                    <p className="text-sm font-extrabold text-slate-900">
                                       {examInfo?.subject_name || cellData.config?.notes || "Assessment Session"}
                                     </p>
                                     {examInfo?.hall_room && (
-                                      <p className="text-xs text-amber-800 dark:text-amber-400 font-medium mt-0.5">
+                                      <p className="text-xs text-amber-800 font-medium mt-0.5">
                                         Room: {examInfo.hall_room}
                                       </p>
                                     )}
@@ -2648,7 +3061,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
                             if (!cellData || !cellData.slot) {
                               return (
-                                <div key={`m-slot-${time}`} className="p-3 rounded-xl border border-dashed border-slate-200 dark:border-white/10 bg-slate-50/50 dark:bg-white/[0.02] flex items-center justify-between text-xs text-slate-400">
+                                <div key={`m-slot-${time}`} className="p-3 rounded-xl border border-dashed border-slate-200 bg-slate-50/50 flex items-center justify-between text-xs text-slate-400">
                                   <span className="font-mono font-medium">{formatTimeLabel(time)}</span>
                                   <span className="italic font-medium">Free Period</span>
                                 </div>
@@ -2660,25 +3073,25 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                             const locationStr = cellData.slot.location ? cellData.slot.location : "Classroom";
 
                             return (
-                              <div key={`m-slot-${time}`} className="p-3.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[var(--surface-2)] shadow-xs space-y-2">
+                              <div key={`m-slot-${time}`} className="p-3.5 rounded-xl border border-slate-200 bg-white shadow-xs space-y-2">
                                 <div className="flex items-center justify-between">
-                                  <span className="text-xs font-bold text-slate-500 dark:text-slate-400 font-mono">
+                                  <span className="text-xs font-bold text-slate-500 font-mono">
                                     {formatTimeLabel(time)}
                                   </span>
-                                  <span className="flex items-center gap-1 text-xs text-slate-600 dark:text-slate-300 font-semibold bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 px-2 py-0.5 rounded-md">
+                                  <span className="flex items-center gap-1 text-xs text-slate-600 font-semibold bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-md">
                                     <MapPin className="h-3 w-3 shrink-0 text-slate-400" />
                                     {locationStr}
                                   </span>
                                 </div>
                                 <div>
-                                  <h3 className="text-sm font-extrabold text-amber-600 dark:text-amber-400 leading-snug">
+                                  <h3 className="text-sm font-extrabold text-amber-600 leading-snug">
                                     {subjectTitle}
                                   </h3>
-                                  <p className="text-xs text-slate-600 dark:text-slate-400 font-medium mt-0.5">
+                                  <p className="text-xs text-slate-600 font-medium mt-0.5">
                                     Faculty: {mentorName}
                                   </p>
                                 </div>
-                                <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-white/5">
+                                <div className="flex items-center justify-between pt-2 border-t border-slate-100">
                                   <span className="text-[11px] text-slate-400">Attendance</span>
                                   {cellData.attendance ? (
                                     <span className={`px-2 py-0.5 rounded text-xs font-black uppercase ${
@@ -2703,28 +3116,28 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               </div>
 
               {/* Desktop Timetable Matrix (hidden md:block) */}
-              <div className="hidden md:block overflow-auto max-h-[70vh] rounded-xl border border-slate-200 dark:border-white/10 shadow-sm relative no-scrollbar">
+              <div className="hidden md:block overflow-x-auto rounded-xl border border-slate-200 shadow-sm relative no-scrollbar">
                 <table className="w-full table-fixed border-collapse text-left min-w-[800px]">
                   <thead>
-                    <tr className="text-xs text-slate-500 dark:text-slate-300 font-bold uppercase">
-                      <th className="sticky top-0 left-0 z-30 p-4 w-[12%] text-slate-700 dark:text-slate-200 bg-slate-100/95 dark:bg-[var(--surface-well)] backdrop-blur-xs border-r border-b border-slate-200 dark:border-white/5">Day / Date</th>
+                    <tr className="text-xs text-slate-500 font-bold uppercase">
+                      <th className="sticky top-0 left-0 z-30 p-4 w-[12%] text-slate-700 bg-slate-100/95 backdrop-blur-xs border-r border-b border-slate-200">Day / Date</th>
                       {(() => {
                         let slotCounter = 0;
                         return rows.map((col, idx) => {
                           if (col.type === "break" || col.type === "lunch") {
                             return (
-                              <th key={idx} className="sticky top-0 z-20 p-4 text-xs font-bold text-slate-400 dark:text-slate-400 uppercase tracking-wider text-center select-none bg-slate-50/95 dark:bg-[var(--surface-0)] backdrop-blur-xs border-b border-slate-200 dark:border-white/5 w-[8%]">
+                              <th key={idx} className="sticky top-0 z-20 p-4 text-xs font-bold text-slate-400 uppercase tracking-wider text-center select-none bg-slate-50/95 backdrop-blur-xs border-b border-slate-200 w-[8%]">
                                 <div>{col.label}</div>
-                                <div className="text-[10px] text-slate-400 dark:text-slate-400 font-normal mt-0.5">{formatTimeLabel(col.timeRange)}</div>
+                                <div className="text-[10px] text-slate-400 font-normal mt-0.5">{formatTimeLabel(col.timeRange)}</div>
                               </th>
                             );
                           }
                           if (col.type === "slot") {
                             slotCounter++;
                             return (
-                              <th key={col.time} className="sticky top-0 z-20 p-4 text-xs font-bold text-slate-700 dark:text-slate-200 bg-slate-50/95 dark:bg-[var(--surface-well)] backdrop-blur-xs border-b border-slate-200 dark:border-white/5 w-[12%]">
+                              <th key={col.time} className="sticky top-0 z-20 p-4 text-xs font-bold text-slate-700 bg-slate-50/95 backdrop-blur-xs border-b border-slate-200 w-[12%]">
                                 <div>Period {slotCounter}</div>
-                                <div className="text-[11px] text-slate-400 dark:text-slate-400 font-normal mt-0.5">{formatTimeLabel(col.time)}</div>
+                                <div className="text-[11px] text-slate-400 font-normal mt-0.5">{formatTimeLabel(col.time)}</div>
                               </th>
                             );
                           }
@@ -2733,7 +3146,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                       })()}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-white/5 bg-white dark:bg-[var(--surface-0)]">
+                  <tbody className="divide-y divide-slate-100 bg-white">
                     {effectiveWeekDates.map((date) => {
                       const dayConfig = dailyConfigsList.find((c: any) => c.dateStr === date.dateStr);
                       const isHighlighted = highlightedDate === date.dateStr;
@@ -2743,14 +3156,14 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                           key={date.day}
                           id={`date-row-${date.dateStr}`}
                           className={`h-24 transition-all duration-500 ${isHighlighted
-                            ? "bg-amber-500/10 dark:bg-amber-950/30 ring-2 ring-amber-500 ring-inset shadow-md"
-                            : "hover:bg-slate-50/10 dark:hover:bg-white/[0.02]"
+                            ? "bg-amber-500/10 ring-2 ring-amber-500 ring-inset shadow-md"
+                            : "hover:bg-slate-50/10"
                             }`}
                         >
                           {/* First Cell: Day / Date */}
-                          <td className="sticky left-0 z-10 p-3 text-xs font-bold text-slate-700 dark:text-slate-200 border-r border-slate-200 dark:border-white/5 bg-slate-50/95 dark:bg-[var(--surface-well)] backdrop-blur-xs align-middle">
+                          <td className="sticky left-0 z-10 p-3 text-xs font-bold text-slate-700 border-r border-slate-200 bg-slate-50/95 backdrop-blur-xs align-middle">
                             <div className="flex flex-col justify-center items-center">
-                              <span className="text-sm font-black text-slate-900 dark:text-white leading-none">{date.day}</span>
+                              <span className="text-sm font-black text-slate-900 leading-none">{date.day}</span>
                               <span className="text-[10px] text-slate-400 font-extrabold uppercase mt-1 leading-none">{date.formatted}</span>
                               {dayConfig?.day_type === "holiday" && (
                                 <span className="mt-1.5 px-1.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-rose-100 text-rose-700 border border-rose-200 shrink-0" title={dayConfig.notes || "Holiday"}>
@@ -2791,7 +3204,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                               return (
                                 <td
                                   key={`break-${cIdx}`}
-                                  className="p-2 text-center text-xs font-extrabold text-slate-500 bg-slate-50/5 uppercase tracking-widest italic select-none border-r border-slate-100 dark:border-white/5 last:border-r-0 align-middle"
+                                  className="p-2 text-center text-xs font-extrabold text-slate-500 bg-slate-50/5 uppercase tracking-widest italic select-none border-r border-slate-100 last:border-r-0 align-middle"
                                 >
                                   {col.label}
                                 </td>
@@ -2838,10 +3251,10 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                               const slotTiming = mySlot?.slot_start_time || interviewForSlot.preferred_start_time || "Time TBA";
 
                               return (
-                                <td key={time} className="p-1.5 h-24 border-r border-slate-100 dark:border-white/5 last:border-r-0 align-top bg-white dark:bg-[var(--surface-0)]">
+                                <td key={time} className="p-1.5 h-24 border-r border-slate-100 last:border-r-0 align-top bg-white">
                                   <div className={`h-full flex flex-col justify-between p-2 rounded-xl border text-xs shadow-xs transition-all ${isCompleted
                                     ? "bg-emerald-50/80 border-emerald-300 text-emerald-950"
-                                    : "bg-amber-50/80 border-amber-200 text-zinc-900 hover:shadow-sm"
+                                    : "bg-amber-50/80 border-amber-200 text-slate-900 hover:shadow-sm"
                                     }`}>
                                     <div>
                                       <div className="flex flex-wrap items-center gap-1 mb-1 max-w-full">
@@ -2849,7 +3262,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                                           INTERVIEW ({interviewForSlot.type?.toUpperCase() || "EXTERNAL"})
                                         </span>
                                       </div>
-                                      <div className="font-extrabold text-xs leading-tight mb-1 text-zinc-900 line-clamp-1" title={interviewForSlot.subject}>
+                                      <div className="font-extrabold text-xs leading-tight mb-1 text-slate-900 line-clamp-1" title={interviewForSlot.subject}>
                                         {interviewForSlot.subject}
                                       </div>
                                       <div className="text-[10px] text-amber-800 font-semibold truncate leading-none">
@@ -2884,9 +3297,9 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
                             if (cellData?.type === "holiday") {
                               return (
-                                <td key={time} className="p-1.5 h-24 border-r border-slate-100 dark:border-white/5 last:border-r-0 align-middle bg-rose-50/10 dark:bg-rose-950/5">
-                                  <div className="h-full flex flex-col items-center justify-center p-2 rounded-xl border border-dashed border-rose-200 dark:border-rose-900/40 bg-rose-50/50 dark:bg-rose-950/20 text-center">
-                                    <span className="text-[10px] font-black uppercase text-rose-700 dark:rose-400">College Holiday</span>
+                                <td key={time} className="p-1.5 h-24 border-r border-slate-100 last:border-r-0 align-middle bg-rose-50/10">
+                                  <div className="h-full flex flex-col items-center justify-center p-2 rounded-xl border border-dashed border-rose-200 bg-rose-50/50 text-center">
+                                    <span className="text-[10px] font-black uppercase text-rose-700">College Holiday</span>
                                     <span className="text-[10px] text-rose-500 font-medium truncate max-w-full mt-0.5">{cellData.config?.notes || "No Classes Scheduled"}</span>
                                   </div>
                                 </td>
@@ -2895,13 +3308,13 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
                             if (cellData?.type === "event") {
                               return (
-                                <td key={time} className="p-1.5 h-24 border-r border-slate-100 dark:border-white/5 last:border-r-0 align-top bg-amber-50/15 dark:bg-amber-950/5">
-                                  <div className="h-full flex flex-col justify-between p-2 rounded-xl border border-amber-200 dark:border-amber-900/40 bg-amber-50/60 dark:bg-amber-950/20 shadow-xs">
+                                <td key={time} className="p-1.5 h-24 border-r border-slate-100 last:border-r-0 align-top bg-amber-50/15">
+                                  <div className="h-full flex flex-col justify-between p-2 rounded-xl border border-amber-200 bg-amber-50/60 shadow-xs">
                                     <div>
                                       <span className="px-1.5 py-0.5 rounded bg-amber-200/80 border border-amber-300 text-[10px] font-black text-amber-800 uppercase tracking-wide">
                                         CAMPUS EVENT
                                       </span>
-                                      <div className="text-[11px] font-bold text-amber-950 dark:text-amber-200 mt-1 line-clamp-1">
+                                      <div className="text-[11px] font-bold text-amber-950 mt-1 line-clamp-1">
                                         {cellData.config?.notes || "Campus Activity"}
                                       </div>
                                     </div>
@@ -2926,25 +3339,25 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                             if (cellData?.type === "exam") {
                               const examInfo = cellData.exam;
                               return (
-                                <td key={time} className="p-1.5 h-24 border-r border-slate-100 dark:border-white/5 last:border-r-0 align-top bg-amber-50/20 dark:bg-zinc-900/10">
-                                  <div className="h-full flex flex-col justify-between p-2 rounded-xl border border-amber-200 dark:border-zinc-800/60 bg-amber-50/70 dark:bg-zinc-900/30 shadow-xs">
+                                <td key={time} className="p-1.5 h-24 border-r border-slate-100 last:border-r-0 align-top bg-amber-50/20">
+                                  <div className="h-full flex flex-col justify-between p-2 rounded-xl border border-amber-200 bg-amber-50/70 shadow-xs">
                                     <div>
                                       <div className="flex items-center justify-between gap-1 mb-1">
-                                        <span className="px-1.5 py-0.5 rounded bg-zinc-900 text-[10px] font-black text-white uppercase tracking-wider">
+                                        <span className="px-1.5 py-0.5 rounded bg-slate-900 text-[10px] font-black text-white uppercase tracking-wider">
                                           {examInfo?.exam_type || "EXAMINATION"}
                                         </span>
                                         {examInfo?.hall_room && (
-                                          <span className="text-[10px] font-bold text-amber-800 dark:text-amber-400 truncate max-w-[80px]">
+                                          <span className="text-[10px] font-bold text-amber-800 truncate max-w-[80px]">
                                             {examInfo.hall_room}
                                           </span>
                                         )}
                                       </div>
-                                      <div className="text-xs font-extrabold text-zinc-900 dark:text-amber-400 line-clamp-1 leading-tight">
+                                      <div className="text-xs font-extrabold text-slate-900 line-clamp-1 leading-tight">
                                         {examInfo?.subject_name || cellData.config?.notes || "Assessment Session"}
                                       </div>
                                     </div>
-                                    <div className="flex items-center justify-between text-[10px] mt-1 pt-1 border-t border-amber-200/60 dark:border-zinc-800/40 font-black uppercase">
-                                      <span className="text-amber-800 dark:text-amber-400 font-mono">
+                                    <div className="flex items-center justify-between text-[10px] mt-1 pt-1 border-t border-amber-200/60 font-black uppercase">
+                                      <span className="text-amber-800 font-mono">
                                         {examInfo?.session_time || formatTimeLabel(time)}
                                       </span>
                                       {cellData.attendance ? (
@@ -2964,18 +3377,18 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                             }
 
                             return (
-                              <td key={time} className="p-1.5 h-24 border-r border-slate-100 dark:border-white/5 last:border-r-0 align-top bg-white dark:bg-[var(--surface-0)]">
+                              <td key={time} className="p-1.5 h-24 border-r border-slate-100 last:border-r-0 align-top bg-white">
                                 {!cellData || !cellData.slot ? (
                                   <div className="h-full flex items-center justify-center text-xs text-slate-400 italic border border-dashed border-slate-100 rounded-xl bg-slate-50/30">
                                     Free Period
                                   </div>
                                 ) : (
-                                  <div className="h-full flex flex-col justify-between p-2 rounded-xl border border-slate-100 dark:border-white/8 bg-slate-50/20 dark:bg-[var(--surface-2)] shadow-sm relative overflow-hidden">
+                                  <div className="h-full flex flex-col justify-between p-2 rounded-xl border border-slate-100 bg-slate-50/20 shadow-sm relative overflow-hidden">
                                     <div className="space-y-1">
                                       <div className="text-xs font-extrabold text-amber-600 truncate" title={cellData.handover?.course || cellData.slot.course}>
                                         {cellData.handover?.course || cellData.slot.course}
                                       </div>
-                                      <div className="text-[10px] text-slate-400 dark:text-slate-300 font-bold truncate">
+                                      <div className="text-[10px] text-slate-400 font-bold truncate">
                                         {cellData.handover ? (
                                           <span className="text-slate-700 font-extrabold">{cellData.handover.coverStaffName}</span>
                                         ) : (
@@ -2985,7 +3398,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                                     </div>
 
                                     <div className="flex justify-between items-center text-[10px] mt-2 border-t border-slate-100 pt-1.5">
-                                      <span className="flex items-center gap-0.5 text-slate-500 dark:text-slate-300 font-semibold bg-white dark:bg-[var(--surface-2)] border border-slate-200 dark:border-white/10 px-1 rounded">
+                                      <span className="flex items-center gap-0.5 text-slate-500 font-semibold bg-white border border-slate-200 px-1 rounded">
                                         <MapPin className="h-2 w-2 shrink-0" />
                                         {cellData.slot.location ? cellData.slot.location.split(" ")[0] : "Class"}
                                       </span>
@@ -3000,7 +3413,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                                           {cellData.attendance.status}
                                         </span>
                                       ) : (
-                                        <span className="text-[10px] text-slate-400 dark:text-slate-300 italic">Unmarked</span>
+                                        <span className="text-[10px] text-slate-400 italic">Unmarked</span>
                                       )}
                                     </div>
                                   </div>
@@ -3026,7 +3439,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
             <div className="bg-white border border-slate-100 rounded-2xl p-6 shadow-card space-y-4">
               <div className="flex items-center justify-between border-b border-slate-100 pb-4">
                 <div>
-                  <h2 className="text-base font-black text-slate-900">My Interview Sessions &amp; Evaluation Marks</h2>
+                  <h2 className="text-base font-black text-slate-900">Interview Sessions & Marks</h2>
                   <p className="text-xs text-slate-400 font-medium mt-0.5">
                     View scheduled interview dates, evaluator ratings (Communication, Technical, Content, Confidence), questions asked, and clearance status.
                   </p>
@@ -3036,7 +3449,10 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               {(() => {
                 const myCohortInterviews = (interviews || []).filter((inv: any) =>
                   inv.status !== "cancelled" && inv.status !== "declined" && (
-                    (inv.class_group && inv.class_group.toLowerCase().trim() === currentStudent.classGroup?.toLowerCase().trim()) ||
+                    (inv.class_group && currentStudent.classGroup && (
+                      inv.class_group.toLowerCase().trim() === currentStudent.classGroup.toLowerCase().trim() ||
+                      isCohortMatching(inv.class_group, currentStudent.classGroup, coursesList, subjectsList)
+                    )) ||
                     (inv.student_slots && inv.student_slots.some((s: any) => s.student_id === currentStudent.id)) ||
                     inv.student_id === currentStudent.id
                   )
@@ -3112,7 +3528,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                                     href={meetLink}
                                     target="_blank"
                                     rel="noreferrer"
-                                    className="inline-flex items-center gap-1 bg-zinc-900 hover:bg-zinc-800 text-white border border-white/10 text-[11px] font-black px-3 py-1.5 rounded-lg transition-all shadow-2xs"
+                                    className="inline-flex items-center gap-1 bg-slate-900 hover:bg-slate-800 text-white border border-white/10 text-[11px] font-black px-3 py-1.5 rounded-lg transition-all shadow-2xs"
                                   >
                                     <Sparkles className="w-3.5 h-3.5" /> Join Live Google Meet
                                   </a>
@@ -3197,7 +3613,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                               )}
                             </div>
                           ) : isAllocated ? (
-                            <div className="p-3 bg-zinc-50 border border-zinc-200 rounded-xl text-center text-[11px] font-bold text-amber-800">
+                            <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-center text-[11px] font-bold text-amber-800">
                               Scheduled & Ready — Awaiting Evaluation by {assignedMentor}
                             </div>
                           ) : null}
@@ -3355,7 +3771,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-3.5">
                   <div className="flex items-center gap-2.5">
-                    <div className="h-9 w-9 rounded-xl bg-zinc-100 border border-zinc-200 flex items-center justify-center text-amber-500">
+                    <div className="h-9 w-9 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-amber-500">
                       <BookOpen className="h-5 w-5" />
                     </div>
                     <div>
@@ -3381,7 +3797,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                         type="button"
                         onClick={() => setExamSubTab("results")}
                         className={`px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${examSubTab === "results"
-                          ? "bg-zinc-900 text-white shadow-xs"
+                          ? "bg-slate-900 text-white shadow-xs"
                           : "text-slate-500 hover:text-slate-800"
                           }`}
                       >
@@ -3391,7 +3807,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                         type="button"
                         onClick={() => setExamSubTab("schedule")}
                         className={`px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${examSubTab === "schedule"
-                          ? "bg-zinc-900 text-white shadow-xs"
+                          ? "bg-slate-900 text-white shadow-xs"
                           : "text-slate-500 hover:text-slate-800"
                           }`}
                       >
@@ -3409,7 +3825,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                         <span className="text-[9px] font-black uppercase tracking-wider text-amber-800">Evaluated Tests</span>
                         <Award className="h-4 w-4 text-amber-500" />
                       </div>
-                      <span className="text-xl font-black text-zinc-950 mt-1 block">{displayMarks.length}</span>
+                      <span className="text-xl font-black text-slate-950 mt-1 block">{displayMarks.length}</span>
                       <span className="text-[10px] text-amber-600 font-medium">Recorded scorecards</span>
                     </div>
                     <div className="p-3.5 bg-emerald-50/80 border border-emerald-200 rounded-xl">
@@ -3443,7 +3859,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                         <span className="text-[9px] font-black uppercase tracking-wider text-amber-800">Cumulative Score</span>
                         <Percent className="h-4 w-4 text-amber-700" />
                       </div>
-                      <span className="text-xl font-black text-zinc-900 mt-1 block">{overallPct}%</span>
+                      <span className="text-xl font-black text-slate-900 mt-1 block">{overallPct}%</span>
                       <span className="text-[10px] text-amber-800 font-medium">
                         {totalMarks.toFixed(0)} / {totalMaxMarks.toFixed(0)} Total Marks
                       </span>
@@ -3464,7 +3880,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                           type="button"
                           onClick={() => setMarksTypeFilter("all")}
                           className={`px-2.5 py-1 rounded-lg text-xs font-extrabold transition-all cursor-pointer ${marksTypeFilter === "all"
-                            ? "bg-zinc-900 text-white shadow-2xs ring-1 ring-zinc-800"
+                            ? "bg-slate-900 text-white shadow-2xs ring-1 ring-slate-800"
                             : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                             }`}
                         >
@@ -3478,7 +3894,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                               type="button"
                               onClick={() => setMarksTypeFilter(t)}
                               className={`px-2.5 py-1 rounded-lg text-xs font-extrabold transition-all cursor-pointer ${marksTypeFilter === t
-                                ? "bg-zinc-900 text-white shadow-2xs ring-1 ring-zinc-800"
+                                ? "bg-slate-900 text-white shadow-2xs ring-1 ring-slate-800"
                                 : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                                 }`}
                             >
@@ -3540,13 +3956,13 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                           {/* Group Header */}
                           <div className="p-4 sm:p-5 bg-gradient-to-r from-slate-50 via-amber-50/20 to-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
                             <div className="flex items-center gap-3">
-                              <div className="h-10 w-10 rounded-xl bg-zinc-900 text-amber-400 flex items-center justify-center font-black text-xs shadow-xs uppercase">
+                              <div className="h-10 w-10 rounded-xl bg-slate-900 text-amber-400 flex items-center justify-center font-black text-xs shadow-xs uppercase">
                                 {group.type.slice(0, 4)}
                               </div>
                               <div>
                                 <div className="flex items-center gap-2 flex-wrap">
                                   <h3 className="text-sm font-black text-slate-900 tracking-tight">{group.type}</h3>
-                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-zinc-100 text-zinc-900 border border-zinc-200">
+                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-slate-100 text-slate-900 border border-slate-200">
                                     {group.evalCount} / {group.totalSubjects} Evaluated
                                   </span>
                                   {group.pct !== null && (
@@ -3919,7 +4335,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
                 <div>
                   <div className="flex items-center gap-2">
-                    <div className="h-8 w-8 rounded-xl bg-zinc-100 border border-zinc-200 flex items-center justify-center text-amber-500 shrink-0">
+                    <div className="h-8 w-8 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-amber-500 shrink-0">
                       <BookOpen className="h-4 w-4" />
                     </div>
                     <h2 className="text-base font-black text-slate-900 tracking-tight">
@@ -3999,7 +4415,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                       type="button"
                       onClick={() => setSelectedMaterialUnit(unitNum)}
                       className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all cursor-pointer ${selectedMaterialUnit === unitNum
-                        ? "bg-zinc-900 text-white shadow-xs"
+                        ? "bg-slate-900 text-white shadow-xs"
                         : "text-slate-500 hover:text-slate-900"
                         }`}
                     >
@@ -4078,8 +4494,8 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                     <h3 className="text-sm font-black text-slate-800">No Study Materials Found</h3>
                     <p className="text-xs text-slate-400 max-w-md mx-auto">
                       {selectedMaterialUnit !== "all"
-                        ? `No uploads found for Unit ${selectedMaterialUnit} in ${selectedMaterialSubject}. Try switching to another unit or filter.`
-                        : `Faculty has not yet published materials for ${selectedMaterialSubject}. Check back soon.`}
+                        ? `No uploads for Unit ${selectedMaterialUnit} in ${selectedMaterialSubject}. Try another unit or filter.`
+                        : `No materials published for ${selectedMaterialSubject}. Check back soon.`}
                     </p>
                   </div>
                 );
@@ -4158,7 +4574,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                                   toast(`Downloading "${mat.title}" (${mat.file_size || "PDF"})`, "success");
                                 }
                               }}
-                              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white border border-white/10 text-xs font-bold shadow-xs cursor-pointer transition-all hover:scale-105"
+                              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white border border-white/10 text-xs font-bold shadow-xs cursor-pointer transition-all hover:scale-105"
                             >
                               <Download className="h-3.5 w-3.5" />
                               <span>Download</span>
@@ -4328,13 +4744,13 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                         </div>
                         <div>
                           <label className="text-[11px] font-bold text-slate-600 block mb-1">Amount (₹)</label>
-                          <input aria-label="Amount (₹)" type="number" value={feePayAmount} onChange={e => setFeePayAmount(e.target.value)} max={feePayModal.amount - feePayModal.paid_amount} placeholder="Enter amount" className="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-sunken dark:bg-[var(--surface-well)] inset-shadow-well text-sm font-medium focus:outline-none focus:bg-white dark:focus:bg-[var(--surface-1)] focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500" />
+                          <input aria-label="Amount (₹)" type="number" value={feePayAmount} onChange={e => setFeePayAmount(e.target.value)} max={feePayModal.amount - feePayModal.paid_amount} placeholder="Enter amount" className="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-sunken inset-shadow-well text-sm font-medium focus:outline-none focus:bg-white focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500" />
                         </div>
                         <div>
                           <label className="text-[11px] font-bold text-slate-600 block mb-1">Payment Method</label>
                           <div className="grid grid-cols-2 gap-2">
                             {["online", "card"].map(m => (
-                              <button key={m} type="button" onClick={() => setFeePayMethod(m)} className={`py-2 rounded-xl text-xs font-bold transition-all cursor-pointer border capitalize ${feePayMethod === m ? "bg-slate-900 text-white border-slate-900 shadow-xs" : "bg-sunken text-slate-600 border-slate-200 inset-shadow-well hover:bg-white dark:hover:bg-[var(--surface-1)]"}`}>{m === "online" ? "UPI / Net Banking" : "Card Payment"}</button>
+                              <button key={m} type="button" onClick={() => setFeePayMethod(m)} className={`py-2 rounded-xl text-xs font-bold transition-all cursor-pointer border capitalize ${feePayMethod === m ? "bg-slate-900 text-white border-slate-900 shadow-xs" : "bg-sunken text-slate-600 border-slate-200 inset-shadow-well hover:bg-white"}`}>{m === "online" ? "UPI / Net Banking" : "Card Payment"}</button>
                             ))}
                           </div>
                         </div>
@@ -4475,17 +4891,17 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
             <div className="space-y-6 font-sans">
               {/* Category Switcher Banner: Academic vs Skill */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white border border-slate-100 rounded-2xl p-4 shadow-card">
-                <div className="flex items-center gap-2 p-1 bg-slate-100 rounded-xl border border-slate-200/80 w-fit">
+                <div className="flex flex-wrap items-center gap-1.5 p-1 bg-slate-100 rounded-xl border border-slate-200/80 w-fit">
                   <button
                     type="button"
                     onClick={() => setStudentTrackerCategory("academic")}
                     className={`px-4 py-2 rounded-lg text-xs font-black transition-all cursor-pointer flex items-center gap-2 ${studentTrackerCategory === "academic"
-                      ? "bg-zinc-900 text-white shadow-xs"
+                      ? "bg-white text-slate-900 shadow-xs"
                       : "text-slate-500 hover:text-slate-800"
                       }`}
                   >
                     <BookOpen className="h-4 w-4 text-amber-600" />
-                    <span>Academic Subjects (Quiz, Assessment, Assignment)</span>
+                    <span>Academic Subjects</span>
                   </button>
 
                   <button
@@ -4498,6 +4914,18 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                   >
                     <GraduationCap className="h-4 w-4 text-amber-600" />
                     <span>Skill Development Tasks</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setStudentTrackerCategory("assessment")}
+                    className={`px-4 py-2 rounded-lg text-xs font-black transition-all cursor-pointer flex items-center gap-2 ${studentTrackerCategory === "assessment"
+                      ? "bg-white text-slate-900 shadow-xs"
+                      : "text-slate-500 hover:text-slate-800"
+                      }`}
+                  >
+                    <FileText className="h-4 w-4 text-amber-600" />
+                    <span>Skill - Assessment</span>
                   </button>
                 </div>
 
@@ -4533,7 +4961,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                             type="button"
                             onClick={() => setStudentAcadSubject(sub.name)}
                             className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 border ${isSelected
-                              ? "bg-zinc-900 border-zinc-900 text-white shadow-xs"
+                              ? "bg-slate-900 border-slate-900 text-white shadow-xs"
                               : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
                               }`}
                           >
@@ -4552,7 +4980,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
                   {/* Academic tasks and saved marks for the selected subject */}
                   <div className="space-y-4">
-                    {academicWeeks.length === 0 && <p className="rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-500">No academic tasks or marks recorded for this subject yet.</p>}
+                    {academicWeeks.length === 0 && <p className="rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-500">No academic tasks or marks for this subject.</p>}
                     {academicWeeks.map(wk => {
                       const task = (weeklyAcademicTasks || []).find(
                         t => isCgMatch(t.class_group, currentStudent?.classGroup, currentStudent?.department) &&
@@ -4693,7 +5121,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                                             href={task.quiz_topic}
                                             target="_blank"
                                             rel="noreferrer"
-                                            className="inline-flex items-center gap-1 text-[11px] font-bold text-zinc-900 bg-amber-100/90 px-2 py-0.5 rounded hover:bg-amber-200 transition-colors"
+                                            className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-900 bg-amber-100/90 px-2 py-0.5 rounded hover:bg-amber-200 transition-colors"
                                           >
                                             <span>Open Quiz</span>
                                             <ExternalLink className="h-3 w-3" />
@@ -4711,7 +5139,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                                             href={task.assessment_topic}
                                             target="_blank"
                                             rel="noreferrer"
-                                            className="inline-flex items-center gap-1 text-[11px] font-bold text-zinc-900 bg-amber-50/90 px-2 py-0.5 rounded hover:bg-amber-100 transition-colors"
+                                            className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-900 bg-amber-50/90 px-2 py-0.5 rounded hover:bg-amber-100 transition-colors"
                                           >
                                             <span>Open Test Link</span>
                                             <ExternalLink className="h-3 w-3" />
@@ -4755,7 +5183,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                                 </>
                               ) : (
                                 <div className="py-4 text-center bg-slate-50/50 rounded-lg border border-dashed border-slate-200">
-                                  <p className="text-xs text-slate-400 font-medium">No guidelines assigned for Week {wk} yet.</p>
+                                  <p className="text-xs text-slate-400 font-medium">No guidelines for Week {wk}.</p>
                                 </div>
                               )}
                             </div>
@@ -4778,7 +5206,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                                 {/* Assessment Box */}
                                 <div className="p-3 bg-amber-50/40 border border-amber-200 rounded-xl space-y-1">
                                   <span className="text-[9px] font-extrabold text-amber-800 uppercase block">Assessment</span>
-                                  <div className="text-base font-black text-zinc-900">
+                                  <div className="text-base font-black text-slate-900">
                                     {asMarks !== undefined && asMarks !== null ? `${asMarks} / 10` : "—"}
                                   </div>
                                 </div>
@@ -4884,7 +5312,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                                         <button
                                           type="submit"
                                           disabled={submittingAcadMarks[wk]}
-                                          className="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 text-white border border-white/10 text-xs font-bold rounded-lg cursor-pointer transition-colors shadow-2xs disabled:opacity-50"
+                                          className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white border border-white/10 text-xs font-bold rounded-lg cursor-pointer transition-colors shadow-2xs disabled:opacity-50"
                                         >
                                           {submittingAcadMarks[wk] ? "Saving…" : "Submit Marks"}
                                         </button>
@@ -4915,6 +5343,16 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               )}
 
               {/* ────────────────────────────────────────────────────────────────────────── */}
+              {/* SUB-VIEW 3: SKILL - ASSESSMENT                                            */}
+              {/* ────────────────────────────────────────────────────────────────────────── */}
+              {studentTrackerCategory === "assessment" && (
+                <StudentSkillAssessmentView
+                  collegeId={currentStudent?.college_id || ""}
+                  studentId={currentStudent?.id || ""}
+                />
+              )}
+
+              {/* ────────────────────────────────────────────────────────────────────────── */}
               {/* SUB-VIEW 2: SKILL DEVELOPMENT TASKS                                       */}
               {/* ────────────────────────────────────────────────────────────────────────── */}
               {studentTrackerCategory === "skill" && (
@@ -4933,7 +5371,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                           )}
                         </div>
                         <h3 className="text-base font-black text-slate-900 tracking-tight flex items-center gap-2">
-                          <div className="h-7 w-7 rounded-lg bg-zinc-100 border border-zinc-200 flex items-center justify-center text-amber-500 shrink-0">
+                          <div className="h-7 w-7 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-amber-500 shrink-0">
                             <GraduationCap className="h-4 w-4" />
                           </div>
                           <span>{assignedMentorSubjects[0]}</span>
@@ -5001,7 +5439,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                           aria-label="Select Skill Subject"
                           value={studentTrackerSubject}
                           onChange={(e) => setStudentTrackerSubject(e.target.value)}
-                          className="w-full text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-amber-500 bg-white dark:bg-[var(--surface-well)] text-slate-800 dark:text-slate-100"
+                          className="w-full text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-amber-500 bg-white text-slate-800"
                         >
                           {assignedMentorSubjects.map(subject => (
                             <option key={subject} value={subject}>{subject}</option>
@@ -5018,7 +5456,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
                   {/* Weeks Task Cards List */}
                   <div className="space-y-4">
-                    {skillWeeks.length === 0 && <p className="rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-500">No skill tasks or results recorded for this subject yet.</p>}
+                    {skillWeeks.length === 0 && <p className="rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-500">No skill tasks or results for this subject.</p>}
                     {skillWeeks.map(wk => {
                       const task = weeklyTasks.find(
                         t => matchesStudentTaskCohort(t.class_group) &&
@@ -5276,7 +5714,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                                               <button
                                                 type="submit"
                                                 disabled={isSubmitting}
-                                                className="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 text-white border border-white/10 text-xs font-bold rounded-lg cursor-pointer transition-colors shadow-2xs disabled:opacity-50"
+                                                className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white border border-white/10 text-xs font-bold rounded-lg cursor-pointer transition-colors shadow-2xs disabled:opacity-50"
                                               >
                                                 {isSubmitting ? "Saving..." : "Submit"}
                                               </button>
@@ -5286,7 +5724,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                                               <label className="flex flex-col items-center justify-center w-full h-20 border border-dashed border-slate-300 rounded-lg cursor-pointer bg-slate-50 hover:bg-slate-100 transition-all">
                                                 <div className="flex flex-col items-center justify-center pt-2 pb-2">
                                                   <Upload className="w-4 h-4 mb-1 text-slate-400" />
-                                                  <p className="text-xs text-slate-600 font-semibold">Click to select document</p>
+                                                  <p className="text-xs text-slate-600 font-semibold">Tap to select document</p>
                                                   <p className="text-[9px] text-slate-400">PDF, DOCX, ZIP (MAX. 10MB)</p>
                                                 </div>
                                                 <input
@@ -5299,7 +5737,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                                                     e.target.value = "";
                                                     if (!file) return;
                                                     if (file.size > 10 * 1024 * 1024) {
-                                                      toast("Please select a file smaller than 10 MB.", "warning");
+                                                      toast("Select a file under 10 MB.", "warning");
                                                       e.target.value = "";
                                                       return;
                                                     }
@@ -5362,7 +5800,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                                                           setSubmittingUrlMap(prev => ({ ...prev, [wk]: false }));
                                                         }
                                                       }}
-                                                      className="rounded-lg bg-zinc-900 px-3 py-1.5 text-[10px] font-extrabold text-white hover:bg-zinc-800 disabled:opacity-50"
+                                                      className="rounded-lg bg-slate-900 px-3 py-1.5 text-[10px] font-extrabold text-white hover:bg-slate-800 disabled:opacity-50"
                                                     >
                                                       {isSubmitting ? "Uploading..." : "Upload & Submit"}
                                                     </button>
@@ -5393,7 +5831,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                             })()
                           ) : (
                             <div className="py-3 text-center bg-slate-50/50 rounded-lg border border-dashed border-slate-200">
-                              <p className="text-xs text-slate-400 font-medium">No tasks assigned for Week {wk} yet.</p>
+                              <p className="text-xs text-slate-400 font-medium">No tasks for Week {wk}.</p>
                             </div>
                           )}
                         </div>
@@ -5410,10 +5848,18 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         {activeTab === "profile" && currentStudent && (() => {
           const isProfileEditAllowed = allowedProfileEditClasses.includes(currentStudent.classGroup);
           const assignedCollege = colleges.find(c => c.id === currentStudent.college_id);
+          const teachesStudentCohort = (m: any) => Boolean(
+            currentStudent.classGroup && m.classes?.split(/,|\n/).map((c: string) => c.trim()).some((cg: string) =>
+              cg && (
+                cg.toLowerCase() === currentStudent.classGroup.toLowerCase() ||
+                isCohortMatching(cg, currentStudent.classGroup, coursesList, subjectsList)
+              )
+            )
+          );
           const assignedMentor = mentors.find(m =>
-            Boolean(m.classes?.split(/,|\n/).map(c => c.trim()).includes(currentStudent.classGroup)) &&
+            teachesStudentCohort(m) &&
             (m.college_id ? m.college_id === currentStudent.college_id : true)
-          ) || mentors.find(m => Boolean(m.classes?.split(/,|\n/).map(c => c.trim()).includes(currentStudent.classGroup)));
+          ) || mentors.find(teachesStudentCohort);
 
           const studentInitials = (currentStudent.name || "ST")
             .replace(/^\[[^\]]*\]\s*/, "")
@@ -5439,7 +5885,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                 {/* Profile Identity Card */}
                 <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-card flex flex-col items-center justify-between text-center min-h-[300px]">
                   <div className="flex flex-col items-center space-y-4 w-full">
-                    <div className="h-20 w-20 rounded-2xl bg-zinc-900 border-4 border-amber-500 text-amber-400 flex items-center justify-center text-2xl font-black shadow-md uppercase">
+                    <div className="h-20 w-20 rounded-2xl bg-slate-900 border-4 border-amber-500 text-amber-400 flex items-center justify-center text-2xl font-black shadow-md uppercase">
                       {studentInitials}
                     </div>
                     <div>
@@ -5463,7 +5909,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                         </span>
                       )}
                       {studentBatchIncharge?.name && (
-                        <span className="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-[10px] font-bold text-zinc-900 flex items-center gap-1.5 shadow-2xs">
+                        <span className="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-[10px] font-bold text-slate-900 flex items-center gap-1.5 shadow-2xs">
                           <span>Incharge: {studentBatchIncharge.name}</span>
                         </span>
                       )}
@@ -5478,6 +5924,10 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                     <div className="flex justify-between items-center text-xs font-semibold">
                       <span className="text-slate-400">Roll Number</span>
                       <span className="text-slate-800 font-mono text-[11px]">{currentStudent.roll_number || "—"}</span>
+                    </div>
+                    <div className="flex justify-between items-center text-xs font-semibold">
+                      <span className="text-slate-400">CAN ID</span>
+                      <span className="text-slate-800 font-mono text-[11px] font-bold">{currentStudent.can_id || "—"}</span>
                     </div>
                     <div className="flex justify-between items-center text-xs font-semibold">
                       <span className="text-slate-400">Batch Incharge</span>
@@ -5524,7 +5974,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
                   <div className="p-4 rounded-xl bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent border border-amber-500/20 flex items-center justify-between flex-wrap gap-3">
                     <div className="flex items-center gap-3">
-                      <div className="h-9 w-9 rounded-xl bg-zinc-900 text-amber-400 flex items-center justify-center font-black text-sm">
+                      <div className="h-9 w-9 rounded-xl bg-slate-900 text-amber-400 flex items-center justify-center font-black text-sm">
                         <Sparkles className="h-4 w-4" />
                       </div>
                       <div>
@@ -5560,7 +6010,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                     <p className="text-[10px] text-slate-500 mt-0.5 font-semibold">
                       {isProfileEditAllowed
                         ? "You are permitted to modify your academic and personal registration credentials."
-                        : "Editing has been disabled by your Campus Manager (CM) for your class group."}
+                        : "Editing has been disabled by your CM for your class group."}
                     </p>
                   </div>
                 </div>
@@ -5569,7 +6019,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                   <button
                     type="button"
                     onClick={startEditingProfile}
-                    className="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 text-white border border-white/10 rounded-xl text-xs font-extrabold shadow-sm transition-all hover:scale-[1.01] cursor-pointer"
+                    className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white border border-white/10 rounded-xl text-xs font-extrabold shadow-sm transition-all hover:scale-[1.01] cursor-pointer"
                   >
                     Edit Profile Data
                   </button>
@@ -5580,7 +6030,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               {isEditingProfile && (
                 <div className="flex items-center gap-3 bg-amber-50 border border-amber-200 p-4.5 rounded-xl justify-end flex-wrap">
                   <span className="text-xs font-bold text-amber-800 mr-auto">
-                    Editing mode active. Click Save to apply your changes.
+                    Editing active. Tap Save to apply.
                   </span>
                   <button
                     type="button"
@@ -5680,24 +6130,12 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                     </div>
 
                     <div className="space-y-1">
-                      <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Father&apos;s Name</span>
-                      <span className="text-xs font-extrabold text-slate-900 block">{(currentStudent as any).father_name || <span className="text-slate-400 italic">Not Added</span>}</span>
-                    </div>
-
-                    <div className="space-y-1">
-                      <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Mother&apos;s Name</span>
-                      <span className="text-xs font-extrabold text-slate-900 block">{(currentStudent as any).mother_name || <span className="text-slate-400 italic">Not Added</span>}</span>
-                    </div>
-
-                    
-
-                    <div className="space-y-1">
                       <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Blood Group</span>
                       {isEditingProfile ? (
                         <select aria-label="Blood Group"
                           value={editBloodGroup}
                           onChange={e => setEditBloodGroup(e.target.value)}
-                          className="w-full px-3 py-1.5 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-[var(--surface-well)] text-xs font-bold focus:ring-1 focus:ring-amber-500 outline-none text-slate-800 dark:text-slate-100 cursor-pointer"
+                          className="w-full px-3 py-1.5 border border-slate-200 rounded-xl bg-white text-xs font-bold focus:ring-1 focus:ring-amber-500 outline-none text-slate-800 cursor-pointer"
                         >
                           <option value="">Select Group</option>
                           {["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"].map(bg => (
@@ -5858,7 +6296,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                         <select aria-label="Medium of Study"
                           value={editMedium}
                           onChange={e => setEditMedium(e.target.value)}
-                          className="w-full px-3 py-1.5 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-[var(--surface-well)] text-xs font-bold focus:ring-1 focus:ring-amber-500 outline-none text-slate-800 dark:text-slate-100 cursor-pointer"
+                          className="w-full px-3 py-1.5 border border-slate-200 rounded-xl bg-white text-xs font-bold focus:ring-1 focus:ring-amber-500 outline-none text-slate-800 cursor-pointer"
                         >
                           <option value="">Select Medium</option>
                           <option value="English">English</option>
@@ -5876,7 +6314,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                 <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-card space-y-5 lg:col-span-2">
                   <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
                     <Sparkles className="h-5 w-5 text-amber-600" />
-                    <h3 className="text-xs font-black text-slate-800 uppercase tracking-wider">Professional Portfolios & Coding Profiles</h3>
+                    <h3 className="text-xs font-black text-slate-800 uppercase tracking-wider">Portfolios & Coding Profiles</h3>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
@@ -6040,13 +6478,6 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                         {codingStatsData.collegeMatched}
                       </span>
                     )}
-                    <button
-                      type="button"
-                      onClick={() => setShowSolvedQuestions(true)}
-                      className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer transition-all inline-flex items-center gap-1.5"
-                    >
-                      <span>View Solved Questions</span>
-                    </button>
                   </div>
                 </div>
 
@@ -6201,16 +6632,6 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                     </div>
                   </div>
                 )}
-                {showSolvedQuestions && currentStudent && (
-                  <CodingQuestionDrawer
-                    open={showSolvedQuestions}
-                    onClose={() => setShowSolvedQuestions(false)}
-                    personType="student"
-                    personId={currentStudent.id}
-                    personName={currentStudent.name}
-                    collegeId={currentStudent.college_id}
-                  />
-                )}
               </div>
 
               {/* Honors & Student Achievements Section */}
@@ -6292,7 +6713,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                                 {ach.title}
                               </h4>
                               {ach.topic && (
-                                <p className="text-xs font-bold text-zinc-900 mt-1 flex items-center gap-1">
+                                <p className="text-xs font-bold text-slate-900 mt-1 flex items-center gap-1">
                                   <span className="text-[10px] uppercase font-black text-slate-400">Topic:</span>
                                   <span>{ach.topic}</span>
                                 </p>
@@ -6656,7 +7077,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                       Interview Performance & Rubric Evaluations
                     </h2>
                     <p className="text-[11px] text-slate-400 font-semibold mt-0.5">
-                      Comprehensive scorecards, faculty remarks, and individual criteria breakdown.
+                      Scorecards, faculty remarks, and criteria breakdown.
                     </p>
                   </div>
                   <span className="text-xs font-extrabold text-slate-400 bg-slate-100 px-2.5 py-1 rounded-full">

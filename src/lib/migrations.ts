@@ -18,6 +18,17 @@ type Migration = {
 
 const migrations: Migration[] = [
   {
+    name: "students_can_id",
+    run: async (db) => {
+      const isPg = (db as any).isPostgres;
+      if (isPg) {
+        await db.exec("ALTER TABLE students ADD COLUMN IF NOT EXISTS can_id VARCHAR(100)").catch(() => {});
+      } else {
+        await db.exec("ALTER TABLE students ADD COLUMN can_id VARCHAR(100)").catch(() => {});
+      }
+    }
+  },
+  {
     name: "audit_logs_extended_columns",
     run: async (db) => {
       const isPg = (db as any).isPostgres;
@@ -1430,6 +1441,80 @@ const migrations: Migration[] = [
       } else {
         await db.exec("ALTER TABLE weekly_tasks ADD COLUMN date_from TEXT").catch(() => {});
         await db.exec("ALTER TABLE weekly_tasks ADD COLUMN date_to TEXT").catch(() => {});
+      }
+    }
+  },
+  {
+    name: "skill_assessments_table",
+    run: async (db) => {
+      const isPg = (db as any).isPostgres;
+      if (isPg) {
+        await db.exec(`
+          CREATE TABLE IF NOT EXISTS skill_assessments (
+            id VARCHAR(255) PRIMARY KEY,
+            college_id VARCHAR(255) NOT NULL,
+            student_id VARCHAR(255) NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+            student_name VARCHAR(255),
+            student_email VARCHAR(255),
+            roll_number VARCHAR(255),
+            class_group VARCHAR(255) NOT NULL,
+            department VARCHAR(255) NOT NULL,
+            semester VARCHAR(100),
+            section VARCHAR(50),
+            subject VARCHAR(255) NOT NULL,
+            week_number INTEGER,
+            test_name VARCHAR(255) NOT NULL,
+            test_start_date VARCHAR(32),
+            test_link TEXT,
+            candidate_score NUMERIC,
+            graded_by VARCHAR(255),
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE (student_id, class_group, subject, test_name)
+          )
+        `);
+        await db.exec("CREATE INDEX IF NOT EXISTS idx_skill_assessments_scope ON skill_assessments (college_id, department, semester, subject)").catch(() => {});
+        await db.exec("CREATE INDEX IF NOT EXISTS idx_skill_assessments_student ON skill_assessments (student_id)").catch(() => {});
+      } else {
+        await db.exec(`
+          CREATE TABLE IF NOT EXISTS skill_assessments (
+            id TEXT PRIMARY KEY,
+            college_id TEXT NOT NULL,
+            student_id TEXT NOT NULL,
+            student_name TEXT,
+            student_email TEXT,
+            roll_number TEXT,
+            class_group TEXT NOT NULL,
+            department TEXT NOT NULL,
+            semester TEXT,
+            section TEXT,
+            subject TEXT NOT NULL,
+            week_number INTEGER,
+            test_name TEXT NOT NULL,
+            test_start_date TEXT,
+            test_link TEXT,
+            candidate_score REAL,
+            graded_by TEXT,
+            created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+            updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE (student_id, class_group, subject, test_name)
+          )
+        `);
+      }
+    }
+  },
+  {
+    name: "colleges_day_order_settings",
+    run: async (db) => {
+      const isPg = (db as any).isPostgres;
+      if (isPg) {
+        await db
+          .exec(`ALTER TABLE colleges ADD COLUMN IF NOT EXISTS day_order_settings TEXT`)
+          .catch((err: any) => console.warn("[migrations] colleges.day_order_settings:", err?.message || err));
+      } else {
+        await db
+          .exec(`ALTER TABLE colleges ADD COLUMN day_order_settings TEXT`)
+          .catch(() => {});
       }
     }
   }

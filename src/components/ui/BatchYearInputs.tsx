@@ -19,10 +19,10 @@ const digitsOnly = (v: string) => v.replace(/[^\d]/g, "").slice(0, 4);
 const labelClass = "text-[11px] text-slate-500 uppercase tracking-wider block font-bold";
 
 const inputClass = (invalid: boolean) =>
-  `w-full bg-sunken border rounded-xl px-3.5 py-1.5 font-bold focus:outline-none focus:ring-1 text-slate-800 dark:text-slate-200 text-xs transition-colors ${
+  `w-full bg-sunken border rounded-xl px-3.5 py-1.5 font-bold focus:outline-none focus:ring-1 text-slate-800 text-xs transition-colors ${
     invalid
       ? "border-rose-400 bg-rose-50/40 focus:ring-rose-500"
-      : "border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] focus:ring-amber-500/80 focus:border-amber-500"
+      : "border-slate-200 inset-shadow-well focus:bg-white focus:ring-amber-500/80 focus:border-amber-500"
   }`;
 
 /**

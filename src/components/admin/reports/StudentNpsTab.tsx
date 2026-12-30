@@ -252,7 +252,7 @@ export function StudentNpsTab({ overrideCollegeId }: { overrideCollegeId?: strin
           ) : (
             <div className="rounded-2xl border border-slate-100 bg-white p-10 text-center space-y-1">
               <ThumbsUp className="h-8 w-8 text-slate-300 mx-auto" />
-              <p className="text-xs font-bold text-slate-400">No student answers for this campus yet.</p>
+              <p className="text-xs font-bold text-slate-400">No student answers.</p>
               <p className="text-[10px] font-semibold text-slate-400">
                 Students rate the month from the portal dashboard; the survey is open every month.
               </p>

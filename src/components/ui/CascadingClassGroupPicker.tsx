@@ -35,9 +35,9 @@ export interface CascadingClassGroupPickerProps {
   showCollegeSelect?: boolean;
 }
 
-const labelClass = "text-[11px] text-gray-500 uppercase tracking-wider block font-bold";
+const labelClass = "text-[11px] text-slate-500 uppercase tracking-wider block font-bold";
 const selectClass =
-  "w-full bg-white border border-gray-200 rounded-xl px-3 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer text-xs text-slate-800 dark:bg-[var(--surface-1)] dark:border-slate-700 dark:text-slate-200";
+  "w-full bg-white border border-slate-200 rounded-xl px-3 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer text-xs text-slate-800";
 
 /**
  * Builds a canonical classGroup from controlled selects (Campus → Course →
@@ -173,7 +173,7 @@ export const CascadingClassGroupPicker: React.FC<CascadingClassGroupPickerProps>
 
   if (collegeId && collegeCourses.length === 0) {
     const fallbackInputClass =
-      "w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-bold text-slate-800 outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/80 dark:bg-[var(--surface-1)] dark:text-slate-200";
+      "w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-800 outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/80";
     return (
       <div className="space-y-2">
         <div className="space-y-1">
@@ -302,7 +302,7 @@ export const CascadingClassGroupPicker: React.FC<CascadingClassGroupPickerProps>
 
       {classGroup && (
         <p className="text-[11px] font-semibold text-slate-400">
-          Class group: <span className="font-bold text-slate-600 dark:text-slate-300">{classGroup}</span>
+          Class group: <span className="font-bold text-slate-600">{classGroup}</span>
         </p>
       )}
     </div>

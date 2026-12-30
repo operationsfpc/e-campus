@@ -177,22 +177,22 @@ export const KAMHandoversLedgerView: React.FC<KAMHandoversLedgerViewProps> = ({
   return (
     <div className="space-y-6 font-sans animate-fadeIn">
       {/* ── INTERNAL HEADER & EXECUTIVE FILTER BAR ── */}
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 rounded-2xl p-5 shadow-card space-y-4">
+      <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-card space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-amber-500 text-zinc-950 flex items-center justify-center font-black shadow-xs">
+            <div className="h-10 w-10 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-black shadow-xs">
               <CalendarCheck2 className="h-5 w-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-base font-extrabold text-zinc-900 dark:text-white">
+                <h2 className="text-base font-extrabold text-slate-900">
                   Faculty Substitution &amp; Handover Audit Ledger
                 </h2>
                 <Badge variant="outline" className="text-[10px] uppercase font-bold text-amber-500 border-amber-500/40">
                   Data-Alone Audit
                 </Badge>
               </div>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400 font-semibold mt-0.5">
+              <p className="text-xs text-slate-500 font-semibold mt-0.5">
                 Executive review of classroom substitutions, emergency coverage, and Campus Manager approval logs
               </p>
             </div>
@@ -202,7 +202,7 @@ export const KAMHandoversLedgerView: React.FC<KAMHandoversLedgerViewProps> = ({
             <button
               type="button"
               onClick={handleExportExcel}
-              className="h-9 px-3.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-700 text-xs font-bold text-zinc-700 dark:text-zinc-200 flex items-center gap-2 transition-all cursor-pointer shadow-xs active:scale-95"
+              className="h-9 px-3.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 flex items-center gap-2 transition-all cursor-pointer shadow-xs active:scale-95"
             >
               <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
               <span>Export Ledger (Excel)</span>
@@ -212,17 +212,17 @@ export const KAMHandoversLedgerView: React.FC<KAMHandoversLedgerViewProps> = ({
 
         {/* ── 4 KPI SUMMARY CARDS ── */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
-          <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/40 border border-zinc-200/80 dark:border-zinc-800 space-y-0.5">
-            <span className="text-[10px] font-black uppercase text-zinc-400">Total Handovers</span>
-            <div className="text-lg font-black text-zinc-900 dark:text-white">
+          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-0.5">
+            <span className="text-[10px] font-black uppercase text-slate-400">Total Handovers</span>
+            <div className="text-lg font-black text-slate-900">
               {kpis.total} Requests
             </div>
-            <span className="text-[10px] text-zinc-500 font-semibold">Supervised Portfolios</span>
+            <span className="text-[10px] text-slate-500 font-semibold">Supervised Portfolios</span>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/40 border border-zinc-200/80 dark:border-zinc-800 space-y-0.5">
-            <span className="text-[10px] font-black uppercase text-zinc-400">Approval Rate</span>
-            <div className="text-lg font-black text-emerald-600 dark:text-emerald-400">
+          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-0.5">
+            <span className="text-[10px] font-black uppercase text-slate-400">Approval Rate</span>
+            <div className="text-lg font-black text-emerald-600">
               {kpis.resolutionRate}%
             </div>
             <span className="text-[10px] text-emerald-600 font-semibold flex items-center gap-1">
@@ -230,8 +230,8 @@ export const KAMHandoversLedgerView: React.FC<KAMHandoversLedgerViewProps> = ({
             </span>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/40 border border-zinc-200/80 dark:border-zinc-800 space-y-0.5">
-            <span className="text-[10px] font-black uppercase text-zinc-400">CM Queue (Pending)</span>
+          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-0.5">
+            <span className="text-[10px] font-black uppercase text-slate-400">CM Queue (Pending)</span>
             <div className="text-lg font-black text-amber-500">
               {kpis.pending} In-Review
             </div>
@@ -240,8 +240,8 @@ export const KAMHandoversLedgerView: React.FC<KAMHandoversLedgerViewProps> = ({
             </span>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/40 border border-zinc-200/80 dark:border-zinc-800 space-y-0.5">
-            <span className="text-[10px] font-black uppercase text-zinc-400">Declined / Closed</span>
+          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-0.5">
+            <span className="text-[10px] font-black uppercase text-slate-400">Declined / Closed</span>
             <div className="text-lg font-black text-rose-500">
               {kpis.rejected} Requests
             </div>
@@ -254,7 +254,7 @@ export const KAMHandoversLedgerView: React.FC<KAMHandoversLedgerViewProps> = ({
         {/* ── FILTER CONTROLS BAR ── */}
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 pt-1">
           <div>
-            <label className="text-[10px] font-black uppercase text-zinc-400 block mb-1">Campus / Institution</label>
+            <label className="text-[10px] font-black uppercase text-slate-400 block mb-1">Campus / Institution</label>
             <select
               aria-label="Campus / Institution"
               value={selectedCollegeId}
@@ -264,7 +264,7 @@ export const KAMHandoversLedgerView: React.FC<KAMHandoversLedgerViewProps> = ({
                 onCollegeChange?.(val);
                 setCurrentPage(1);
               }}
-              className="w-full text-xs font-bold bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl px-3 py-2 text-zinc-800 dark:text-zinc-100 outline-none focus:ring-2 focus:ring-amber-500"
+              className="w-full text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 outline-none focus:ring-2 focus:ring-amber-500"
             >
               <option value="all">All Supervised Campuses ({effectiveColleges.length})</option>
               {effectiveColleges.map((c) => (
@@ -276,7 +276,7 @@ export const KAMHandoversLedgerView: React.FC<KAMHandoversLedgerViewProps> = ({
           </div>
 
           <div>
-            <label className="text-[10px] font-black uppercase text-zinc-400 block mb-1">Resolution Status</label>
+            <label className="text-[10px] font-black uppercase text-slate-400 block mb-1">Resolution Status</label>
             <select
               aria-label="Resolution Status"
               value={statusFilter}
@@ -284,7 +284,7 @@ export const KAMHandoversLedgerView: React.FC<KAMHandoversLedgerViewProps> = ({
                 setStatusFilter(e.target.value);
                 setCurrentPage(1);
               }}
-              className="w-full text-xs font-bold bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl px-3 py-2 text-zinc-800 dark:text-zinc-100 outline-none focus:ring-2 focus:ring-amber-500"
+              className="w-full text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 outline-none focus:ring-2 focus:ring-amber-500"
             >
               <option value="all">All Statuses</option>
               <option value="approved">Approved</option>
@@ -294,7 +294,7 @@ export const KAMHandoversLedgerView: React.FC<KAMHandoversLedgerViewProps> = ({
           </div>
 
           <div>
-            <label className="text-[10px] font-black uppercase text-zinc-400 block mb-1">Category</label>
+            <label className="text-[10px] font-black uppercase text-slate-400 block mb-1">Category</label>
             <select
               aria-label="Category"
               value={categoryFilter}
@@ -302,7 +302,7 @@ export const KAMHandoversLedgerView: React.FC<KAMHandoversLedgerViewProps> = ({
                 setCategoryFilter(e.target.value);
                 setCurrentPage(1);
               }}
-              className="w-full text-xs font-bold bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl px-3 py-2 text-zinc-800 dark:text-zinc-100 outline-none focus:ring-2 focus:ring-amber-500"
+              className="w-full text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 outline-none focus:ring-2 focus:ring-amber-500"
             >
               <option value="all">All Categories</option>
               <option value="Substitution">Substitution</option>
@@ -313,9 +313,9 @@ export const KAMHandoversLedgerView: React.FC<KAMHandoversLedgerViewProps> = ({
           </div>
 
           <div>
-            <label className="text-[10px] font-black uppercase text-zinc-400 block mb-1">Search Faculty or Class</label>
+            <label className="text-[10px] font-black uppercase text-slate-400 block mb-1">Search Faculty or Class</label>
             <div className="relative">
-              <Search className="h-3.5 w-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="Faculty, substitute, cohort..."
@@ -324,7 +324,7 @@ export const KAMHandoversLedgerView: React.FC<KAMHandoversLedgerViewProps> = ({
                   setSearch(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="w-full pl-8 pr-3 py-2 text-xs font-bold border border-zinc-200 dark:border-zinc-700 rounded-xl bg-zinc-50 dark:bg-zinc-800 outline-none focus:ring-2 focus:ring-amber-500"
+                className="w-full pl-8 pr-3 py-2 text-xs font-bold border border-slate-200 rounded-xl bg-slate-50 outline-none focus:ring-2 focus:ring-amber-500"
               />
             </div>
           </div>
@@ -332,44 +332,44 @@ export const KAMHandoversLedgerView: React.FC<KAMHandoversLedgerViewProps> = ({
       </div>
 
       {/* ── HIGH-DENSITY AUDIT DATA TABLE ALONE ── */}
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 rounded-2xl shadow-card overflow-hidden">
+      <div className="bg-white border border-slate-200/90 rounded-2xl shadow-card overflow-hidden">
         <div className="overflow-x-auto">
           <Table>
-            <TableHeader className="bg-zinc-50 dark:bg-zinc-800/60 border-b border-zinc-200 dark:border-zinc-800">
+            <TableHeader className="bg-slate-50 border-b border-slate-200">
               <TableRow>
-                <TableHead className="w-10 p-3 text-center text-[10px] font-black uppercase text-zinc-400">
+                <TableHead className="w-10 p-3 text-center text-[10px] font-black uppercase text-slate-400">
                   Notes
                 </TableHead>
-                <TableHead className="text-[10px] font-black uppercase tracking-wider text-zinc-500">
+                <TableHead className="text-[10px] font-black uppercase tracking-wider text-slate-500">
                   Scheduled Date &amp; Slot
                 </TableHead>
-                <TableHead className="text-[10px] font-black uppercase tracking-wider text-zinc-500">
+                <TableHead className="text-[10px] font-black uppercase tracking-wider text-slate-500">
                   Campus / Institution
                 </TableHead>
-                <TableHead className="text-[10px] font-black uppercase tracking-wider text-zinc-500">
+                <TableHead className="text-[10px] font-black uppercase tracking-wider text-slate-500">
                   Requesting Faculty
                 </TableHead>
-                <TableHead className="text-[10px] font-black uppercase tracking-wider text-zinc-500">
+                <TableHead className="text-[10px] font-black uppercase tracking-wider text-slate-500">
                   Assigned Substitute
                 </TableHead>
-                <TableHead className="text-[10px] font-black uppercase tracking-wider text-zinc-500">
+                <TableHead className="text-[10px] font-black uppercase tracking-wider text-slate-500">
                   Subject &amp; Cohort
                 </TableHead>
-                <TableHead className="text-[10px] font-black uppercase tracking-wider text-zinc-500">
+                <TableHead className="text-[10px] font-black uppercase tracking-wider text-slate-500">
                   Category
                 </TableHead>
-                <TableHead className="text-[10px] font-black uppercase tracking-wider text-zinc-500 text-right pr-6">
+                <TableHead className="text-[10px] font-black uppercase tracking-wider text-slate-500 text-right pr-6">
                   Resolution Status
                 </TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody className="divide-y divide-zinc-100 dark:divide-zinc-800 text-xs">
+            <TableBody className="divide-y divide-slate-100 text-xs">
               {paginatedRequests.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={8} className="py-12 text-center text-zinc-400">
+                  <TableCell colSpan={8} className="py-12 text-center text-slate-400">
                     <CalendarCheck2 className="h-8 w-8 mx-auto mb-2 opacity-40 text-amber-500" />
                     <p className="font-bold text-sm">No handover records matching filter criteria.</p>
-                    <p className="text-xs text-zinc-500 mt-0.5">Faculty substitution requests appear here once submitted.</p>
+                    <p className="text-xs text-slate-500 mt-0.5">Faculty substitution requests appear here once submitted.</p>
                   </TableCell>
                 </TableRow>
               ) : (
@@ -379,12 +379,12 @@ export const KAMHandoversLedgerView: React.FC<KAMHandoversLedgerViewProps> = ({
                     <React.Fragment key={r.id}>
                       <TableRow
                         onClick={() => setExpandedRequestId(isExpanded ? null : r.id)}
-                        className="hover:bg-zinc-50/70 dark:hover:bg-zinc-800/40 cursor-pointer transition-colors"
+                        className="hover:bg-slate-50/70 cursor-pointer transition-colors"
                       >
                         <TableCell className="p-3 text-center">
                           <button
                             type="button"
-                            className="p-1 rounded-lg hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-400"
+                            className="p-1 rounded-lg hover:bg-slate-200 text-slate-400"
                           >
                             {isExpanded ? (
                               <ChevronDown className="h-4 w-4 text-amber-500" />
@@ -395,42 +395,42 @@ export const KAMHandoversLedgerView: React.FC<KAMHandoversLedgerViewProps> = ({
                         </TableCell>
 
                         {/* Date & Slot */}
-                        <TableCell className="p-3 font-semibold text-zinc-800 dark:text-zinc-200">
+                        <TableCell className="p-3 font-semibold text-slate-800">
                           <div>{r.date}</div>
-                          <div className="text-[10px] font-mono text-zinc-400 mt-0.5">{r.period}</div>
+                          <div className="text-[10px] font-mono text-slate-400 mt-0.5">{r.period}</div>
                         </TableCell>
 
                         {/* Campus */}
-                        <TableCell className="p-3 font-semibold text-zinc-700 dark:text-zinc-300">
+                        <TableCell className="p-3 font-semibold text-slate-700">
                           <div className="flex items-center gap-1.5">
-                            <Building2 className="h-3.5 w-3.5 text-zinc-400 shrink-0" />
+                            <Building2 className="h-3.5 w-3.5 text-slate-400 shrink-0" />
                             <span className="line-clamp-1">{r.collegeName}</span>
                           </div>
                         </TableCell>
 
                         {/* Requestor */}
                         <TableCell className="p-3">
-                          <div className="font-extrabold text-zinc-900 dark:text-white">{r.requestorName}</div>
-                          <div className="text-[10px] text-zinc-400">{r.requestorDept}</div>
+                          <div className="font-extrabold text-slate-900">{r.requestorName}</div>
+                          <div className="text-[10px] text-slate-400">{r.requestorDept}</div>
                         </TableCell>
 
                         {/* Substitute */}
                         <TableCell className="p-3">
                           <div className="flex items-center gap-1.5">
                             <User className="h-3.5 w-3.5 text-amber-500 shrink-0" />
-                            <span className="font-bold text-zinc-800 dark:text-zinc-200">{r.targetStaffName}</span>
+                            <span className="font-bold text-slate-800">{r.targetStaffName}</span>
                           </div>
                         </TableCell>
 
                         {/* Subject */}
                         <TableCell className="p-3">
-                          <div className="font-bold text-zinc-900 dark:text-white line-clamp-1">{r.subject}</div>
-                          <div className="text-[10px] text-zinc-400">{r.classGroup}</div>
+                          <div className="font-bold text-slate-900 line-clamp-1">{r.subject}</div>
+                          <div className="text-[10px] text-slate-400">{r.classGroup}</div>
                         </TableCell>
 
                         {/* Category */}
                         <TableCell className="p-3">
-                          <span className="text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
+                          <span className="text-[11px] font-semibold text-slate-600">
                             {r.category}
                           </span>
                         </TableCell>
@@ -454,22 +454,22 @@ export const KAMHandoversLedgerView: React.FC<KAMHandoversLedgerViewProps> = ({
 
                       {/* Inline Expansion Drawer */}
                       {isExpanded && (
-                        <TableRow className="bg-zinc-50/60 dark:bg-zinc-800/30 border-y border-zinc-100 dark:border-zinc-800">
+                        <TableRow className="bg-slate-50/60 border-y border-slate-100">
                           <TableCell colSpan={8} className="p-4.5 pl-12">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                               <div className="space-y-1.5">
-                                <span className="text-[10px] font-black uppercase text-zinc-400 tracking-wider block">
+                                <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider block">
                                   Faculty Stated Reason
                                 </span>
-                                <p className="text-xs text-zinc-700 dark:text-zinc-300 font-medium bg-white dark:bg-zinc-900 p-3 rounded-xl border border-zinc-200/80 dark:border-zinc-800">
+                                <p className="text-xs text-slate-700 font-medium bg-white p-3 rounded-xl border border-slate-200/80">
                                   {r.reason}
                                 </p>
                               </div>
                               <div className="space-y-1.5">
-                                <span className="text-[10px] font-black uppercase text-zinc-400 tracking-wider block">
+                                <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider block">
                                   Campus Manager Decision &amp; Audit Trail
                                 </span>
-                                <p className="text-xs text-zinc-700 dark:text-zinc-300 font-medium bg-white dark:bg-zinc-900 p-3 rounded-xl border border-zinc-200/80 dark:border-zinc-800">
+                                <p className="text-xs text-slate-700 font-medium bg-white p-3 rounded-xl border border-slate-200/80">
                                   {r.remarks || "No specific CM decision remarks were recorded."}
                                 </p>
                               </div>
@@ -487,8 +487,8 @@ export const KAMHandoversLedgerView: React.FC<KAMHandoversLedgerViewProps> = ({
 
         {/* Pagination */}
         {filteredRequests.length > pageSize && (
-          <div className="p-4 border-t border-zinc-100 dark:border-zinc-800 flex justify-between items-center flex-wrap gap-3">
-            <span className="text-xs text-zinc-500 font-semibold">
+          <div className="p-4 border-t border-slate-100 flex justify-between items-center flex-wrap gap-3">
+            <span className="text-xs text-slate-500 font-semibold">
               Showing {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, filteredRequests.length)} of {filteredRequests.length} requests
             </span>
             <Pagination

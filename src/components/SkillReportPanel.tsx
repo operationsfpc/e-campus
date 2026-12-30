@@ -336,7 +336,7 @@ export function SkillReportPanel({ collegeId, collegeName }: { collegeId: string
                     : isCurrent
                     ? isRejected
                       ? "bg-rose-50 border-rose-200 text-rose-900 ring-2 ring-rose-300"
-                      : "bg-white border-amber-200 text-zinc-900 ring-2 ring-amber-200 shadow-xs"
+                      : "bg-white border-amber-200 text-slate-900 ring-2 ring-amber-200 shadow-xs"
                     : "bg-slate-100/60 border-slate-200 text-slate-400"
                 }`}
               >
@@ -386,7 +386,7 @@ export function SkillReportPanel({ collegeId, collegeName }: { collegeId: string
         )}
         <label className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 text-xs font-bold hover:bg-slate-50 cursor-pointer flex items-center gap-1.5 shadow-2xs">
           <Upload className="h-3.5 w-3.5 text-amber-500" />
-          {hasCollegeLogo ? "Replace College Logo" : "Upload College Logo (PNG)"}
+          {hasCollegeLogo ? "Change Logo" : "Upload Logo"}
           <input
             type="file"
             accept="image/png"
@@ -467,7 +467,7 @@ export function SkillReportPanel({ collegeId, collegeName }: { collegeId: string
           type="button"
           onClick={handleDownload}
           disabled={downloading || !batches || batches.length === 0}
-          className="px-5 py-2 rounded-lg bg-gradient-to-r from-indigo-600 to-amber-500 hover:from-amber-500 hover:to-zinc-900 text-white text-xs font-black shadow-sm disabled:opacity-50 cursor-pointer flex items-center gap-2"
+          className="px-5 py-2 rounded-lg bg-gradient-to-r from-indigo-600 to-amber-500 hover:from-amber-500 hover:to-slate-900 text-white text-xs font-black shadow-sm disabled:opacity-50 cursor-pointer flex items-center gap-2"
         >
           {downloading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
           {downloading ? "Generating Deck…" : "Download PPTX Report"}
@@ -721,7 +721,7 @@ export function SkillReportPanel({ collegeId, collegeName }: { collegeId: string
           {/* 4. Next Month Target */}
           <div className="p-5 rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-500/30 to-amber-500/30 space-y-3 shadow-card">
             <div className="flex items-center justify-between flex-wrap gap-2">
-              <h4 className="text-xs font-black uppercase tracking-wider text-zinc-900 flex items-center gap-2">
+              <h4 className="text-xs font-black uppercase tracking-wider text-slate-900 flex items-center gap-2">
                 <Target className="h-4 w-4 text-amber-500" />
                 Next Month Target ({reportSummary?.nextMonthTarget?.targetMonth || "Next Month"} {reportSummary?.nextMonthTarget?.targetYear || year})
               </h4>

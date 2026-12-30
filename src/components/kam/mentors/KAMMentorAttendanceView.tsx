@@ -84,24 +84,24 @@ export function KAMMentorAttendanceView({
     <div className="space-y-6 animate-fadeIn pb-12">
       {/* Executive Infographics Summary */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-card">
+        <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-card">
           <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total Faculty</span>
-          <div className="text-2xl font-black text-slate-900 dark:text-white mt-1">{summary.total}</div>
+          <div className="text-2xl font-black text-slate-900 mt-1">{summary.total}</div>
           <span className="text-[10px] text-slate-400 font-semibold mt-1 inline-block">Active Roster</span>
         </div>
-        <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-card">
+        <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-card">
           <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Present & OD</span>
           <div className="text-2xl font-black text-emerald-600 mt-1">{summary.present + summary.od}</div>
           <span className="text-[10px] text-emerald-600 font-semibold mt-1 inline-block">
             {summary.total > 0 ? Math.round(((summary.present + summary.od) / summary.total) * 100) : 0}% Attendance
           </span>
         </div>
-        <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-card">
+        <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-card">
           <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Approved Leave</span>
           <div className="text-2xl font-black text-amber-500 mt-1">{summary.leave}</div>
           <span className="text-[10px] text-amber-500 font-semibold mt-1 inline-block">Authorized Absence</span>
         </div>
-        <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-card">
+        <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-card">
           <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Absent / Unpunched</span>
           <div className="text-2xl font-black text-rose-500 mt-1">{summary.absent + summary.unpunched}</div>
           <span className="text-[10px] text-rose-500 font-semibold mt-1 inline-block">Requires Follow-up</span>
@@ -109,17 +109,17 @@ export function KAMMentorAttendanceView({
       </div>
 
       {/* Main Table Card */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-100 dark:border-slate-800 shadow-card">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-5 pb-4 border-b border-slate-100 dark:border-slate-800">
+      <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-card">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-5 pb-4 border-b border-slate-100">
           <div>
             <div className="flex items-center gap-2">
-              <div className="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 border border-amber-200/60 dark:border-amber-800/60">
+              <div className="p-2 rounded-xl bg-amber-50 text-amber-600 border border-amber-200/60">
                 <Clock className="h-4 w-4" />
               </div>
-              <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
+              <h3 className="text-sm font-extrabold text-slate-900">
                 Faculty Attendance Telemetry
               </h3>
-              <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+              <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
                 Read-Only Audit
               </span>
             </div>
@@ -133,7 +133,7 @@ export function KAMMentorAttendanceView({
               aria-label="Filter Campus"
               value={collegeId}
               onChange={e => onCollegeChange?.(e.target.value)}
-              className="px-3 py-1.5 text-xs font-bold border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 outline-none text-slate-700 dark:text-slate-200"
+              className="px-3 py-1.5 text-xs font-bold border border-slate-200 rounded-xl bg-slate-50 outline-none text-slate-700"
             >
               <option value="all">All Supervised Campuses ({scopedColleges.length})</option>
               {scopedColleges.map(c => (
@@ -144,7 +144,7 @@ export function KAMMentorAttendanceView({
               type="date"
               value={dateStr}
               onChange={e => setDateStr(e.target.value)}
-              className="px-3 py-1.5 text-xs font-bold border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 outline-none text-slate-700 dark:text-slate-200"
+              className="px-3 py-1.5 text-xs font-bold border border-slate-200 rounded-xl bg-slate-50 outline-none text-slate-700"
             />
             <div className="relative">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -153,14 +153,14 @@ export function KAMMentorAttendanceView({
                 placeholder="Search mentor..."
                 value={search}
                 onChange={e => setSearch(e.target.value)}
-                className="pl-8 pr-3 py-1.5 text-xs font-bold border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 outline-none w-40"
+                className="pl-8 pr-3 py-1.5 text-xs font-bold border border-slate-200 rounded-xl bg-slate-50 outline-none w-40"
               />
             </div>
             <select
               aria-label="Filter Department"
               value={deptFilter}
               onChange={e => setDeptFilter(e.target.value)}
-              className="px-3 py-1.5 text-xs font-bold border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 outline-none"
+              className="px-3 py-1.5 text-xs font-bold border border-slate-200 rounded-xl bg-slate-50 outline-none"
             >
               <option value="all">All Departments</option>
               {departments.map(d => (
@@ -175,10 +175,10 @@ export function KAMMentorAttendanceView({
         ) : filteredRecords.length === 0 ? (
           <div className="p-8 text-center text-slate-400 text-xs font-semibold">No attendance records found for the selected filters.</div>
         ) : (
-          <div className="max-h-[min(55dvh,520px)] overflow-auto overscroll-contain scroll-touch">
+          <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-slate-100 dark:border-slate-800 text-slate-400 font-bold uppercase text-[11px]">
+                <tr className="border-b border-slate-100 text-slate-400 font-bold uppercase text-[11px]">
                   <th className="py-3 px-3">Faculty Name</th>
                   <th className="py-3 px-3">Department</th>
                   <th className="py-3 px-3">Punch-In Time</th>
@@ -187,11 +187,11 @@ export function KAMMentorAttendanceView({
                   <th className="py-3 px-3 text-right">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              <tbody className="divide-y divide-slate-100">
                 {filteredRecords.map(r => (
-                  <tr key={r.mentorId} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
-                    <td className="py-3 px-3 font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                      <div className="w-6 h-6 rounded-full bg-zinc-900 text-white text-[10px] font-bold flex items-center justify-center shrink-0">
+                  <tr key={r.mentorId} className="hover:bg-slate-50/50 transition-colors">
+                    <td className="py-3 px-3 font-bold text-slate-900 flex items-center gap-2">
+                      <div className="w-6 h-6 rounded-full bg-slate-900 text-white text-[10px] font-bold flex items-center justify-center shrink-0">
                         {r.name.substring(0, 2).toUpperCase()}
                       </div>
                       <div className="min-w-0">
@@ -199,9 +199,9 @@ export function KAMMentorAttendanceView({
                         <span className="block text-[10px] text-slate-400 font-normal truncate">{r.email}</span>
                       </div>
                     </td>
-                    <td className="py-3 px-3 text-slate-600 dark:text-slate-300">{r.department || "General"}</td>
-                    <td className="py-3 px-3 font-mono text-[11px] text-slate-700 dark:text-slate-300">{r.punchInTime || "—"}</td>
-                    <td className="py-3 px-3 font-mono text-[11px] text-slate-700 dark:text-slate-300">{r.punchOutTime || "—"}</td>
+                    <td className="py-3 px-3 text-slate-600">{r.department || "General"}</td>
+                    <td className="py-3 px-3 font-mono text-[11px] text-slate-700">{r.punchInTime || "—"}</td>
+                    <td className="py-3 px-3 font-mono text-[11px] text-slate-700">{r.punchOutTime || "—"}</td>
                     <td className="py-3 px-3 text-slate-500 text-[11px] italic">{r.reason || "—"}</td>
                     <td className="py-3 px-3 text-right">{getStatusBadge(r.status)}</td>
                   </tr>

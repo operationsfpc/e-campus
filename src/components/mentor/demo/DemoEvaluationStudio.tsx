@@ -1,6 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { useApp } from "@/context/AppContext";
 import { useToast } from "@/context/ToastContext";
 import { getInstitutionDateStr } from "@/lib/localDate";
@@ -39,43 +42,43 @@ export const DemoEvaluationStudio: React.FC<DemoEvaluationStudioProps> = ({
 
               {/* Statistics Cards */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card flex items-center gap-4">
-                  <div className="p-3 bg-amber-50 border border-amber-200 text-amber-600 rounded-xl">
+                <Card className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card flex items-center gap-4">
+                  <div className="p-3 bg-amber-50 border border-amber-200 text-amber-700 rounded-xl">
                     <Calendar className="h-5 w-5" />
                   </div>
                   <div>
-                    <span className="text-[10px] text-slate-400 font-extrabold uppercase tracking-wide">Total Scheduled</span>
+                    <span className="text-xs text-slate-500 font-extrabold uppercase tracking-wide">Total Scheduled</span>
                     <p className="text-2xl font-black text-slate-800">{totalDemos}</p>
                   </div>
-                </div>
+                </Card>
 
-                <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card flex items-center gap-4">
-                  <div className="p-3 bg-rose-50 border border-rose-100 text-rose-600 rounded-xl">
+                <Card className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card flex items-center gap-4">
+                  <div className="p-3 bg-emerald-50 border border-emerald-100 text-emerald-700 rounded-xl">
                     <Sparkles className="h-5 w-5" />
                   </div>
                   <div>
-                    <span className="text-[10px] text-slate-400 font-extrabold uppercase tracking-wide">Evaluations Done</span>
+                    <span className="text-xs text-slate-500 font-extrabold uppercase tracking-wide">Evaluations Done</span>
                     <p className="text-2xl font-black text-slate-800">{completedCount}</p>
                   </div>
-                </div>
+                </Card>
 
-                <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card flex items-center gap-4">
-                  <div className="p-3 bg-emerald-50 border border-emerald-100 text-emerald-600 rounded-xl">
+                <Card className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card flex items-center gap-4">
+                  <div className="p-3 bg-emerald-50 border border-emerald-100 text-emerald-700 rounded-xl">
                     <GraduationCap className="h-5 w-5" />
                   </div>
                   <div>
-                    <span className="text-[10px] text-slate-400 font-extrabold uppercase tracking-wide">Average Score</span>
+                    <span className="text-xs text-slate-500 font-extrabold uppercase tracking-wide">Average Score</span>
                     <p className="text-2xl font-black text-slate-800">{completedCount > 0 ? `${avgScore} / 100` : "N/A"}</p>
                   </div>
-                </div>
+                </Card>
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
                 {/* Left Column: Upcoming Evaluations (1/3 width) */}
                 <div className="lg:col-span-1 space-y-4">
-                  <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card space-y-4">
-                    <h3 className="text-xs font-black text-slate-800 uppercase tracking-widest border-b border-slate-100 pb-2">Upcoming Reviews</h3>
+                  <Card className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card space-y-4">
+                    <h2 className="text-xs font-semibold text-slate-800 uppercase tracking-widest border-b border-slate-100 pb-2">Upcoming demos</h2>
 
                     {pendingDemos.length > 0 ? (
                       <div className="space-y-4">
@@ -93,41 +96,41 @@ export const DemoEvaluationStudio: React.FC<DemoEvaluationStudioProps> = ({
                           return (
                           <div key={demo.id} className="p-4 bg-slate-50/50 border border-slate-100 rounded-xl space-y-2">
                             <div className="flex justify-between items-center gap-2">
-                              <span className="px-2 py-0.5 bg-amber-50 border border-amber-200 text-amber-600 text-[8px] font-black uppercase rounded truncate">
+                              <Badge variant="warning" className="px-2 py-0.5 bg-amber-50 border border-amber-200 text-amber-700 text-xs font-black uppercase rounded truncate">
                                 {demo.subject}
-                              </span>
+                              </Badge>
                               {pendingRealloc ? (
-                                <span className="px-2 py-0.5 bg-amber-100 text-amber-900 border border-amber-300 text-[8px] font-black uppercase rounded shrink-0 animate-pulse">
+                                <Badge variant="warning" className="px-2 py-0.5 bg-amber-100 text-amber-900 border border-amber-300 text-xs font-black uppercase rounded shrink-0 animate-pulse">
                                   Reschedule Pending Approval
-                                </span>
+                                </Badge>
                               ) : demo.status === "reallocation_required" ? (
-                                <span className="px-2 py-0.5 bg-amber-100 text-amber-900 border border-amber-300 text-[8px] font-black uppercase rounded shrink-0">
+                                <Badge variant="warning" className="px-2 py-0.5 bg-amber-100 text-amber-900 border border-amber-300 text-xs font-black uppercase rounded shrink-0">
                                   Reschedule Required
-                                </span>
+                                </Badge>
                               ) : demo.status === "not_conducted" ? (
-                                <span className="px-2 py-0.5 bg-rose-100 text-rose-900 border border-rose-300 text-[8px] font-black uppercase rounded shrink-0">
+                                <Badge variant="destructive" className="px-2 py-0.5 bg-rose-100 text-rose-900 border border-rose-300 text-xs font-black uppercase rounded shrink-0">
                                   Not Conducted / Missed
-                                </span>
+                                </Badge>
                               ) : (
-                                <span className="px-2 py-0.5 bg-emerald-50 text-emerald-800 text-[8px] font-black uppercase rounded border border-emerald-200 shrink-0">
+                                <Badge variant="success" className="px-2 py-0.5 bg-emerald-50 text-emerald-800 text-xs font-black uppercase rounded border border-emerald-200 shrink-0">
                                   {demo.status === "confirmed" ? "Confirmed" : "Scheduled"}
-                                </span>
+                                </Badge>
                               )}
                             </div>
                             <div>
-                              <p className="text-[11.5px] font-bold text-slate-800">{demo.dateStr}</p>
-                              <p className="text-[10px] text-slate-500 font-semibold">{demo.timeSlot}</p>
+                              <p className="text-xs font-bold text-slate-800">{demo.dateStr}</p>
+                              <p className="text-xs text-slate-500 font-semibold">{demo.timeSlot}</p>
                             </div>
-                            <div className="text-[9.5px] text-slate-500 font-medium">
+                            <div className="text-xs text-slate-500 font-medium">
                               Evaluator: <span className="font-bold text-slate-700">{demo.smeName}</span>
                             </div>
 
                             {/* Proposed Slot Details if Pending L&D Review */}
                             {pendingRealloc && (
-                              <div className="p-2.5 bg-amber-50 dark:bg-amber-950/20 rounded-lg border border-amber-200 dark:border-amber-900/40 text-[10px] text-amber-800 dark:text-amber-300 space-y-0.5">
-                                <span className="font-black uppercase text-[8.5px] block text-amber-700">Proposed Slot (Awaiting L&D):</span>
+                              <div className="p-2.5 bg-amber-50 rounded-lg border border-amber-200 text-xs text-amber-800 space-y-0.5">
+                                <span className="font-black uppercase text-xs block text-amber-700">Proposed Slot (Awaiting L&D):</span>
                                 <span className="font-bold block">{pendingRealloc.proposed_date_str || pendingRealloc.proposedDateStr} • {pendingRealloc.proposed_time_slot || pendingRealloc.proposedTimeSlot}</span>
-                                <span className="text-[9px] text-slate-500 italic block">Session will auto-update upon L&D approval.</span>
+                                <span className="text-xs text-slate-500 italic block">Session will auto-update upon L&D approval.</span>
                               </div>
                             )}
 
@@ -146,7 +149,7 @@ export const DemoEvaluationStudio: React.FC<DemoEvaluationStudioProps> = ({
                                   href={effectiveMeetLink}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="w-full mt-2 py-1.5 px-3 bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold rounded-lg flex items-center justify-center gap-1.5 shadow-xs transition-colors"
+                                  className="w-full mt-2 py-1.5 px-3 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-lg flex items-center justify-center gap-1.5 shadow-xs transition-colors"
                                 >
                                   <Video className="h-3.5 w-3.5" />
                                   Join Course Google Meet
@@ -156,24 +159,24 @@ export const DemoEvaluationStudio: React.FC<DemoEvaluationStudioProps> = ({
 
                             {/* Action Controls - Strict Procedure Only */}
                             {pendingRealloc ? (
-                              <div className="w-full mt-2 py-1.5 px-2 bg-slate-100 text-slate-500 rounded-lg text-[10px] font-bold text-center border border-slate-200">
+                              <div className="w-full mt-2 py-1.5 px-2 bg-slate-100 text-slate-500 rounded-lg text-xs font-bold text-center border border-slate-200">
                                 Reschedule Pending L&D Review
                               </div>
                             ) : (demo.status === "reallocation_required" || demo.status === "not_conducted") ? (
                               <button
                                 type="button"
                                 onClick={() => handleOpenRescheduleModal(demo)}
-                                className="w-full mt-2 py-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white text-xs font-black rounded-lg shadow-sm flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                                className="btn-gradient w-full mt-2 py-2 text-white text-xs font-black rounded-lg shadow-sm flex items-center justify-center gap-1.5 transition cursor-pointer"
                               >
                                 <Calendar className="h-3.5 w-3.5" />
-                                Request Reschedule →
+                                Request reschedule
                               </button>
                             ) : (
                               <div className="mt-2">
                                 <button
                                   type="button"
                                   onClick={() => handleOpenRescheduleModal(demo)}
-                                  className="w-full py-1.5 bg-sunken hover:bg-white text-slate-700 text-[10px] font-black rounded-lg border border-slate-200 inset-shadow-well flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                                  className="w-full py-1.5 bg-sunken hover:bg-white text-slate-700 text-xs font-black rounded-lg border border-slate-200 inset-shadow-well flex items-center justify-center gap-1.5 transition cursor-pointer"
                                 >
                                   <Calendar className="h-3 w-3 text-slate-500" />
                                   Reschedule
@@ -184,7 +187,7 @@ export const DemoEvaluationStudio: React.FC<DemoEvaluationStudioProps> = ({
                         ); })}
                       </div>
                     ) : (
-                      <p className="text-xs text-slate-400 italic text-center py-6">No upcoming L&D reviews scheduled.</p>
+                      <p className="text-xs text-slate-500 italic text-center py-6">No upcoming demos scheduled.</p>
                     )}
 
                     {/* Received Proposals */}
@@ -194,15 +197,15 @@ export const DemoEvaluationStudio: React.FC<DemoEvaluationStudioProps> = ({
                       ) || [];
                       if (received.length === 0) return null;
                       return (
-                        <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
-                          <h4 className="text-[10px] font-black uppercase text-amber-500 tracking-wider">Swap Proposals Received</h4>
+                        <div className="pt-4 border-t border-slate-100 space-y-3">
+                          <h3 className="text-xs font-black uppercase text-amber-600 tracking-wider">Swap Proposals Received</h3>
                           {received.map((req: any) => (
                             <div key={req.id} className="p-3 bg-amber-50/20 border border-amber-200 rounded-xl space-y-2 text-xs">
-                              <p className="font-semibold text-slate-800 dark:text-slate-100">
+                              <p className="font-semibold text-slate-800">
                                 {req.mentorName} wants to swap:
                               </p>
-                              <p className="text-[10.5px] text-slate-500">{req.subject} • {req.dateStr} • {req.timeSlot}</p>
-                              {req.reason && <p className="text-[10px] text-slate-400 italic">"{req.reason}"</p>}
+                              <p className="text-xs text-slate-500">{req.subject} • {req.dateStr} • {req.timeSlot}</p>
+                              {req.reason && <p className="text-xs text-slate-500 italic">"{req.reason}"</p>}
                               <div className="flex gap-2 pt-1">
                                 <button
                                   disabled={resolvingDemoSwapId === req.id}
@@ -217,7 +220,7 @@ export const DemoEvaluationStudio: React.FC<DemoEvaluationStudioProps> = ({
                                       setResolvingDemoSwapId(null);
                                     }
                                   }}
-                                  className="flex-1 py-1 text-[10px] font-bold border border-slate-200 hover:bg-slate-100 rounded-lg text-slate-600 transition-all cursor-pointer text-center disabled:opacity-50 disabled:cursor-not-allowed"
+                                  className="flex-1 py-1 text-xs font-bold border border-slate-200 hover:bg-slate-100 rounded-lg text-slate-600 transition cursor-pointer text-center disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                   Reject
                                 </button>
@@ -234,7 +237,7 @@ export const DemoEvaluationStudio: React.FC<DemoEvaluationStudioProps> = ({
                                       setResolvingDemoSwapId(null);
                                     }
                                   }}
-                                  className="flex-1 py-1 text-[10px] font-bold bg-zinc-900 hover:bg-zinc-800 text-white border border-white/10 rounded-lg transition-all cursor-pointer text-center disabled:opacity-50 disabled:cursor-not-allowed"
+                                  className="flex-1 py-1 text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white border border-white/10 rounded-lg transition cursor-pointer text-center disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                   Accept
                                 </button>
@@ -252,16 +255,16 @@ export const DemoEvaluationStudio: React.FC<DemoEvaluationStudioProps> = ({
                       ) || [];
                       if (sent.length === 0) return null;
                       return (
-                        <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
-                          <h4 className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Sent Swap Requests</h4>
+                        <div className="pt-4 border-t border-slate-100 space-y-3">
+                          <h3 className="text-xs font-black uppercase text-slate-500 tracking-wider">Sent Swap Requests</h3>
                           <div className="space-y-2">
                             {sent.map((req: any) => (
-                              <div key={req.id} className="p-2.5 bg-slate-50 border border-slate-100 rounded-xl flex items-center justify-between text-[11px] gap-2">
+                              <div key={req.id} className="p-2.5 bg-slate-50 border border-slate-100 rounded-xl flex items-center justify-between text-xs gap-2">
                                 <div className="min-w-0">
-                                  <p className="font-bold text-slate-700 dark:text-slate-300 truncate">Peer: {req.proposedMentorName}</p>
-                                  <p className="text-[9.5px] text-slate-400">{req.dateStr} • {req.timeSlot}</p>
+                                  <p className="font-bold text-slate-700 truncate">Peer: {req.proposedMentorName}</p>
+                                  <p className="text-xs text-slate-500">{req.dateStr} • {req.timeSlot}</p>
                                 </div>
-                                <span className={`px-1.5 py-0.5 rounded text-[8px] font-black uppercase shrink-0 ${req.status === "approved"
+                                <span className={`px-1.5 py-0.5 rounded text-xs font-black uppercase shrink-0 ${req.status === "approved"
                                   ? "bg-emerald-100 text-emerald-700"
                                   : req.status === "rejected"
                                     ? "bg-rose-100 text-rose-700"
@@ -269,7 +272,7 @@ export const DemoEvaluationStudio: React.FC<DemoEvaluationStudioProps> = ({
                                       ? "bg-amber-100 text-amber-700"
                                       : "bg-amber-100 text-amber-700"
                                   }`}>
-                                  {req.status === "pending_peer" ? "Peer Pend" : req.status === "pending_sme" ? "SME Pend" : req.status}
+                                  {req.status === "pending_peer" ? "Waiting on peer" : req.status === "pending_sme" ? "Waiting on SME" : req.status}
                                 </span>
                               </div>
                             ))}
@@ -277,26 +280,26 @@ export const DemoEvaluationStudio: React.FC<DemoEvaluationStudioProps> = ({
                         </div>
                       );
                     })()}
-                  </div>
+                  </Card>
                 </div>
 
                 {/* Right Column: Completed Evaluations & Feedback (2/3 width) */}
                 <div className="lg:col-span-2 space-y-4">
-                  <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card space-y-4">
-                    <h3 className="text-xs font-black text-slate-800 uppercase tracking-widest border-b border-slate-100 pb-2">Completed Evaluations</h3>
+                  <Card className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card space-y-4">
+                    <h2 className="text-xs font-semibold text-slate-800 uppercase tracking-widest border-b border-slate-100 pb-2">Completed demos</h2>
 
                     {completedDemos.length > 0 ? (
                       <div className="space-y-4">
                         {completedDemos.map(demo => (
-                          <div key={demo.id} className="p-5 border border-slate-100 hover:border-amber-300 rounded-xl bg-white transition-all shadow-card flex flex-col md:flex-row justify-between gap-4">
+                          <div key={demo.id} className="p-5 border border-slate-100 hover:border-amber-300 rounded-xl bg-white transition shadow-card flex flex-col md:flex-row justify-between gap-4">
                             <div className="space-y-2 flex-grow">
                               <div className="flex items-center gap-2">
-                                <span className="px-2 py-0.5 bg-zinc-100 border border-zinc-200 text-zinc-900 text-[8.5px] font-black uppercase rounded-lg">
+                                <Badge variant="secondary" className="px-2 py-0.5 bg-slate-100 border border-slate-200 text-slate-900 text-xs font-black uppercase rounded-lg">
                                   {demo.subject}
-                                </span>
-                                <span className="text-[9.5px] font-semibold text-slate-400">{demo.dateStr} • {demo.timeSlot}</span>
+                                </Badge>
+                                <span className="text-xs font-semibold text-slate-500">{demo.dateStr} • {demo.timeSlot}</span>
                               </div>
-                              <div className="text-[10px] text-slate-500 font-medium">
+                              <div className="text-xs text-slate-500 font-medium">
                                 Evaluator: <span className="font-bold text-slate-700">{demo.smeName}</span> • Cohort: <span className="font-bold text-slate-700">{demo.stream}</span>
                               </div>
                               {(() => {
@@ -309,9 +312,9 @@ export const DemoEvaluationStudio: React.FC<DemoEvaluationStudioProps> = ({
                                 return flagged.length > 0 ? (
                                   <div className="flex flex-wrap gap-1.5 mt-2">
                                     {flagged.map((label, i) => (
-                                      <span key={i} className="px-2 py-0.5 bg-rose-50 border border-rose-200 text-rose-700 text-[8.5px] font-black uppercase rounded-lg">
+                                      <Badge variant="destructive" className="px-2 py-0.5 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-black uppercase rounded-lg" key={i}>
                                         Not Met: {label}
-                                      </span>
+                                      </Badge>
                                     ))}
                                   </div>
                                 ) : null;
@@ -324,7 +327,7 @@ export const DemoEvaluationStudio: React.FC<DemoEvaluationStudioProps> = ({
                             </div>
                             <div className="shrink-0 flex items-center md:justify-end">
                               <div className="px-4 py-2 bg-emerald-50 border border-emerald-100 text-emerald-700 rounded-xl text-center shadow-xs">
-                                <div className="text-[9px] font-black uppercase text-emerald-600 tracking-wider">Score</div>
+                                <div className="text-xs font-black uppercase text-emerald-700 tracking-wider">Score</div>
                                 <div className="text-lg font-black">{demo.marks} / 100</div>
                               </div>
                             </div>
@@ -332,9 +335,9 @@ export const DemoEvaluationStudio: React.FC<DemoEvaluationStudioProps> = ({
                         ))}
                       </div>
                     ) : (
-                      <p className="text-xs text-slate-400 italic text-center py-10">No completed evaluations found.</p>
+                      <p className="text-xs text-slate-500 italic text-center py-10">No completed evaluations found.</p>
                     )}
-                  </div>
+                  </Card>
                 </div>
 
               </div>

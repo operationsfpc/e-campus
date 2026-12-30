@@ -338,7 +338,7 @@ export const KAMAnalytics: React.FC<KAMAnalyticsProps> = ({
       {/* ── 1. Top Header & Export Toolbar ── */}
       <div className="bg-white rounded-2xl border border-slate-100 p-5 shadow-card flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
-          <div className="h-12 w-12 rounded-2xl bg-gradient-to-tr from-amber-500 via-zinc-900 to-amber-500 flex items-center justify-center text-white shadow-md shadow-indigo-200 shrink-0">
+          <div className="h-12 w-12 rounded-2xl bg-gradient-to-tr from-amber-500 via-slate-900 to-amber-500 flex items-center justify-center text-white shadow-md shadow-indigo-200 shrink-0">
             <BarChart3 className="h-6 w-6" />
           </div>
           <div>
@@ -572,14 +572,14 @@ export const KAMAnalytics: React.FC<KAMAnalyticsProps> = ({
                 <h4 className="text-xs font-black uppercase tracking-wider text-slate-800">
                   Campus Performance Matrix ({filteredCampuses.length} Campuses)
                 </h4>
-                <p className="text-[11px] text-slate-400">Click any row or campus name to inspect individual campus dossier.</p>
+                <p className="text-[11px] text-slate-400">Tap a row or campus to inspect dossier.</p>
               </div>
               <div className="flex items-center gap-2 text-xs font-bold text-slate-500">
                 <span>Sort by:</span>
                 <select
                   value={sortBy}
                   onChange={e => setSortBy(e.target.value as any)}
-                  className="bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-lg px-2.5 py-1 text-xs font-bold text-slate-700 outline-none"
+                  className="bg-sunken border border-slate-200 inset-shadow-well focus:bg-white rounded-lg px-2.5 py-1 text-xs font-bold text-slate-700 outline-none"
                 >
                   <option value="attendance">Avg Attendance</option>
                   <option value="health">Health Score</option>

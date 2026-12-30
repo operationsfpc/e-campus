@@ -6,6 +6,7 @@ export type AdminTab =
   | "mentors"
   | "subjects"
   | "schedules"
+  | "weekly_plans"
   | "monitoring"
   | "oversight"
   | "hierarchy"

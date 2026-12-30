@@ -179,7 +179,7 @@ export const FeedbackTab: React.FC<FeedbackTabProps> = ({
           <Button
             variant="ghost"
             onClick={onRefresh}
-            className="h-auto flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50 hover:border-gray-300 shadow-2xs transition-all cursor-pointer"
+            className="h-auto flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs transition-all cursor-pointer"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? "animate-spin text-amber-500" : ""}`} />
             Refresh Feed
@@ -205,17 +205,17 @@ export const FeedbackTab: React.FC<FeedbackTabProps> = ({
               className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                 isSelected
                   ? `${activeCls} ring-2 ring-amber-400/40 shadow-2xs`
-                  : "bg-white border-gray-200 hover:border-gray-300 hover:shadow-2xs"
+                  : "bg-white border-slate-200 hover:border-slate-300 hover:shadow-2xs"
               }`}
             >
               <div className="flex items-center justify-between">
-                <span className="text-xl font-extrabold text-gray-900">{count}</span>
+                <span className="text-xl font-extrabold text-slate-900">{count}</span>
                 {key === "pending" && count > 0 && (
                   <span className="h-2 w-2 rounded-full bg-amber-500 animate-ping" />
                 )}
               </div>
-              <p className="text-xs font-bold text-gray-800 mt-0.5">{label}</p>
-              <p className="text-[10px] text-gray-400 font-medium">{sub}</p>
+              <p className="text-xs font-bold text-slate-800 mt-0.5">{label}</p>
+              <p className="text-[10px] text-slate-400 font-medium">{sub}</p>
             </button>
           );
         })}
@@ -241,7 +241,7 @@ export const FeedbackTab: React.FC<FeedbackTabProps> = ({
                 onClick={() => setTypeFilter(cat.id)}
                 className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
                   isSelected
-                    ? "bg-zinc-900 text-white shadow-2xs"
+                    ? "bg-slate-900 text-white shadow-2xs"
                     : "bg-slate-100 hover:bg-slate-200 text-slate-700"
                 }`}
               >
@@ -325,7 +325,7 @@ export const FeedbackTab: React.FC<FeedbackTabProps> = ({
                 className="bg-white border border-slate-100 hover:border-amber-200 rounded-2xl p-4 shadow-card hover:shadow-card-lg transition-all space-y-3"
               >
                 {/* Top Row: Meta Badges + Actions */}
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <span
                       className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider border ${
@@ -359,7 +359,7 @@ export const FeedbackTab: React.FC<FeedbackTabProps> = ({
                       {r.status || "pending"}
                     </span>
 
-                    <span className="flex items-center gap-1 text-[10px] text-gray-400 font-medium ml-1">
+                    <span className="flex items-center gap-1 text-[10px] text-slate-400 font-medium ml-1">
                       <Clock className="h-3 w-3" />
                       {r.created_at
                         ? new Date(r.created_at).toLocaleString("en-IN", {
@@ -384,7 +384,7 @@ export const FeedbackTab: React.FC<FeedbackTabProps> = ({
                             setResolvingReport(r);
                             setResolutionNote("");
                           }}
-                          className="h-auto flex items-center gap-1 px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white text-[11px] font-bold shadow-2xs transition-all cursor-pointer"
+                          className="h-auto flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold shadow-2xs transition-all cursor-pointer"
                         >
                           <MessageSquare className="h-3 w-3" />
                           Resolve with Note
@@ -418,7 +418,7 @@ export const FeedbackTab: React.FC<FeedbackTabProps> = ({
                         variant="ghost"
                         disabled={statusUpdatingId === r.id}
                         onClick={() => onStatusChange(r.id, "pending")}
-                        className="h-auto flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-gray-50 disabled:opacity-50 text-gray-700 border border-gray-300 text-[11px] font-bold transition-all cursor-pointer shadow-2xs"
+                        className="h-auto flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-slate-50 disabled:opacity-50 text-slate-700 border border-slate-300 text-[11px] font-bold transition-all cursor-pointer shadow-2xs"
                       >
                         <RefreshCw className="h-3 w-3" />
                         Reopen Ticket
@@ -431,7 +431,7 @@ export const FeedbackTab: React.FC<FeedbackTabProps> = ({
                 <div className="rounded-lg bg-slate-50/90 border border-slate-200/80 px-2.5 py-1.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <div className="h-6 w-6 rounded-full bg-gradient-to-tr from-zinc-900 to-zinc-800 flex items-center justify-center text-white font-extrabold text-[9px] shadow-2xs shrink-0">
+                      <div className="h-6 w-6 rounded-full bg-gradient-to-tr from-slate-900 to-slate-800 flex items-center justify-center text-white font-extrabold text-[9px] shadow-2xs shrink-0">
                         {(() => {
                           const dName =
                             r.user_name ||
@@ -442,7 +442,7 @@ export const FeedbackTab: React.FC<FeedbackTabProps> = ({
                         })()}
                       </div>
                       <div className="min-w-0 flex items-center gap-1.5 flex-wrap">
-                        <span className="text-xs font-black text-gray-900 truncate">
+                        <span className="text-xs font-black text-slate-900 truncate">
                           {r.user_name ||
                             (r.user_id && typeof r.user_id === "string" && r.user_id.includes("@")
                               ? r.user_id
@@ -464,28 +464,28 @@ export const FeedbackTab: React.FC<FeedbackTabProps> = ({
                               ? "bg-amber-50 text-amber-800 border-amber-200"
                               : normalizeRoleValue(r.user_role || "") === "L and D"
                               ? "bg-amber-50 text-amber-800 border-amber-200"
-                              : "bg-gray-100 text-gray-800 border-gray-200"
+                              : "bg-slate-100 text-slate-800 border-slate-200"
                           }`}
                         >
                           {formatRoleLabel(r.user_role) || "User"}
                         </span>
                         {r.register_number && r.register_number !== "—" && (
-                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded bg-white border border-gray-200 text-[9px] font-mono font-bold text-gray-600">
-                            <Tag className="h-2 w-2 text-gray-400" />
+                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded bg-white border border-slate-200 text-[9px] font-mono font-bold text-slate-600">
+                            <Tag className="h-2 w-2 text-slate-400" />
                             {r.register_number}
                           </span>
                         )}
                         {(r.college_name || r.department) && (
-                          <span className="text-[11px] text-gray-500 font-medium inline-flex items-center gap-1 ml-0.5">
-                            <span className="text-gray-300">•</span>
+                          <span className="text-[11px] text-slate-500 font-medium inline-flex items-center gap-1 ml-0.5">
+                            <span className="text-slate-300">•</span>
                             {r.college_name && (
-                              <span className="inline-flex items-center gap-0.5 text-gray-700 font-semibold">
+                              <span className="inline-flex items-center gap-0.5 text-slate-700 font-semibold">
                                 <Building2 className="h-3 w-3 text-amber-500 shrink-0" />
                                 {r.college_name}
                               </span>
                             )}
                             {r.department && (
-                              <span className="inline-flex items-center gap-0.5 text-gray-600">
+                              <span className="inline-flex items-center gap-0.5 text-slate-600">
                                 <GraduationCap className="h-3 w-3 text-amber-400 shrink-0" />
                                 {r.department}
                               </span>
@@ -495,11 +495,11 @@ export const FeedbackTab: React.FC<FeedbackTabProps> = ({
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-1.5 text-xs text-gray-600">
+                    <div className="flex items-center gap-1.5 text-xs text-slate-600">
                       {r.user_id && (
                         <a
                           href={`mailto:${r.user_id}`}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-gray-200 hover:border-amber-400 text-gray-700 hover:text-amber-500 transition-colors font-medium text-[10px]"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-slate-200 hover:border-amber-400 text-slate-700 hover:text-amber-500 transition-colors font-medium text-[10px]"
                           title="Send Email"
                         >
                           <Mail className="h-3 w-3 text-amber-500" />
@@ -509,7 +509,7 @@ export const FeedbackTab: React.FC<FeedbackTabProps> = ({
                       {r.contact_info && (
                         <a
                           href={`tel:${r.contact_info}`}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-gray-200 hover:border-emerald-300 text-gray-700 hover:text-emerald-600 transition-colors font-medium text-[10px]"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-slate-200 hover:border-emerald-300 text-slate-700 hover:text-emerald-600 transition-colors font-medium text-[10px]"
                           title="Call reporter"
                         >
                           <Phone className="h-3 w-3 text-emerald-500" />
@@ -522,8 +522,8 @@ export const FeedbackTab: React.FC<FeedbackTabProps> = ({
 
                 {/* Issue Title & Description */}
                 <div className="space-y-1">
-                  <h3 className="text-xs font-bold text-gray-900 leading-snug">{r.title}</h3>
-                  <div className="p-2.5 rounded-lg bg-slate-50/70 border-l-2 border-amber-400 text-xs text-gray-700 leading-relaxed whitespace-pre-wrap font-normal">
+                  <h3 className="text-xs font-bold text-slate-900 leading-snug">{r.title}</h3>
+                  <div className="p-2.5 rounded-lg bg-slate-50/70 border border-amber-400 text-xs text-slate-700 leading-relaxed whitespace-pre-wrap font-normal">
                     {r.description}
                   </div>
                 </div>
@@ -569,7 +569,7 @@ export const FeedbackTab: React.FC<FeedbackTabProps> = ({
             onPageChange={pagination.setPage}
             onPageSizeChange={pagination.setPageSize}
             pageSizeOptions={pagination.pageSizeOptions}
-            className="rounded-xl border border-gray-200"
+            className="rounded-xl border border-slate-200"
             ariaLabel="Feedback reports pagination"
           />
         </div>
@@ -589,14 +589,14 @@ export const FeedbackTab: React.FC<FeedbackTabProps> = ({
           overlayClassName="p-4 bg-slate-950/60 backdrop-blur-sm animate-fadeIn"
           panelClassName="max-w-lg bg-white rounded-2xl p-6 overflow-hidden space-y-4 max-h-[90vh]"
         >
-          <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <div className="flex items-center gap-2.5">
               <div className="h-9 w-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">
                 <CheckCircle2 className="h-5 w-5" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-gray-900">Resolve Ticket &amp; Respond</h3>
-                <p className="text-[11px] text-gray-400">Reporter will receive your note and in-app notification</p>
+                <h3 className="text-sm font-bold text-slate-900">Resolve Ticket &amp; Respond</h3>
+                <p className="text-[11px] text-slate-400">Reporter will receive your note and in-app notification</p>
               </div>
             </div>
             <Button
@@ -607,23 +607,23 @@ export const FeedbackTab: React.FC<FeedbackTabProps> = ({
                 setResolvingReport(null);
                 setResolutionNote("");
               }}
-              className="h-auto w-auto p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer"
+              className="h-auto w-auto p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
             >
               <X className="h-4 w-4" />
             </Button>
           </div>
 
-          <div className="p-3 bg-gray-50 rounded-xl border border-gray-200 text-xs space-y-1">
-            <p className="font-bold text-gray-800 line-clamp-1">{resolvingReport.title}</p>
-            <p className="text-gray-500 text-[11px]">
-              Raised by <span className="font-semibold text-gray-700">{resolvingReport.user_name || resolvingReport.user_id}</span> (
+          <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs space-y-1">
+            <p className="font-bold text-slate-800 line-clamp-1">{resolvingReport.title}</p>
+            <p className="text-slate-500 text-[11px]">
+              Raised by <span className="font-semibold text-slate-700">{resolvingReport.user_name || resolvingReport.user_id}</span> (
               {formatRoleLabel(resolvingReport.user_role) || "User"})
               {resolvingReport.college_name ? ` • ${resolvingReport.college_name}` : ""}
             </p>
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block">
+            <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
               Resolution Remarks (Sent to user)
             </label>
             <Textarea
@@ -631,18 +631,18 @@ export const FeedbackTab: React.FC<FeedbackTabProps> = ({
               value={resolutionNote}
               onChange={(e) => setResolutionNote(e.target.value)}
               placeholder="e.g. Issue investigated. Fixed attendance log discrepancy and refreshed batch sync."
-              className="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 text-xs text-gray-800 focus:outline-none focus:ring-2 focus:ring-amber-500/80 focus:border-amber-500 focus:bg-white resize-none"
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500/80 focus:border-amber-500 focus:bg-white resize-none"
             />
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
             <Button
               variant="ghost"
               onClick={() => {
                 setResolvingReport(null);
                 setResolutionNote("");
               }}
-              className="h-auto px-4 py-2 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer"
+              className="h-auto px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
             >
               Cancel
             </Button>

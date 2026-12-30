@@ -479,11 +479,11 @@ export const CourseModal: React.FC<CourseModalProps> = ({
       const e = row.end_date.trim();
       const ay = row.academic_year.trim();
       if (isNewCourse && (!s || !e)) {
-        setModalError(`Please enter both Start Date and End Date for Semester ${row.semester}.`);
+        setModalError(`Enter Start and End Date for Semester ${row.semester}.`);
         return;
       }
       if ((s && !e) || (!s && e)) {
-        setModalError(`Please provide both Start Date and End Date for Semester ${row.semester}.`);
+        setModalError(`Provide Start and End Date for Semester ${row.semester}.`);
         return;
       }
       if (s && e && e < s) {
@@ -617,7 +617,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
                     incharge_mentor_name: prev.college_id === e.target.value ? prev.incharge_mentor_name : "",
                     default_room: prev.college_id === e.target.value ? prev.default_room : "",
                   }))}
-                  className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3.5 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-slate-800 cursor-pointer"
+                  className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white rounded-xl px-3.5 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-slate-800 cursor-pointer"
                 >
                   <option value="">— Select Campus —</option>
                   {colleges.map(c => (
@@ -695,7 +695,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
                 aria-label="Course Duration"
                 value={form.years}
                 onChange={(e) => handleYearsChange(Number(e.target.value))}
-                className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer text-slate-800"
+                className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white rounded-xl px-3 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer text-slate-800"
               >
                 <option value={1}>1 Year (2 Semesters)</option>
                 <option value={2}>2 Years (4 Semesters - Masters / PG)</option>
@@ -714,7 +714,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
                 aria-label="Status"
                 value={form.status}
                 onChange={(e) => setForm(prev => ({ ...prev, status: e.target.value as any }))}
-                className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer text-slate-800"
+                className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white rounded-xl px-3 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer text-slate-800"
               >
                 <option value="Active">Active</option>
                 <option value="Inactive">Inactive</option>
@@ -730,7 +730,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
                 aria-label="Shift Offering"
                 value={form.default_shift}
                 onChange={(e) => setForm(prev => ({ ...prev, default_shift: e.target.value }))}
-                className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer text-slate-800"
+                className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white rounded-xl px-3 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer text-slate-800"
               >
                 <option value="general">General Shift</option>
                 <option value="shift_1">Shift 1 (Day)</option>
@@ -769,7 +769,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
                 <div className="flex items-center gap-2">
                   <CalendarDays className="h-4 w-4 text-amber-600" />
                   <div>
-                    <h4 className="text-[11px] font-black text-amber-700 dark:text-amber-400 uppercase tracking-wider">
+                    <h4 className="text-[11px] font-black text-amber-700 uppercase tracking-wider">
                       Semester Schedule Dates ({semesterSchedules.length} Semesters){!editingCourse ? " *" : ""}
                     </h4>
                     <p className="text-[10px] text-slate-400 font-medium">
@@ -845,7 +845,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
             <div className={`space-y-2 ${showYearWiseRooms || sectionList.length > 0 ? "sm:col-span-2" : ""} border-t border-slate-100 pt-3 mt-1`}>
               <div className="flex items-center justify-between">
                 <div>
-                  <h4 className="text-[11px] font-black text-amber-600 dark:text-amber-400 uppercase tracking-wider">
+                  <h4 className="text-[11px] font-black text-amber-600 uppercase tracking-wider">
                     Classroom Allocation
                   </h4>
                   <p className="text-[10px] text-slate-400 font-medium">
@@ -857,7 +857,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowYearWiseRooms(prev => !prev)}
-                  className="text-[10px] font-bold text-amber-600 dark:text-amber-400 hover:text-amber-700 underline cursor-pointer bg-transparent border-0 p-0"
+                  className="text-[10px] font-bold text-amber-600 hover:text-amber-700 underline cursor-pointer bg-transparent border-0 p-0"
                 >
                   {showYearWiseRooms ? (sectionList.length > 0 ? "Section-wise Only" : "Single Room") : "+ Customize per Year"}
                 </button>
@@ -941,7 +941,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
             <div className={`space-y-2 ${showYearWiseRooms || sectionList.length > 0 ? "sm:col-span-2" : ""} border-t border-slate-100 pt-3 mt-1`}>
               <div className="flex items-center justify-between">
                 <div>
-                  <h4 className="text-[11px] font-black text-amber-700 dark:text-amber-400 uppercase tracking-wider">
+                  <h4 className="text-[11px] font-black text-amber-700 uppercase tracking-wider">
                     Batch Incharge {sectionList.length > 0 ? "(Section-wise)" : ""}
                   </h4>
                   <p className="text-[10px] text-slate-400 font-medium">
@@ -966,7 +966,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
                           aria-label={`Section ${sec} Batch Incharge`}
                           value={secVal}
                           onChange={(e) => handleSectionInchargeChange(sec, e.target.value)}
-                          className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3.5 py-1.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-400/80 focus:border-amber-400 text-slate-800 text-xs cursor-pointer"
+                          className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white rounded-xl px-3.5 py-1.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-400/80 focus:border-amber-400 text-slate-800 text-xs cursor-pointer"
                         >
                           <option value="">— Select Section {sec} Incharge —</option>
                           {secVal && !campusMentors.some(m => m.id === secVal) && (
@@ -996,7 +996,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
                         incharge_mentor_name: selectedMentor ? selectedMentor.name : ""
                       }));
                     }}
-                    className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3.5 py-1.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-400/80 focus:border-amber-400 text-slate-800 text-xs cursor-pointer"
+                    className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white rounded-xl px-3.5 py-1.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-400/80 focus:border-amber-400 text-slate-800 text-xs cursor-pointer"
                   >
                     <option value="">— Select Batch Incharge (Optional) —</option>
                     {form.incharge_mentor_id && !campusMentors.some(m => m.id === form.incharge_mentor_id) && (
@@ -1025,7 +1025,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
                 value={form.description}
                 onChange={(e) => setForm(prev => ({ ...prev, description: e.target.value }))}
                 rows={2}
-                className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl px-3.5 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-slate-800 resize-none"
+                className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white rounded-xl px-3.5 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-slate-800 resize-none"
               />
             </div>
 
@@ -1034,7 +1034,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
           </div>
 
           {/* Footer — pinned below the scroll region */}
-          <div className="flex shrink-0 justify-end gap-2.5 border-t border-slate-100 bg-white px-6 py-4 dark:bg-[var(--surface-1)]">
+          <div className="flex shrink-0 justify-end gap-2.5 border-t border-slate-100 bg-white px-6 py-4">
             <button
               type="button"
               onClick={onClose}

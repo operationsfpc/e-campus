@@ -313,7 +313,7 @@ const MentorAccordion: React.FC<{
         className="w-full flex items-center justify-between px-5 py-3.5 bg-white hover:bg-slate-50/70 transition-colors cursor-pointer text-left"
       >
         <div className="flex items-center gap-3 min-w-0">
-          <div className="h-8 w-8 rounded-lg bg-zinc-900 text-amber-400 flex items-center justify-center shrink-0">
+          <div className="h-8 w-8 rounded-lg bg-slate-900 text-amber-400 flex items-center justify-center shrink-0">
             {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
           </div>
           <div className="min-w-0">
@@ -357,7 +357,7 @@ const MentorAccordion: React.FC<{
         <div className="px-4 pb-4 pt-1 space-y-2 bg-slate-50/30">
           {weekGroups.length === 0 ? (
             <div className="py-6 text-center text-xs font-medium text-slate-400 italic">
-              No plans for the selected week.
+              No plans this week.
             </div>
           ) : (
             weekGroups.map(wg => (
@@ -387,7 +387,7 @@ const SingleMentorArchive: React.FC<{
     return (
       <div className="py-10 text-center">
         <CalendarRange className="h-8 w-8 text-slate-300 mx-auto mb-2" />
-        <p className="text-xs font-bold text-slate-400">No weekly plans found</p>
+        <p className="text-xs font-bold text-slate-400">No plans</p>
       </div>
     );
   }
@@ -426,11 +426,11 @@ const DepartmentAccordion: React.FC<{
         type="button"
         onClick={() => setExpanded(e => !e)}
         aria-expanded={expanded}
-        className="w-full flex items-center justify-between px-5 py-3.5 bg-zinc-900 text-white transition-colors cursor-pointer text-left"
+        className="w-full flex items-center justify-between px-5 py-3.5 bg-slate-900 text-white transition-colors cursor-pointer text-left"
       >
         <div className="flex items-center gap-3 min-w-0">
           <div className="h-8 w-8 rounded-lg bg-amber-500 flex items-center justify-center shrink-0">
-            {expanded ? <ChevronDown className="h-4 w-4 text-zinc-900" /> : <ChevronRight className="h-4 w-4 text-zinc-900" />}
+            {expanded ? <ChevronDown className="h-4 w-4 text-slate-900" /> : <ChevronRight className="h-4 w-4 text-slate-900" />}
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
@@ -583,14 +583,22 @@ export const MentorPlanAccordion: React.FC<MentorPlanAccordionProps> = ({
   mode = "mentor",
   highlightedPlanId = null,
 }) => {
-  if (mode === "department") {
-    const deptGroups = useMemo(() => groupPlansByDepartment(plans), [plans]);
+  // Always call hooks unconditionally before branching on mode.
+  const deptGroups = useMemo(
+    () => (mode === "department" ? groupPlansByDepartment(plans) : []),
+    [mode, plans]
+  );
+  const mentorGroups = useMemo(
+    () => (mode === "mentor" ? groupPlansByMentor(plans) : []),
+    [mode, plans]
+  );
 
+  if (mode === "department") {
     if (deptGroups.length === 0) {
       return (
         <div className="py-12 text-center">
           <Building2 className="h-8 w-8 text-slate-300 mx-auto mb-2" />
-          <p className="text-xs font-bold text-slate-400">No weekly plans found</p>
+          <p className="text-xs font-bold text-slate-400">No plans</p>
         </div>
       );
     }
@@ -621,13 +629,11 @@ export const MentorPlanAccordion: React.FC<MentorPlanAccordionProps> = ({
   }
 
   // mode === "mentor"
-  const mentorGroups = useMemo(() => groupPlansByMentor(plans), [plans]);
-
   if (mentorGroups.length === 0) {
     return (
       <div className="py-12 text-center">
         <CalendarRange className="h-8 w-8 text-slate-300 mx-auto mb-2" />
-        <p className="text-xs font-bold text-slate-400">No weekly plans found</p>
+        <p className="text-xs font-bold text-slate-400">No plans</p>
       </div>
     );
   }

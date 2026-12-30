@@ -316,10 +316,10 @@ export function KAMAcademicTrackerView({ collegeId = "all", allowedColleges, onC
   return (
     <div className="space-y-6 font-sans">
       {/* ── TOP ASYNC FILTER BAR ── */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-100 dark:border-slate-800 shadow-card flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div className="bg-white rounded-2xl p-4 border border-slate-100 shadow-card flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5 flex-1">
           {/* Campus Selector */}
-          <div className="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800/60 px-3 py-1.5 rounded-xl border border-slate-200/80 dark:border-slate-700">
+          <div className="flex items-center gap-1.5 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200/80">
             <Building2 className="w-3.5 h-3.5 text-amber-500" />
             <select
               aria-label="Filter Campus"
@@ -331,7 +331,7 @@ export function KAMAcademicTrackerView({ collegeId = "all", allowedColleges, onC
                 setSessionPage(1);
                 onCollegeChange?.(val);
               }}
-              className="bg-transparent text-xs font-bold text-slate-800 dark:text-slate-100 outline-none"
+              className="bg-transparent text-xs font-bold text-slate-800 outline-none"
             >
               <option value="all">All Supervised Campuses ({effectiveAllowedColleges.length})</option>
               {effectiveAllowedColleges.map(c => (
@@ -351,7 +351,7 @@ export function KAMAcademicTrackerView({ collegeId = "all", allowedColleges, onC
               setSyllabusPage(1);
               setSessionPage(1);
             }}
-            className="text-xs font-bold bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 rounded-xl px-3 py-1.5 text-slate-700 dark:text-slate-200 outline-none"
+            className="text-xs font-bold bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-1.5 text-slate-700 outline-none"
           >
             <option value="all">All Departments</option>
             {departments.map(d => (
@@ -369,7 +369,7 @@ export function KAMAcademicTrackerView({ collegeId = "all", allowedColleges, onC
               setSelectedSem(e.target.value);
               setSyllabusPage(1);
             }}
-            className="text-xs font-bold bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 rounded-xl px-3 py-1.5 text-slate-700 dark:text-slate-200 outline-none"
+            className="text-xs font-bold bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-1.5 text-slate-700 outline-none"
           >
             <option value="all">All Semesters</option>
             {semesters.map(s => (
@@ -388,7 +388,7 @@ export function KAMAcademicTrackerView({ collegeId = "all", allowedColleges, onC
               setSyllabusPage(1);
               setSessionPage(1);
             }}
-            className="text-xs font-bold bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 rounded-xl px-3 py-1.5 text-slate-700 dark:text-slate-200 outline-none max-w-[160px] truncate"
+            className="text-xs font-bold bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-1.5 text-slate-700 outline-none max-w-[160px] truncate"
           >
             <option value="all">All Teaching Mentors</option>
             {mentorsList.map(m => (
@@ -406,7 +406,7 @@ export function KAMAcademicTrackerView({ collegeId = "all", allowedColleges, onC
               setSelectedStatus(e.target.value);
               setSyllabusPage(1);
             }}
-            className="text-xs font-bold bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 rounded-xl px-3 py-1.5 text-slate-700 dark:text-slate-200 outline-none"
+            className="text-xs font-bold bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-1.5 text-slate-700 outline-none"
           >
             <option value="all">All Pace Statuses</option>
             <option value="On Track">On Track (≥65%)</option>
@@ -428,7 +428,7 @@ export function KAMAcademicTrackerView({ collegeId = "all", allowedColleges, onC
                 setSyllabusPage(1);
                 setSessionPage(1);
               }}
-              className="pl-8 pr-3 py-1.5 text-xs font-bold border border-slate-200/80 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 outline-none w-48 text-slate-800 dark:text-slate-200"
+              className="pl-8 pr-3 py-1.5 text-xs font-bold border border-slate-200/80 rounded-xl bg-slate-50 outline-none w-48 text-slate-800"
             />
           </div>
 
@@ -467,7 +467,7 @@ export function KAMAcademicTrackerView({ collegeId = "all", allowedColleges, onC
           icon={Clock}
         />
         <KAMKpiCard
-          label="Active Subject Modules"
+          label="Subject Modules"
           value={computedInfographics.activeModulesCount}
           badge={{
             text: "In Progress",
@@ -489,15 +489,15 @@ export function KAMAcademicTrackerView({ collegeId = "all", allowedColleges, onC
       </div>
 
       {/* ── WORKSPACE SUB-TAB SWITCHER ── */}
-      <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
-        <div className="flex items-center gap-2 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
+      <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+        <div className="flex items-center gap-2 p-1 bg-slate-100 rounded-xl">
           <button
             type="button"
             onClick={() => setActiveSubTab("syllabus")}
             className={`px-3.5 py-1.5 text-xs font-extrabold rounded-lg transition-all cursor-pointer flex items-center gap-2 ${
               activeSubTab === "syllabus"
-                ? "bg-white dark:bg-zinc-900 text-zinc-950 dark:text-white shadow-xs"
-                : "text-slate-500 hover:text-slate-900 dark:hover:text-white"
+                ? "bg-white text-slate-950 shadow-xs"
+                : "text-slate-500 hover:text-slate-900"
             }`}
           >
             <BookOpen className="w-3.5 h-3.5 text-amber-500" />
@@ -508,8 +508,8 @@ export function KAMAcademicTrackerView({ collegeId = "all", allowedColleges, onC
             onClick={() => setActiveSubTab("sessions")}
             className={`px-3.5 py-1.5 text-xs font-extrabold rounded-lg transition-all cursor-pointer flex items-center gap-2 ${
               activeSubTab === "sessions"
-                ? "bg-white dark:bg-zinc-900 text-zinc-950 dark:text-white shadow-xs"
-                : "text-slate-500 hover:text-slate-900 dark:hover:text-white"
+                ? "bg-white text-slate-950 shadow-xs"
+                : "text-slate-500 hover:text-slate-900"
             }`}
           >
             <Layers className="w-3.5 h-3.5 text-amber-500" />
@@ -520,11 +520,11 @@ export function KAMAcademicTrackerView({ collegeId = "all", allowedColleges, onC
 
       {/* ── SUB-VIEW 1: SYLLABUS PROGRESS LEDGER ── */}
       {activeSubTab === "syllabus" && (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-card overflow-hidden">
+        <div className="bg-white rounded-2xl border border-slate-100 shadow-card overflow-hidden">
           <div className="overflow-x-auto">
             <Table className="w-full text-left text-xs border-collapse">
               <TableHeader>
-                <TableRow className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-100 dark:border-slate-800 text-slate-400 font-extrabold uppercase text-[10px] tracking-wider">
+                <TableRow className="bg-slate-50 border-b border-slate-100 text-slate-400 font-extrabold uppercase text-[10px] tracking-wider">
                   <TableHead className="py-3 px-3 w-10 text-center">#</TableHead>
                   <TableHead className="py-3 px-3">Subject / Module</TableHead>
                   <TableHead className="py-3 px-3">Campus & Dept</TableHead>
@@ -535,7 +535,7 @@ export function KAMAcademicTrackerView({ collegeId = "all", allowedColleges, onC
                   <TableHead className="py-3 px-3 text-right">Status</TableHead>
                 </TableRow>
               </TableHeader>
-              <TableBody className="divide-y divide-slate-100 dark:divide-slate-800">
+              <TableBody className="divide-y divide-slate-100">
                 {deliveryQuery.isLoading ? (
                   <TableRow>
                     <TableCell colSpan={8} className="py-12 text-center text-slate-400 font-bold">
@@ -550,16 +550,16 @@ export function KAMAcademicTrackerView({ collegeId = "all", allowedColleges, onC
                   </TableRow>
                 ) : (
                   paginatedSubjects.map((s, idx) => (
-                    <TableRow key={s.id || idx} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors">
+                    <TableRow key={s.id || idx} className="hover:bg-slate-50/60 transition-colors">
                       <TableCell className="py-3 px-3 text-center font-mono text-[11px] text-slate-400">
                         {(syllabusPage - 1) * PAGE_SIZE + idx + 1}
                       </TableCell>
                       <TableCell className="py-3 px-3">
-                        <span className="font-extrabold text-slate-900 dark:text-white block">{s.name}</span>
+                        <span className="font-extrabold text-slate-900 block">{s.name}</span>
                         <span className="text-[10px] text-slate-400 font-semibold">{s.semester}</span>
                       </TableCell>
                       <TableCell className="py-3 px-3">
-                        <span className="font-bold text-slate-800 dark:text-slate-200 block">{s.collegeName}</span>
+                        <span className="font-bold text-slate-800 block">{s.collegeName}</span>
                         <span className="text-[10px] text-slate-400 font-semibold">{s.department}</span>
                       </TableCell>
                       <TableCell className="py-3 px-3">
@@ -568,9 +568,9 @@ export function KAMAcademicTrackerView({ collegeId = "all", allowedColleges, onC
                             s.mentors.map((m, mIdx) => (
                               <div
                                 key={mIdx}
-                                className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-[11px] font-bold text-slate-800 dark:text-slate-200"
+                                className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200/80 text-[11px] font-bold text-slate-800"
                               >
-                                <div className="w-4 h-4 rounded-full bg-amber-500 text-zinc-950 text-[9px] font-black flex items-center justify-center">
+                                <div className="w-4 h-4 rounded-full bg-amber-500 text-slate-950 text-[9px] font-black flex items-center justify-center">
                                   {m.substring(0, 2).toUpperCase()}
                                 </div>
                                 <span>{m}</span>
@@ -585,15 +585,15 @@ export function KAMAcademicTrackerView({ collegeId = "all", allowedColleges, onC
                         <button
                           type="button"
                           onClick={() => setSelectedSubjectForTopics(s)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-amber-800 dark:text-amber-200 border border-amber-200/80 dark:border-amber-800/60 transition-all cursor-pointer group font-extrabold text-xs"
+                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200/80 transition-all cursor-pointer group font-extrabold text-xs"
                           title="Click to view detailed delivered topics list"
                         >
-                          <BookOpen className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                          <BookOpen className="w-3.5 h-3.5 text-amber-600" />
                           <span>{s.completedTopics} {s.completedTopics === 1 ? "Topic" : "Topics"}</span>
                           <ChevronRight className="w-3 h-3 text-amber-500 transition-transform group-hover:translate-x-0.5 ml-0.5" />
                         </button>
                       </TableCell>
-                      <TableCell className="py-3 px-3 text-center font-bold text-slate-700 dark:text-slate-300">
+                      <TableCell className="py-3 px-3 text-center font-bold text-slate-700">
                         {s.conductedHours} hrs
                       </TableCell>
                       <TableCell className="py-3 px-3 text-center text-slate-500 font-mono text-[11px]">
@@ -611,7 +611,7 @@ export function KAMAcademicTrackerView({ collegeId = "all", allowedColleges, onC
             </Table>
           </div>
           {filteredSubjects.length > PAGE_SIZE && (
-            <div className="p-3 border-t border-slate-100 dark:border-slate-800 flex justify-end">
+            <div className="p-3 border-t border-slate-100 flex justify-end">
               <Pagination
                 currentPage={syllabusPage}
                 totalItems={filteredSubjects.length}
@@ -625,11 +625,11 @@ export function KAMAcademicTrackerView({ collegeId = "all", allowedColleges, onC
 
       {/* ── SUB-VIEW 2: SESSION CONDUCTION LOGS ── */}
       {activeSubTab === "sessions" && (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-card overflow-hidden">
+        <div className="bg-white rounded-2xl border border-slate-100 shadow-card overflow-hidden">
           <div className="overflow-x-auto">
             <Table className="w-full text-left text-xs border-collapse">
               <TableHeader>
-                <TableRow className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-100 dark:border-slate-800 text-slate-400 font-extrabold uppercase text-[10px] tracking-wider">
+                <TableRow className="bg-slate-50 border-b border-slate-100 text-slate-400 font-extrabold uppercase text-[10px] tracking-wider">
                   <TableHead className="py-3 px-3 w-10 text-center">#</TableHead>
                   <TableHead className="py-3 px-3">Date & Slot</TableHead>
                   <TableHead className="py-3 px-3">Class Group</TableHead>
@@ -641,7 +641,7 @@ export function KAMAcademicTrackerView({ collegeId = "all", allowedColleges, onC
                   <TableHead className="py-3 px-3 text-right">Status</TableHead>
                 </TableRow>
               </TableHeader>
-              <TableBody className="divide-y divide-slate-100 dark:divide-slate-800 font-medium text-slate-700">
+              <TableBody className="divide-y divide-slate-100 font-medium text-slate-700">
                 {sessionQuery.isLoading ? (
                   <TableRow>
                     <TableCell colSpan={9} className="py-12 text-center text-slate-400 font-bold">
@@ -656,23 +656,23 @@ export function KAMAcademicTrackerView({ collegeId = "all", allowedColleges, onC
                   </TableRow>
                 ) : (
                   paginatedSessions.map((session, idx) => (
-                    <TableRow key={session.id || idx} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors">
+                    <TableRow key={session.id || idx} className="hover:bg-slate-50/60 transition-colors">
                       <TableCell className="py-3 px-3 text-center font-mono text-[11px] text-slate-400">
                         {(sessionPage - 1) * PAGE_SIZE + idx + 1}
                       </TableCell>
-                      <TableCell className="py-3 px-3 font-mono text-[11px] text-slate-600 dark:text-slate-300">
-                        <div className="font-bold text-slate-900 dark:text-white">{session.date}</div>
+                      <TableCell className="py-3 px-3 font-mono text-[11px] text-slate-600">
+                        <div className="font-bold text-slate-900">{session.date}</div>
                         <div className="text-[10px] text-slate-400">{session.period_slot || "Regular Session"}</div>
                       </TableCell>
-                      <TableCell className="py-3 px-3 font-bold text-slate-800 dark:text-slate-200">
+                      <TableCell className="py-3 px-3 font-bold text-slate-800">
                         {session.class_group}
                       </TableCell>
-                      <TableCell className="py-3 px-3 font-bold text-slate-900 dark:text-white">
+                      <TableCell className="py-3 px-3 font-bold text-slate-900">
                         {session.subject}
                       </TableCell>
                       <TableCell className="py-3 px-3">
-                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-[11px] font-bold text-slate-800 dark:text-slate-200">
-                          <div className="w-4 h-4 rounded-full bg-amber-500 text-zinc-950 text-[9px] font-black flex items-center justify-center">
+                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-[11px] font-bold text-slate-800">
+                          <div className="w-4 h-4 rounded-full bg-amber-500 text-slate-950 text-[9px] font-black flex items-center justify-center">
                             {(session.mentor_name || "FA").substring(0, 2).toUpperCase()}
                           </div>
                           <span>{session.mentor_name || "Assigned Faculty"}</span>
@@ -681,7 +681,7 @@ export function KAMAcademicTrackerView({ collegeId = "all", allowedColleges, onC
                       <TableCell className="py-3 px-3 text-slate-500 font-semibold">
                         {session.unit || "—"}
                       </TableCell>
-                      <TableCell className="py-3 px-3 font-bold text-slate-800 dark:text-slate-200 max-w-xs truncate">
+                      <TableCell className="py-3 px-3 font-bold text-slate-800 max-w-xs truncate">
                         {session.topic || "Regular Curriculum Delivery"}
                       </TableCell>
                       <TableCell className="py-3 px-3 text-slate-500 text-[11px] max-w-xs truncate">
@@ -697,7 +697,7 @@ export function KAMAcademicTrackerView({ collegeId = "all", allowedColleges, onC
             </Table>
           </div>
           {filteredSessions.length > PAGE_SIZE && (
-            <div className="p-3 border-t border-slate-100 dark:border-slate-800 flex justify-end">
+            <div className="p-3 border-t border-slate-100 flex justify-end">
               <Pagination
                 currentPage={sessionPage}
                 totalItems={filteredSessions.length}
@@ -714,13 +714,13 @@ export function KAMAcademicTrackerView({ collegeId = "all", allowedColleges, onC
         <Dialog
           open={Boolean(selectedSubjectForTopics)}
           onOpenChange={open => !open && setSelectedSubjectForTopics(null)}
-          panelClassName="max-w-3xl w-full bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-100 dark:border-slate-800 max-h-[85vh] flex flex-col overflow-hidden"
+          panelClassName="max-w-3xl w-full bg-white rounded-2xl shadow-2xl border border-slate-100 max-h-[85vh] flex flex-col overflow-hidden"
         >
           {/* Header */}
-          <div className="p-5 border-b border-slate-100 dark:border-slate-800 flex items-start justify-between gap-4 shrink-0 bg-slate-50/50 dark:bg-slate-800/40">
+          <div className="p-5 border-b border-slate-100 flex items-start justify-between gap-4 shrink-0 bg-slate-50/50">
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
+                <h3 className="text-base font-extrabold text-slate-900">
                   {selectedSubjectForTopics.name}
                 </h3>
                 <Badge variant="outline" className="text-[10px] font-bold">
@@ -734,7 +734,7 @@ export function KAMAcademicTrackerView({ collegeId = "all", allowedColleges, onC
             <button
               type="button"
               onClick={() => setSelectedSubjectForTopics(null)}
-              className="p-1.5 rounded-xl hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-400 hover:text-slate-700 dark:hover:text-white transition-colors cursor-pointer"
+              className="p-1.5 rounded-xl hover:bg-slate-200 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -744,27 +744,27 @@ export function KAMAcademicTrackerView({ collegeId = "all", allowedColleges, onC
           <div className="p-6 space-y-5 overflow-y-auto custom-scrollbar flex-1">
             {/* Subject Delivery Summary */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60">
-                <span className="text-[10px] font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wider block">
+              <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200/80">
+                <span className="text-[10px] font-bold text-amber-700 uppercase tracking-wider block">
                   Topics Delivered
                 </span>
-                <span className="text-xl font-black text-amber-950 dark:text-amber-200 mt-0.5 block">
+                <span className="text-xl font-black text-amber-950 mt-0.5 block">
                   {selectedSubjectForTopics.completedTopics} {selectedSubjectForTopics.completedTopics === 1 ? "Topic" : "Topics"}
                 </span>
               </div>
-              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700">
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
                   Teaching Hours
                 </span>
-                <span className="text-xl font-black text-slate-900 dark:text-white mt-0.5 block">
+                <span className="text-xl font-black text-slate-900 mt-0.5 block">
                   {selectedSubjectForTopics.conductedHours} Hours
                 </span>
               </div>
-              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700">
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
                   Conducted Status
                 </span>
-                <span className="text-sm font-extrabold text-slate-800 dark:text-slate-200 mt-1 block">
+                <span className="text-sm font-extrabold text-slate-800 mt-1 block">
                   {selectedSubjectForTopics.completedTopics > 0 ? "Active Conduction" : "Pending First Class"}
                 </span>
               </div>
@@ -773,7 +773,7 @@ export function KAMAcademicTrackerView({ collegeId = "all", allowedColleges, onC
             {/* List of Delivered Topics */}
             <div>
               <div className="flex items-center justify-between mb-3">
-                <h4 className="text-xs font-extrabold text-slate-900 dark:text-white uppercase tracking-wider">
+                <h4 className="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
                   Delivered Topics Audit Trail ({matchingTopicsForSubject.length})
                 </h4>
                 {matchingTopicsForSubject.length > 0 && (
@@ -784,7 +784,7 @@ export function KAMAcademicTrackerView({ collegeId = "all", allowedColleges, onC
                       setActiveSubTab("sessions");
                       setSelectedSubjectForTopics(null);
                     }}
-                    className="text-[11px] font-bold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer"
+                    className="text-[11px] font-bold text-amber-600 hover:underline cursor-pointer"
                   >
                     View in Conduction Logs →
                   </button>
@@ -792,11 +792,11 @@ export function KAMAcademicTrackerView({ collegeId = "all", allowedColleges, onC
               </div>
 
               {matchingTopicsForSubject.length === 0 ? (
-                <div className="p-8 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 text-center space-y-2">
-                  <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400 mx-auto">
+                <div className="p-8 rounded-2xl bg-slate-50 border border-slate-100 text-center space-y-2">
+                  <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-slate-400 mx-auto">
                     <Info className="w-5 h-5 text-amber-500" />
                   </div>
-                  <div className="text-xs font-extrabold text-slate-800 dark:text-slate-200">
+                  <div className="text-xs font-extrabold text-slate-800">
                     No Topics Logged Yet for this Subject
                   </div>
                   <p className="text-[11px] text-slate-400 max-w-md mx-auto font-medium">
@@ -804,10 +804,10 @@ export function KAMAcademicTrackerView({ collegeId = "all", allowedColleges, onC
                   </p>
                 </div>
               ) : (
-                <div className="border border-slate-100 dark:border-slate-800 rounded-xl overflow-hidden">
+                <div className="border border-slate-100 rounded-xl overflow-hidden">
                   <table className="w-full text-left text-xs">
                     <thead>
-                      <tr className="bg-slate-50 dark:bg-slate-800/60 text-slate-400 font-extrabold uppercase text-[10px] border-b border-slate-100 dark:border-slate-800">
+                      <tr className="bg-slate-50 text-slate-400 font-extrabold uppercase text-[10px] border-b border-slate-100">
                         <th className="py-2.5 px-3">Date & Slot</th>
                         <th className="py-2.5 px-3">Unit</th>
                         <th className="py-2.5 px-3">Topic Delivered</th>
@@ -815,19 +815,19 @@ export function KAMAcademicTrackerView({ collegeId = "all", allowedColleges, onC
                         <th className="py-2.5 px-3 text-right">Status</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-medium">
+                    <tbody className="divide-y divide-slate-100 font-medium">
                       {matchingTopicsForSubject.map((t, idx) => (
-                        <tr key={t.id || idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/20">
-                          <td className="py-2.5 px-3 font-mono text-[11px] text-slate-600 dark:text-slate-300">
-                            <span className="font-bold text-slate-900 dark:text-white block">{t.date}</span>
+                        <tr key={t.id || idx} className="hover:bg-slate-50/50">
+                          <td className="py-2.5 px-3 font-mono text-[11px] text-slate-600">
+                            <span className="font-bold text-slate-900 block">{t.date}</span>
                             <span className="text-[10px] text-slate-400">{t.period_slot || "Regular"}</span>
                           </td>
                           <td className="py-2.5 px-3 text-slate-500 font-semibold">{t.unit || "Unit 1"}</td>
-                          <td className="py-2.5 px-3 font-bold text-slate-900 dark:text-white">
+                          <td className="py-2.5 px-3 font-bold text-slate-900">
                             <div>{t.topic || "Regular Lecture"}</div>
                             {t.comments && <div className="text-[10px] text-slate-400 font-normal mt-0.5">{t.comments}</div>}
                           </td>
-                          <td className="py-2.5 px-3 text-slate-600 dark:text-slate-300 font-medium">{t.mentor_name || "Faculty Mentor"}</td>
+                          <td className="py-2.5 px-3 text-slate-600 font-medium">{t.mentor_name || "Faculty Mentor"}</td>
                           <td className="py-2.5 px-3 text-right">
                             <Badge variant="success">Completed</Badge>
                           </td>

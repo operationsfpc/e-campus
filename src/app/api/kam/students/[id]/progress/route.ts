@@ -211,6 +211,7 @@ export async function GET(
         name: student.name,
         rollNumber: student.roll_number || student.id,
         registerNumber: student.register_number || student.roll_number || student.id,
+        canId: student.can_id || "",
         email: student.email || "",
         phone: student.phone || "",
         department: student.department || "General",

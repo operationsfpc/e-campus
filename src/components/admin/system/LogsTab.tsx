@@ -61,7 +61,7 @@ export const LogsTab: React.FC<LogsTabProps> = ({ auditLogs: propLogs }) => {
       {filteredLogs.length === 0 ? (
         <div className="text-center py-16 border border-slate-100 rounded-2xl bg-white shadow-card">
           <ShieldAlert className="h-10 w-10 text-slate-300 mx-auto mb-2" />
-          <p className="text-sm text-slate-500 font-semibold">No audit logs found matching your query.</p>
+          <p className="text-sm text-slate-500 font-semibold">No audit logs match.</p>
         </div>
       ) : (
         <TableSurface
@@ -90,20 +90,20 @@ export const LogsTab: React.FC<LogsTabProps> = ({ auditLogs: propLogs }) => {
               return (
                 <TableRow key={log.id}>
                   <TableCell>
-                    <div className="font-bold text-gray-900">{log.actorName}</div>
+                    <div className="font-bold text-slate-900">{log.actorName}</div>
                     <Badge variant="secondary" className="mt-0.5">
                       {formatRoleLabel(log.actorRole)}
                     </Badge>
                   </TableCell>
                   <TableCell>
-                    <div className="text-gray-700 leading-snug">{log.description}</div>
+                    <div className="text-slate-700 leading-snug">{log.description}</div>
                     <div className="mt-1">
                       <Badge variant={isHandover ? "warning" : isCsv ? "success" : "secondary"} className="text-[7.5px]">
                         {log.type.replace("_", " ")}
                       </Badge>
                     </div>
                   </TableCell>
-                  <TableCell className="text-right text-gray-400 whitespace-nowrap">
+                  <TableCell className="text-right text-slate-400 whitespace-nowrap">
                     {formatDate(log.timestamp)}
                   </TableCell>
                 </TableRow>

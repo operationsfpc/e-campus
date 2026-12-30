@@ -165,7 +165,7 @@ export const KAMOverview: React.FC<KAMOverviewProps> = ({
         <div className="lg:col-span-2 bg-white rounded-2xl p-5 border border-slate-100 shadow-card space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-sm font-black text-slate-900 tracking-tight">Portfolio Attendance Trend (30-Day Moving Average)</h3>
+              <h3 className="text-sm font-black text-slate-900 tracking-tight">Attendance Trend (30-Day Avg)</h3>
             </div>
             <button
               onClick={() => onNavigateTab("attendance")}

@@ -385,7 +385,7 @@ export const AdminDayOrderOversightTab: React.FC<AdminDayOrderOversightTabProps>
           </div>
         </div>
 
-        <div className="overflow-x-auto max-h-[480px] overflow-y-auto">
+        <div className="overflow-x-auto">
           <Table containerClassName="overflow-visible" className="w-full text-left text-xs border-collapse">
             <TableHeader className="sticky top-0 bg-slate-100 z-10">
               <TableRow className="border-b border-slate-200 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
@@ -426,7 +426,7 @@ export const AdminDayOrderOversightTab: React.FC<AdminDayOrderOversightTabProps>
                           <span>{r.dateStr}</span>
                           <span className="text-[10px] text-slate-400 font-semibold">({weekday})</span>
                           {isToday && (
-                            <span className="px-1.5 py-0.2 rounded text-[9px] font-black uppercase bg-zinc-900 text-white">
+                            <span className="px-1.5 py-0.2 rounded text-[9px] font-black uppercase bg-slate-900 text-white">
                               Today
                             </span>
                           )}

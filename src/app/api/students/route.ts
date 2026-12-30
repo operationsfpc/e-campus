@@ -29,6 +29,7 @@ export async function PUT(request: Request) {
       college_id,
       register_number,
       roll_number,
+      can_id,
       hire_score,
       efset_score,
       mother_name,
@@ -114,6 +115,9 @@ export async function PUT(request: Request) {
     const effectiveSection = isStudentEdit ? currentStudent.section : (section ? section.trim() : null);
     const effectiveCollegeId = isStudentEdit ? currentStudent.college_id : (college_id || currentStudent.college_id || null);
     const effectiveRegisterNumber = isStudentEdit ? currentStudent.register_number : (register_number || null);
+    const effectiveCanId = isStudentEdit
+      ? (currentStudent.can_id || null)
+      : ((can_id !== undefined && can_id !== null && can_id !== "") ? String(can_id).trim() : (currentStudent.can_id || null));
     const effectiveSem = isStudentEdit ? currentStudent.semester : currentSem;
     const effectiveShift = isStudentEdit ? currentStudent.shift : currentShift;
     const effectiveHireScore = isStudentEdit ? currentStudent.hire_score : (hire_score ?? null);
@@ -136,6 +140,7 @@ export async function PUT(request: Request) {
         college_id = ?, 
         register_number = ?, 
         roll_number = ?, 
+        can_id = ?, 
         semester = ?,
         shift = ?,
         hire_score = ?,
@@ -169,6 +174,7 @@ export async function PUT(request: Request) {
       effectiveCollegeId,
       effectiveRegisterNumber,
       roll_number || null,
+      effectiveCanId,
       effectiveSem,
       effectiveShift,
       effectiveHireScore,
@@ -247,7 +253,7 @@ export async function POST(request: Request) {
     for (const student of students) {
       const {
         id: rawId, name, email, classGroup, section, department, college_id,
-        register_number, roll_number, hire_score, efset_score,
+        register_number, roll_number, can_id, hire_score, efset_score,
         mother_name, father_name, pan_number, tenth_mark, eleventh_mark, twelfth_mark,
         academic_group, medium, blood_group, dob, phone, parent_phone, aadhar_number,
         linkedin_link, github_id, project_drive_link, hackerrank_link, leetcode_link,
@@ -283,6 +289,7 @@ export async function POST(request: Request) {
 
       normalizedStudents.push({
         stId, stName, stEmail, stReg, stRoll,
+        can_id: can_id ? can_id.toString().trim() : null,
         classGroup: rawClassGroup,
         section: section || null,
         department: department || "General",
@@ -327,9 +334,9 @@ export async function POST(request: Request) {
     for (let i = 0; i < normalizedStudents.length; i += CHUNK) {
       const chunk = normalizedStudents.slice(i, i + CHUNK);
 
-      // Students INSERT — 36 params per row (hashed password)
+      // Students INSERT — 37 params per row (hashed password)
       const stPlaceholders = chunk.map(() =>
-        "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Active', ?, ?, ?)"
+        "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Active', ?, ?, ?)"
       ).join(", ");
       const stArgs: any[] = [];
       chunk.forEach(s => {
@@ -340,7 +347,7 @@ export async function POST(request: Request) {
           s.tenth_mark, s.eleventh_mark, s.twelfth_mark, s.academic_group,
           s.medium, s.blood_group, s.dob, s.phone, s.parent_phone, s.aadhar_number,
           s.linkedin_link, s.github_id, s.project_drive_link, s.hackerrank_link,
-          s.leetcode_link, s.figma_link,
+          s.leetcode_link, s.figma_link, s.can_id,
           defaultPasswordHash, nowStr, nowStr
         );
       });
@@ -352,7 +359,7 @@ export async function POST(request: Request) {
           tenth_mark, eleventh_mark, twelfth_mark, academic_group,
           medium, blood_group, dob, phone, parent_phone, aadhar_number,
           linkedin_link, github_id, project_drive_link, hackerrank_link,
-          leetcode_link, figma_link,
+          leetcode_link, figma_link, can_id,
           status, password_hash, created_at, updated_at
         ) VALUES ${stPlaceholders}
         ON CONFLICT (id) DO UPDATE SET
@@ -364,6 +371,7 @@ export async function POST(request: Request) {
           college_id = EXCLUDED.college_id,
           register_number = EXCLUDED.register_number,
           roll_number = EXCLUDED.roll_number,
+          can_id = EXCLUDED.can_id,
           semester = EXCLUDED.semester,
           shift = EXCLUDED.shift,
           updated_at = EXCLUDED.updated_at`,

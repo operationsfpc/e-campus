@@ -29,7 +29,7 @@ export const Panel: React.FC<PanelProps> = ({
   return (
     <Card className={cn("overflow-hidden", className)} {...props}>
       {(title || subtitle || rightSlot) && (
-        <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-3.5 border-b border-slate-100 dark:border-slate-800">
+        <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-3.5 border-b border-slate-100">
           <div className="min-w-0">
             {title && <CardTitle>{title}</CardTitle>}
             {subtitle && <CardDescription className="mt-0.5">{subtitle}</CardDescription>}

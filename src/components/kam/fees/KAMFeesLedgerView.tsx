@@ -183,22 +183,22 @@ export const KAMFeesLedgerView: React.FC<KAMFeesLedgerViewProps> = ({
   return (
     <div className="space-y-6 font-sans animate-fadeIn">
       {/* ── INTERNAL HEADER & EXECUTIVE FILTER BAR ── */}
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 rounded-2xl p-5 shadow-card space-y-4">
+      <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-card space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-amber-500 text-zinc-950 flex items-center justify-center font-black shadow-xs">
+            <div className="h-10 w-10 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-black shadow-xs">
               <IndianRupee className="h-5 w-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-base font-extrabold text-zinc-900 dark:text-white">
+                <h2 className="text-base font-extrabold text-slate-900">
                   Institutional Milestone Realization &amp; Contract Standing
                 </h2>
                 <Badge variant="outline" className="text-[10px] uppercase font-bold text-amber-500 border-amber-500/40">
                   Data-Alone Audit
                 </Badge>
               </div>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400 font-semibold mt-0.5">
+              <p className="text-xs text-slate-500 font-semibold mt-0.5">
                 Executive tracking of contract milestone values, cash collections, recovery percentages, and institutional dues
               </p>
             </div>
@@ -208,7 +208,7 @@ export const KAMFeesLedgerView: React.FC<KAMFeesLedgerViewProps> = ({
             <button
               type="button"
               onClick={handleExportExcel}
-              className="h-9 px-3.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-700 text-xs font-bold text-zinc-700 dark:text-zinc-200 flex items-center gap-2 transition-all cursor-pointer shadow-xs active:scale-95"
+              className="h-9 px-3.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 flex items-center gap-2 transition-all cursor-pointer shadow-xs active:scale-95"
             >
               <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
               <span>Export Ledger (Excel)</span>
@@ -218,12 +218,12 @@ export const KAMFeesLedgerView: React.FC<KAMFeesLedgerViewProps> = ({
 
         {/* ── 3 EXECUTIVE INFOGRAPHICS SUMMARY CARDS ── */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
-          <div className="p-4 rounded-xl bg-zinc-50 dark:bg-zinc-800/40 border border-zinc-200/80 dark:border-zinc-800 space-y-1">
-            <span className="text-[10px] font-black uppercase text-zinc-400">Fee Realization Rate</span>
-            <div className="text-2xl font-black text-zinc-900 dark:text-white mt-1">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
+            <span className="text-[10px] font-black uppercase text-slate-400">Fee Realization Rate</span>
+            <div className="text-2xl font-black text-slate-900 mt-1">
               {overallKpis.realizationRate}%
             </div>
-            <div className="w-full bg-zinc-200 dark:bg-zinc-700 h-2 rounded-full overflow-hidden mt-2">
+            <div className="w-full bg-slate-200 h-2 rounded-full overflow-hidden mt-2">
               <div
                 className="bg-gradient-to-r from-amber-500 to-emerald-500 h-full rounded-full transition-all"
                 style={{ width: `${Math.min(100, Math.max(0, overallKpis.realizationRate))}%` }}
@@ -234,19 +234,19 @@ export const KAMFeesLedgerView: React.FC<KAMFeesLedgerViewProps> = ({
             </span>
           </div>
 
-          <div className="p-4 rounded-xl bg-zinc-50 dark:bg-zinc-800/40 border border-zinc-200/80 dark:border-zinc-800 space-y-1">
-            <span className="text-[10px] font-black uppercase text-zinc-400">Target Contract Value</span>
-            <div className="text-2xl font-black text-zinc-900 dark:text-white mt-1">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
+            <span className="text-[10px] font-black uppercase text-slate-400">Target Contract Value</span>
+            <div className="text-2xl font-black text-slate-900 mt-1">
               ₹ {overallKpis.totalValue.toLocaleString("en-IN")}
             </div>
-            <span className="text-[10px] text-zinc-500 font-semibold mt-1 inline-block">
+            <span className="text-[10px] text-slate-500 font-semibold mt-1 inline-block">
               Across {effectiveColleges.length} Supervised Institutional Portfolios
             </span>
           </div>
 
-          <div className="p-4 rounded-xl bg-zinc-50 dark:bg-zinc-800/40 border border-zinc-200/80 dark:border-zinc-800 space-y-1">
-            <span className="text-[10px] font-black uppercase text-zinc-400">Collected vs Outstanding</span>
-            <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
+            <span className="text-[10px] font-black uppercase text-slate-400">Collected vs Outstanding</span>
+            <div className="text-2xl font-black text-emerald-600 mt-1">
               ₹ {overallKpis.collected.toLocaleString("en-IN")}
             </div>
             <span className="text-[10px] text-amber-600 font-bold mt-1 inline-block">
@@ -257,14 +257,14 @@ export const KAMFeesLedgerView: React.FC<KAMFeesLedgerViewProps> = ({
 
         {/* ── FILTER CONTROLS & SUB-TABS ── */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2">
-          <div className="flex items-center gap-1.5 p-1 bg-zinc-100 dark:bg-zinc-800 rounded-xl">
+          <div className="flex items-center gap-1.5 p-1 bg-slate-100 rounded-xl">
             <button
               type="button"
               onClick={() => setActiveTab("campuses")}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
                 activeTab === "campuses"
-                  ? "bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-xs"
-                  : "text-zinc-500 hover:text-zinc-900 dark:hover:text-white"
+                  ? "bg-white text-slate-900 shadow-xs"
+                  : "text-slate-500 hover:text-slate-900"
               }`}
             >
               Campus Milestone Ledgers ({campusMilestones.length})
@@ -274,8 +274,8 @@ export const KAMFeesLedgerView: React.FC<KAMFeesLedgerViewProps> = ({
               onClick={() => setActiveTab("payments")}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
                 activeTab === "payments"
-                  ? "bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-xs"
-                  : "text-zinc-500 hover:text-zinc-900 dark:hover:text-white"
+                  ? "bg-white text-slate-900 shadow-xs"
+                  : "text-slate-500 hover:text-slate-900"
               }`}
             >
               Recent Verified Transactions ({filteredTransactions.length})
@@ -291,7 +291,7 @@ export const KAMFeesLedgerView: React.FC<KAMFeesLedgerViewProps> = ({
                 setSelectedCollegeId(val);
                 onCollegeChange?.(val);
               }}
-              className="text-xs font-bold bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl px-3 py-1.5 text-zinc-800 dark:text-zinc-100 outline-none focus:ring-2 focus:ring-amber-500"
+              className="text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-slate-800 outline-none focus:ring-2 focus:ring-amber-500"
             >
               <option value="all">All Supervised Campuses ({effectiveColleges.length})</option>
               {effectiveColleges.map((c) => (
@@ -302,13 +302,13 @@ export const KAMFeesLedgerView: React.FC<KAMFeesLedgerViewProps> = ({
             </select>
 
             <div className="relative">
-              <Search className="h-3.5 w-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="Search..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="pl-8 pr-3 py-1.5 text-xs font-bold border border-zinc-200 dark:border-zinc-700 rounded-xl bg-zinc-50 dark:bg-zinc-800 outline-none focus:ring-2 focus:ring-amber-500 w-36 sm:w-48"
+                className="pl-8 pr-3 py-1.5 text-xs font-bold border border-slate-200 rounded-xl bg-slate-50 outline-none focus:ring-2 focus:ring-amber-500 w-36 sm:w-48"
               />
             </div>
           </div>
@@ -317,53 +317,53 @@ export const KAMFeesLedgerView: React.FC<KAMFeesLedgerViewProps> = ({
 
       {/* ── TAB 1: CAMPUS CONTRACT MILESTONES DATA TABLE ── */}
       {activeTab === "campuses" && (
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 rounded-2xl shadow-card overflow-hidden">
+        <div className="bg-white border border-slate-200/90 rounded-2xl shadow-card overflow-hidden">
           <div className="overflow-x-auto">
             <Table>
-              <TableHeader className="bg-zinc-50 dark:bg-zinc-800/60 border-b border-zinc-200 dark:border-zinc-800">
+              <TableHeader className="bg-slate-50 border-b border-slate-200">
                 <TableRow>
-                  <TableHead className="text-[10px] font-black uppercase tracking-wider text-zinc-500 pl-6">
+                  <TableHead className="text-[10px] font-black uppercase tracking-wider text-slate-500 pl-6">
                     Campus / Institution Partner
                   </TableHead>
-                  <TableHead className="text-[10px] font-black uppercase tracking-wider text-zinc-500 text-center">
+                  <TableHead className="text-[10px] font-black uppercase tracking-wider text-slate-500 text-center">
                     Enrolled Headcount
                   </TableHead>
-                  <TableHead className="text-[10px] font-black uppercase tracking-wider text-zinc-500 text-right">
+                  <TableHead className="text-[10px] font-black uppercase tracking-wider text-slate-500 text-right">
                     Contract Target Value
                   </TableHead>
-                  <TableHead className="text-[10px] font-black uppercase tracking-wider text-zinc-500 text-right">
+                  <TableHead className="text-[10px] font-black uppercase tracking-wider text-slate-500 text-right">
                     Realized Collections
                   </TableHead>
-                  <TableHead className="text-[10px] font-black uppercase tracking-wider text-zinc-500 text-right">
+                  <TableHead className="text-[10px] font-black uppercase tracking-wider text-slate-500 text-right">
                     Outstanding Milestone
                   </TableHead>
-                  <TableHead className="text-[10px] font-black uppercase tracking-wider text-zinc-500 text-center">
+                  <TableHead className="text-[10px] font-black uppercase tracking-wider text-slate-500 text-center">
                     Realization %
                   </TableHead>
-                  <TableHead className="text-[10px] font-black uppercase tracking-wider text-zinc-500 text-right pr-6">
+                  <TableHead className="text-[10px] font-black uppercase tracking-wider text-slate-500 text-right pr-6">
                     Contract Standing
                   </TableHead>
                 </TableRow>
               </TableHeader>
-              <TableBody className="divide-y divide-zinc-100 dark:divide-zinc-800 text-xs">
+              <TableBody className="divide-y divide-slate-100 text-xs">
                 {filteredCampuses.map((c) => (
-                  <TableRow key={c.id} className="hover:bg-zinc-50/70 dark:hover:bg-zinc-800/40">
-                    <TableCell className="p-3 pl-6 font-extrabold text-zinc-900 dark:text-white">
+                  <TableRow key={c.id} className="hover:bg-slate-50/70">
+                    <TableCell className="p-3 pl-6 font-extrabold text-slate-900">
                       <div className="flex items-center gap-2">
                         <Building2 className="h-4 w-4 text-amber-500 shrink-0" />
                         <span>{c.name}</span>
                       </div>
                     </TableCell>
 
-                    <TableCell className="p-3 text-center font-bold text-zinc-700 dark:text-zinc-300">
+                    <TableCell className="p-3 text-center font-bold text-slate-700">
                       {c.enrolledHeadcount} Scholars
                     </TableCell>
 
-                    <TableCell className="p-3 text-right font-mono font-bold text-zinc-900 dark:text-white">
+                    <TableCell className="p-3 text-right font-mono font-bold text-slate-900">
                       ₹ {c.targetValue.toLocaleString("en-IN")}
                     </TableCell>
 
-                    <TableCell className="p-3 text-right font-mono font-extrabold text-emerald-600 dark:text-emerald-400">
+                    <TableCell className="p-3 text-right font-mono font-extrabold text-emerald-600">
                       ₹ {c.collected.toLocaleString("en-IN")}
                     </TableCell>
 
@@ -373,8 +373,8 @@ export const KAMFeesLedgerView: React.FC<KAMFeesLedgerViewProps> = ({
 
                     <TableCell className="p-3 text-center">
                       <div className="inline-flex flex-col items-center gap-1">
-                        <span className="font-black text-xs text-zinc-900 dark:text-white">{c.recoveryRate}%</span>
-                        <div className="w-16 bg-zinc-200 dark:bg-zinc-700 h-1.5 rounded-full overflow-hidden">
+                        <span className="font-black text-xs text-slate-900">{c.recoveryRate}%</span>
+                        <div className="w-16 bg-slate-200 h-1.5 rounded-full overflow-hidden">
                           <div
                             className={`h-full rounded-full ${
                               c.recoveryRate >= 80 ? "bg-emerald-500" : c.recoveryRate >= 60 ? "bg-amber-500" : "bg-rose-500"
@@ -403,50 +403,50 @@ export const KAMFeesLedgerView: React.FC<KAMFeesLedgerViewProps> = ({
 
       {/* ── TAB 2: RECENT INSTITUTIONAL VERIFIED TRANSACTIONS ── */}
       {activeTab === "payments" && (
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 rounded-2xl shadow-card overflow-hidden">
+        <div className="bg-white border border-slate-200/90 rounded-2xl shadow-card overflow-hidden">
           <div className="overflow-x-auto">
             <Table>
-              <TableHeader className="bg-zinc-50 dark:bg-zinc-800/60 border-b border-zinc-200 dark:border-zinc-800">
+              <TableHeader className="bg-slate-50 border-b border-slate-200">
                 <TableRow>
-                  <TableHead className="text-[10px] font-black uppercase tracking-wider text-zinc-500 pl-6">
+                  <TableHead className="text-[10px] font-black uppercase tracking-wider text-slate-500 pl-6">
                     Receipt Number
                   </TableHead>
-                  <TableHead className="text-[10px] font-black uppercase tracking-wider text-zinc-500">
+                  <TableHead className="text-[10px] font-black uppercase tracking-wider text-slate-500">
                     Campus / Institution
                   </TableHead>
-                  <TableHead className="text-[10px] font-black uppercase tracking-wider text-zinc-500">
+                  <TableHead className="text-[10px] font-black uppercase tracking-wider text-slate-500">
                     Student / Reference ID
                   </TableHead>
-                  <TableHead className="text-[10px] font-black uppercase tracking-wider text-zinc-500">
+                  <TableHead className="text-[10px] font-black uppercase tracking-wider text-slate-500">
                     Payment Method
                   </TableHead>
-                  <TableHead className="text-[10px] font-black uppercase tracking-wider text-zinc-500 text-right">
+                  <TableHead className="text-[10px] font-black uppercase tracking-wider text-slate-500 text-right">
                     Amount Realized
                   </TableHead>
-                  <TableHead className="text-[10px] font-black uppercase tracking-wider text-zinc-500 text-right pr-6">
+                  <TableHead className="text-[10px] font-black uppercase tracking-wider text-slate-500 text-right pr-6">
                     Transaction Date
                   </TableHead>
                 </TableRow>
               </TableHeader>
-              <TableBody className="divide-y divide-zinc-100 dark:divide-zinc-800 text-xs">
+              <TableBody className="divide-y divide-slate-100 text-xs">
                 {filteredTransactions.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="py-12 text-center text-zinc-400">
+                    <TableCell colSpan={6} className="py-12 text-center text-slate-400">
                       <Receipt className="h-8 w-8 mx-auto mb-2 opacity-40 text-amber-500" />
                       <p className="font-bold text-sm">No recent transactions recorded for this scope.</p>
-                      <p className="text-xs text-zinc-500 mt-0.5">Verified milestone payments will appear here.</p>
+                      <p className="text-xs text-slate-500 mt-0.5">Verified milestone payments will appear here.</p>
                     </TableCell>
                   </TableRow>
                 ) : (
                   filteredTransactions.slice(0, 50).map((t: any) => (
-                    <TableRow key={t.id} className="hover:bg-zinc-50/70 dark:hover:bg-zinc-800/40">
+                    <TableRow key={t.id} className="hover:bg-slate-50/70">
                       <TableCell className="p-3 pl-6 font-mono font-extrabold text-amber-500">
                         {t.receipt_no || "REC-ONLINE"}
                       </TableCell>
-                      <TableCell className="p-3 font-semibold text-zinc-800 dark:text-zinc-200">
+                      <TableCell className="p-3 font-semibold text-slate-800">
                         {t.collegeName}
                       </TableCell>
-                      <TableCell className="p-3 font-mono text-[11px] text-zinc-500">
+                      <TableCell className="p-3 font-mono text-[11px] text-slate-500">
                         {t.student_id || t.reference_no || "DIRECT-SETTLEMENT"}
                       </TableCell>
                       <TableCell className="p-3">
@@ -454,10 +454,10 @@ export const KAMFeesLedgerView: React.FC<KAMFeesLedgerViewProps> = ({
                           {t.payment_method || "Online"}
                         </Badge>
                       </TableCell>
-                      <TableCell className="p-3 text-right font-mono font-black text-emerald-600 dark:text-emerald-400">
+                      <TableCell className="p-3 text-right font-mono font-black text-emerald-600">
                         ₹ {Number(t.amount || 0).toLocaleString("en-IN")}
                       </TableCell>
-                      <TableCell className="p-3 text-right pr-6 font-mono text-[11px] text-zinc-400">
+                      <TableCell className="p-3 text-right pr-6 font-mono text-[11px] text-slate-400">
                         {t.payment_date ? new Date(t.payment_date).toLocaleDateString("en-IN") : "Recent"}
                       </TableCell>
                     </TableRow>

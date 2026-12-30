@@ -119,7 +119,7 @@ const Dialog: React.FC<DialogProps> = ({
         aria-label={ariaLabel}
         tabIndex={-1}
         className={cn(
-          "relative z-10 w-full max-w-2xl max-h-[90dvh] overflow-y-auto overscroll-contain bg-white dark:bg-[var(--surface-1)] rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-card-lg p-4 sm:p-6 space-y-4 sm:space-y-5 text-slate-800 dark:text-slate-200 focus:outline-none animate-scaleUp before:absolute before:inset-x-0 before:top-0 before:h-[2px] before:bg-gradient-to-r before:from-transparent before:via-amber-500/50 before:to-transparent",
+          "relative z-10 w-full max-w-2xl max-h-[90dvh] overflow-y-auto overscroll-contain bg-white rounded-2xl border border-slate-200/90 shadow-card-lg p-4 sm:p-6 space-y-4 sm:space-y-5 text-slate-800 focus:outline-none animate-scaleUp before:absolute before:inset-x-0 before:top-0 before:h-[2px] before:bg-gradient-to-r before:from-transparent before:via-amber-500/50 before:to-transparent",
           panelClassName,
           // Non-flex panels must scroll themselves so their action buttons cannot be clipped on short viewports.
           !usesFlexLayout && "overflow-auto"
@@ -133,11 +133,11 @@ const Dialog: React.FC<DialogProps> = ({
 };
 
 const DialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-  <div className={cn("flex flex-col space-y-1.5 border-b border-slate-100 dark:border-slate-800 pb-3", className)} {...props} />
+  <div className={cn("flex flex-col space-y-1.5 border-b border-slate-100 pb-3", className)} {...props} />
 );
 
 const DialogTitle = ({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) => (
-  <h3 className={cn("text-sm font-black uppercase tracking-wider text-slate-900 dark:text-slate-100 flex items-center justify-between", className)} {...props} />
+  <h3 className={cn("text-sm font-black uppercase tracking-wider text-slate-900 flex items-center justify-between", className)} {...props} />
 );
 
 const DialogDescription = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (

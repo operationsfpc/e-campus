@@ -66,10 +66,10 @@ export const KAMCampusSnapshot: React.FC<CampusSnapshotProps> = ({
       </div>
 
       {/* Campus Manager Contact & Jump Navigation */}
-      <div className="bg-white dark:bg-zinc-900 rounded-2xl p-6 border border-slate-200/80 dark:border-zinc-800 shadow-sm">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-zinc-800 pb-4">
+      <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
           <div>
-            <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
+            <h3 className="text-base font-extrabold text-slate-900">
               {college?.name || "Selected Campus"}
             </h3>
             <p className="text-xs text-slate-400 font-semibold mt-0.5">
@@ -79,19 +79,19 @@ export const KAMCampusSnapshot: React.FC<CampusSnapshotProps> = ({
           <button
             type="button"
             onClick={onBackToPortfolio}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-slate-200 dark:border-zinc-700 text-xs font-bold text-slate-700 dark:text-zinc-200 hover:bg-slate-50 dark:hover:bg-zinc-800 transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" /> Back to Portfolio Overview
           </button>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-          <div className="bg-slate-50 dark:bg-zinc-800/50 p-4 rounded-xl space-y-1.5">
+          <div className="bg-slate-50 p-4 rounded-xl space-y-1.5">
             <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Assigned Campus Manager</span>
-            <div className="text-sm font-extrabold text-slate-900 dark:text-white">
+            <div className="text-sm font-extrabold text-slate-900">
               {college?.manager || "Campus Manager Assigned"}
             </div>
-            <div className="flex flex-wrap gap-3 text-xs text-slate-600 dark:text-zinc-300 pt-1">
+            <div className="flex flex-wrap gap-3 text-xs text-slate-600 pt-1">
               {college?.cam_email && (
                 <a href={`mailto:${college.cam_email}`} className="inline-flex items-center gap-1.5 hover:text-amber-500">
                   <Mail className="w-3.5 h-3.5 text-amber-500" />
@@ -107,27 +107,27 @@ export const KAMCampusSnapshot: React.FC<CampusSnapshotProps> = ({
             </div>
           </div>
 
-          <div className="bg-slate-50 dark:bg-zinc-800/50 p-4 rounded-xl space-y-2">
+          <div className="bg-slate-50 p-4 rounded-xl space-y-2">
             <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Direct Module Inspection</span>
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={() => onNavigateTab("timetable")}
-                className="px-3 py-1.5 rounded-lg bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 text-xs font-bold hover:bg-zinc-800 dark:hover:bg-white transition-colors"
+                className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition-colors"
               >
                 Timetable
               </button>
               <button
                 type="button"
                 onClick={() => onNavigateTab("academic_tracker")}
-                className="px-3 py-1.5 rounded-lg bg-amber-500 text-zinc-950 text-xs font-bold hover:bg-amber-400 transition-colors"
+                className="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 text-xs font-bold hover:bg-amber-400 transition-colors"
               >
                 Academic Delivery
               </button>
               <button
                 type="button"
                 onClick={() => onNavigateTab("audit")}
-                className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-zinc-700 text-xs font-bold hover:bg-white dark:hover:bg-zinc-800 transition-colors"
+                className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-bold hover:bg-white transition-colors"
               >
                 Compliance Audit
               </button>

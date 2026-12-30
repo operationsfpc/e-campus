@@ -14,7 +14,7 @@ export interface PaginationProps {
 }
 
 const navButtonClass =
-  "inline-flex h-9 w-9 sm:h-8 sm:w-8 min-h-[36px] min-w-[36px] sm:min-h-[32px] sm:min-w-[32px] items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/50 disabled:pointer-events-none disabled:opacity-35 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white cursor-pointer shadow-2xs";
+  "inline-flex h-9 w-9 sm:h-8 sm:w-8 min-h-[36px] min-w-[36px] sm:min-h-[32px] sm:min-w-[32px] items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/50 disabled:pointer-events-none disabled:opacity-35 cursor-pointer shadow-2xs";
 
 export const Pagination: React.FC<PaginationProps> = ({
   currentPage,
@@ -40,20 +40,20 @@ export const Pagination: React.FC<PaginationProps> = ({
   const rangeLabel = (
     <>
       <span className="hidden sm:inline">
-        Showing <strong className="font-extrabold text-slate-800 dark:text-white">{startItem}</strong> to{" "}
-        <strong className="font-extrabold text-slate-800 dark:text-white">{endItem}</strong> of{" "}
-        <strong className="font-extrabold text-slate-800 dark:text-white">{totalItems.toLocaleString()}</strong> entries
+        Showing <strong className="font-extrabold text-slate-800">{startItem}</strong> to{" "}
+        <strong className="font-extrabold text-slate-800">{endItem}</strong> of{" "}
+        <strong className="font-extrabold text-slate-800">{totalItems.toLocaleString()}</strong> entries
       </span>
       <span className="sm:hidden">
-        <strong className="font-extrabold text-slate-800 dark:text-white">{startItem}–{endItem}</strong> of{" "}
-        <strong className="font-extrabold text-slate-800 dark:text-white">{totalItems.toLocaleString()}</strong>
+        <strong className="font-extrabold text-slate-800">{startItem}–{endItem}</strong> of{" "}
+        <strong className="font-extrabold text-slate-800">{totalItems.toLocaleString()}</strong>
       </span>
     </>
   );
 
   const pageSizeControl = onPageSizeChange ? (
-    <div className="flex items-center gap-1.5 border-slate-200 pl-2 sm:border-l dark:border-slate-800">
-      <label htmlFor={pageSizeId} className="text-[11px] text-slate-400">
+    <div className="flex items-center gap-1.5 border-slate-200 pl-2 sm:border-l">
+      <label htmlFor={pageSizeId} className="text-[11px] text-slate-500">
         Rows:
       </label>
       <select
@@ -63,7 +63,7 @@ export const Pagination: React.FC<PaginationProps> = ({
           onPageSizeChange(Number(e.target.value));
           onPageChange(1);
         }}
-        className="cursor-pointer rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] bg-sunken px-2.5 py-1.5 h-9 sm:h-8 text-xs font-bold text-slate-700 focus:border-amber-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/30 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+        className="cursor-pointer rounded-xl border border-slate-200 inset-shadow-well focus:bg-white bg-sunken px-2.5 py-1.5 h-9 sm:h-8 text-xs font-bold text-slate-700 focus:border-amber-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/30"
       >
         {sizes.map((opt) => (
           <option key={opt} value={opt}>
@@ -77,9 +77,9 @@ export const Pagination: React.FC<PaginationProps> = ({
   return (
     <nav
       aria-label={ariaLabel}
-      className={`flex flex-col items-center justify-between gap-3 border-t border-slate-200 bg-white px-4 py-3 select-none sm:flex-row dark:border-slate-800 dark:bg-slate-900 ${className}`}
+      className={`flex flex-col items-center justify-between gap-3 border-t border-slate-200 bg-white px-4 py-3 select-none sm:flex-row ${className}`}
     >
-      <div className="flex w-full flex-wrap items-center justify-between gap-3 text-xs font-medium text-slate-500 sm:w-auto sm:justify-start dark:text-slate-400">
+      <div className="flex w-full flex-wrap items-center justify-between gap-3 text-xs font-medium text-slate-500 sm:w-auto sm:justify-start">
         {rangeLabel}
         {pageSizeControl}
       </div>
@@ -107,7 +107,7 @@ export const Pagination: React.FC<PaginationProps> = ({
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
           </button>
 
-          <span className="px-2 text-xs font-bold text-slate-500 sm:hidden dark:text-slate-400">
+          <span className="px-2 text-xs font-bold text-slate-500 sm:hidden">
             Page {safePage} of {totalPages}
           </span>
 
@@ -117,7 +117,7 @@ export const Pagination: React.FC<PaginationProps> = ({
                 <span
                   key={`ell-${idx}`}
                   aria-hidden="true"
-                  className="px-2 text-xs font-bold text-slate-400"
+                  className="px-2 text-xs font-bold text-slate-500"
                 >
                   …
                 </span>
@@ -130,8 +130,8 @@ export const Pagination: React.FC<PaginationProps> = ({
                   aria-current={safePage === p ? "page" : undefined}
                   className={`h-9 min-w-[36px] sm:h-8 sm:min-w-[32px] rounded-xl px-2 text-xs font-black transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/50 cursor-pointer ${
                     safePage === p
-                      ? "bg-slate-900 text-white dark:bg-amber-500 dark:text-slate-950 shadow-xs border border-slate-900 dark:border-amber-500"
-                      : "border border-slate-200 text-slate-700 hover:bg-slate-100 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-800"
+                      ? "bg-slate-900 text-white shadow-xs border border-slate-900"
+                      : "border border-slate-200 text-slate-700 hover:bg-slate-100"
                   }`}
                 >
                   {p}

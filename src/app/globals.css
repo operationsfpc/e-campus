@@ -410,8 +410,11 @@ body {
    Four competing blocks used to override the negative highlight down to
    0.02 alpha, which is why the shell rendered flat. */
 .floating-sidebar {
-  height: calc(100vh - 9.5rem) !important;
-  height: calc(100dvh - 9.5rem) !important;
+  position: sticky !important;
+  top: 5.5rem !important;
+  height: calc(100vh - 7rem) !important;
+  height: calc(100dvh - 7rem) !important;
+  align-self: flex-start !important;
   margin: 1.5rem 0 1.5rem 1.5rem !important;
   border-radius: 1rem !important;
   border: 1px solid var(--line-soft) !important;
@@ -488,18 +491,81 @@ body {
   color: var(--sidebar-active-accent, #f59e0b) !important;
 }
 
-/* Role accents stay on selected navigation states; surfaces and typography stay shared. */
-.sidebar-role-mentor { --sidebar-active-accent: #34d399; --sidebar-active-accent-strong: #0f766e; --sidebar-active-accent-ink: #f0fdfa; }
-.sidebar-role-student { --sidebar-active-accent: #60a5fa; --sidebar-active-accent-strong: #2563eb; --sidebar-active-accent-ink: #eff6ff; }
-.sidebar-role-kam { --sidebar-active-accent: #c084fc; --sidebar-active-accent-strong: #7c3aed; --sidebar-active-accent-ink: #f5f3ff; }
-.sidebar-role-sme { --sidebar-active-accent: #fb7185; --sidebar-active-accent-strong: #e11d48; --sidebar-active-accent-ink: #fff1f2; }
-.sidebar-role-fee-manager { --sidebar-active-accent: #22d3ee; --sidebar-active-accent-strong: #0891b2; --sidebar-active-accent-ink: #083344; }
-.sidebar-role-lnd { --sidebar-active-accent: #a3e635; --sidebar-active-accent-strong: #65a30d; --sidebar-active-accent-ink: #1a2e05; }
+/* One accent for every role: slate icons, amber active state. Role-specific
+   hue tokens made the same shell look like a different product per login. */
+:root {
+  --sidebar-active-accent: #f59e0b;
+  --sidebar-active-accent-strong: #d97706;
+  --sidebar-active-accent-ink: #0f172a;
+  --sidebar-icon-rest: #64748b;
+  --sidebar-icon-hover: #0f172a;
+}
+:where(.dark, .dark *) {
+  --sidebar-icon-rest: #94a3b8;
+  --sidebar-icon-hover: #f8fafc;
+}
+
+/* Unified sidebar icon color & smooth hover micro-animation across all roles */
+.sidebar-icon-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.5rem;
+  transition:
+    background-color 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 200ms ease;
+}
+.sidebar-nav-icon {
+  color: color-mix(in srgb, var(--sidebar-icon-rest), #64748b 34%);
+  transition:
+    color 180ms ease,
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 200ms ease;
+}
+.sidebar-nav-btn {
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 200ms ease;
+}
+.sidebar-nav-btn:not(.sidebar-active-item):hover {
+  transform: translateX(2px);
+}
+.sidebar-nav-btn:not(.sidebar-active-item):hover .sidebar-nav-icon,
+.sidebar-nav-btn:not(.sidebar-active-item):focus-visible .sidebar-nav-icon {
+  color: var(--sidebar-icon-hover);
+  transform: scale(1.14) rotate(-5deg);
+}
+.sidebar-nav-btn:not(.sidebar-active-item):hover .sidebar-icon-chip,
+.sidebar-nav-btn:not(.sidebar-active-item):focus-visible .sidebar-icon-chip {
+  background-color: color-mix(in srgb, var(--sidebar-active-accent-strong), transparent 88%);
+}
+.sidebar-active-item .sidebar-nav-icon {
+  color: var(--sidebar-active-accent) !important;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--sidebar-active-accent), transparent 55%));
+}
+.sidebar-active-item:hover .sidebar-nav-icon {
+  transform: scale(1.08);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-nav-btn,
+  .sidebar-nav-icon,
+  .sidebar-icon-chip {
+    transition: none !important;
+  }
+  .sidebar-nav-btn:not(.sidebar-active-item):hover,
+  .sidebar-nav-btn:not(.sidebar-active-item):hover .sidebar-nav-icon,
+  .sidebar-active-item:hover .sidebar-nav-icon {
+    transform: none !important;
+  }
+}
 
 /* Role accents apply inside role navigation only. The CM default remains amber. */
 [class*="sidebar-role-"] :is(.text-amber-400, .text-amber-500, [class~="dark:text-amber-400"], [class~="dark:text-amber-500"], [class~="group-hover:text-amber-500"]) { color: var(--sidebar-active-accent) !important; }
 [class*="sidebar-role-"] [class~="bg-amber-500"] { background-color: var(--sidebar-active-accent-strong) !important; }
-[class*="sidebar-role-"] [class~="bg-amber-500"][class~="text-zinc-950"] { color: var(--sidebar-active-accent-ink) !important; }
+[class*="sidebar-role-"] [class~="bg-amber-500"][class~="text-slate-950"] { color: var(--sidebar-active-accent-ink) !important; }
 [class*="sidebar-role-"] .sidebar-active-item svg { color: var(--sidebar-active-accent) !important; }
 [class*="sidebar-role-"] .sidebar-active-item { border-color: color-mix(in srgb, var(--sidebar-active-accent-strong), transparent 62%) !important; }
 
@@ -578,7 +644,7 @@ body {
 /* ─── Touch scroll momentum ─────────────────────────── */
 .scroll-touch {
   -webkit-overflow-scrolling: touch;
-  overscroll-behavior: contain;
+  overscroll-behavior: auto;
 }
 
 /* ─── Touch tap delay fix on all interactive elements ── */
@@ -680,7 +746,7 @@ a,
 
 /* ─── Premium Icon Micro-Interactions on Hover ── */
 .hover-spin-icon {
-  transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+  transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1) !important;
 }
 
 button:hover .hover-spin-icon,
@@ -689,7 +755,7 @@ a:hover .hover-spin-icon {
 }
 
 .hover-arrow-icon {
-  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
 }
 
 button:hover .hover-arrow-icon,
@@ -698,7 +764,7 @@ a:hover .hover-arrow-icon {
 }
 
 .hover-tilt-icon {
-  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+  transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1) !important;
 }
 
 button:hover .hover-tilt-icon,
@@ -777,7 +843,7 @@ a:hover .hover-tilt-icon {
   --ink-400: #94a3b8;
   --line-soft: rgba(226, 232, 240, 0.85);
   --line-strong: #cbd5e1;
-  --focus-ring: rgba(79, 70, 229, 0.38);
+  --focus-ring: rgba(217, 119, 6, 0.38);
   --status-success: #059669;
   --status-warning: #b45309;
   --status-danger: #dc2626;
@@ -865,4 +931,13 @@ select option {
 :where(.dark, .dark *) select option {
   background-color: #1e293b;
   color: #f8fafc;
+}
+
+
+
+
+/* Subtle dotted texture for timetable lesson cards (slate ink, no new colours) */
+.lesson-pattern {
+  background-image: radial-gradient(rgba(15, 23, 42, 0.05) 1px, transparent 1px);
+  background-size: 8px 8px;
 }

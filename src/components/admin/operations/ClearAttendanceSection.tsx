@@ -128,8 +128,8 @@ export const ClearAttendanceSection: React.FC<ClearAttendanceSectionProps> = ({
           <ShieldAlert className="h-5 w-5" />
         </div>
         <div>
-          <h3 className="text-sm font-extrabold text-gray-900">Clear Attendance by Date Range</h3>
-          <p className="text-[11px] text-gray-500 font-medium mt-0.5">
+          <h3 className="text-sm font-extrabold text-slate-900">Clear Attendance by Date Range</h3>
+          <p className="text-[11px] text-slate-500 font-medium mt-0.5">
             Permanently delete student attendance records within a chosen date range. Optionally scope to a specific campus, department, or batch.
           </p>
         </div>
@@ -138,33 +138,33 @@ export const ClearAttendanceSection: React.FC<ClearAttendanceSectionProps> = ({
       {/* Filters Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
         <div className="space-y-1">
-          <label className="text-[10px] font-extrabold uppercase tracking-wider text-gray-500 block">From Date</label>
+          <label className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 block">From Date</label>
           <Input
             aria-label="From Date"
             type="date"
             value={startDate}
             onChange={e => { setStartDate(e.target.value); setPreviewCount(null); }}
-            className="w-full px-3 py-2 border border-gray-200 rounded-xl bg-white text-xs font-semibold text-gray-800 focus:outline-none focus:border-rose-400 focus:ring-1 focus:ring-rose-200"
+            className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:border-rose-400 focus:ring-1 focus:ring-rose-200"
           />
         </div>
         <div className="space-y-1">
-          <label className="text-[10px] font-extrabold uppercase tracking-wider text-gray-500 block">To Date</label>
+          <label className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 block">To Date</label>
           <Input
             aria-label="To Date"
             type="date"
             value={endDate}
             min={startDate}
             onChange={e => { setEndDate(e.target.value); setPreviewCount(null); }}
-            className="w-full px-3 py-2 border border-gray-200 rounded-xl bg-white text-xs font-semibold text-gray-800 focus:outline-none focus:border-rose-400 focus:ring-1 focus:ring-rose-200"
+            className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:border-rose-400 focus:ring-1 focus:ring-rose-200"
           />
         </div>
         <div className="space-y-1">
-          <label className="text-[10px] font-extrabold uppercase tracking-wider text-gray-500 block">Campus</label>
+          <label className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 block">Campus</label>
           <Select
             aria-label="Campus"
             value={collegeId}
             onChange={e => { setCollegeId(e.target.value); setDept("all"); setClassGroup("all"); setPreviewCount(null); }}
-            className="w-full px-3 py-2 border border-gray-200 rounded-xl bg-white text-xs font-semibold text-gray-800 focus:outline-none focus:border-rose-400 cursor-pointer"
+            className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:border-rose-400 cursor-pointer"
           >
             <option value="all">All Campuses</option>
             {colleges.map(c => (
@@ -176,24 +176,24 @@ export const ClearAttendanceSection: React.FC<ClearAttendanceSectionProps> = ({
         {collegeId !== "all" && (
           <>
             <div className="space-y-1">
-              <label className="text-[10px] font-extrabold uppercase tracking-wider text-gray-500 block">Department</label>
+              <label className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 block">Department</label>
               <Select
                 aria-label="Department"
                 value={dept}
                 onChange={e => { setDept(e.target.value); setClassGroup("all"); setPreviewCount(null); }}
-                className="w-full px-3 py-2 border border-gray-200 rounded-xl bg-white text-xs font-semibold text-gray-800 focus:outline-none focus:border-rose-400 cursor-pointer"
+                className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:border-rose-400 cursor-pointer"
               >
                 <option value="all">All Departments</option>
                 {depts.map(d => <option key={d} value={d}>{d}</option>)}
               </Select>
             </div>
             <div className="space-y-1">
-              <label className="text-[10px] font-extrabold uppercase tracking-wider text-gray-500 block">Batch / Class Group</label>
+              <label className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 block">Batch / Class Group</label>
               <Select
                 aria-label="Batch / Class Group"
                 value={classGroup}
                 onChange={e => { setClassGroup(e.target.value); setPreviewCount(null); }}
-                className="w-full px-3 py-2 border border-gray-200 rounded-xl bg-white text-xs font-semibold text-gray-800 focus:outline-none focus:border-rose-400 cursor-pointer"
+                className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:border-rose-400 cursor-pointer"
               >
                 <option value="all">All Batches</option>
                 {batches.map(b => <option key={b} value={b}>{b}</option>)}
@@ -211,7 +211,7 @@ export const ClearAttendanceSection: React.FC<ClearAttendanceSectionProps> = ({
             type="button"
             onClick={fetchPreview}
             disabled={!startDate || !endDate || isFetchingPreview || isClearing}
-            className="h-auto px-4 py-2 rounded-xl text-xs font-bold bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 transition-colors flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+            className="h-auto px-4 py-2 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
           >
             {isFetchingPreview ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CalendarDays className="h-3.5 w-3.5" />}
             Preview Count

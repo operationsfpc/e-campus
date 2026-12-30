@@ -4,6 +4,9 @@ import React, { useMemo } from "react";
 import { Dialog } from "@/components/ui/dialog";
 import { parseSessionPlan } from "@/components/WeeklyPlanStudio";
 import { groupSessionTasksByDay, formatShortDate, computeWeekWrap, type DailySessionTask, type DayGroup } from "@/lib/weeklyPlanSchedule";
+import { useApp } from "@/context/AppContext";
+import { findSlotForCohortSubject, parseCohort, resolveSubjectKindBadge } from "@/lib/utils";
+import { SubjectKindBadgePill } from "@/components/ui/subject-kind-badge";
 import type { WeeklyPlanRecord } from "@/components/WeeklyPlanStudio";
 import {
   CalendarRange,
@@ -74,24 +77,24 @@ const DaySection: React.FC<{ group: DayGroup }> = ({ group }) => {
             {group.day || "Unscheduled"}
           </span>
           {group.date && (
-            <span className="text-[10px] font-mono font-semibold text-slate-500 bg-white px-1.5 py-0.5 rounded border border-slate-200">
+            <span className="text-[11px] font-mono tabular-nums font-medium text-slate-600 bg-white px-1.5 py-0.5 rounded border border-slate-200">
               {formatShortDate(group.date)}
             </span>
           )}
           {group.dayOrder && !isHoliday && (
-            <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">
+            <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">
               {group.dayOrder}
             </span>
           )}
           {isHoliday && (
-            <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 border border-rose-200">
+            <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 border border-rose-200">
               Holiday
             </span>
           )}
         </div>
         {!isHoliday && (
-          <span className="text-[10px] font-bold text-slate-500">
-            {group.planned}/{group.tasks.length} periods
+          <span className="text-[11px] font-semibold font-mono tabular-nums text-slate-500">
+            {group.planned}/{group.tasks.length}
           </span>
         )}
       </div>
@@ -99,38 +102,38 @@ const DaySection: React.FC<{ group: DayGroup }> = ({ group }) => {
       {/* Periods */}
       {isHoliday ? (
         <div className="px-3.5 py-3 text-xs font-medium text-rose-600 italic">
-          No teaching scheduled — holiday
+          Holiday
         </div>
       ) : (
         <div className="divide-y divide-slate-100">
           {group.tasks.map((task, idx) => (
             <div key={idx} className="px-3.5 py-2.5 flex items-start gap-2.5">
               {/* Period number */}
-              <span className="inline-flex items-center justify-center h-5 w-5 rounded bg-amber-50 text-amber-700 font-black text-[10px] border border-amber-200 shrink-0 mt-0.5">
+              <span className="inline-flex items-center justify-center h-5 w-6 rounded bg-amber-50 text-amber-800 font-mono tabular-nums font-bold text-[11px] border border-amber-200 shrink-0 mt-0.5">
                 P{idx + 1}
               </span>
               {/* Content */}
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="text-[10px] font-mono font-semibold text-slate-500">
+                  <span className="text-[11px] font-mono tabular-nums font-medium text-slate-500">
                     {task.periodSlot || `Period ${idx + 1}`}
                   </span>
                   {task.teachingMode && (
-                    <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
+                    <span className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
                       {task.teachingMode}
                     </span>
                   )}
                   {task.conductedStatus === "Completed" && (
-                    <span className="inline-flex items-center gap-0.5 text-[9px] font-black text-emerald-700">
-                      <CheckCircle2 className="h-2.5 w-2.5" /> Done
+                    <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-emerald-700">
+                      <CheckCircle2 className="h-3 w-3" /> Done
                     </span>
                   )}
                 </div>
                 <p className={`text-xs font-semibold mt-0.5 ${task.topic ? "text-slate-800" : "text-slate-400 italic"}`}>
-                  {task.topic || "(no topic set)"}
+                  {task.topic || "No topic"}
                 </p>
                 {task.objectives && (
-                  <p className="text-[10.5px] text-slate-500 font-medium mt-0.5 line-clamp-2">
+                  <p className="text-[11px] text-slate-500 font-medium mt-0.5 line-clamp-2">
                     {task.objectives}
                   </p>
                 )}
@@ -139,9 +142,9 @@ const DaySection: React.FC<{ group: DayGroup }> = ({ group }) => {
                     href={task.materialUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-700 hover:text-amber-900 mt-1"
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 hover:text-amber-900 mt-1"
                   >
-                    <ExternalLink className="h-2.5 w-2.5" /> Material
+                    <ExternalLink className="h-3 w-3" /> Material
                   </a>
                 )}
               </div>
@@ -170,10 +173,22 @@ export const PlanViewPopup: React.FC<PlanViewPopupProps> = ({
     return { tasks: parsed, dayGroups: groups, wrap: w };
   }, [plan]);
 
+  const { slots, subjectsList, coursesList } = useApp();
+
   if (!open || !plan) return null;
 
   const statusStyle = STATUS_STYLES[plan.status] || STATUS_STYLES.Draft;
   const filledCount = tasks.filter(t => t.topic && t.topic.trim().length > 0).length;
+  const cohort = parseCohort(plan.class_group || "");
+  const planSlot = findSlotForCohortSubject(slots, plan.subject, plan.class_group, coursesList, subjectsList);
+  const planSubjectKind = resolveSubjectKindBadge(
+    plan.subject,
+    planSlot || {
+      department: cohort.courseName,
+      semester: cohort.semester ? `Semester ${cohort.semester}` : "",
+    },
+    subjectsList
+  );
 
   return (
     <Dialog
@@ -186,7 +201,7 @@ export const PlanViewPopup: React.FC<PlanViewPopupProps> = ({
       {/* ─── Header ─── */}
       <div className="px-5 py-4 border-b border-slate-100 bg-slate-50/70 flex items-start justify-between gap-3 shrink-0">
         <div className="flex items-start gap-3 min-w-0">
-          <div className="h-10 w-10 rounded-xl bg-zinc-900 text-amber-400 border border-amber-500/30 flex items-center justify-center shrink-0 shadow-xs">
+          <div className="h-10 w-10 rounded-xl bg-slate-900 text-amber-400 border border-amber-500/30 flex items-center justify-center shrink-0 shadow-xs">
             <CalendarRange className="h-5 w-5" />
           </div>
           <div className="min-w-0">
@@ -194,7 +209,8 @@ export const PlanViewPopup: React.FC<PlanViewPopupProps> = ({
               <h2 className="text-sm font-black text-slate-900">
                 Week {plan.week_number} — {plan.subject}
               </h2>
-              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black uppercase border ${statusStyle.bg} ${statusStyle.text} ${statusStyle.border}`}>
+              <SubjectKindBadgePill kind={planSubjectKind} className="text-[11px] font-bold" />
+              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${statusStyle.bg} ${statusStyle.text} ${statusStyle.border}`}>
                 {statusStyle.icon}
                 {plan.status}
               </span>
@@ -220,7 +236,7 @@ export const PlanViewPopup: React.FC<PlanViewPopupProps> = ({
               )}
             </div>
             {planRef && (
-              <p className="text-[10px] font-mono font-bold text-slate-400 mt-1">
+              <p className="text-[11px] font-mono font-semibold text-slate-500 mt-1">
                 Ref: {planRef}
               </p>
             )}
@@ -236,23 +252,23 @@ export const PlanViewPopup: React.FC<PlanViewPopupProps> = ({
         </button>
       </div>
 
-      {/* ─── Summary Strip ─── */}
-      <div className="px-5 py-3 border-b border-slate-100 bg-white grid grid-cols-2 sm:grid-cols-4 gap-3 shrink-0">
-        <div className="text-center">
-          <div className="text-lg font-black text-slate-900">{wrap.planned}</div>
-          <div className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Periods Planned</div>
+      {/* ─── Hairline Summary Strip ─── */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-slate-200 border-b border-slate-200 shrink-0">
+        <div className="bg-white px-4 py-2.5">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Planned</div>
+          <div className="font-mono tabular-nums text-sm font-bold text-slate-900">{wrap.planned}</div>
         </div>
-        <div className="text-center">
-          <div className="text-lg font-black text-emerald-700">{wrap.conducted}</div>
-          <div className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Conducted</div>
+        <div className="bg-white px-4 py-2.5">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Conducted</div>
+          <div className="font-mono tabular-nums text-sm font-bold text-emerald-700">{wrap.conducted}</div>
         </div>
-        <div className="text-center">
-          <div className="text-lg font-black text-amber-700">{wrap.pending}</div>
-          <div className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Pending</div>
+        <div className="bg-white px-4 py-2.5">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Pending</div>
+          <div className="font-mono tabular-nums text-sm font-bold text-amber-700">{wrap.pending}</div>
         </div>
-        <div className="text-center">
-          <div className="text-lg font-black text-slate-900">{filledCount}/{tasks.length}</div>
-          <div className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Topics Filled</div>
+        <div className="bg-white px-4 py-2.5">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Topics</div>
+          <div className="font-mono tabular-nums text-sm font-bold text-slate-900">{filledCount}/{tasks.length}</div>
         </div>
       </div>
 
@@ -296,13 +312,13 @@ export const PlanViewPopup: React.FC<PlanViewPopupProps> = ({
 
       {/* ─── Day-wise Schedule (scrollable) ─── */}
       <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3 min-h-0">
-        <h3 className="text-[10px] font-black uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-          <Clock3 className="h-3 w-3" />
-          Day-wise Teaching Schedule
+        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+          <Clock3 className="h-3.5 w-3.5" />
+          Schedule
         </h3>
         {dayGroups.length === 0 ? (
           <div className="py-8 text-center text-xs font-medium text-slate-400 italic">
-            No teaching periods configured for this plan.
+            No periods configured.
           </div>
         ) : (
           dayGroups.map((group, idx) => (
@@ -315,9 +331,9 @@ export const PlanViewPopup: React.FC<PlanViewPopupProps> = ({
       {plan.review_history && plan.review_history.length > 0 && (
         <div className="px-5 py-3 border-t border-slate-100 bg-slate-50/50 shrink-0">
           <details className="group">
-            <summary className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-slate-400 cursor-pointer hover:text-slate-600 transition-colors">
-              <Clock3 className="h-3 w-3" />
-              Submission History ({plan.review_history.length})
+            <summary className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 cursor-pointer hover:text-slate-700 transition-colors">
+              <Clock3 className="h-3.5 w-3.5" />
+              History ({plan.review_history.length})
             </summary>
             <div className="mt-2 space-y-1.5">
               {plan.review_history.map((entry, i) => {
@@ -336,16 +352,16 @@ export const PlanViewPopup: React.FC<PlanViewPopupProps> = ({
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2">
-                        <span className={`font-black ${isVerified ? "text-emerald-800" : "text-rose-800"}`}>
+                        <span className={`font-semibold ${isVerified ? "text-emerald-800" : "text-rose-800"}`}>
                           {entry.status}
                         </span>
-                        <span className="text-[9px] text-slate-400 font-medium shrink-0">
+                        <span className="text-[11px] font-mono tabular-nums text-slate-500 shrink-0">
                           {entry.created_at ? String(entry.created_at).replace("T", " ").split(".")[0] : ""}
                         </span>
                       </div>
-                      <span className="text-[10px] text-slate-500">by {entry.actor_name || "Reviewer"}</span>
+                      <span className="text-[11px] text-slate-500">by {entry.actor_name || "Reviewer"}</span>
                       {entry.remarks && (
-                        <p className="text-[10px] text-slate-600 mt-0.5 italic line-clamp-2">&ldquo;{entry.remarks}&rdquo;</p>
+                        <p className="text-[11px] text-slate-600 mt-0.5 italic line-clamp-2">&ldquo;{entry.remarks}&rdquo;</p>
                       )}
                     </div>
                   </div>
@@ -358,17 +374,17 @@ export const PlanViewPopup: React.FC<PlanViewPopupProps> = ({
 
       {/* ─── Footer Actions ─── */}
       <div className="px-5 py-3.5 border-t border-slate-100 bg-white flex items-center justify-between gap-3 shrink-0">
-        <div className="text-[10px] text-slate-400 font-medium">
+        <div className="text-[11px] text-slate-500 font-medium font-mono tabular-nums">
           {plan.status === "Verified" ? (
-            <span className="inline-flex items-center gap-1 text-slate-500 font-bold">
+            <span className="inline-flex items-center gap-1 text-slate-600 font-sans font-semibold">
               <Lock className="h-3 w-3" /> Read-only
             </span>
           ) : plan.status === "Needs Revision" ? (
-            <span className="inline-flex items-center gap-1 text-rose-700 font-bold">
+            <span className="inline-flex items-center gap-1 text-rose-700 font-sans font-semibold">
               <AlertCircle className="h-3 w-3" /> Revision required
             </span>
           ) : (
-            <span>{filledCount} of {tasks.length} periods have topics</span>
+            <span>{filledCount}/{tasks.length} topics</span>
           )}
         </div>
         <div className="flex items-center gap-2">
@@ -386,7 +402,7 @@ export const PlanViewPopup: React.FC<PlanViewPopupProps> = ({
             <button
               type="button"
               onClick={() => onEdit(plan)}
-              className="px-4 py-1.5 min-h-[36px] rounded-lg text-[11px] font-black text-white bg-zinc-900 hover:bg-zinc-800 shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
+              className="px-4 py-1.5 min-h-[36px] rounded-lg text-[11px] font-black text-white bg-slate-900 hover:bg-slate-800 shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
             >
               <Edit2 className="h-3 w-3" />
               Edit Plan

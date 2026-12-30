@@ -62,7 +62,7 @@ export function DeviceLimitBlockedModal({
         setErrorMessage(json.message || "Failed to submit reset request.");
       }
     } catch {
-      setErrorMessage("Network error. Please try again or contact your administrator.");
+      setErrorMessage("Network error. Try again or contact admin.");
     } finally {
       setSubmitting(false);
     }
@@ -77,16 +77,16 @@ export function DeviceLimitBlockedModal({
       panelClassName="max-w-md overflow-hidden animate-slideUp p-0 space-y-0 max-h-[92vh] rounded-3xl"
     >
       {/* Header */}
-      <div className="flex justify-between items-center p-5 border-b border-rose-100 dark:border-rose-950/50 bg-rose-50/80 dark:bg-rose-950/30">
+      <div className="flex justify-between items-center p-5 border-b border-rose-100 bg-rose-50/80">
         <div className="flex items-center gap-2.5">
-          <div className="h-9 w-9 rounded-2xl bg-rose-100 dark:bg-rose-900/50 text-rose-600 dark:text-rose-300 flex items-center justify-center shrink-0">
+          <div className="h-9 w-9 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
             <ShieldAlert className="h-5 w-5" />
           </div>
           <div>
-            <h3 className="font-black text-rose-950 dark:text-rose-100 text-sm uppercase tracking-wider">
+            <h3 className="font-black text-rose-950 text-sm uppercase tracking-wider">
               Device Limit Exceeded
             </h3>
-            <p className="text-[10px] text-rose-700 dark:text-rose-300 font-semibold mt-0.5">
+            <p className="text-[10px] text-rose-700 font-semibold mt-0.5">
               1 Desktop + 1 Mobile Device Policy
             </p>
           </div>
@@ -105,27 +105,27 @@ export function DeviceLimitBlockedModal({
 
       <div className="p-6 space-y-4 text-xs">
         {/* Device Comparison Card */}
-        <div className="p-4 bg-slate-50 dark:bg-slate-900/60 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
+        <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
           <div className="flex items-center justify-between text-[11px] font-bold text-slate-500">
             <span>Registered Account:</span>
-            <span className="text-slate-900 dark:text-white font-mono">{data.userEmail}</span>
+            <span className="text-slate-900 font-mono">{data.userEmail}</span>
           </div>
 
-          <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-800">
-            <div className="flex items-start gap-2.5 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-900 dark:text-amber-200">
+          <div className="space-y-2 pt-2 border-t border-slate-200">
+            <div className="flex items-start gap-2.5 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-900">
               {isDesktop ? <Laptop className="h-4 w-4 mt-0.5 shrink-0 text-amber-600" /> : <Smartphone className="h-4 w-4 mt-0.5 shrink-0 text-amber-600" />}
               <div>
-                <span className="text-[9.5px] font-black uppercase tracking-wider text-amber-700 dark:text-amber-300 block">
+                <span className="text-[9.5px] font-black uppercase tracking-wider text-amber-700 block">
                   Active Authorized Device
                 </span>
                 <span className="font-extrabold text-xs block">{data.conflictDevice}</span>
               </div>
             </div>
 
-            <div className="flex items-start gap-2.5 p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-900 dark:text-rose-200">
+            <div className="flex items-start gap-2.5 p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-900">
               <ShieldAlert className="h-4 w-4 mt-0.5 shrink-0 text-rose-600" />
               <div>
-                <span className="text-[9.5px] font-black uppercase tracking-wider text-rose-700 dark:text-rose-300 block">
+                <span className="text-[9.5px] font-black uppercase tracking-wider text-rose-700 block">
                   Blocked Login Attempt (New Device)
                 </span>
                 <span className="font-extrabold text-xs block">{data.attemptedDevice}</span>
@@ -134,20 +134,20 @@ export function DeviceLimitBlockedModal({
           </div>
         </div>
 
-        <p className="text-slate-600 dark:text-slate-400 text-[11px] leading-relaxed">
+        <p className="text-slate-600 text-[11px] leading-relaxed">
           To protect academic integrity and institutional security, user accounts are limited to{" "}
           <strong>one desktop/laptop</strong> and <strong>one mobile device</strong>. An administrator has been notified of this attempt.
         </p>
 
         {submitted ? (
-          <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 space-y-2 text-center">
-            <div className="h-10 w-10 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-300 flex items-center justify-center mx-auto">
+          <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-2 text-center">
+            <div className="h-10 w-10 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
               <CheckCircle2 className="h-5 w-5" />
             </div>
-            <h4 className="font-extrabold text-xs text-emerald-900 dark:text-emerald-200">
+            <h4 className="font-extrabold text-xs text-emerald-900">
               Reset Request Submitted
             </h4>
-            <p className="text-[11px] text-emerald-700 dark:text-emerald-300">
+            <p className="text-[11px] text-emerald-700">
               Your request has been dispatched to the Administrator. Once approved, your previous {isDesktop ? "desktop" : "mobile"} slot will be cleared, and you will be able to log in from this device.
             </p>
             <Button
@@ -161,7 +161,7 @@ export function DeviceLimitBlockedModal({
         ) : (
           <form onSubmit={handleSendResetRequest} className="space-y-3 pt-1">
             {errorMessage && (
-              <div role="alert" className="p-2.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-xl text-rose-700 dark:text-rose-300 font-bold text-xs">
+              <div role="alert" className="p-2.5 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 font-bold text-xs">
                 {errorMessage}
               </div>
             )}
@@ -175,7 +175,7 @@ export function DeviceLimitBlockedModal({
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 placeholder="e.g. Upgraded to a new personal laptop, changed mobile phone..."
-                className="w-full p-2.5 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-medium focus:ring-2 focus:ring-amber-500 focus:outline-none resize-none"
+                className="w-full p-2.5 text-xs rounded-xl border border-slate-200 bg-white text-slate-800 font-medium focus:ring-2 focus:ring-amber-500 focus:outline-none resize-none"
               />
             </div>
 
@@ -184,7 +184,7 @@ export function DeviceLimitBlockedModal({
                 type="button"
                 variant="ghost"
                 onClick={onClose}
-                className="text-xs font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl px-4 py-2 cursor-pointer"
+                className="text-xs font-bold text-slate-500 hover:bg-slate-100 rounded-xl px-4 py-2 cursor-pointer"
               >
                 Cancel
               </Button>

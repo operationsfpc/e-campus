@@ -69,7 +69,7 @@ const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
         className={cn(
           "relative inline-flex shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
           sizeClasses.container,
-          isChecked ? "bg-zinc-900 dark:bg-zinc-800 ring-1 ring-amber-500/30" : "bg-slate-200 dark:bg-slate-700",
+          isChecked ? "bg-slate-900 ring-1 ring-amber-500/30" : "bg-slate-200",
           className
         )}
         {...props}

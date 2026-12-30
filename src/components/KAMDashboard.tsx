@@ -37,7 +37,19 @@ import {
   Check,
   Filter,
   BarChart3,
-  PieChart
+  PieChart,
+  Activity,
+  BadgeCheck,
+  BookOpenCheck,
+  CalendarDays,
+  CircleUser,
+  Fingerprint,
+  LayoutDashboard,
+  Presentation,
+  SlidersHorizontal,
+  Target,
+  UsersRound,
+  Video
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { useToast } from "@/context/ToastContext";
@@ -83,7 +95,7 @@ const KAMAcademicTrackerView = dynamic(() => import("./kam/academic/KAMAcademicT
 
 const KAMExamsView = dynamic(() => import("./kam/academic/KAMExamsView").then(m => m.KAMExamsView), {
   ssr: false,
-  loading: () => <div className="p-12 text-center text-slate-400 font-bold text-sm">Loading Institutional Assessments & Marks Studio…</div>
+  loading: () => <div className="p-12 text-center text-slate-400 font-bold text-sm">Loading Assessments & Marks…</div>
 });
 
 const KAMCampusSnapshot = dynamic(() => import("./kam/overview/KAMCampusSnapshot").then(m => m.KAMCampusSnapshot), {
@@ -103,6 +115,11 @@ const KAMMentorAttendanceView = dynamic(() => import("./kam/mentors/KAMMentorAtt
 const KAMFeesLedgerView = dynamic(() => import("./kam/fees/KAMFeesLedgerView").then(m => m.KAMFeesLedgerView), {
   ssr: false,
   loading: () => <div className="p-12 text-center text-slate-400 font-bold text-sm">Loading Contract Realization Ledger…</div>
+});
+
+const KamSkillAssessmentSection = dynamic(() => import("./kam/KamSkillAssessmentSection").then(m => m.KamSkillAssessmentSection), {
+  ssr: false,
+  loading: () => <div className="p-8 text-center text-xs text-slate-400 font-bold">Loading Skill - Assessment…</div>
 });
 
 const KAMInterviewsLedgerView = dynamic(() => import("./kam/interviews/KAMInterviewsLedgerView").then(m => m.KAMInterviewsLedgerView), {
@@ -190,6 +207,7 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
     schedules: false,
     students: false
   });
+  const [kamTrackerSubTab, setKamTrackerSubTab] = useState<"skills" | "assessment">("skills");
   const [hoveredGroupId, setHoveredGroupId] = useState<string | null>(null);
 
   // Filter colleges strictly to those assigned to this KAM, or all partner colleges if none explicitly linked
@@ -227,29 +245,32 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
   const currentPillar = useMemo(() => findKamPillarForTab(activeTab), [activeTab]);
 
   const kamMobileNavTabs = useMemo(() => [
-    { id: "overview", label: "Dashboard", icon: Building2 },
-    { id: "academic_tracker", label: "Academics", icon: BookOpen },
+    { id: "overview", label: "Overview", icon: LayoutDashboard },
+    { id: "academic_tracker", label: "Academics", icon: BookOpenCheck },
     { id: "students", label: "Students", icon: GraduationCap },
     { id: "fees", label: "Fees", icon: IndianRupee },
     { id: "more_menu", label: "More", icon: Menu },
   ], []);
 
   const kamMoreModules = useMemo(() => [
-    { id: "campus_log", label: "Campus Log & Concerns", hint: "Campus student logs, mentor performance & operational concerns", icon: ShieldAlert },
-    { id: "faculty", label: "Faculty Staffing", hint: "Workload distribution & mentor matrix", icon: Users },
-    { id: "timetable", label: "Timetable", hint: "Master timetable matrix & session presence", icon: Calendar },
-    { id: "audit", label: "Campus E-Audit & NPS", hint: "Compliance grading, tickets & client feedback", icon: ShieldCheck },
-    { id: "reports", label: "Comparative Analytics", hint: "Cross-campus performance analytics & exports", icon: FileText },
+    { id: "campus_log", label: "Concerns", hint: "Student logs, mentor performance & concerns", icon: ShieldAlert },
+    { id: "faculty", label: "Subject Allocation", hint: "Workload distribution & mentor matrix", icon: UsersRound },
+    { id: "timetable", label: "Timetable", hint: "Master timetable matrix & session presence", icon: CalendarDays },
+    { id: "audit", label: "Audit & NPS", hint: "Compliance grading, tickets & client feedback", icon: ShieldCheck },
+    { id: "reports", label: "Analytics", hint: "Cross-campus performance analytics & exports", icon: BarChart3 },
     { id: "exams_and_marks", label: "Exams & Marks", hint: "Exam schedules, pass % and marks ledger", icon: Award },
-    { id: "faculty_weekly_plan", label: "Weekly Teaching Plan", hint: "Faculty syllabus delivery plans", icon: CalendarRange },
-    { id: "mentor_attendance", label: "Faculty Attendance Logs", hint: "Punch-in/out logs & punctuality telemetry", icon: Clock },
-    { id: "handovers", label: "Requests & Approvals", hint: "Audit ledger for substitutions and leave coverage", icon: CalendarCheck2 },
-    { id: "interviews", label: "Candidate Placement Readiness", hint: "Mock interview candidate matrix, rubrics & meet telemetry", icon: Award },
-    { id: "demo_schedule", label: "L&D Demo Delivery & Clearance", hint: "Faculty demonstration sessions & SME clearance audit", icon: Award },
-    { id: "config", label: "Academic Configuration", hint: "Active day orders, periods & shifts", icon: Settings },
+    { id: "faculty_weekly_plan", label: "Weekly Plan", hint: "Faculty syllabus delivery plans", icon: CalendarRange },
+    { id: "mentor_attendance", label: "Faculty Attendance", hint: "Punch-in/out logs & punctuality", icon: Fingerprint },
+    { id: "mentor_skill_tracker", label: "Faculty Skills", hint: "Mentor skill submissions", icon: BadgeCheck },
+    { id: "handovers", label: "Approvals", hint: "Substitutions and leave coverage", icon: CalendarCheck2 },
+    { id: "monitoring", label: "Attendance", hint: "Real-time student attendance tracking", icon: Activity },
+    { id: "interviews", label: "Interviews", hint: "Mock interview schedule & evaluator feedback", icon: Video },
+    { id: "demo_schedule", label: "Demo Schedule", hint: "Demo sessions & SME clearance audit", icon: Presentation },
+    { id: "config", label: "Academic Setup", hint: "Active day orders, periods & shifts", icon: SlidersHorizontal },
     { id: "curriculum", label: "Batches & Sections", hint: "Cohort distribution & curriculum syllabus", icon: Layers },
-    { id: "events", label: "Campus Events & Milestones", hint: "Hackathons, placement drives & academic calendar", icon: Calendar },
-    { id: "profile", label: "My Profile", hint: "Institutional account credentials & scope", icon: Users },
+    { id: "tracker", label: "Skill Tracker", hint: "Weekly skill tasks & coding telemetry", icon: Target },
+    { id: "events", label: "Events", hint: "Hackathons, placement drives & academic calendar", icon: Sparkles },
+    { id: "profile", label: "Profile", hint: "Account credentials & scope", icon: CircleUser },
   ], []);
 
   // Ctrl/Cmd-K jump palette — same component and shortcut every workspace uses.
@@ -505,11 +526,11 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
     <div className="flex-1 flex w-full relative min-h-0">
       {/* ── DESKTOP FLOATING SIDEBAR (Minimal 7-Pillar Executive Navigation) ── */}
       <aside
-        className={`hidden md:flex shrink-0 flex-col justify-between sticky top-6 z-30 floating-sidebar transition-all duration-300 ${
+        className={`hidden md:flex shrink-0 flex-col justify-between sticky top-[5.5rem] z-30 floating-sidebar transition-all duration-300 ${
           isCollapsed ? "w-20 p-3" : "w-64 p-5"
         }`}
       >
-        <div className="flex flex-col flex-1 overflow-hidden">
+        <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
           <QuickJumpTrigger collapsed={isCollapsed} onOpen={openJump} />
           {/* Sidebar Nav Items */}
           <nav className={`sidebar-role-kam py-1 space-y-1.5 overflow-y-auto custom-scrollbar ${isCollapsed ? "px-1" : "px-3"}`}>
@@ -528,23 +549,23 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
                       : pillar.defaultTab;
                     setActiveTab(targetTab);
                   }}
-                  className={`sidebar-group-btn w-full flex items-center rounded-xl transition-all duration-200 cursor-pointer ${
-                    isCollapsed ? "justify-center px-0 py-3" : "justify-between px-3 py-2.5 text-left"
+                  className={`sidebar-group-btn sidebar-nav-btn group w-full flex items-center rounded-xl cursor-pointer ${
+                    isCollapsed ? "justify-center px-0 py-2.5" : "justify-between px-2.5 py-2 text-left"
                   } ${
                     isPillarActive
                       ? "sidebar-active-item"
-                      : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 dark:text-slate-300 dark:hover:text-white dark:hover:bg-white/10 font-bold ring-1 ring-inset ring-transparent"
+                      : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 font-bold ring-1 ring-inset ring-transparent"
                   }`}
                   title={isCollapsed ? pillar.label : undefined}
                 >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <Icon
-                      className={`h-4.5 w-4.5 shrink-0 transition-colors ${
-                        isPillarActive
-                          ? "text-amber-400"
-                          : "text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-200"
-                      }`}
-                    />
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="sidebar-icon-chip h-7 w-7 shrink-0">
+                      <Icon
+                        className={`sidebar-nav-icon h-4 w-4 shrink-0 ${
+                          isPillarActive ? "text-amber-400" : ""
+                        }`}
+                      />
+                    </span>
                     {!isCollapsed && (
                       <div className="min-w-0">
                         <span className="block text-xs font-extrabold tracking-tight leading-tight truncate">
@@ -558,14 +579,14 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
                       {pendingCount > 0 && (
                         <span
                           className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded-full shadow-xs ${
-                            isPillarActive ? "bg-amber-500 text-zinc-950 font-black" : "bg-rose-500 text-white"
+                            isPillarActive ? "bg-amber-500 text-slate-950 font-black" : "bg-rose-500 text-white"
                           }`}
                         >
                           {pendingCount}
                         </span>
                       )}
                       {pillar.subTabs && pillar.subTabs.length > 0 && (
-                        <span className="text-[10px] text-slate-400 dark:text-slate-500 font-semibold">
+                        <span className="text-[10px] text-slate-400 font-semibold">
                           {pillar.subTabs.length}
                         </span>
                       )}
@@ -578,28 +599,30 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
         </div>
 
         {/* Bottom Card: Need Help? Contact Support -> (Opens Report Issue / Feedback popup) */}
-        <div className="border-t border-slate-100 dark:border-slate-800 pt-2 shrink-0 flex flex-col items-center">
+        <div className="border-t border-slate-100 pt-2 shrink-0 flex flex-col items-center">
           {/* My Profile — the desktop entry point (phones reach it from the More grid) */}
           <button
             type="button"
             onClick={() => setActiveTab("profile")}
-            className={`w-full flex items-center rounded-xl text-xs font-bold tracking-tight transition-all duration-200 cursor-pointer mb-1 ${
+            className={`sidebar-nav-btn group w-full flex items-center rounded-xl text-xs font-bold tracking-tight cursor-pointer mb-1 ${
               activeTab === "profile"
                 ? "sidebar-active-item"
-                : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 dark:text-slate-300 dark:hover:text-white dark:hover:bg-white/10"
-            } ${isCollapsed ? "justify-center px-0 py-2.5" : "justify-start gap-3 px-3 py-2 text-left"}`}
-            title={isCollapsed ? "My Profile" : undefined}
-            aria-label="My Profile"
+                : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/80"
+            } ${isCollapsed ? "justify-center px-0 py-2" : "justify-start gap-2.5 px-2.5 py-1.5 text-left"}`}
+            title={isCollapsed ? "Profile" : undefined}
+            aria-label="Profile"
           >
-            <Users className={`h-4.5 w-4.5 shrink-0 transition-colors ${activeTab === "profile" ? "text-amber-400" : "text-slate-400"}`} />
-            {!isCollapsed && <span className="truncate">My Profile</span>}
+            <span className="sidebar-icon-chip h-7 w-7 shrink-0">
+              <CircleUser className={`sidebar-nav-icon h-4 w-4 shrink-0 ${activeTab === "profile" ? "text-amber-400" : ""}`} />
+            </span>
+            {!isCollapsed && <span className="truncate">Profile</span>}
           </button>
           {!isCollapsed && (
             <div
               onClick={() => typeof window !== "undefined" && window.dispatchEvent(new CustomEvent("open-feedback-modal"))}
-              className="w-full relative overflow-hidden rounded-2xl bg-zinc-50 dark:bg-zinc-900/60 p-3.5 border border-zinc-200/80 dark:border-zinc-800 mb-2 shrink-0 text-left cursor-pointer hover:bg-zinc-100/90 dark:hover:bg-zinc-800/80 transition-colors group"
+              className="w-full relative overflow-hidden rounded-2xl bg-slate-50 p-3.5 border border-slate-200/80 mb-2 shrink-0 text-left cursor-pointer hover:bg-slate-100/90 transition-colors group"
             >
-              <div className="text-[11px] font-bold text-zinc-900 dark:text-white">Need Help?</div>
+              <div className="text-[11px] font-bold text-slate-900">Need Help?</div>
               <button
                 type="button"
                 onClick={e => {
@@ -608,7 +631,7 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
                     window.dispatchEvent(new CustomEvent("open-feedback-modal"));
                   }
                 }}
-                className="mt-1 text-xs font-extrabold text-amber-600 dark:text-amber-400 group-hover:underline flex items-center gap-1 cursor-pointer transition-colors"
+                className="mt-1 text-xs font-extrabold text-amber-600 group-hover:underline flex items-center gap-1 cursor-pointer transition-colors"
               >
                 Contact Support <span className="transition-transform group-hover:translate-x-0.5">→</span>
               </button>
@@ -623,7 +646,7 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
               if (typeof window !== "undefined") localStorage.setItem("fp_sidebar_collapsed", String(next));
               return next;
             })}
-            className="w-full flex items-center justify-center p-2 rounded-xl text-slate-400 hover:text-slate-800 hover:bg-slate-100 dark:hover:text-white dark:hover:bg-zinc-800 transition-colors cursor-pointer text-xs font-bold gap-2"
+            className="w-full flex items-center justify-center p-2 rounded-xl text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer text-xs font-bold gap-2"
             title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
           >
             <ChevronLeft className={`h-4 w-4 transition-transform duration-300 ${isCollapsed ? "rotate-180" : ""}`} />
@@ -646,11 +669,11 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
                 type="button"
                 onClick={() => setActiveTab(t.id)}
                 className={`relative flex min-h-[3.5rem] flex-1 flex-col items-center justify-center gap-1 rounded-xl transition-colors cursor-pointer ${
-                  isActive ? "text-zinc-950 dark:text-white" : "text-slate-500 dark:text-slate-400"
+                  isActive ? "text-slate-950" : "text-slate-500"
                 }`}
               >
-                <Icon className={`h-5 w-5 transition-transform ${isActive ? "scale-110 text-amber-500 dark:text-amber-400" : ""}`} />
-                <span className={`text-[10px] font-bold leading-none tracking-tight ${isActive ? "text-zinc-950 dark:text-white" : "text-slate-500 dark:text-slate-400"}`}>
+                <Icon className={`h-5 w-5 transition-transform ${isActive ? "scale-110 text-amber-500" : ""}`} />
+                <span className={`text-[10px] font-bold leading-none tracking-tight ${isActive ? "text-slate-950" : "text-slate-500"}`}>
                   {t.label}
                 </span>
                 {isActive && <span className="absolute top-1 inset-x-3 h-1 rounded-full bg-amber-500" />}
@@ -661,15 +684,15 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
       </nav>
 
       {/* ── MAIN WORKSPACE CONTENT ── */}
-      <main className="flex-1 min-w-0 flex flex-col overflow-x-hidden overflow-y-auto h-full pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-12 scroll-touch">
+      <main className="flex-1 min-w-0 flex flex-col overflow-x-clip pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-12 scroll-touch">
         <div className="p-6 space-y-6 flex-1 min-w-0 max-w-full">
           {/* ── MOBILE SUB-PAGE BREADCRUMB HEADER ── */}
           {activeTab !== "overview" && activeTab !== "more_menu" && (
-            <div className="md:hidden flex items-center justify-between pb-3 mb-2 border-b border-slate-100 dark:border-slate-800">
+            <div className="md:hidden flex items-center justify-between pb-3 mb-2 border-b border-slate-100">
               <button
                 type="button"
                 onClick={() => setActiveTab("more_menu")}
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-600 hover:underline cursor-pointer"
               >
                 <ChevronLeft className="h-4 w-4" />
                 <span>All Tools</span>
@@ -682,7 +705,7 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
 
           {/* ── IN-PAGE HORIZONTAL SUB-TAB BAR (Inside Multi-Facet Pillars) ── */}
           {activeTab !== "more_menu" && currentPillar.subTabs && currentPillar.subTabs.length > 1 && (
-            <div className="flex items-center gap-2 overflow-x-auto pb-2 custom-scrollbar border-b border-slate-200/80 dark:border-slate-800">
+            <div className="flex items-center gap-2 overflow-x-auto pb-2 custom-scrollbar border-b border-slate-200/80">
               {currentPillar.subTabs.map(subTab => {
                 const SubIcon = subTab.icon;
                 const isSubActive =
@@ -695,15 +718,15 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
                     onClick={() => setActiveTab(subTab.id)}
                     className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
                       isSubActive
-                        ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 shadow-sm font-extrabold ring-1 ring-zinc-800 dark:ring-zinc-200"
-                        : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200/80 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60"
+                        ? "bg-slate-900 text-white shadow-sm font-extrabold ring-1 ring-slate-800"
+                        : "bg-white text-slate-600 hover:text-slate-900 border border-slate-200/80 hover:bg-slate-50"
                     }`}
                   >
                     {SubIcon && (
                       <SubIcon
                         className={`h-3.5 w-3.5 ${
                           isSubActive
-                            ? "text-amber-400 dark:text-amber-500"
+                            ? "text-amber-400"
                             : "text-slate-400"
                         }`}
                       />
@@ -718,13 +741,13 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
           {/* ── MOBILE TAB: MORE MENU (Full Mobile Portal & Tools Grid) ── */}
           {activeTab === "more_menu" && (
             <div className="space-y-4 animate-fadeIn pb-12">
-              <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl p-5 shadow-card">
+              <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card">
                 <div className="flex items-center gap-2.5">
-                  <div className="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 border border-amber-200/60 dark:border-amber-800/60">
+                  <div className="p-2 rounded-xl bg-amber-50 text-amber-600 border border-amber-200/60">
                     <Menu className="h-5 w-5" />
                   </div>
                   <div>
-                    <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
+                    <h2 className="text-base font-extrabold text-slate-900">
                       All Tools & Portals
                     </h2>
                     <p className="text-xs text-slate-400 font-semibold mt-0.5">
@@ -742,13 +765,13 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
                       key={t.id}
                       type="button"
                       onClick={() => setActiveTab(t.id)}
-                      className="min-h-[5.5rem] p-4 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl text-left hover:border-amber-500 hover:ring-2 hover:ring-amber-200 dark:hover:ring-amber-900 active:scale-[0.98] transition-all flex flex-col justify-between shadow-card cursor-pointer group"
+                      className="min-h-[5.5rem] p-4 bg-white border border-slate-100 rounded-2xl text-left hover:border-amber-500 hover:ring-2 hover:ring-amber-200 active:scale-[0.98] transition-all flex flex-col justify-between shadow-card cursor-pointer group"
                     >
-                      <div className="h-10 w-10 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 border border-amber-200/60 dark:border-amber-800/60 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                      <div className="h-10 w-10 rounded-xl bg-amber-50 text-amber-600 border border-amber-200/60 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                         <Icon className="h-5 w-5" />
                       </div>
                       <div className="min-w-0 mt-3">
-                        <span className="block text-xs font-bold text-slate-900 dark:text-white leading-tight">
+                        <span className="block text-xs font-bold text-slate-900 leading-tight">
                           {t.label}
                         </span>
                         <span className="block text-[10px] text-slate-400 font-medium leading-snug mt-1 line-clamp-2">
@@ -767,13 +790,13 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
               ══════════════════════════════════════════════════════════════════ */}
           {activeTab === "overview" && (
             <div className="space-y-6 animate-fadeIn pb-12">
-              <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-100 dark:border-slate-800 shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="bg-white rounded-2xl p-4 border border-slate-100 shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-xl bg-gradient-to-tr from-amber-500 to-amber-600 flex items-center justify-center text-zinc-950 font-black text-sm shadow-xs">
+                  <div className="h-10 w-10 rounded-xl bg-gradient-to-tr from-amber-500 to-amber-600 flex items-center justify-center text-slate-950 font-black text-sm shadow-xs">
                     <Building2 className="h-5 w-5" />
                   </div>
                   <div>
-                    <h2 className="text-sm font-extrabold text-slate-900 dark:text-white">
+                    <h2 className="text-sm font-extrabold text-slate-900">
                       Executive Portfolio Dashboard
                     </h2>
                     <p className="text-xs text-slate-400 font-semibold mt-0.5">
@@ -787,7 +810,7 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
                     aria-label="Filter Campus Scope"
                     value={activeCollegeId}
                     onChange={e => setActiveCollegeId(e.target.value)}
-                    className="text-xs font-bold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                    className="text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"
                   >
                     <option value="all">All Supervised Campuses ({scopedColleges.length})</option>
                     {scopedColleges.map(c => (
@@ -873,17 +896,17 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
               />
 
               {/* Read-Only Faculty Allocation Workspace */}
-              <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-100 dark:border-slate-800 shadow-card">
+              <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-card">
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-4">
                   <div>
-                    <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">Mentor Subject Allocation</h3>
+                    <h3 className="text-sm font-extrabold text-slate-900">Mentor Subject Allocation</h3>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <select
                       aria-label="Filter Campus"
                       value={activeCollegeId}
                       onChange={e => setActiveCollegeId(e.target.value)}
-                      className="px-3 py-1.5 text-xs font-bold border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 outline-none"
+                      className="px-3 py-1.5 text-xs font-bold border border-slate-200 rounded-xl bg-slate-50 outline-none"
                     >
                       <option value="all">All Supervised Campuses ({scopedColleges.length})</option>
                       {scopedColleges.map(c => (
@@ -897,13 +920,13 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
                         placeholder="Search mentor..."
                         value={facultySearch}
                         onChange={e => setFacultySearch(e.target.value)}
-                        className="pl-8 pr-3 py-1.5 text-xs font-bold border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 outline-none w-44"
+                        className="pl-8 pr-3 py-1.5 text-xs font-bold border border-slate-200 rounded-xl bg-slate-50 outline-none w-44"
                       />
                     </div>
                     <select
                       value={facultyDeptFilter}
                       onChange={e => setFacultyDeptFilter(e.target.value)}
-                      className="px-3 py-1.5 text-xs font-bold border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 outline-none"
+                      className="px-3 py-1.5 text-xs font-bold border border-slate-200 rounded-xl bg-slate-50 outline-none"
                     >
                       <option value="all">All Departments</option>
                       {facultyDepts.map(d => (
@@ -916,23 +939,23 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
                     <thead>
-                      <tr className="border-b border-slate-100 dark:border-slate-800 text-slate-400 font-bold uppercase text-[10px]">
+                      <tr className="border-b border-slate-100 text-slate-400 font-bold uppercase text-[10px]">
                         <th className="py-3 px-3">Mentor Name</th>
                         <th className="py-3 px-3">Department</th>
                         <th className="py-3 px-3">Contact</th>
                         <th className="py-3 px-3 text-right">Status</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                    <tbody className="divide-y divide-slate-100">
                       {filteredFaculty.slice(0, 15).map(m => (
-                        <tr key={m.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
-                          <td className="py-3 px-3 font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                            <div className="w-6 h-6 rounded-full bg-zinc-900 text-white text-[10px] font-bold flex items-center justify-center">
+                        <tr key={m.id} className="hover:bg-slate-50/50 transition-colors">
+                          <td className="py-3 px-3 font-bold text-slate-900 flex items-center gap-2">
+                            <div className="w-6 h-6 rounded-full bg-slate-900 text-white text-[10px] font-bold flex items-center justify-center">
                               {m.name.substring(0, 2).toUpperCase()}
                             </div>
                             <span>{m.name}</span>
                           </td>
-                          <td className="py-3 px-3 text-slate-600 dark:text-slate-300">{m.department || "General"}</td>
+                          <td className="py-3 px-3 text-slate-600">{m.department || "General"}</td>
                           <td className="py-3 px-3 text-slate-500 font-mono text-[11px]">{m.email || "mentor@faceprep.in"}</td>
                           <td className="py-3 px-3 text-right">
                             <Badge variant="success">Active</Badge>
@@ -1015,10 +1038,10 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
               ══════════════════════════════════════════════════════════════════ */}
           {activeTab === "timetable" && (
             <div className="space-y-6 animate-fadeIn pb-12">
-              <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-100 dark:border-slate-800 shadow-card">
+              <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-card">
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
                   <div>
-                    <h3 className="text-base font-extrabold text-slate-900 dark:text-white">Institutional Timetable Matrix</h3>
+                    <h3 className="text-base font-extrabold text-slate-900">Institutional Timetable Matrix</h3>
                     <p className="text-xs text-slate-400 font-semibold mt-0.5">
                       Live schedule inspection for {activeCollegeName} (Read-Only)
                     </p>
@@ -1028,7 +1051,7 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
                       aria-label="Filter Campus"
                       value={activeCollegeId}
                       onChange={e => setActiveCollegeId(e.target.value)}
-                      className="px-3 py-1.5 text-xs font-bold border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 outline-none"
+                      className="px-3 py-1.5 text-xs font-bold border border-slate-200 rounded-xl bg-slate-50 outline-none"
                     >
                       <option value="all">All Supervised Campuses ({scopedColleges.length})</option>
                       {scopedColleges.map(c => (
@@ -1038,7 +1061,7 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
                     <select
                       value={selectedCohortCourse}
                       onChange={e => setSelectedCohortCourse(e.target.value)}
-                      className="px-3 py-1.5 text-xs font-bold border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 outline-none"
+                      className="px-3 py-1.5 text-xs font-bold border border-slate-200 rounded-xl bg-slate-50 outline-none"
                     >
                       {filteredCourses.map(c => (
                         <option key={c.id || c.name} value={c.name}>{c.name}</option>
@@ -1047,7 +1070,7 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
                     <select
                       value={selectedCohortSem}
                       onChange={e => setSelectedCohortSem(e.target.value)}
-                      className="px-3 py-1.5 text-xs font-bold border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 outline-none"
+                      className="px-3 py-1.5 text-xs font-bold border border-slate-200 rounded-xl bg-slate-50 outline-none"
                     >
                       {ALL_SEMESTERS.slice(0, 4).map(s => (
                         <option key={s} value={s}>{s}</option>
@@ -1060,10 +1083,10 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
                 <div className="overflow-x-auto">
                   <table className="w-full text-center text-xs border-collapse">
                     <thead>
-                      <tr className="bg-slate-50 dark:bg-slate-800/60 text-slate-500 font-bold uppercase text-[10px]">
-                        <th className="p-3 border border-slate-200 dark:border-slate-700">Day / Order</th>
+                      <tr className="bg-slate-50 text-slate-500 font-bold uppercase text-[10px]">
+                        <th className="p-3 border border-slate-200">Day / Order</th>
                         {timetablePeriods.map((periodStr, idx) => (
-                          <th key={idx} className="p-3 border border-slate-200 dark:border-slate-700 font-bold whitespace-nowrap">
+                          <th key={idx} className="p-3 border border-slate-200 font-bold whitespace-nowrap">
                             {periodStr}
                           </th>
                         ))}
@@ -1071,8 +1094,8 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
                     </thead>
                     <tbody>
                       {timetableDays.map((day: string) => (
-                        <tr key={day} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/20">
-                          <td className="p-3 font-extrabold text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/40">
+                        <tr key={day} className="hover:bg-slate-50/50">
+                          <td className="p-3 font-extrabold text-slate-800 border border-slate-200 bg-slate-50/50">
                             {day}
                           </td>
                           {timetablePeriods.map((periodStr, colIdx) => {
@@ -1080,18 +1103,18 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
                             const slotMentorId = matchingSlot ? (matchingSlot.mentorId || (matchingSlot as any).mentorid) : null;
                             const slotMentor = slotMentorId ? mentors.find(m => m.id === slotMentorId) : null;
                             return (
-                              <td key={colIdx} className="p-2 border border-slate-200 dark:border-slate-700 min-w-[140px]">
+                              <td key={colIdx} className="p-2 border border-slate-200 min-w-[140px]">
                                 {matchingSlot ? (
-                                  <div className="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60 text-left">
-                                    <div className="font-extrabold text-amber-900 dark:text-amber-300 text-[11px] truncate">
+                                  <div className="p-2 rounded-xl bg-amber-50 border border-amber-200/80 text-left">
+                                    <div className="font-extrabold text-amber-900 text-[11px] truncate">
                                       {(matchingSlot as any).subject || matchingSlot.course || "Subject"}
                                     </div>
-                                    <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                                    <div className="text-[10px] text-slate-500 mt-0.5 truncate">
                                       {matchingSlot.location || "Room"} • {slotMentor?.name || "Assigned Faculty"}
                                     </div>
                                   </div>
                                 ) : (
-                                  <span className="text-[10px] text-slate-300 dark:text-slate-600 font-semibold">—</span>
+                                  <span className="text-[10px] text-slate-300 font-semibold">—</span>
                                 )}
                               </td>
                             );
@@ -1110,10 +1133,10 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
               ══════════════════════════════════════════════════════════════════ */}
           {activeTab === "monitoring" && (
             <div className="space-y-6 animate-fadeIn pb-12">
-              <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-100 dark:border-slate-800 shadow-card">
+              <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-card">
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-4">
                   <div>
-                    <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">Attendance Logs & Session Monitoring</h3>
+                    <h3 className="text-sm font-extrabold text-slate-900">Attendance Logs & Session Monitoring</h3>
                     <p className="text-xs text-slate-400 font-semibold mt-0.5">Real-time attendance ledger for {activeCollegeName} (Read-Only)</p>
                   </div>
                   <div className="flex items-center gap-2">
@@ -1121,7 +1144,7 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
                       aria-label="Filter Campus"
                       value={activeCollegeId}
                       onChange={e => setActiveCollegeId(e.target.value)}
-                      className="px-3 py-1.5 text-xs font-bold border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 outline-none"
+                      className="px-3 py-1.5 text-xs font-bold border border-slate-200 rounded-xl bg-slate-50 outline-none"
                     >
                       <option value="all">All Supervised Campuses ({scopedColleges.length})</option>
                       {scopedColleges.map(c => (
@@ -1137,19 +1160,19 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
                     <thead>
-                      <tr className="border-b border-slate-100 dark:border-slate-800 text-slate-400 font-bold uppercase text-[10px]">
+                      <tr className="border-b border-slate-100 text-slate-400 font-bold uppercase text-[10px]">
                         <th className="py-3 px-3">Date</th>
                         <th className="py-3 px-3">Class Group</th>
                         <th className="py-3 px-3">Subject</th>
                         <th className="py-3 px-3 text-center">Status</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-medium">
+                    <tbody className="divide-y divide-slate-100 font-medium">
                       {(collegeAttendance || []).slice(0, 15).map((a: any, idx) => (
-                        <tr key={a.id || idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
+                        <tr key={a.id || idx} className="hover:bg-slate-50/50">
                           <td className="py-3 px-3 text-slate-500 font-mono text-[11px]">{a.date || "Today"}</td>
-                          <td className="py-3 px-3 font-bold text-slate-900 dark:text-white">{a.classGroup || "CS-Batch A"}</td>
-                          <td className="py-3 px-3 text-slate-600 dark:text-slate-300">{a.subject || "Full Stack Development"}</td>
+                          <td className="py-3 px-3 font-bold text-slate-900">{a.classGroup || "CS-Batch A"}</td>
+                          <td className="py-3 px-3 text-slate-600">{a.subject || "Full Stack Development"}</td>
                           <td className="py-3 px-3 text-center">
                             <Badge variant={a.status === "present" || a.status === "Present" ? "success" : "destructive"}>
                               {a.status || "Present"}
@@ -1195,11 +1218,51 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
               ══════════════════════════════════════════════════════════════════ */}
           {activeTab === "tracker" && (
             <div className="space-y-6 animate-fadeIn pb-12">
-              <SkillTrackerPanel
-                role="kam"
-                collegeId={activeCollegeId}
-                collegeName={activeCollegeName}
-              />
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white border border-slate-100 rounded-2xl p-4 shadow-card">
+                <div className="flex items-center gap-2 p-1.5 bg-slate-100 rounded-xl border border-slate-200/80 w-fit">
+                  <button
+                    type="button"
+                    onClick={() => setKamTrackerSubTab("skills")}
+                    className={`px-4 py-2 rounded-lg text-xs font-black transition cursor-pointer flex items-center gap-2 ${kamTrackerSubTab === "skills"
+                      ? "bg-white text-slate-900 shadow-xs"
+                      : "text-slate-500 hover:text-slate-800"
+                    }`}
+                  >
+                    <GraduationCap className="h-4 w-4 text-amber-600" />
+                    <span>Skill Tracker</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setKamTrackerSubTab("assessment")}
+                    className={`px-4 py-2 rounded-lg text-xs font-black transition cursor-pointer flex items-center gap-2 ${kamTrackerSubTab === "assessment"
+                      ? "bg-white text-slate-900 shadow-xs"
+                      : "text-slate-500 hover:text-slate-800"
+                    }`}
+                  >
+                    <FileText className="h-4 w-4 text-amber-600" />
+                    <span>Skill - Assessment</span>
+                  </button>
+                </div>
+                <div className="text-[11px] font-bold text-slate-500">
+                  {kamTrackerSubTab === "skills"
+                    ? "Campus Skill Development Tracker"
+                    : "Department-Wise Assessment Template & Score Import"}
+                </div>
+              </div>
+
+              {kamTrackerSubTab === "skills" ? (
+                <SkillTrackerPanel
+                  role="kam"
+                  collegeId={activeCollegeId}
+                  collegeName={activeCollegeName}
+                />
+              ) : (
+                <KamSkillAssessmentSection
+                  colleges={scopedColleges}
+                  activeCollegeId={activeCollegeId}
+                  onChangeCollege={(cid) => setActiveCollegeId(cid)}
+                />
+              )}
             </div>
           )}
 
@@ -1208,18 +1271,18 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
               ══════════════════════════════════════════════════════════════════ */}
           {activeTab === "profile_edits" && (
             <div className="space-y-6 animate-fadeIn pb-12">
-              <div className="bg-white dark:bg-zinc-900 rounded-2xl p-6 border border-zinc-200/90 dark:border-zinc-800 shadow-card">
+              <div className="bg-white rounded-2xl p-6 border border-slate-200/90 shadow-card">
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-4">
                   <div>
-                    <h3 className="text-sm font-extrabold text-zinc-900 dark:text-white">Student Registration &amp; Demographic Audit Trail</h3>
-                    <p className="text-xs text-zinc-400 font-semibold mt-0.5">Institutional review queue for {activeCollegeName} (Data-Alone Audit)</p>
+                    <h3 className="text-sm font-extrabold text-slate-900">Student Registration Audit Trail</h3>
+                    <p className="text-xs text-slate-400 font-semibold mt-0.5">Institutional review queue for {activeCollegeName} (Data-Alone Audit)</p>
                   </div>
                   <div className="flex items-center gap-2">
                     <select
                       aria-label="Filter Campus"
                       value={activeCollegeId}
                       onChange={e => setActiveCollegeId(e.target.value)}
-                      className="px-3 py-1.5 text-xs font-bold border border-zinc-200 dark:border-zinc-700 rounded-xl bg-zinc-50 dark:bg-zinc-800 outline-none"
+                      className="px-3 py-1.5 text-xs font-bold border border-slate-200 rounded-xl bg-slate-50 outline-none"
                     >
                       <option value="all">All Supervised Campuses ({scopedColleges.length})</option>
                       {scopedColleges.map(c => (
@@ -1229,7 +1292,7 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
                     <Badge variant="outline">0 Critical Escalations</Badge>
                   </div>
                 </div>
-                <div className="p-8 text-center text-zinc-400 text-xs font-semibold">
+                <div className="p-8 text-center text-slate-400 text-xs font-semibold">
                   All scholar registration modifications and demographic updates are actively audited by campus administration with 100% compliance.
                 </div>
               </div>
@@ -1255,9 +1318,9 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
               ══════════════════════════════════════════════════════════════════ */}
           {activeTab === "audit" && (
             <div className="space-y-6 animate-fadeIn pb-12">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-card">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-100 shadow-card">
                 <div>
-                  <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">Institutional Quality & Compliance Audit</h3>
+                  <h3 className="text-sm font-extrabold text-slate-900">Institutional Quality & Compliance Audit</h3>
                   <p className="text-xs text-slate-400 font-semibold mt-0.5">Campus audit scores, tickets & NPS tracking for {activeCollegeName}</p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -1266,7 +1329,7 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
                     aria-label="Filter Campus Scope"
                     value={activeCollegeId}
                     onChange={e => setActiveCollegeId(e.target.value)}
-                    className="text-xs font-bold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                    className="text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"
                   >
                     <option value="all">All Supervised Campuses ({scopedColleges.length})</option>
                     {scopedColleges.map(c => (
@@ -1278,23 +1341,23 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
 
               {/* Important Executive Infographics Banner for Institutional Compliance */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-card">
+                <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-card">
                   <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Institutional Compliance Score</span>
-                  <div className="text-2xl font-black text-slate-900 dark:text-white mt-1">{auditMetrics.complianceScore}%</div>
+                  <div className="text-2xl font-black text-slate-900 mt-1">{auditMetrics.complianceScore}%</div>
                   <span className="text-[11px] text-emerald-600 font-bold mt-1 inline-flex items-center gap-1">
                     <CheckCircle2 className="w-3.5 h-3.5" /> Grade A Institutional Partner
                   </span>
                 </div>
 
-                <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-card">
+                <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-card">
                   <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Campus NPS Rating</span>
                   <div className="text-2xl font-black text-amber-500 mt-1">+{auditMetrics.npsRating} NPS</div>
                   <span className="text-[11px] text-slate-500 font-semibold mt-1 inline-block">Direct Student & Faculty Feedback</span>
                 </div>
 
-                <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-card">
+                <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-card">
                   <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Open Audit Tickets</span>
-                  <div className="text-2xl font-black text-slate-900 dark:text-white mt-1">{auditMetrics.openTickets} Open</div>
+                  <div className="text-2xl font-black text-slate-900 mt-1">{auditMetrics.openTickets} Open</div>
                   <span className="text-[11px] text-slate-500 font-semibold mt-1 inline-block">Institutional Quality Actions</span>
                 </div>
               </div>
@@ -1324,10 +1387,10 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
               ══════════════════════════════════════════════════════════════════ */}
           {activeTab === "config" && (
             <div className="space-y-6 animate-fadeIn pb-12">
-              <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-100 dark:border-slate-800 shadow-card">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4 pb-4 border-b border-slate-100 dark:border-slate-800">
+              <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-card">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4 pb-4 border-b border-slate-100">
                   <div>
-                    <h3 className="text-base font-extrabold text-slate-900 dark:text-white">Academic Configurations & Shifts</h3>
+                    <h3 className="text-base font-extrabold text-slate-900">Academic Configurations & Shifts</h3>
                     <p className="text-xs text-slate-400 font-semibold mt-0.5">Active day orders, periods, and departments for {activeCollegeName} (Read-Only)</p>
                   </div>
                   <div className="flex items-center gap-2">
@@ -1336,7 +1399,7 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
                       aria-label="Filter Campus"
                       value={activeCollegeId}
                       onChange={e => setActiveCollegeId(e.target.value)}
-                      className="px-3 py-1.5 text-xs font-bold border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 outline-none"
+                      className="px-3 py-1.5 text-xs font-bold border border-slate-200 rounded-xl bg-slate-50 outline-none"
                     >
                       <option value="all">All Supervised Campuses ({scopedColleges.length})</option>
                       {scopedColleges.map(c => (
@@ -1347,22 +1410,22 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="bg-slate-50 dark:bg-slate-800/40 p-4 rounded-xl space-y-3">
-                    <span className="text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider">Academic Years</span>
+                  <div className="bg-slate-50 p-4 rounded-xl space-y-3">
+                    <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">Academic Years</span>
                     <div className="space-y-1.5">
                       {(academicYears || ["2026-2027", "2027-2028"]).map((y: any, idx: number) => (
-                        <div key={idx} className="p-2.5 rounded-lg bg-white dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-slate-200 border border-slate-100 dark:border-slate-700">
+                        <div key={idx} className="p-2.5 rounded-lg bg-white text-xs font-bold text-slate-800 border border-slate-100">
                           {typeof y === "string" ? y : y.year || y.name || "Academic Year"}
                         </div>
                       ))}
                     </div>
                   </div>
 
-                  <div className="bg-slate-50 dark:bg-slate-800/40 p-4 rounded-xl space-y-3">
-                    <span className="text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider">Configured Departments</span>
+                  <div className="bg-slate-50 p-4 rounded-xl space-y-3">
+                    <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">Configured Departments</span>
                     <div className="space-y-1.5">
                       {filteredDepartments.map((d: any, idx: number) => (
-                        <div key={idx} className="p-2.5 rounded-lg bg-white dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-slate-200 border border-slate-100 dark:border-slate-700">
+                        <div key={idx} className="p-2.5 rounded-lg bg-white text-xs font-bold text-slate-800 border border-slate-100">
                           {d.name || d.department || "Core Department"}
                         </div>
                       ))}
@@ -1378,10 +1441,10 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
               ══════════════════════════════════════════════════════════════════ */}
           {activeTab === "curriculum" && (
             <div className="space-y-6 animate-fadeIn pb-12">
-              <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-100 dark:border-slate-800 shadow-card">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4 pb-4 border-b border-slate-100 dark:border-slate-800">
+              <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-card">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4 pb-4 border-b border-slate-100">
                   <div>
-                    <h3 className="text-base font-extrabold text-slate-900 dark:text-white">Curriculum Batches & Section Structure</h3>
+                    <h3 className="text-base font-extrabold text-slate-900">Curriculum Batches & Section Structure</h3>
                     <p className="text-xs text-slate-400 font-semibold mt-0.5">Program cohorts, degrees and section breakdown for {activeCollegeName} (Read-Only)</p>
                   </div>
                   <div className="flex items-center gap-2">
@@ -1390,7 +1453,7 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
                       aria-label="Filter Campus"
                       value={activeCollegeId}
                       onChange={e => setActiveCollegeId(e.target.value)}
-                      className="px-3 py-1.5 text-xs font-bold border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 outline-none"
+                      className="px-3 py-1.5 text-xs font-bold border border-slate-200 rounded-xl bg-slate-50 outline-none"
                     >
                       <option value="all">All Supervised Campuses ({scopedColleges.length})</option>
                       {scopedColleges.map(c => (
@@ -1401,8 +1464,8 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   {filteredCourses.map((c, idx) => (
-                    <div key={c.id || idx} className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-700 space-y-2">
-                      <div className="text-sm font-extrabold text-slate-900 dark:text-white">{c.name}</div>
+                    <div key={c.id || idx} className="p-4 rounded-xl bg-slate-50 border border-slate-100 space-y-2">
+                      <div className="text-sm font-extrabold text-slate-900">{c.name}</div>
                       <div className="text-xs text-slate-500">{c.years || 4} Years Curriculum • {c.code || "Core"}</div>
                     </div>
                   ))}
@@ -1416,10 +1479,10 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
               ══════════════════════════════════════════════════════════════════ */}
           {activeTab === "events" && (
             <div className="space-y-6 animate-fadeIn pb-12">
-              <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-100 dark:border-slate-800 shadow-card">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4 pb-4 border-b border-slate-100 dark:border-slate-800">
+              <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-card">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4 pb-4 border-b border-slate-100">
                   <div>
-                    <h3 className="text-base font-extrabold text-slate-900 dark:text-white">Institutional Events & Calendar</h3>
+                    <h3 className="text-base font-extrabold text-slate-900">Institutional Events & Calendar</h3>
                     <p className="text-xs text-slate-400 font-semibold mt-0.5">Network-wide workshops, bootcamps, and placement drives for {activeCollegeName}</p>
                   </div>
                   <div className="flex items-center gap-2">
@@ -1428,7 +1491,7 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
                       aria-label="Filter Campus"
                       value={activeCollegeId}
                       onChange={e => setActiveCollegeId(e.target.value)}
-                      className="px-3 py-1.5 text-xs font-bold border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 outline-none"
+                      className="px-3 py-1.5 text-xs font-bold border border-slate-200 rounded-xl bg-slate-50 outline-none"
                     >
                       <option value="all">All Supervised Campuses ({scopedColleges.length})</option>
                       {scopedColleges.map(c => (
@@ -1438,16 +1501,16 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
                   </div>
                 </div>
                 <div className="space-y-3">
-                  <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/40 flex items-center justify-between">
+                  <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between">
                     <div>
-                      <div className="text-xs font-extrabold text-amber-900 dark:text-amber-300">Annual Campus Placement Drive 2026</div>
+                      <div className="text-xs font-extrabold text-amber-900">Annual Campus Placement Drive 2026</div>
                       <div className="text-[11px] text-slate-500 mt-0.5">Multi-campus placement interview series for Final Year students</div>
                     </div>
                     <Badge variant="warning">Upcoming</Badge>
                   </div>
-                  <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-700 flex items-center justify-between">
+                  <div className="p-4 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between">
                     <div>
-                      <div className="text-xs font-extrabold text-slate-800 dark:text-slate-200">Faculty Orientation & Pedagogy Workshop</div>
+                      <div className="text-xs font-extrabold text-slate-800">Faculty Orientation & Pedagogy Workshop</div>
                       <div className="text-[11px] text-slate-500 mt-0.5">L&D mentor alignment session</div>
                     </div>
                     <Badge variant="outline">Scheduled</Badge>
@@ -1462,17 +1525,17 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
               ══════════════════════════════════════════════════════════════════ */}
           {activeTab === "profile" && (
             <div className="space-y-6 animate-fadeIn pb-12">
-              <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-card space-y-6">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-6">
+              <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-card space-y-6">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-6">
                   <div className="flex items-center gap-4">
-                    <div className="w-16 h-16 rounded-2xl bg-zinc-900 border-4 border-amber-500 text-amber-400 font-black text-xl flex items-center justify-center shadow-md">
+                    <div className="w-16 h-16 rounded-2xl bg-slate-900 border-4 border-amber-500 text-amber-400 font-black text-xl flex items-center justify-center shadow-md">
                       {(currentKAM?.name || "KAM").substring(0, 2).toUpperCase()}
                     </div>
                     <div>
-                      <h3 className="text-lg font-extrabold text-slate-900 dark:text-white">
+                      <h3 className="text-lg font-extrabold text-slate-900">
                         {currentKAM?.name || "Key Account Manager"}
                       </h3>
-                      <p className="text-xs font-bold text-amber-600 dark:text-amber-400">
+                      <p className="text-xs font-bold text-amber-600">
                         {currentKAM?.title || "Key Account Manager (KAM)"} • Institutional Portfolio Lead
                       </p>
                       <p className="text-xs text-slate-400 font-medium mt-0.5 font-mono">
@@ -1481,28 +1544,28 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                    <span className="px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-amber-50 text-amber-800 border border-amber-200">
                       Portfolio Executive
                     </span>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                  <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 space-y-1">
+                  <div className="p-4 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
                     <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Supervised Institutions</span>
-                    <div className="text-2xl font-black text-slate-900 dark:text-white">
+                    <div className="text-2xl font-black text-slate-900">
                       {scopedColleges.length} Campuses
                     </div>
                   </div>
 
-                  <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 space-y-1">
+                  <div className="p-4 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
                     <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Enrolled Students</span>
-                    <div className="text-2xl font-black text-slate-900 dark:text-white">
+                    <div className="text-2xl font-black text-slate-900">
                       {kamMetrics.kpis.totalStudents} Students
                     </div>
                   </div>
 
-                  <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 space-y-1">
+                  <div className="p-4 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
                     <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Security Access Level</span>
                     <div className="text-2xl font-black text-amber-500">
                       Portfolio Read &amp; Review
@@ -1519,17 +1582,17 @@ export function KAMDashboard({ activeTab: propActiveTab = "overview", onTabChang
                     {scopedColleges.map((col) => (
                       <div
                         key={col.id}
-                        className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-700/60 flex items-center justify-between gap-2"
+                        className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between gap-2"
                       >
                         <div className="min-w-0">
-                          <p className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
+                          <p className="text-xs font-bold text-slate-800 truncate">
                             {col.name}
                           </p>
                           <p className="text-[10px] text-slate-400 font-mono mt-0.5">
                             ID: {col.id}
                           </p>
                         </div>
-                        <span className="shrink-0 px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800/60 text-[9px] font-bold">
+                        <span className="shrink-0 px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 text-[9px] font-bold">
                           Active
                         </span>
                       </div>

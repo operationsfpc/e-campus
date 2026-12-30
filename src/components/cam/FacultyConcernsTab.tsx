@@ -303,11 +303,11 @@ export const FacultyConcernsTab: React.FC<FacultyConcernsTabProps> = ({
     e.preventDefault();
     if (!creatingStudentLog) return;
     if (!creatingStudentLog.student_id) {
-      toast("Please select a student.", "warning");
+      toast("Select a student.", "warning");
       return;
     }
     if (!creatingStudentLog.title.trim()) {
-      toast("Please enter a headline for the student log.", "warning");
+      toast("Enter a headline for the student log.", "warning");
       return;
     }
 
@@ -346,7 +346,7 @@ export const FacultyConcernsTab: React.FC<FacultyConcernsTabProps> = ({
           details: creatingStudentLog.details,
           status: creatingStudentLog.status,
           metrics_json: creatingStudentLog.metrics ? JSON.stringify(creatingStudentLog.metrics) : null,
-          mentor_name: "Campus Manager (CM)",
+          mentor_name: "CM",
           created_at: new Date().toISOString()
         };
 
@@ -400,7 +400,7 @@ export const FacultyConcernsTab: React.FC<FacultyConcernsTabProps> = ({
     e.preventDefault();
     if (!editingStudentLog) return;
     if (!editingStudentLog.title.trim()) {
-      toast("Please enter a headline for the concern.", "warning");
+      toast("Enter a headline for the concern.", "warning");
       return;
     }
 
@@ -539,11 +539,11 @@ export const FacultyConcernsTab: React.FC<FacultyConcernsTabProps> = ({
     e.preventDefault();
     if (!loggingMentorConcern) return;
     if (!loggingMentorConcern.mentor_id) {
-      toast("Please select a faculty mentor.", "warning");
+      toast("Select a faculty mentor.", "warning");
       return;
     }
     if (!loggingMentorConcern.title.trim()) {
-      toast("Please enter a headline for the mentor concern.", "warning");
+      toast("Enter a headline for the mentor concern.", "warning");
       return;
     }
 
@@ -623,15 +623,15 @@ export const FacultyConcernsTab: React.FC<FacultyConcernsTabProps> = ({
   return (
     <div className="space-y-6">
       {/* Top Dual Mode Switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
-        <div className="flex items-center bg-slate-100 dark:bg-zinc-900 p-1 rounded-2xl border border-slate-200 dark:border-zinc-800">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+        <div className="flex items-center bg-slate-100 p-1 rounded-2xl border border-slate-200">
           <button
             type="button"
             onClick={() => setActiveConcernMode("student")}
             className={`px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-2 ${
               activeConcernMode === "student"
-                ? "bg-zinc-900 text-white shadow-sm dark:bg-white dark:text-zinc-950"
-                : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white"
+                ? "bg-slate-900 text-white shadow-sm"
+                : "text-slate-500 hover:text-slate-800"
             }`}
           >
             <GraduationCap className="h-4 w-4 text-amber-500" />
@@ -642,8 +642,8 @@ export const FacultyConcernsTab: React.FC<FacultyConcernsTabProps> = ({
             onClick={() => setActiveConcernMode("mentor")}
             className={`px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-2 ${
               activeConcernMode === "mentor"
-                ? "bg-zinc-900 text-white shadow-sm dark:bg-white dark:text-zinc-950"
-                : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white"
+                ? "bg-slate-900 text-white shadow-sm"
+                : "text-slate-500 hover:text-slate-800"
             }`}
           >
             <Users className="h-4 w-4 text-emerald-500" />
@@ -795,7 +795,7 @@ export const FacultyConcernsTab: React.FC<FacultyConcernsTabProps> = ({
             </div>
           ) : filteredStudents.length === 0 ? (
             <div className="p-12 bg-white border border-slate-200 rounded-2xl text-center text-xs text-slate-400 space-y-3">
-              <p>{data.studentConcerns.length === 0 ? "No student concerns recorded yet." : "No students match the selected filter criteria."}</p>
+              <p>{data.studentConcerns.length === 0 ? "No student concerns." : "No students match filter."}</p>
               {data.studentConcerns.length > 0 && (
                 <button type="button" onClick={() => { setStudentSearch(""); setStudentDeptFilter("all"); setStudentCategoryFilter("all"); }} className="min-h-[44px] px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-colors cursor-pointer">Reset Filters</button>
               )}
@@ -856,7 +856,7 @@ export const FacultyConcernsTab: React.FC<FacultyConcernsTabProps> = ({
                         </span>
                       )}
                       {st.hire_score && (
-                        <span className="px-2 py-0.5 rounded-md bg-zinc-100 border border-zinc-200 text-zinc-800 text-[10px] font-black">
+                        <span className="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-slate-800 text-[10px] font-black">
                           HireScore: {st.hire_score}
                         </span>
                       )}
@@ -1042,7 +1042,7 @@ export const FacultyConcernsTab: React.FC<FacultyConcernsTabProps> = ({
             </div>
           ) : filteredMentors.length === 0 ? (
             <div className="p-12 bg-white border border-slate-200 rounded-2xl text-center text-xs text-slate-400 space-y-3">
-              <p>{data.mentorConcerns.length === 0 ? "No mentor concerns recorded yet." : "No mentors match the selected filter criteria."}</p>
+              <p>{data.mentorConcerns.length === 0 ? "No mentor concerns." : "No mentors match filter."}</p>
               {data.mentorConcerns.length > 0 && (
                 <button type="button" onClick={() => { setMentorSearch(""); setMentorDeptFilter("all"); setMentorRiskFilter("all"); }} className="min-h-[44px] px-4 py-2 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-colors cursor-pointer">Reset Filters</button>
               )}
@@ -1278,7 +1278,7 @@ export const FacultyConcernsTab: React.FC<FacultyConcernsTabProps> = ({
 
               {selectedStudentForDetails.logs?.length === 0 ? (
                 <div className="p-6 bg-slate-50 border border-slate-100 rounded-2xl text-center text-xs text-slate-400 space-y-2">
-                  <p>No logs recorded for this student yet.</p>
+                  <p>No logs yet.</p>
                   {!readOnly && (
                     <button
                       type="button"
@@ -1426,7 +1426,7 @@ export const FacultyConcernsTab: React.FC<FacultyConcernsTabProps> = ({
                                     href={metrics.proofUrl}
                                     target="_blank"
                                     rel="noreferrer"
-                                    className="px-2 py-0.5 rounded-lg bg-zinc-100 text-zinc-800 border border-zinc-200 text-[10px] font-bold inline-flex items-center gap-1 hover:underline"
+                                    className="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-800 border border-slate-200 text-[10px] font-bold inline-flex items-center gap-1 hover:underline"
                                   >
                                     <span>View Proof</span>
                                     <ExternalLink className="h-2.5 w-2.5" />
@@ -1498,7 +1498,7 @@ export const FacultyConcernsTab: React.FC<FacultyConcernsTabProps> = ({
 
               {(!selectedStudentForDetails.exam_marks || selectedStudentForDetails.exam_marks.length === 0) ? (
                 <div className="p-4 bg-slate-50 border border-slate-100 rounded-2xl text-center text-xs text-slate-400">
-                  No formal exam or CIA marks recorded for this student yet.
+                  No exam/CIA marks yet.
                 </div>
               ) : (
                 <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
@@ -1705,7 +1705,7 @@ export const FacultyConcernsTab: React.FC<FacultyConcernsTabProps> = ({
 
               {(!selectedMentorForDetails.cm_concerns || selectedMentorForDetails.cm_concerns.length === 0) ? (
                 <div className="p-6 bg-slate-50 border border-slate-100 rounded-2xl text-center text-xs text-slate-400 space-y-2">
-                  <p>No operational concerns logged by CM for this mentor yet.</p>
+                  <p>No operational concerns for this mentor.</p>
                   {!readOnly && (
                     <button
                       type="button"

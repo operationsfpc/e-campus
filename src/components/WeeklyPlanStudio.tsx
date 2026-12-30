@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -42,7 +42,8 @@ import {
   Clock3,
   SlidersHorizontal,
   CalendarDays,
-  Copy
+  Copy,
+  Loader2
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -53,7 +54,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/context/ToastContext";
 import { useApp } from "@/context/AppContext";
-import { getCollegePeriodTimeSlots, isCohortMatching, isSkillSubject, parseCohort, parseTimeToMinutes, isTimeSlotMatch, getExplicitSemesterNumber, toSemesterNumber } from "@/lib/utils";
+import { getCollegePeriodTimeSlots, isCohortMatching, isSkillSubject, parseCohort, parseTimeToMinutes, isTimeSlotMatch, getExplicitSemesterNumber, toSemesterNumber, findSlotForCohortSubject, resolveSubjectKindBadge } from "@/lib/utils";
+import { SubjectKindBadgePill } from "@/components/ui/subject-kind-badge";
 import { isWeeklyPlanInSmeScope, type ResolvedSmeScope } from "@/lib/smeScope";
 import {
   buildPlanRefMap,
@@ -79,6 +81,7 @@ import {
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Dialog } from "@/components/ui/dialog";
 import { PlanViewPopup } from "@/components/weekly-plan/PlanViewPopup";
+import { SubmitPlanModal } from "@/components/weekly-plan/SubmitPlanModal";
 import { MentorPlanAccordion } from "@/components/weekly-plan/MentorPlanAccordion";
 import { WeekFilterDropdown, type WeekOption } from "@/components/weekly-plan/WeekFilterDropdown";
 
@@ -463,11 +466,11 @@ const ComboDropdown: React.FC<ComboDropdownProps> = ({
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen(o => !o)}
-        className="w-full min-h-[38px] p-1.5 bg-sunken dark:bg-[var(--surface-well)] border border-slate-200 dark:border-slate-800 inset-shadow-well hover:bg-white dark:hover:bg-[var(--surface-1)] rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 flex items-center justify-between gap-1.5 cursor-pointer text-left"
+        className="w-full min-h-[38px] p-1.5 bg-sunken border border-slate-200 inset-shadow-well hover:bg-white rounded-xl text-xs font-bold text-slate-800 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 flex items-center justify-between gap-1.5 cursor-pointer text-left"
       >
         <div className="flex flex-wrap items-center gap-1 flex-1 min-w-0">
           {values.length === 0 ? (
-            <span className="text-slate-400 px-1.5 truncate font-medium">{placeholder}</span>
+            <span className="text-slate-500 px-1.5 truncate font-medium">{placeholder}</span>
           ) : (
             values.map(val => {
               const isFocused = activeValue ? val === activeValue : false;
@@ -477,8 +480,8 @@ const ComboDropdown: React.FC<ComboDropdownProps> = ({
                   title={isFocused ? `${val} — currently open for editing` : val}
                   className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold border max-w-[200px] transition-colors ${
                     isFocused
-                      ? "bg-zinc-900 text-amber-400 border-amber-500/60"
-                      : "bg-amber-100/80 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 border-amber-200/80 dark:border-amber-800/60"
+                      ? "bg-slate-900 text-amber-400 border-amber-500/60"
+                      : "bg-amber-100/80 text-amber-900 border-amber-200/80"
                   }`}
                 >
                   <span className="truncate">{val}</span>
@@ -487,13 +490,13 @@ const ComboDropdown: React.FC<ComboDropdownProps> = ({
             })
           )}
         </div>
-        <ChevronDown className={`h-3.5 w-3.5 text-slate-400 shrink-0 mr-1 transition-transform ${open ? "rotate-180" : ""}`} />
+        <ChevronDown className={`h-3.5 w-3.5 text-slate-500 shrink-0 mr-1 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
 
       {open && (
-        <div role="listbox" aria-label={label} aria-multiselectable="true" className="absolute z-50 mt-1.5 w-full min-w-[250px] bg-white dark:bg-[var(--surface-well)] border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl overflow-hidden">
-          <div className="p-2 border-b border-slate-100 dark:border-slate-800 flex items-center gap-1.5 bg-slate-50/70 dark:bg-[var(--surface-1)]">
-            <Search className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+        <div role="listbox" aria-label={label} aria-multiselectable="true" className="absolute z-50 mt-1.5 w-full min-w-[250px] bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden">
+          <div className="p-2 border-b border-slate-100 flex items-center gap-1.5 bg-slate-50/70">
+            <Search className="h-3.5 w-3.5 text-slate-500 shrink-0" />
             <input
               type="text"
               aria-label={`Search ${label}`}
@@ -501,25 +504,25 @@ const ComboDropdown: React.FC<ComboDropdownProps> = ({
               onChange={e => setQuery(e.target.value)}
               placeholder={placeholder}
               autoFocus
-              className="w-full bg-transparent text-xs font-medium text-slate-800 dark:text-slate-100 outline-none"
+              className="w-full bg-transparent text-xs font-medium text-slate-800 outline-none"
             />
             {options.length > 1 && (
               <button
                 type="button"
                 onClick={toggleAll}
-                className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200 shrink-0 cursor-pointer"
+                className="px-2 py-0.5 rounded-md text-[11px] font-black uppercase bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200 shrink-0 cursor-pointer"
               >
                 {allSelected ? "Single" : `All (${options.length})`}
               </button>
             )}
           </div>
-          <p className="px-3 py-1.5 text-[10px] font-medium text-slate-500 bg-white dark:bg-transparent border-b border-slate-100 dark:border-slate-800">
+          <p className="px-3 py-1.5 text-[11px] font-medium text-slate-500 bg-white border-b border-slate-100">
             Tick items to include them. The dark “Viewing” item is the one open for editing.
           </p>
           <div className="max-h-60 overflow-y-auto py-1">
             {filtered.length === 0 ? (
-              <div className="px-3 py-2.5 text-[11px] text-slate-400 text-center">
-                {options.length === 0 ? emptyMessage : "No matches found"}
+              <div className="px-3 py-2.5 text-[11px] text-slate-500 text-center">
+                {options.length === 0 ? emptyMessage : "No matches"}
               </div>
             ) : (
               filtered.map(opt => {
@@ -535,14 +538,14 @@ const ComboDropdown: React.FC<ComboDropdownProps> = ({
                     onClick={() => toggleOption(opt)}
                     className={`w-full px-3 py-2 text-left text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer ${
                       isSelected
-                        ? "bg-amber-50/80 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200 font-bold"
-                        : "text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/60 font-medium"
+                        ? "bg-amber-50/80 text-amber-900 font-bold"
+                        : "text-slate-700 hover:bg-slate-50 font-medium"
                     }`}
                   >
                     <span className="truncate flex items-center gap-1.5">
                       <span>{opt}</span>
                       {isFocused && values.length > 1 && (
-                        <span className="px-1.5 py-0.2 rounded text-[9px] font-black uppercase bg-zinc-900 text-amber-400">
+                        <span className="px-1.5 py-0.2 rounded text-[11px] font-black uppercase bg-slate-900 text-amber-400">
                           Viewing
                         </span>
                       )}
@@ -551,7 +554,7 @@ const ComboDropdown: React.FC<ComboDropdownProps> = ({
                       className={`h-4 w-4 rounded border flex items-center justify-center shrink-0 ${
                         isSelected
                           ? "bg-amber-500 border-amber-500 text-white"
-                          : "border-slate-300 dark:border-slate-600"
+                          : "border-slate-300"
                       }`}
                     >
                       {isSelected && <Check className="h-3 w-3" />}
@@ -590,8 +593,8 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
   assignedClasses = [],
   assignedSubjects = []
 }) => {
-  const { toast } = useToast();
-  const { colleges, slots, timeSlots: ctxTimeSlots, daysOfWeek: ctxDaysOfWeek, subjectsList } = useApp();
+  const { toast, confirm: confirmAction } = useToast();
+  const { colleges, slots, timeSlots: ctxTimeSlots, daysOfWeek: ctxDaysOfWeek, subjectsList, coursesList } = useApp();
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const studioTopRef = useRef<HTMLDivElement>(null);
@@ -599,6 +602,7 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
   const [saving, setSaving] = useState(false);
   const [dailyConfigsMap, setDailyConfigsMap] = useState<Map<string, any>>(new Map());
   const [dailyConfigsLoaded, setDailyConfigsLoaded] = useState(false);
+  const [dailyAutoAdvance, setDailyAutoAdvance] = useState(true);
   const isDirtyRef = useRef(false);
   /** Mirrors isDirtyRef for rendering (unsaved indicator, Discard button, unload guard). */
   const [isDirty, setIsDirty] = useState(false);
@@ -623,8 +627,6 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
   const [customDatesOverride, setCustomDatesOverride] = useState<boolean>(false);
   const [unitName, setUnitName] = useState<string>("Unit 1");
   const [showHistory, setShowHistory] = useState<boolean>(false);
-  /** Excel import helpers start collapsed behind the "Import" disclosure (M-F14). */
-  const [showImportHelpers, setShowImportHelpers] = useState<boolean>(false);
   const [showDateModal, setShowDateModal] = useState<boolean>(false);
   /** Dates as they were when the modal opened, so Cancel truly reverts live edits. */
   const [dateSnapshot, setDateSnapshot] = useState<{ start: string; end: string }>({ start: "", end: "" });
@@ -633,6 +635,10 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
   const [archiveSearch, setArchiveSearch] = useState<string>("");
   /** Plan view popup — quick-view a plan without loading it into the full editor */
   const [viewPopupPlan, setViewPopupPlan] = useState<WeeklyPlanRecord | null>(null);
+  /** Submit-to-SME review popup — shows current week + previous weeks before submitting */
+  const [showSubmitModal, setShowSubmitModal] = useState<boolean>(false);
+  /** New upcoming week popup — shows the full editable week table with Save Draft / Submit inside the modal */
+  const [showNewWeekModal, setShowNewWeekModal] = useState<boolean>(false);
 
   // Dynamically resolve college working days and period slots from system configuration
   const activeCollege = useMemo(() => colleges.find(c => c.id === collegeId), [colleges, collegeId]);
@@ -758,6 +764,9 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
             }
           });
           setDailyConfigsMap(map);
+          if (data.day_order_settings && typeof data.day_order_settings.auto_advance === "boolean") {
+            setDailyAutoAdvance(data.day_order_settings.auto_advance);
+          }
         }
       })
       .catch(e => console.warn("Could not load daily configs:", e))
@@ -899,6 +908,11 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
       }
     }
 
+    // When the college's Auto-advance sequence toggle is off, never fabricate future day orders.
+    if (!dailyAutoAdvance) {
+      return { order: "", isHoliday: false, source: "auto" };
+    }
+
     // Project from the latest configured working Day Order prior to `dateStr`
     const cycleLen = Math.max(1, workingDaysCount);
     if (dateStr) {
@@ -942,7 +956,7 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
     const dayIdx = availableDays.indexOf(dayName);
     const fallbackOrderNum = dayIdx >= 0 ? (dayIdx % cycleLen) + 1 : 1;
     return { order: `Day ${fallbackOrderNum}`, isHoliday: false, source: "auto" };
-  }, [dailyConfigsMap, workingDaysCount, availableDays]);
+  }, [dailyConfigsMap, workingDaysCount, availableDays, dailyAutoAdvance]);
 
   // 1. Helper to build default tasks for each working day in the week (supports 1 or more periods/day)
   const buildDefaultTasksForWeek = useCallback((
@@ -957,7 +971,19 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
     const newTasks: DailySessionTask[] = [];
     const workingDatesFallback: { dayName: string; dateStr: string; dayOrder: string; dayOrderSource?: "cam" }[] = [];
 
-    availableDays.forEach((dayName) => {
+    // Include Saturday when CAM explicitly configured it as a working/event/exam day
+    // even on a 5-day campus (e.g. Dec 12 / Dec 19 Day 5).
+    const daysToBuild = [...availableDays];
+    if (!daysToBuild.some(d => d.toLowerCase() === "saturday")) {
+      const satDateStr = getDateForDay("Saturday", mondayStr);
+      const satCfg = dailyConfigsMap.get(satDateStr);
+      const satType = String(satCfg?.day_type || satCfg?.daytype || "").toLowerCase();
+      if (satCfg && satType && satType !== "holiday") {
+        daysToBuild.push("Saturday");
+      }
+    }
+
+    daysToBuild.forEach((dayName) => {
       const dateStr = getDateForDay(dayName, mondayStr);
       const dailyCfg = dailyConfigsMap.get(dateStr);
       const isHoliday = dailyCfg?.day_type === "holiday" || dailyCfg?.daytype === "holiday";
@@ -1582,10 +1608,24 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
       const usedSheetNames = new Set<string>();
       const sheetIndexRows: Array<{ sheetName: string; cls: string; subj: string; week: string; count: number }> = [];
       const weekLabel = `Week ${selectedWeek}`;
-      const COLS = ["Date", "Day", "Day Order", "Week", "Period", "Time of Period", "Topic Planned *", "Description"];
+      const COLS = [
+        "Date",
+        "Day",
+        "Day Order",
+        "Week",
+        "Period",
+        "Time of Period",
+        "Subject",
+        "Subject Type",
+        "Topic Planned *",
+        "Description",
+        "Teaching Mode",
+        "Material Link"
+      ];
       const periodDropdownFormula = resolvedPeriodSlots.length > 0
         ? `"${resolvedPeriodSlots.map(s => s.replace(/"/g, "")).join(",")}"`
         : "";
+      const modeDropdownFormula = `"${TEACHING_MODES.join(",")}"`;
 
       pairs.forEach(({ cls, subj }) => {
         const isActivePair =
@@ -1637,24 +1677,40 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
           };
         });
 
+        const cohortForPair = parseCohort(cls);
+        const slotForPair = findSlotForCohortSubject(slots, subj, cls, coursesList, subjectsList);
+        const pairKind = resolveSubjectKindBadge(
+          subj,
+          slotForPair || {
+            department: cohortForPair.courseName,
+            semester: cohortForPair.semester ? `Semester ${cohortForPair.semester}` : "",
+          },
+          subjectsList
+        );
+        const pairTypeLabel = pairKind?.label || "Theory";
+
         const sheetName = makeUniqueSheetName(cls, subj, usedSheetNames);
         const wsPlan = wb.addWorksheet(sheetName, {
           views: [{ state: "frozen", xSplit: 0, ySplit: 2 }]
         });
 
         wsPlan.columns = [
-          { key: "date",     width: 15 },
-          { key: "day",      width: 13 },
-          { key: "dayOrder", width: 15 },
-          { key: "week",     width: 11 },
-          { key: "periodNo", width: 10 },
-          { key: "period",   width: 24 },
-          { key: "topic",    width: 44 },
-          { key: "desc",     width: 54 }
+          { key: "date",         width: 14 },
+          { key: "day",          width: 12 },
+          { key: "dayOrder",     width: 14 },
+          { key: "week",         width: 10 },
+          { key: "periodNo",     width: 9  },
+          { key: "period",       width: 22 },
+          { key: "subject",      width: 28 },
+          { key: "subjectType",  width: 14 },
+          { key: "topic",        width: 40 },
+          { key: "desc",         width: 42 },
+          { key: "teachingMode", width: 20 },
+          { key: "materialUrl",  width: 32 }
         ];
 
         // Row 1: Title banner (stores full Subject · Class for lossless round-trip)
-        wsPlan.mergeCells("A1:H1");
+        wsPlan.mergeCells("A1:L1");
         const titleCell = wsPlan.getCell("A1");
         titleCell.value = `Weekly Teaching Plan  ·  ${subj}  ·  ${cls}`;
         titleCell.font = { name: "Calibri", size: 13, bold: true, color: { argb: "FFFFFFFF" } };
@@ -1692,8 +1748,12 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
             weekLabel,
             `P${dayPeriodNo}`,
             t.periodSlot || "",
+            subj,
+            pairTypeLabel,
             t.topic || "",
-            t.objectives || (t as any).description || ""
+            t.objectives || (t as any).description || "",
+            t.teachingMode ? normalizeTeachingMode(t.teachingMode) : "Theory",
+            t.materialUrl || ""
           ];
 
           const isAlt = idx % 2 !== 0;
@@ -1702,7 +1762,7 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
             const cell = row.getCell(ci + 1);
             cell.value = val;
             cell.font = { name: "Calibri", size: 10 };
-            cell.alignment = { vertical: "middle", horizontal: ci < 6 ? "center" : "left", wrapText: true };
+            cell.alignment = { vertical: "middle", horizontal: ci < 8 || ci === 10 ? "center" : "left", wrapText: true };
             cell.border = {
               top:    { style: "hair", color: { argb: "FFE2E8F0" } },
               bottom: { style: "hair", color: { argb: "FFE2E8F0" } },
@@ -1710,7 +1770,7 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
               right:  { style: "hair", color: { argb: "FFE2E8F0" } }
             };
 
-            if (ci >= 6) {
+            if (ci >= 8) {
               cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFFBEB" } };
               cell.font = { name: "Calibri", size: 10, italic: true, color: { argb: "FF92400E" } };
             } else {
@@ -1723,15 +1783,25 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
           });
         });
 
-        // Add Time of Period dropdown validation for existing + extra same-day period rows
+        // Add dropdown validations for Time of Period & Teaching Mode
+        const maxValidationRow = Math.max(templateTasks.length + 15, 30);
         if (periodDropdownFormula && periodDropdownFormula.length <= 255) {
-          const maxValidationRow = Math.max(templateTasks.length + 15, 30);
           for (let r = 3; r <= maxValidationRow; r++) {
             wsPlan.getCell(r, 6).dataValidation = {
               type: "list",
               allowBlank: true,
               showErrorMessage: false,
               formulae: [periodDropdownFormula]
+            };
+          }
+        }
+        if (modeDropdownFormula && modeDropdownFormula.length <= 255) {
+          for (let r = 3; r <= maxValidationRow; r++) {
+            wsPlan.getCell(r, 11).dataValidation = {
+              type: "list",
+              allowBlank: true,
+              showErrorMessage: false,
+              formulae: [modeDropdownFormula]
             };
           }
         }
@@ -1867,8 +1937,11 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
             const periodSlot = String(row["Time of Period"] || row["Period Slot"] || "").trim();
             const rawDayOrder = String(row["Day Order"] || "").trim();
             const topic = String(row["Topic Planned *"] || row["Topic Planned"] || row["Topic"] || "").trim();
-            const objectives = String(row["Description"] || row["Objectives"] || "").trim();
-            if (!topic && !objectives) return;
+            const objectives = String(row["Description"] || row["Notes"] || row["Objectives"] || "").trim();
+            const rawMode = String(row["Teaching Mode"] || row["Mode"] || "").trim();
+            const teachingMode = rawMode ? normalizeTeachingMode(rawMode) : undefined;
+            const materialUrl = String(row["Material Link"] || row["Link"] || "").trim();
+            if (!topic && !objectives && !materialUrl) return;
 
             let matchIdx = -1;
             if (rawSlotId && dateVal) {
@@ -1897,7 +1970,9 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
                 ...(periodSlot ? { periodSlot } : {}),
                 ...(rawDayOrder && !updatedTasks[matchIdx].dayOrder ? { dayOrder: rawDayOrder } : {}),
                 topic: topic || updatedTasks[matchIdx].topic,
-                objectives: objectives || updatedTasks[matchIdx].objectives
+                objectives: objectives || updatedTasks[matchIdx].objectives,
+                ...(teachingMode ? { teachingMode } : {}),
+                ...(materialUrl ? { materialUrl } : {})
               };
               if (topic) updatedCount++;
             } else if (dateVal && topic) {
@@ -1914,8 +1989,8 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
                 periodSlot: periodSlot || resolvedPeriodSlots[0] || "Period 1",
                 topic,
                 objectives,
-                teachingMode: "Theory",
-                materialUrl: "",
+                teachingMode: teachingMode || "Theory",
+                materialUrl: materialUrl || "",
                 status: "Planned"
               };
 
@@ -1984,6 +2059,9 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
             activeUpdatedCount += res.updatedCount;
             setDailyTasks(res.updatedTasks);
             markDirty(true);
+            if (res.updatedCount > 0) {
+              setShowNewWeekModal(true);
+            }
           } else {
             const existingOther = plans.find(p =>
               p.week_number === selectedWeek &&
@@ -2075,25 +2153,33 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
   };
 
   // Save Plan (as Draft or Submitted)
-  const handleSavePlan = async (statusToSave: "Draft" | "Submitted"): Promise<boolean> => {
+  const handleSavePlan = async (
+    statusToSave: "Draft" | "Submitted",
+    opts?: { skipBlankConfirm?: boolean }
+  ): Promise<boolean> => {
     if (!selectedClass || !selectedSubject) {
-      toast("Please select a valid cohort and subject.", "error");
+      toast("Select cohort and subject.", "error");
       return false;
     }
 
     if (statusToSave === "Submitted") {
       const hasAtLeastOneTopic = dailyTasks.some(t => t.topic.trim().length > 0);
       if (!hasAtLeastOneTopic) {
-        toast("Please fill in the planned topic for at least one period before submitting.", "error");
+        toast("Add a topic to at least one period before submitting.", "error");
         return false;
       }
       // "Topic Planned *" is real: blank periods must be a conscious choice, not a silent pass-through.
-      const blankPeriods = dailyTasks.filter(t => !isHolidayTask(t) && !t.topic.trim());
-      if (blankPeriods.length > 0) {
-        const proceed = window.confirm(
-          `${blankPeriods.length} of ${dailyTasks.length} periods have no topic planned yet. Submit anyway? The SME will see these as “No topic specified”.`
-        );
-        if (!proceed) return false;
+      if (!opts?.skipBlankConfirm) {
+        const blankPeriods = dailyTasks.filter(t => !isHolidayTask(t) && !t.topic.trim());
+        if (blankPeriods.length > 0) {
+          const proceed = await confirmAction({
+            title: "Submit with blank periods?",
+            message: `${blankPeriods.length} of ${dailyTasks.length} periods have no topic planned yet. Submit anyway? The SME will see these as “No topic specified”.`,
+            confirmLabel: "Submit anyway",
+            cancelLabel: "Keep editing"
+          });
+          if (!proceed) return false;
+        }
       }
     }
 
@@ -2271,186 +2357,439 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
   })();
   const hasLog = submissionLog.length > 0;
 
+  const selectedSubjectKind = useMemo(() => {
+    const cohort = parseCohort(selectedClass);
+    const slot = findSlotForCohortSubject(slots, selectedSubject, selectedClass, coursesList, subjectsList);
+    const slotLike = slot || {
+      department: cohort.courseName,
+      semester: cohort.semester ? `Semester ${cohort.semester}` : "",
+    };
+    return resolveSubjectKindBadge(selectedSubject, slotLike, subjectsList);
+  }, [slots, selectedClass, selectedSubject, subjectsList, coursesList]);
+
   // The remark the mentor must address: the plan's own feedback column first, then the
   // latest recorded review-history remark (covers rows where the column was cleared).
   const revisionRemark = currentStatus === "Needs Revision"
     ? (currentFeedback || [...(currentPlanRecord?.review_history || [])].reverse().find(entry => entry.remarks?.trim())?.remarks || "")
     : "";
   const submitLabel = currentStatus === "Needs Revision"
-    ? `Re-submit Week ${selectedWeek}`
+    ? `Re-submit W${selectedWeek}`
     : currentStatus === "Submitted"
-    ? "Re-submit Week Plan"
-    : `Submit Week ${selectedWeek} to SME`;
+    ? `Re-submit W${selectedWeek}`
+    : `Submit W${selectedWeek}`;
+
+  const handleOpenSubmitModal = () => {
+    if (!selectedClass || !selectedSubject) {
+      toast("Select cohort and subject.", "error");
+      return;
+    }
+    const hasAtLeastOneTopic = dailyTasks.some(t => t.topic.trim().length > 0);
+    if (!hasAtLeastOneTopic) {
+      toast("Add a topic to at least one period before submitting.", "error");
+      return;
+    }
+    setShowSubmitModal(true);
+  };
+
+  const handleConfirmSubmit = async () => {
+    const ok = await handleSavePlan("Submitted", { skipBlankConfirm: true });
+    if (ok) setShowSubmitModal(false);
+  };
+
+  const isNewUpcomingWeek = !currentPlanId && isEditable;
+  const teachingPeriodsCount = dailyTasks.filter(t => !isHolidayTask(t)).length;
+
+  const selectedSubjectTypeLabel = selectedSubjectKind?.label || "Theory";
+
+  const handleExportCurrentPlan = async () => {
+    try {
+      const XLSX = await import("xlsx");
+      const rows = dailyTasks.map((t, i) => {
+        const dayPeriodNo = dailyTasks.slice(0, i + 1).filter(x => x.date === t.date).length;
+        return {
+          "Date": t.date || "",
+          "Day": t.day || "",
+          "Day Order": t.dayOrder || "",
+          "Week": `Week ${selectedWeek}`,
+          "Period": `P${dayPeriodNo}`,
+          "Time of Period": t.periodSlot || resolvedPeriodSlots[i % resolvedPeriodSlots.length] || "",
+          "Subject": selectedSubject,
+          "Subject Type": selectedSubjectTypeLabel,
+          "Topic Planned *": t.topic || "",
+          "Description": t.objectives || "",
+          "Teaching Mode": t.teachingMode || "Theory",
+          "Material Link": t.materialUrl || "",
+          "SME Status": currentStatus
+        };
+      });
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.json_to_sheet(rows);
+      XLSX.utils.book_append_sheet(wb, ws, "Weekly Plan");
+      const safeSubject = selectedSubject.replace(/[^a-zA-Z0-9]/g, "_");
+      XLSX.writeFile(wb, `Plan_Week${selectedWeek}_${safeSubject}.xlsx`);
+      toast("Plan exported.", "success");
+    } catch (e: any) {
+      toast("Export failed: " + e.message, "error");
+    }
+  };
+
+  const renderPeriodTable = () => (
+    <div className="overflow-x-auto">
+      <Table className="w-full text-left border-collapse text-xs min-w-[960px]">
+        <TableHeader>
+          <TableRow className="bg-white text-[11px] font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+            <TableHead className="py-2 px-2.5 w-10 text-center">#</TableHead>
+            <TableHead className="py-2 px-2.5 w-28">Date</TableHead>
+            <TableHead className="py-2 px-2.5 w-32">Slot</TableHead>
+            <TableHead className="py-2 px-2.5 w-44">Subject &amp; Type</TableHead>
+            <TableHead className="py-2 px-2.5">Topic *</TableHead>
+            <TableHead className="py-2 px-2.5 w-36">Notes</TableHead>
+            <TableHead className="py-2 px-2.5 w-32">Mode</TableHead>
+            <TableHead className="py-2 px-2.5 w-32">Link</TableHead>
+            {isEditable && <TableHead className="py-2 px-2 w-10 text-right" aria-label="Actions" />}
+          </TableRow>
+        </TableHeader>
+        <TableBody className="divide-y divide-slate-100">
+          {dailyTasks.length === 0 ? (
+            <TableRow>
+              <TableCell colSpan={isEditable ? 9 : 8} className="py-10 text-center text-slate-500">
+                {!dailyConfigsLoaded
+                  ? "Loading schedule…"
+                  : `No periods for ${selectedSubject} (${selectedClass}).`}
+              </TableCell>
+            </TableRow>
+          ) : (
+            dailyTasks.map((task, idx) => {
+              const dayPeriodNum = dailyTasks.slice(0, idx + 1).filter(t => t.date === task.date).length;
+              const sameDayCount = dailyTasks.filter(t => t.date === task.date).length;
+              const isLastForDay = idx === dailyTasks.length - 1 || dailyTasks[idx + 1]?.date !== task.date;
+              const isHolidayRow = task.periodSlot === "Holiday" || task.dayOrder?.toLowerCase().includes("holiday");
+              const shortOrder =
+                task.dayOrder && task.dayOrder !== "None"
+                  ? task.dayOrder.replace(/^Day\s+/i, "D")
+                  : "";
+
+              return (
+                <TableRow key={idx} className={isHolidayRow ? "bg-rose-50/30" : "hover:bg-slate-50/70 transition-colors"}>
+                  {/* # */}
+                  <TableCell className="py-2 px-2.5 text-center font-mono tabular-nums text-[11px] font-semibold text-slate-500">
+                    P{dayPeriodNum}
+                  </TableCell>
+
+                  {/* Date · Day Order combined */}
+                  <TableCell className="py-2 px-2.5 whitespace-nowrap">
+                    <span className="font-mono tabular-nums text-[11px] font-medium text-slate-700">
+                      {task.date ? formatShortDate(task.date) : "—"}
+                    </span>
+                    {shortOrder && (
+                      <span className={`ml-1.5 px-1.5 py-0.5 rounded text-[11px] font-semibold font-mono ${
+                        isHolidayRow
+                          ? "bg-rose-50 text-rose-700 border border-rose-200"
+                          : "bg-amber-50 text-amber-800 border border-amber-200"
+                      }`}>
+                        {shortOrder}
+                      </span>
+                    )}
+                  </TableCell>
+
+                  {/* Period Slot */}
+                  <TableCell className="py-2 px-2.5 whitespace-nowrap">
+                    {isEditable && !isHolidayRow && !task.slotId ? (
+                      <select
+                        aria-label={`Period slot for ${task.date || task.day} P${dayPeriodNum}`}
+                        value={task.periodSlot || resolvedPeriodSlots[idx % resolvedPeriodSlots.length] || `Period ${dayPeriodNum}`}
+                        onChange={e => updateDailyTask(idx, "periodSlot", e.target.value)}
+                        className="h-8 w-full px-2 bg-white border border-slate-200 rounded-lg text-[11px] font-medium text-slate-700 outline-none focus:ring-1 focus:ring-amber-500 focus:border-amber-500 cursor-pointer"
+                      >
+                        {Array.from(new Set([...resolvedPeriodSlots, task.periodSlot].filter(Boolean))).map(ps => (
+                          <option key={ps} value={ps}>{ps}</option>
+                        ))}
+                      </select>
+                    ) : (
+                      <span className="text-[11px] font-medium text-slate-700 font-mono tabular-nums">
+                        {isHolidayRow ? "Holiday" : task.periodSlot || resolvedPeriodSlots[idx % resolvedPeriodSlots.length] || `P${dayPeriodNum}`}
+                      </span>
+                    )}
+                  </TableCell>
+
+                  {/* Subject & Type */}
+                  <TableCell className="py-2 px-2.5">
+                    {isHolidayRow ? (
+                      <span className="text-slate-400 text-[11px]">—</span>
+                    ) : (
+                      <div className="min-w-0">
+                        <div className="text-[11px] font-semibold text-slate-800 truncate max-w-[165px]" title={selectedSubject}>
+                          {selectedSubject}
+                        </div>
+                        <SubjectKindBadgePill kind={selectedSubjectKind} className="text-[11px] font-bold mt-0.5" />
+                      </div>
+                    )}
+                  </TableCell>
+
+                  {/* Topic * */}
+                  <TableCell className="py-1.5 px-2.5">
+                    {isLocked ? (
+                      <div className={`flex items-center gap-1.5 ${!isVerified ? "group" : ""}`}>
+                        <span className={`flex-1 text-xs ${
+                          task.topic ? "text-slate-900 font-medium" : "text-slate-400 italic"
+                        }`}>
+                          {task.topic || "—"}
+                        </span>
+                        {!isVerified && (
+                          <button
+                            type="button"
+                            onClick={handleUnlock}
+                            title="Edit"
+                            className="h-6 w-6 rounded-md flex items-center justify-center text-slate-400 hover:text-amber-700 hover:bg-amber-50 opacity-0 group-hover:opacity-100 transition shrink-0 cursor-pointer"
+                          >
+                            <Edit2 className="h-3 w-3" />
+                          </button>
+                        )}
+                      </div>
+                    ) : (
+                      <input
+                        type="text"
+                        aria-label={`Topic for ${task.date || task.day}, P${dayPeriodNum}`}
+                        placeholder={isHolidayRow ? "Holiday" : "Topic *"}
+                        disabled={isHolidayRow}
+                        value={task.topic}
+                        onChange={e => updateDailyTask(idx, "topic", e.target.value)}
+                        className={`w-full h-8 px-2.5 bg-white border rounded-lg text-xs font-medium text-slate-900 outline-none focus:ring-1 focus:ring-amber-500 focus:border-amber-500 disabled:bg-transparent disabled:border-transparent ${
+                          !isHolidayRow && !task.topic.trim() ? "border-amber-300 bg-amber-50/30" : "border-slate-200"
+                        }`}
+                      />
+                    )}
+                  </TableCell>
+
+                  {/* Notes */}
+                  <TableCell className="py-1.5 px-2.5">
+                    {isLocked ? (
+                      <span className={`block text-[11px] truncate max-w-[180px] ${
+                        task.objectives ? "text-slate-600" : "text-slate-400 italic"
+                      }`} title={task.objectives || ""}>
+                        {task.objectives || "—"}
+                      </span>
+                    ) : (
+                      <input
+                        type="text"
+                        aria-label={`Notes for ${task.date || task.day}, P${dayPeriodNum}`}
+                        placeholder="Notes"
+                        disabled={isHolidayRow}
+                        value={task.objectives}
+                        onChange={e => updateDailyTask(idx, "objectives", e.target.value)}
+                        className="w-full h-8 px-2 bg-white border border-slate-200 rounded-lg text-[11px] text-slate-700 outline-none focus:ring-1 focus:ring-amber-500 focus:border-amber-500 disabled:bg-transparent disabled:border-transparent"
+                      />
+                    )}
+                  </TableCell>
+
+                  {/* Mode */}
+                  <TableCell className="py-1.5 px-2.5">
+                    {isHolidayRow ? (
+                      <span className="text-slate-400 text-[11px]">—</span>
+                    ) : isLocked ? (
+                      <span className="text-[11px] font-medium text-slate-700 whitespace-nowrap">
+                        {task.teachingMode || "Theory"}
+                      </span>
+                    ) : (
+                      <select
+                        aria-label={`Teaching mode for ${task.date || task.day}, P${dayPeriodNum}`}
+                        value={normalizeTeachingMode(task.teachingMode)}
+                        onChange={e => updateDailyTask(idx, "teachingMode", e.target.value)}
+                        className="w-full h-8 px-2 bg-white border border-slate-200 rounded-lg text-[11px] font-medium text-slate-700 outline-none focus:ring-1 focus:ring-amber-500 focus:border-amber-500 cursor-pointer"
+                      >
+                        {TEACHING_MODES.map(mode => (
+                          <option key={mode} value={mode}>{mode}</option>
+                        ))}
+                      </select>
+                    )}
+                  </TableCell>
+
+                  {/* Material Link */}
+                  <TableCell className="py-1.5 px-2.5">
+                    {isHolidayRow ? (
+                      <span className="text-slate-400 text-[11px]">—</span>
+                    ) : isLocked ? (
+                      task.materialUrl ? (
+                        <a
+                          href={task.materialUrl}
+                          target="_blank"
+                          rel="noreferrer noopener"
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 hover:underline"
+                        >
+                          <ExternalLink className="h-3 w-3 shrink-0" />
+                          <span>Open</span>
+                        </a>
+                      ) : (
+                        <span className="text-slate-400 text-[11px]">—</span>
+                      )
+                    ) : (
+                      <input
+                        type="url"
+                        aria-label={`Material link for ${task.date || task.day}, P${dayPeriodNum}`}
+                        placeholder="https://…"
+                        value={task.materialUrl || ""}
+                        onChange={e => updateDailyTask(idx, "materialUrl", e.target.value)}
+                        className="w-full h-8 px-2 bg-white border border-slate-200 rounded-lg text-[11px] text-slate-700 outline-none focus:ring-1 focus:ring-amber-500 focus:border-amber-500"
+                      />
+                    )}
+                  </TableCell>
+
+                  {/* Remove only for legacy manually-added rows without a timetable slotId */}
+                  {isEditable && (
+                    <TableCell className="py-1.5 px-2 text-right whitespace-nowrap">
+                      {!isHolidayRow && sameDayCount > 1 && !task.slotId ? (
+                        <button
+                          type="button"
+                          onClick={() => removePeriodAt(idx)}
+                          title="Remove extra row"
+                          aria-label="Remove extra row"
+                          className="h-7 w-7 rounded-md text-slate-400 hover:text-rose-700 hover:bg-rose-50 inline-flex items-center justify-center cursor-pointer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      ) : null}
+                    </TableCell>
+                  )}
+                </TableRow>
+              );
+            })
+          )}
+        </TableBody>
+      </Table>
+    </div>
+  );
 
   // Reserve room for the fixed mobile submit bar (below) so the last row / archive
   // table is never hidden behind it. The bar only exists below `md`.
   return (
     <div
       ref={studioTopRef}
-      className={`space-y-5 font-sans ${isEditable ? "pb-[calc(9rem_+_env(safe-area-inset-bottom))] md:pb-0" : ""}`}
+      className={`space-y-4 font-sans ${isEditable ? "pb-[calc(9rem_+_env(safe-area-inset-bottom))] md:pb-0" : ""}`}
     >
-      {/* ─── Top Header Card with Non-Wrapping Single-Row Toolbar ─── */}
-      <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="h-11 w-11 rounded-xl bg-zinc-900 text-amber-400 border border-amber-500/30 flex items-center justify-center shrink-0 shadow-xs">
-              <CalendarRange className="h-6 w-6" />
+      {/* ─── Header & Context Card (flat, minimal wording) ─── */}
+      <div className="bg-white border border-slate-200 rounded-2xl p-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h2 className="text-base font-bold tracking-tight text-slate-900">Weekly Plan</h2>
+              {isVerified ? (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                  <CheckCircle2 className="h-3 w-3 text-emerald-600" />
+                  <span>Verified{verifiedBy ? ` · ${verifiedBy}` : ""}</span>
+                </span>
+              ) : (
+                <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
+                  currentStatus === "Needs Revision"
+                    ? "bg-rose-50 text-rose-700 border-rose-200"
+                    : currentStatus === "Submitted"
+                      ? "bg-amber-50 text-amber-800 border-amber-200"
+                      : "bg-slate-50 text-slate-600 border-slate-200"
+                }`}>
+                  <span className={`h-1.5 w-1.5 rounded-full ${
+                    currentStatus === "Needs Revision"
+                      ? "bg-rose-500"
+                      : currentStatus === "Submitted"
+                        ? "bg-amber-500"
+                        : "bg-slate-400"
+                  }`} />
+                  <span>{currentStatus}</span>
+                </span>
+              )}
+              {isDirty && (
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-900 border border-amber-200">
+                  Unsaved
+                </span>
+              )}
             </div>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-base font-black text-slate-900">Weekly Teaching Plan Studio</h2>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-50 border border-amber-200 text-amber-700">
-                  {mentorName}
-                </span>
-                {collegeName && (
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-700 border border-slate-200">
-                    {collegeName}
-                  </span>
-                )}
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-50 text-amber-800 border border-amber-200">
-                  Week {selectedWeek} Active
-                </span>
-                {currentPlanId && (
+            <p className="text-[11px] text-slate-500 font-medium mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              <span>{mentorName}</span>
+              {collegeName && (
+                <>
+                  <span className="text-slate-300">·</span>
+                  <span>{collegeName}</span>
+                </>
+              )}
+              {currentPlanId && (
+                <>
+                  <span className="text-slate-300">·</span>
                   <button
                     type="button"
                     onClick={() => copyMentorPlanRef(mentorPlanRefs.get(currentPlanId) || currentPlanId)}
                     aria-label={`Copy plan reference ${mentorPlanRefs.get(currentPlanId) || currentPlanId}`}
-                    title="Copy plan reference — quote this when discussing this plan"
-                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold font-mono bg-white text-slate-600 border border-slate-200 hover:text-amber-700 hover:border-amber-300 cursor-pointer"
+                    title="Copy reference"
+                    className="inline-flex items-center gap-1 font-mono text-slate-600 hover:text-amber-700 cursor-pointer"
                   >
                     <span>{mentorPlanRefs.get(currentPlanId) || currentPlanId}</span>
-                    <Copy className="h-3 w-3 text-slate-400" />
+                    <Copy className="h-2.5 w-2.5" />
                   </button>
-                )}
-                {isDirty ? (
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-100 text-amber-900 border border-amber-300">
-                    Unsaved changes
-                  </span>
-                ) : planUpdatedAt ? (
-                  <span className="text-[10.5px] font-semibold text-slate-500">
-                    Last saved {formatSubmittedAt(planUpdatedAt)}
-                  </span>
-                ) : null}
-              </div>
-              <p className="text-xs text-slate-500 font-medium mt-0.5">
-                Plan weekly teaching periods sequentially (Week 1, Week 2...) and submit to your Subject Matter Expert.
-              </p>
-            </div>
+                </>
+              )}
+              {!isDirty && planUpdatedAt && (
+                <>
+                  <span className="text-slate-300">·</span>
+                  <span className="tabular-nums">{formatSubmittedAt(planUpdatedAt)}</span>
+                </>
+              )}
+              {hasLog && (
+                <>
+                  <span className="text-slate-300">·</span>
+                  <button
+                    type="button"
+                    onClick={() => setShowHistory(h => !h)}
+                    className="inline-flex items-center gap-1 text-slate-600 hover:text-slate-900 font-semibold cursor-pointer"
+                  >
+                    <span>History ({submissionLog.length})</span>
+                    <ChevronDown className={`h-3 w-3 transition-transform ${showHistory ? "rotate-180" : ""}`} />
+                  </button>
+                </>
+              )}
+            </p>
           </div>
 
-          {/* Context-aware Action Toolbar */}
+          {/* Action bar: max 3 primary controls */}
           <div className="flex items-center gap-2 flex-wrap shrink-0">
-            {/* Excel helpers: hidden when Verified, collapsed behind "Import" by default (M-F14) */}
             {!isVerified && (
               <>
                 <input type="file" ref={fileInputRef} onChange={handleFileUpload} accept=".xlsx,.xls" className="hidden" />
-                <button
-                  type="button"
-                  aria-expanded={showImportHelpers}
-                  onClick={() => setShowImportHelpers(v => !v)}
-                  className="px-3 py-1.5 rounded-lg text-[11px] font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                  title="Excel template and upload helpers"
-                >
-                  <Upload className="h-3 w-3 text-amber-500" />
-                  <span>Import</span>
-                  <ChevronDown className={`h-3 w-3 transition-transform duration-200 ${showImportHelpers ? "rotate-180" : ""}`} />
-                </button>
-                {showImportHelpers && (
-                  <>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
                     <button
                       type="button"
-                      onClick={handleDownloadTemplate}
-                      className="px-3 py-1.5 rounded-lg text-[11px] font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                      title="Download pre-filled Excel schedule template"
+                      className="h-9 px-3 rounded-lg text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 transition-colors inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                     >
-                      <Download className="h-3 w-3 text-amber-500" />
-                      <span>Template</span>
+                      <Upload className="h-3.5 w-3.5 text-slate-500" />
+                      <span>Import</span>
+                      <ChevronDown className="h-3 w-3 text-slate-400" />
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => fileInputRef.current?.click()}
-                      className="px-3 py-1.5 rounded-lg text-[11px] font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                      title="Upload completed Excel sheet"
-                    >
-                      <Upload className="h-3 w-3 text-amber-500" />
-                      <span>Upload</span>
-                    </button>
-                  </>
-                )}
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="min-w-[160px]">
+                    <DropdownMenuItem onClick={handleDownloadTemplate} className="gap-2 text-xs font-medium cursor-pointer">
+                      <Download className="h-3.5 w-3.5 text-slate-500" />
+                      <span>Template (.xlsx)</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => fileInputRef.current?.click()} className="gap-2 text-xs font-medium cursor-pointer">
+                      <Upload className="h-3.5 w-3.5 text-slate-500" />
+                      <span>Upload Excel</span>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </>
             )}
 
-            {/* Save Draft */}
-            {isEditable && (
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => handleSavePlan("Draft")}
-                className="px-3 py-1.5 rounded-lg text-[11px] font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap"
-              >
-                <Save className="h-3 w-3" />
-                <span>Save Draft</span>
-              </button>
-            )}
-
-            {/* Discard unsaved edits (reloads the saved plan) */}
             {isEditable && isDirty && (
               <button
                 type="button"
                 disabled={saving}
                 onClick={discardChanges}
-                className="px-3 py-1.5 rounded-lg text-[11px] font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                className="h-9 px-2.5 rounded-lg text-xs font-semibold text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
               >
-                <X className="h-3 w-3" />
-                <span>Discard Changes</span>
-              </button>
-            )}
-
-            {/* Edit / Unlock: only Submitted */}
-            {currentStatus === "Submitted" && (
-              <button
-                type="button"
-                onClick={handleUnlock}
-                className="px-3 py-1.5 rounded-lg text-[11px] font-bold text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-              >
-                <Edit2 className="h-3 w-3" />
-                <span>Edit / Re-open</span>
-              </button>
-            )}
-
-            {/* Primary CTA */}
-            {isVerified ? (
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800">
-                <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
-                <div className="text-left leading-tight">
-                  <div className="text-[11px] font-black text-emerald-900">
-                    Verified by {verifiedBy || "SME"}
-                  </div>
-                  {verifiedAt && (
-                    <div className="text-[9.5px] font-semibold text-emerald-600">
-                      {formatDateOnly(verifiedAt)}
-                    </div>
-                  )}
-                </div>
-                <span className="ml-1 text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-emerald-200/70 text-emerald-800">
-                  Locked
-                </span>
-              </div>
-            ) : (
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => handleSavePlan("Submitted")}
-                className="px-4 py-1.5 rounded-lg text-[11px] font-black text-white btn-gradient border border-amber-500/30 hover:border-amber-500/60 shadow-xs transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap"
-              >
-                <Send className="h-3 w-3" />
-                <span>{submitLabel}</span>
+                Discard
               </button>
             )}
           </div>
         </div>
 
-        {/* Skill Development Tracker Verdict Chip (skill subjects only) */}
+        {/* Compact inline status notes (1 line each, zero filler prose) */}
         {(() => {
           const subj = subjectsList.find((s: any) => s.name.toLowerCase().trim() === selectedSubject.toLowerCase().trim());
           const isSkill = (subj?.type || "").toLowerCase() === "skill" || isSkillSubject(subj || selectedSubject);
@@ -2458,129 +2797,80 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
           const verdict = matchingPlans.find(p => p.week_number === selectedWeek)?.skill_verdict;
           if (!verdict || verdict.verdict === "pending") {
             return (
-              <div className="mt-3 p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-center gap-2.5">
-                <Clock3 className="h-4 w-4 text-slate-400 shrink-0" />
-                <div className="text-xs text-slate-600">
-                  <span className="font-bold">Skill Development Verdict: </span>
-                  <span className="font-bold text-slate-700 uppercase">Pending SME Review</span>
-                  <span className="text-slate-400 font-medium"> — your L&D outcome and SME sign-off will appear here.</span>
-                </div>
+              <div className="mt-2.5 px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200/70 inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-600">
+                <Clock3 className="h-3 w-3 text-slate-400 shrink-0" />
+                <span>Skill verdict: <strong className="text-slate-700">Pending SME</strong></span>
               </div>
             );
           }
           const styles: Record<string, string> = {
-            cleared: "bg-emerald-50/70 border-emerald-200 text-emerald-900",
-            not_cleared: "bg-rose-50/70 border-rose-200 text-rose-900",
-            needs_revision: "bg-amber-50/70 border-amber-200 text-amber-900"
+            cleared: "bg-emerald-50 border-emerald-200 text-emerald-800",
+            not_cleared: "bg-rose-50 border-rose-200 text-rose-800",
+            needs_revision: "bg-amber-50 border-amber-200 text-amber-800"
           };
           const labels: Record<string, string> = {
-            cleared: "Cleared by SME",
+            cleared: "Cleared",
             not_cleared: "Not Cleared",
             needs_revision: "Needs Revision"
           };
           return (
-            <div className={`mt-3 p-3 rounded-xl border flex items-start gap-2.5 ${styles[verdict.verdict] || styles.cleared}`}>
-              {verdict.verdict === "cleared" ? <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" /> : <AlertCircle className={`h-4 w-4 shrink-0 mt-0.5 ${verdict.verdict === "not_cleared" ? "text-rose-600" : "text-amber-600"}`} />}
-              <div className="text-xs flex-1">
-                <span className="font-black uppercase">Skill Development Verdict: </span>
-                <span className="font-black uppercase">{labels[verdict.verdict] || verdict.verdict}</span>
-                {verdict.score != null && <span className="font-bold"> — Score: {verdict.score}</span>}
-                {verdict.remarks && <div className="mt-0.5 font-medium italic">&ldquo;{verdict.remarks}&rdquo;</div>}
-                {verdict.verified_by && <div className="text-[10px] font-semibold opacity-75 mt-0.5">by {verdict.verified_by}</div>}
-              </div>
+            <div className={`mt-2.5 px-3 py-1.5 rounded-lg border flex items-center gap-2 text-xs flex-wrap ${styles[verdict.verdict] || styles.cleared}`}>
+              <span className="font-semibold">Skill: {labels[verdict.verdict] || verdict.verdict}</span>
+              {verdict.score != null && <span className="font-mono tabular-nums font-semibold">· {verdict.score}</span>}
+              {verdict.remarks && <span className="italic opacity-90">&ldquo;{verdict.remarks}&rdquo;</span>}
+              {verdict.verified_by && <span className="text-[11px] opacity-75">· {verdict.verified_by}</span>}
             </div>
           );
         })()}
 
-        {/* Status Alerts */}
-        {currentStatus === "Needs Revision" && (
-          <div className="mt-3 p-3.5 rounded-xl bg-amber-50 border border-amber-200 flex items-start gap-3" role="status">
-            <AlertCircle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
-            <div className="text-xs flex-1">
-              <span className="font-black text-amber-900 uppercase">Revision Required: </span>
-              <span className="text-amber-800 font-medium">
-                {revisionRemark || "This week was sent back for revision — see the submission history below for the recorded remarks."}
-              </span>
-              <div className="mt-1 font-semibold text-amber-900">Address this remark, then re-submit.</div>
-            </div>
-          </div>
-        )}
-
-        {/* SME Remarks Note */}
         {isVerified && currentFeedback && (
-          <div className="mt-3 p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 flex items-start gap-2.5">
-            <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
-            <div className="text-xs text-emerald-900">
-              <span className="font-bold">SME Remark: </span>
-              <span className="font-medium italic">&ldquo;{currentFeedback}&rdquo;</span>
-            </div>
+          <div className="mt-2.5 px-3 py-1.5 rounded-lg bg-emerald-50/70 border border-emerald-200 flex items-center gap-2 text-xs text-emerald-900">
+            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+            <span className="font-semibold shrink-0">SME:</span>
+            <span className="italic truncate">&ldquo;{currentFeedback}&rdquo;</span>
           </div>
         )}
 
-        {/* Submission History Log */}
-        {hasLog && (
-          <div className="mt-3 border-t border-slate-100 pt-3">
-            <button
-              type="button"
-              onClick={() => setShowHistory(h => !h)}
-              className="flex items-center gap-1.5 text-[10.5px] font-black uppercase tracking-wider text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
-            >
-              <Clock3 className="h-3 w-3" />
-              <span>Submission History</span>
-              <ChevronDown className={`h-3 w-3 transition-transform duration-200 ${showHistory ? "rotate-180" : ""}`} />
-            </button>
-            {showHistory && (
-              <div className="mt-2 space-y-1.5 pl-1">
-                {submissionLog.map((entry, i) => (
-                  <div
-                    key={i}
-                    className={`flex items-start gap-2.5 p-2.5 rounded-lg border text-xs ${
-                      entry.color === "emerald" ? "bg-emerald-50 border-emerald-100" :
-                      entry.color === "rose"    ? "bg-rose-50 border-rose-100" :
-                                                 "bg-amber-50 border-amber-200"
-                    }`}
-                  >
-                    <div className={`h-5 w-5 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${
-                      entry.color === "emerald" ? "bg-emerald-200 text-emerald-700" :
-                      entry.color === "rose"    ? "bg-rose-200 text-rose-700" :
-                                                 "bg-amber-200 text-amber-700"
-                    }`}>
-                      {entry.icon === "check" ? <Check className="h-3 w-3" /> :
-                       entry.icon === "alert" ? <AlertCircle className="h-3 w-3" /> :
-                       <Send className="h-3 w-3" />}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className={`font-black text-[11px] ${
-                          entry.color === "emerald" ? "text-emerald-800" :
-                          entry.color === "rose"    ? "text-rose-800" :
-                                                     "text-amber-800"
-                        }`}>{entry.action}</span>
-                        <span className="text-[10px] text-slate-400 font-medium shrink-0">
-                          {String(entry.at).replace("T", " ").split(".")[0]}
-                        </span>
-                      </div>
-                      <span className="text-[10.5px] text-slate-500">by {entry.by}</span>
-                      {entry.remarks && (
-                        <p className="text-[10.5px] text-slate-600 mt-0.5 italic">&ldquo;{entry.remarks}&rdquo;</p>
-                      )}
-                    </div>
+        {/* Collapsible History Log */}
+        {hasLog && showHistory && (
+          <div className="mt-2.5 space-y-1.5 border-t border-slate-100 pt-2.5">
+            {submissionLog.map((entry, i) => (
+              <div
+                key={i}
+                className={`flex items-start gap-2 px-2.5 py-2 rounded-lg border text-xs ${
+                  entry.color === "emerald" ? "bg-emerald-50/70 border-emerald-100" :
+                  entry.color === "rose"    ? "bg-rose-50/70 border-rose-100" :
+                                             "bg-amber-50/70 border-amber-200"
+                }`}
+              >
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className={`font-semibold text-[11px] ${
+                      entry.color === "emerald" ? "text-emerald-800" :
+                      entry.color === "rose"    ? "text-rose-800" :
+                                                 "text-amber-800"
+                    }`}>{entry.action} · {entry.by}</span>
+                    <span className="text-[11px] font-mono tabular-nums text-slate-500 shrink-0">
+                      {String(entry.at).replace("T", " ").split(".")[0]}
+                    </span>
                   </div>
-                ))}
+                  {entry.remarks && (
+                    <p className="text-[11px] text-slate-600 mt-0.5 italic">&ldquo;{entry.remarks}&rdquo;</p>
+                  )}
+                </div>
               </div>
-            )}
+            ))}
           </div>
         )}
 
-        {/* ─── Context Configuration Panel ─── */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5 pt-3.5 mt-3.5 border-t border-slate-100 items-end">
-          {/* Course / Class & Section (Multi-Select Searchable Dropdown) */}
+        {/* ─── Compact Context Row ─── */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 pt-3 mt-3 border-t border-slate-100 items-end">
           <div>
-            <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">
-              Course / Class &amp; Section
+            <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+              Class &amp; Section
             </label>
             <ComboDropdown
-              label="Course / Class & Section"
+              label="Class & Section"
               values={selectedClasses}
               activeValue={selectedClass}
               options={classOptions}
@@ -2605,14 +2895,13 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
                   handleSubjectChange(ensuredSubjs[0]);
                 }
               }}
-              placeholder="Select course / section..."
-              emptyMessage="No classes or sections assigned"
+              placeholder="Select class..."
+              emptyMessage="No classes assigned"
             />
           </div>
 
-          {/* Subject (Filtered by Selected Course / Section) */}
           <div>
-            <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">
+            <label className="block text-[11px] font-semibold text-slate-500 mb-1">
               Subject
             </label>
             <ComboDropdown
@@ -2631,14 +2920,13 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
                 }
               }}
               placeholder="Select subject..."
-              emptyMessage="No subjects mapped for selected class"
+              emptyMessage="No subjects mapped"
             />
           </div>
 
-          {/* Teaching Dates Popup Trigger */}
           <div>
-            <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">
-              Teaching Schedule Dates
+            <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+              Dates
             </label>
             <button
               type="button"
@@ -2646,23 +2934,23 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
                 setDateSnapshot({ start: startDate, end: endDate });
                 setShowDateModal(true);
               }}
-              className="w-full p-2 bg-sunken hover:bg-white border border-slate-200 inset-shadow-well rounded-xl text-xs font-bold text-slate-800 transition-colors flex items-center justify-between gap-2 cursor-pointer"
-              title="Click to view or edit the week start date (end date is auto-derived)"
+              className="w-full h-9 px-2.5 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 transition-colors flex items-center justify-between gap-2 cursor-pointer"
+              title="Edit week start date"
             >
-              <div className="flex items-center gap-1.5 truncate">
-                <CalendarRange className="h-3.5 w-3.5 text-amber-500 shrink-0" />
-                <span className="truncate text-[11px]">
-                  {startDate && endDate ? `${startDate} to ${endDate}` : "Set Schedule Dates"}
+              <span className="flex items-center gap-1.5 truncate font-mono tabular-nums text-[11px]">
+                <CalendarRange className="h-3.5 w-3.5 text-amber-600 shrink-0" />
+                <span className="truncate">
+                  {startDate && endDate ? `${formatShortDate(startDate)} – ${formatShortDate(endDate)}` : "Set dates"}
                 </span>
-              </div>
-              <span className="px-1.5 py-0.5 rounded text-[9.5px] font-extrabold bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
-                {workingDaysCount}-Day Week
+              </span>
+              <span className="text-[11px] font-semibold text-amber-700 shrink-0">
+                {workingDaysCount}d
               </span>
             </button>
           </div>
         </div>
 
-        {/* ─── Teaching Dates Popup Modal ─── */}
+        {/* ─── Teaching Dates Modal ─── */}
         {showDateModal && (
           <Dialog
             open={true}
@@ -2673,528 +2961,175 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
                 setShowDateModal(false);
               }
             }}
-            ariaLabel="Teaching Schedule Dates"
+            ariaLabel={`Week ${selectedWeek} Dates`}
             overlayClassName="bg-slate-950/60 backdrop-blur-sm animate-fadeIn"
-            panelClassName="max-w-md max-h-[90vh] p-5 space-y-4 rounded-2xl animate-scaleUp"
+            panelClassName="max-w-sm max-h-[90vh] p-5 space-y-4 rounded-2xl animate-scaleUp"
           >
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="p-2 rounded-xl bg-amber-50 text-amber-500">
-                    <CalendarRange className="h-4 w-4" />
-                  </div>
-                  <div>
-                    <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider">
-                      Teaching Schedule Dates (Week {selectedWeek})
-                    </h3>
-                    <p className="text-[11px] text-slate-400 font-medium">
-                      {workingDaysCount}-Day Week configured for {collegeName || "Campus"}
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    handleStartDateChange(dateSnapshot.start);
-                    setEndDate(dateSnapshot.end);
-                    setShowDateModal(false);
-                  }}
-                  aria-label="Cancel and close teaching schedule dates"
-                  className="h-10 w-10 min-h-[40px] min-w-[40px] rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 className="text-sm font-bold text-slate-900">
+                Week {selectedWeek} Dates · {workingDaysCount}d
+              </h3>
+              <button
+                type="button"
+                onClick={() => {
+                  handleStartDateChange(dateSnapshot.start);
+                  setEndDate(dateSnapshot.end);
+                  setShowDateModal(false);
+                }}
+                aria-label="Close"
+                className="h-8 w-8 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                    Start Date
-                  </label>
-                  <input
-                    type="date"
-                    aria-label="Start Date"
-                    value={startDate}
-                    onChange={e => handleStartDateChange(e.target.value)}
-                    className="w-full p-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
-                  />
-                </div>
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                      End Date
-                    </label>
-                    <span className="text-[8px] font-extrabold text-emerald-700 bg-emerald-100/80 px-1 py-0.2 rounded">Auto</span>
-                  </div>
-                  <input
-                    type="date"
-                    aria-label="End Date (auto-derived from start date)"
-                    value={endDate}
-                    readOnly
-                    aria-readonly="true"
-                    title="End date is derived from the start date and campus working days"
-                    className="w-full p-2 bg-sunken border border-slate-200 inset-shadow-well rounded-xl text-xs font-semibold text-slate-500 outline-none cursor-not-allowed"
-                  />
-                  <p className="mt-1 text-[10px] font-medium text-slate-500">
-                    Derived from the start date ({workingDaysCount}-day week).
-                  </p>
-                </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-500 mb-1">Start</label>
+                <input
+                  type="date"
+                  aria-label="Start Date"
+                  value={startDate}
+                  onChange={e => handleStartDateChange(e.target.value)}
+                  className="w-full h-9 px-2.5 bg-white border border-slate-200 rounded-lg text-xs font-mono text-slate-800 outline-none focus:ring-1 focus:ring-amber-500 focus:border-amber-500 cursor-pointer"
+                />
               </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-500 mb-1">End (auto)</label>
+                <input
+                  type="date"
+                  aria-label="End Date"
+                  value={endDate}
+                  readOnly
+                  aria-readonly="true"
+                  className="w-full h-9 px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono text-slate-500 outline-none cursor-not-allowed"
+                />
+              </div>
+            </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => {
-                    handleStartDateChange(dateSnapshot.start);
-                    setEndDate(dateSnapshot.end);
-                    setShowDateModal(false);
-                  }}
-                  className="px-4 py-1.5 min-h-[40px] rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowDateModal(false)}
-                  className="px-4 py-1.5 min-h-[40px] rounded-xl text-xs font-black text-white bg-zinc-900 hover:bg-zinc-800 shadow-xs cursor-pointer"
-                >
-                  Apply & Close
-                </button>
-              </div>
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => {
+                  handleStartDateChange(dateSnapshot.start);
+                  setEndDate(dateSnapshot.end);
+                  setShowDateModal(false);
+                }}
+                className="h-9 px-3.5 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowDateModal(false)}
+                className="h-9 px-3.5 rounded-lg text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 cursor-pointer"
+              >
+                Apply
+              </button>
+            </div>
           </Dialog>
         )}
 
-        {/* ─── Sequential Week Navigation Bar (Read & Update Tabs) ─── */}
-        <div className="mt-4 pt-4 border-t border-slate-100">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-2.5">
-            <div className="flex items-center gap-2">
-              <CalendarDays className="h-4 w-4 text-amber-500 shrink-0" />
-              <span className="text-xs font-black text-slate-900 uppercase tracking-wider">
-                Teaching Plan Weeks ({matchingPlans.length} Total)
-              </span>
-              <span className="text-[10px] text-slate-400 font-semibold">
-                Auto-sequenced based on submission history
-              </span>
-            </div>
-            <div className="text-[11px] font-bold text-slate-500">
-              Active: <span className="font-extrabold text-amber-500">Week {selectedWeek}</span>
-            </div>
-          </div>
+        {/* ─── Slim Single-Line Week Pills (click any week to open popup) ─── */}
+        <div className="mt-3 pt-3 border-t border-slate-100 flex items-center gap-1.5 overflow-x-auto pb-0.5">
+          {matchingPlans.map(p => {
+            const isActive = p.week_number === selectedWeek;
+            const dot =
+              p.status === "Verified"
+                ? "bg-emerald-500"
+                : p.status === "Needs Revision"
+                  ? "bg-rose-500"
+                  : p.status === "Submitted"
+                    ? "bg-amber-500"
+                    : "bg-slate-300";
 
-          {/* Week Tabs Carousel */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1.5 pt-0.5">
-            {matchingPlans.map(p => {
-              const isActive = p.week_number === selectedWeek;
-
-              return (
-                <button
-                  key={p.id || p.week_number}
-                  type="button"
-                  onClick={() => handleSelectWeek(p.week_number)}
-                  className={`flex flex-col text-left px-3.5 py-2 rounded-xl border transition-all cursor-pointer shrink-0 min-w-[125px] ${
-                    isActive
-                      ? "bg-amber-50/80 border-amber-500 ring-2 ring-amber-500/20 shadow-xs"
-                      : "bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50"
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-1.5 w-full">
-                    <span className={`text-xs font-black ${isActive ? "text-zinc-900" : "text-slate-800"}`}>
-                      Week {p.week_number}
-                    </span>
-                  </div>
-                  <div className="text-[10px] text-slate-400 font-medium mt-1 truncate">
-                    {p.start_date && p.end_date ? `${p.start_date.slice(5)} to ${p.end_date.slice(5)}` : "No dates set"}
-                  </div>
-                </button>
-              );
-            })}
-
-            {/* Next Sequential Week Button (e.g. Week 2 if Week 1 exists, Week 1 if none) */}
-            {(!matchingPlans.some(p => p.week_number === nextSequentialWeek)) && (
+            return (
               <button
+                key={p.id || p.week_number}
                 type="button"
-                onClick={() => handleSelectWeek(nextSequentialWeek)}
-                className={`flex flex-col text-left px-3.5 py-2 rounded-xl border border-dashed transition-all cursor-pointer shrink-0 min-w-[130px] ${
-                  selectedWeek === nextSequentialWeek && !currentPlanId
-                    ? "bg-amber-50 border-amber-500 ring-2 ring-amber-500/20"
-                    : "bg-slate-50/60 border-slate-300 hover:border-amber-400 hover:bg-amber-50/40 text-slate-600"
+                onClick={() => {
+                  if (p.week_number !== selectedWeek && !guardCleanNavigation()) return;
+                  setSelectedWeek(p.week_number);
+                  loadPlanForWeek(p.week_number, selectedClass, selectedSubject, plans);
+                  setShowNewWeekModal(true);
+                }}
+                title={`Week ${p.week_number} · ${p.status}`}
+                className={`h-8 px-2.5 rounded-lg border text-xs inline-flex items-center gap-1.5 shrink-0 cursor-pointer transition ${
+                  isActive
+                    ? "bg-amber-50 border-amber-400 text-slate-900 font-bold"
+                    : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50 hover:border-slate-300 font-medium"
                 }`}
-                title={`Start next sequential plan (Week ${nextSequentialWeek})`}
               >
-                <div className="flex items-center gap-1.5 text-xs font-black text-amber-700">
-                  <Plus className="h-3.5 w-3.5" />
-                  <span>Week {nextSequentialWeek}</span>
-                </div>
-                <div className="text-[10px] text-amber-500 font-semibold mt-1">
-                  New Sequence Plan
-                </div>
+                <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full shrink-0 ${dot}`} />
+                <span className="font-mono tabular-nums">W{p.week_number}</span>
+                {p.start_date && p.end_date && (
+                  <span className="text-[11px] font-mono tabular-nums text-slate-500 hidden sm:inline">
+                    {formatShortDate(p.start_date)}–{formatShortDate(p.end_date)}
+                  </span>
+                )}
               </button>
-            )}
-          </div>
-        </div>
+            );
+          })}
 
-      </div>
-
-      {/* ─── Spreadsheet-Grade Interactive Teaching Period Table ─── */}
-      <div className="bg-white border border-slate-100 rounded-2xl shadow-card overflow-hidden">
-        {/* Table Toolbar */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-3.5 border-b border-slate-100 bg-slate-50/70">
-          <div className="flex items-center gap-2 flex-wrap">
-            <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider">
-              Teaching Periods for Week {selectedWeek} ({dailyTasks.length} Sessions)
-            </h3>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-50 text-amber-700 border border-amber-200">
-              Campus: {workingDaysCount} Working Days
-            </span>
-            <span className="text-xs text-slate-400 font-semibold">
-              • {selectedSubject} ({selectedClass})
-            </span>
-            {isEditable && blankTopicPeriodsCount > 0 && (
-              <span className="text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
-                {blankTopicPeriodsCount} of {dailyTasks.length} periods have no topic yet
-              </span>
-            )}
-          </div>
-
-          {/* Export current plan */}
-          {dailyTasks.length > 0 && (
+          {!matchingPlans.some(p => p.week_number === nextSequentialWeek) && (
             <button
               type="button"
-              onClick={async () => {
-                try {
-                  const XLSX = await import("xlsx");
-                  const rows = dailyTasks.map((t, i) => ({
-                    "#": `P${i + 1}`,
-                    "Week": `Week ${selectedWeek}`,
-                    "Date": t.date || "",
-                    "Day Order": t.dayOrder || "",
-                    "Period Slot": t.periodSlot || resolvedPeriodSlots[i % resolvedPeriodSlots.length] || "",
-                    "Topic Planned": t.topic || "",
-                    "Description": t.objectives || "",
-                    "Teaching Mode": t.teachingMode || "",
-                    "Material Link": t.materialUrl || "",
-                    "SME Status": currentStatus
-                  }));
-                  const wb = XLSX.utils.book_new();
-                  const ws = XLSX.utils.json_to_sheet(rows);
-                  XLSX.utils.book_append_sheet(wb, ws, "Weekly Plan");
-                  const safeSubject = selectedSubject.replace(/[^a-zA-Z0-9]/g, "_");
-                  XLSX.writeFile(wb, `Plan_Week${selectedWeek}_${safeSubject}.xlsx`);
-                  toast("Plan exported.", "success");
-                } catch (e: any) {
-                  toast("Export failed: " + e.message, "error");
+              onClick={() => {
+                if (selectedWeek !== nextSequentialWeek || currentPlanId) {
+                  if (!guardCleanNavigation()) return;
+                  setSelectedWeek(nextSequentialWeek);
+                  loadPlanForWeek(nextSequentialWeek, selectedClass, selectedSubject, plans);
                 }
+                setShowNewWeekModal(true);
               }}
-              className="px-3 py-1.5 rounded-lg text-[11px] font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+              title={`Week ${nextSequentialWeek} (Upcoming)`}
+              className={`h-8 px-2.5 rounded-lg border border-dashed text-xs inline-flex items-center gap-1.5 shrink-0 cursor-pointer transition ${
+                selectedWeek === nextSequentialWeek && !currentPlanId
+                  ? "bg-amber-50 border-amber-500 text-amber-800 font-bold"
+                  : "bg-slate-50 border-slate-300 text-amber-700 hover:bg-amber-50/50 hover:border-amber-400 font-semibold"
+              }`}
             >
-              <Download className="h-3 w-3 text-amber-500" />
-              <span>Export (.xlsx)</span>
+              <span className="font-mono tabular-nums">W{nextSequentialWeek}</span>
+              <span className="text-[11px] font-medium text-amber-700/80">New</span>
             </button>
           )}
         </div>
-
-        {/* Sent-back remark sits directly above the editor rows, not only in history */}
-        {currentStatus === "Needs Revision" && (
-          <div className="mx-5 mt-3 p-3 rounded-xl bg-amber-50 border border-amber-200 flex items-start gap-2.5" role="status">
-            <AlertCircle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
-            <p className="text-xs flex-1">
-              <span className="font-black text-amber-900">Address this remark, then re-submit: </span>
-              <span className="text-amber-800 font-medium">
-                {revisionRemark || "no remark was recorded — check the submission history above."}
-              </span>
-            </p>
-          </div>
-        )}
-
-        {/* Table */}
-        <div className="overflow-x-auto">
-          <Table className="w-full text-left border-collapse text-xs min-w-[1180px]">
-            <TableHeader>
-              <TableRow className="bg-slate-100/70 text-[10px] font-black uppercase tracking-wider text-slate-600 border-b border-slate-200">
-                <TableHead className="py-2.5 px-3 w-12 text-center">#</TableHead>
-                <TableHead className="py-2.5 px-3 w-28">Date</TableHead>
-                <TableHead className="py-2.5 px-3 w-28">Day Order</TableHead>
-                <TableHead className="py-2.5 px-3 w-44">Period Slot</TableHead>
-                <TableHead className="py-2.5 px-3">Topic Planned *</TableHead>
-                <TableHead className="py-2.5 px-3 w-52">Description</TableHead>
-                <TableHead className="py-2.5 px-3 w-36">Teaching Mode</TableHead>
-                <TableHead className="py-2.5 px-3 w-44">Material Link</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody className="divide-y divide-slate-100">
-              {dailyTasks.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={8} className="py-8 text-center text-slate-400 italic font-medium">
-                    {!dailyConfigsLoaded
-                      ? "Loading day-order configuration…"
-                      : hasAnyCamDayOrder
-                        ? `No timetable periods found for ${selectedSubject} (${selectedClass}).`
-                        : `No timetable periods found for ${selectedSubject} (${selectedClass}) on these dates.`}
-                  </TableCell>
-                </TableRow>
-              ) : (
-                dailyTasks.map((task, idx) => {
-                  const dayPeriodNum = dailyTasks.slice(0, idx + 1).filter(t => t.date === task.date).length;
-                  const sameDayCount = dailyTasks.filter(t => t.date === task.date).length;
-                  const isLastForDay = idx === dailyTasks.length - 1 || dailyTasks[idx + 1]?.date !== task.date;
-                  const isHolidayRow = task.periodSlot === "Holiday" || task.dayOrder?.toLowerCase().includes("holiday");
-
-                  return (
-                  <TableRow key={idx} className="hover:bg-slate-50/80 transition-colors">
-                    {/* # */}
-                    <TableCell className="py-2 px-3 text-center">
-                      <span className="inline-flex items-center justify-center h-6 w-6 rounded-lg bg-amber-50 text-amber-700 font-black text-[11px] border border-amber-200">
-                        P{dayPeriodNum}
-                      </span>
-                    </TableCell>
-
-                    {/* Date */}
-                    <TableCell className="py-2.5 px-3">
-                      <span className="font-mono text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 py-1 rounded-md border border-slate-200/70 whitespace-nowrap">
-                        {task.date || "—"}
-                      </span>
-                    </TableCell>
-
-                    {/* Day Order */}
-                    <TableCell className="py-2.5 px-3">
-                      {task.dayOrder ? (
-                        <span
-                          className={`inline-flex items-center px-2.5 py-1 rounded-lg font-black text-[10.5px] border whitespace-nowrap ${
-                            task.dayOrder.toLowerCase().includes("holiday") || task.dayOrder === "None"
-                              ? "bg-rose-50 text-rose-700 border-rose-200"
-                              : "bg-amber-50 text-amber-800 border-amber-200"
-                          }`}
-                          title="Day Order assigned by CAM daily configuration"
-                        >
-                          {task.dayOrder}
-                        </span>
-                      ) : (
-                        <span
-                          className="inline-flex items-center px-2.5 py-1 rounded-lg text-[10.5px] text-slate-300 whitespace-nowrap"
-                          title="Day Order not set by CAM for this date"
-                        >
-                          —
-                        </span>
-                      )}
-                    </TableCell>
-
-                    {/* Period Slot */}
-                    <TableCell className="py-2.5 px-3">
-                      <div className="flex items-center gap-1.5">
-                        {isEditable && !isHolidayRow && !task.slotId ? (
-                          <select
-                            aria-label={`Period slot for ${task.date || task.day} P${dayPeriodNum}`}
-                            value={task.periodSlot || resolvedPeriodSlots[idx % resolvedPeriodSlots.length] || `Period ${dayPeriodNum}`}
-                            onChange={e => updateDailyTask(idx, "periodSlot", e.target.value)}
-                            className="p-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-700 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
-                          >
-                            {Array.from(new Set([...resolvedPeriodSlots, task.periodSlot].filter(Boolean))).map(ps => (
-                              <option key={ps} value={ps}>{ps}</option>
-                            ))}
-                          </select>
-                        ) : (
-                          <span
-                            className="inline-flex items-center gap-1.5 font-bold text-slate-700 text-xs bg-slate-50 border border-slate-200/80 px-2.5 py-1 rounded-lg whitespace-nowrap"
-                            title="Assigned timetable period slot"
-                          >
-                            <Clock className="h-3 w-3 text-slate-400 shrink-0" />
-                            <span>{task.periodSlot || resolvedPeriodSlots[idx % resolvedPeriodSlots.length] || `Period ${dayPeriodNum}`}</span>
-                          </span>
-                        )}
-                        {isEditable && !isHolidayRow && isLastForDay && (
-                          <button
-                            type="button"
-                            onClick={() => addPeriodAfterIndex(idx)}
-                            title={`Add another period on ${task.date || task.day}`}
-                            className="h-6 px-1.5 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-[10px] font-black inline-flex items-center gap-0.5 cursor-pointer shrink-0"
-                          >
-                            <Plus className="h-3 w-3" />
-                            <span>Period</span>
-                          </button>
-                        )}
-                        {isEditable && !isHolidayRow && sameDayCount > 1 && !task.slotId && (
-                          <button
-                            type="button"
-                            onClick={() => removePeriodAt(idx)}
-                            title="Remove added period"
-                            className="h-6 w-6 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 inline-flex items-center justify-center cursor-pointer shrink-0"
-                          >
-                            <Trash2 className="h-3 w-3" />
-                          </button>
-                        )}
-                      </div>
-                    </TableCell>
-
-                    {/* Topic Planned */}
-                    <TableCell className="py-2 px-3">
-                      {isLocked ? (
-                        <div className={`flex items-center gap-2 ${!isVerified ? "group" : ""}`}>
-                          <span className={`flex-1 text-xs font-semibold px-2 py-1.5 rounded-lg border ${
-                            task.topic
-                              ? "text-slate-900 bg-slate-50 border-slate-200"
-                              : "text-slate-400 italic bg-slate-50/50 border-slate-100"
-                          }`}>
-                            {task.topic || "—"}
-                          </span>
-                          {!isVerified && (
-                            <button
-                              type="button"
-                              onClick={handleUnlock}
-                              title="Unlock to edit"
-                              className="h-6 w-6 rounded-lg flex items-center justify-center text-slate-400 hover:text-amber-500 hover:bg-amber-50 opacity-0 group-hover:opacity-100 transition-all shrink-0 cursor-pointer"
-                            >
-                              <Edit2 className="h-3.5 w-3.5" />
-                            </button>
-                          )}
-                        </div>
-                      ) : (
-                        <input
-                          type="text"
-                          aria-label={`Topic planned for ${task.date || task.day}, period ${dayPeriodNum}`}
-                          placeholder="What will be taught in this session? *"
-                          value={task.topic}
-                          onChange={e => updateDailyTask(idx, "topic", e.target.value)}
-                          className={`w-full p-1.5 bg-white border rounded-lg text-xs font-semibold text-slate-900 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 ${!isHolidayRow && !task.topic.trim() ? "border-amber-300 bg-amber-50/40" : "border-slate-200"}`}
-                        />
-                      )}
-                    </TableCell>
-
-                    {/* Description */}
-                    <TableCell className="py-2 px-3">
-                      {isLocked ? (
-                        <span className={`block text-[11px] px-2 py-1.5 rounded-lg border ${
-                          task.objectives
-                            ? "text-slate-700 font-medium bg-slate-50 border-slate-200"
-                            : "text-slate-400 italic bg-slate-50/50 border-slate-100"
-                        }`}>
-                          {task.objectives || "—"}
-                        </span>
-                      ) : (
-                        <input
-                          type="text"
-                          aria-label={`Description for ${task.date || task.day}, period ${dayPeriodNum}`}
-                          placeholder="Description"
-                          value={task.objectives}
-                          onChange={e => updateDailyTask(idx, "objectives", e.target.value)}
-                          className="w-full p-1.5 bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-lg text-[11px] font-medium text-slate-700 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
-                        />
-                      )}
-                    </TableCell>
-
-                    {/* Teaching Mode (mentor-controlled; SME reviews this evidence) */}
-                    <TableCell className="py-2 px-3">
-                      {isHolidayRow ? (
-                        <span className="text-slate-400 italic text-[11px]">—</span>
-                      ) : isLocked ? (
-                        <span className="block text-[11px] px-2 py-1.5 rounded-lg border text-slate-700 font-medium bg-slate-50 border-slate-200 whitespace-nowrap">
-                          {task.teachingMode || "Theory"}
-                        </span>
-                      ) : (
-                        <select
-                          aria-label={`Teaching mode for ${task.date || task.day}, period ${dayPeriodNum}`}
-                          value={normalizeTeachingMode(task.teachingMode)}
-                          onChange={e => updateDailyTask(idx, "teachingMode", e.target.value)}
-                          className="w-full p-1.5 bg-white border border-slate-200 rounded-lg text-[11px] font-bold text-slate-700 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
-                        >
-                          {TEACHING_MODES.map(mode => (
-                            <option key={mode} value={mode}>{mode}</option>
-                          ))}
-                        </select>
-                      )}
-                    </TableCell>
-
-                    {/* Material Link (mentor-controlled) */}
-                    <TableCell className="py-2 px-3">
-                      {isHolidayRow ? (
-                        <span className="text-slate-400 italic text-[11px]">—</span>
-                      ) : isLocked ? (
-                        task.materialUrl ? (
-                          <a
-                            href={task.materialUrl}
-                            target="_blank"
-                            rel="noreferrer noopener"
-                            className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 hover:underline max-w-full"
-                          >
-                            <ExternalLink className="h-3 w-3 shrink-0" />
-                            <span className="truncate">Material</span>
-                          </a>
-                        ) : (
-                          <span className="text-slate-400 italic text-[11px]">—</span>
-                        )
-                      ) : (
-                        <input
-                          type="url"
-                          aria-label={`Material link for ${task.date || task.day}, period ${dayPeriodNum}`}
-                          placeholder="Paste material link (optional)"
-                          value={task.materialUrl || ""}
-                          onChange={e => updateDailyTask(idx, "materialUrl", e.target.value)}
-                          className="w-full p-1.5 bg-white border border-slate-200 rounded-lg text-[11px] font-medium text-slate-700 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
-                        />
-                      )}
-                    </TableCell>
-                  </TableRow>
-                  );
-                })
-              )}
-            </TableBody>
-          </Table>
-        </div>
       </div>
 
-      {/* ─── Mentor's Weekly Plan Archive & History (Read & Update All Plans) ─── */}
-      <div className="bg-white border border-slate-100 rounded-2xl shadow-card p-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
-          <div>
-            <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
-              <BookOpen className="h-4 w-4 text-amber-500" />
-              <span>Weekly Teaching Plan Archive & History</span>
-            </h3>
-            <p className="text-xs text-slate-500 font-medium mt-0.5">
-              Read past submitted plans, view SME verification feedback, or click to edit and update.
-            </p>
-          </div>
+      {/* ─── Archive (compact toolbar, zero filler) ─── */}
+      <div className="bg-white border border-slate-200 rounded-2xl p-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-slate-100">
+          <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+            <BookOpen className="h-4 w-4 text-slate-500" />
+            <span>Archive</span>
+          </h3>
 
-          {/* Filter controls */}
-          <div className="flex items-center gap-2 flex-wrap">
-            <div className="inline-flex rounded-xl bg-slate-100 p-1">
-              <button
-                type="button"
-                onClick={() => setArchiveFilterScope("current")}
-                className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                  archiveFilterScope === "current"
-                    ? "bg-white text-amber-700 shadow-xs font-black"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                Current Subject ({matchingPlans.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setArchiveFilterScope("all")}
-                className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                  archiveFilterScope === "all"
-                    ? "bg-white text-amber-700 shadow-xs font-black"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                All Subjects ({plans.length})
-              </button>
-            </div>
+          <div className="flex items-center gap-2">
+            <label htmlFor="archive-scope-filter" className="sr-only">Archive scope</label>
+            <select
+              id="archive-scope-filter"
+              value={archiveFilterScope}
+              onChange={e => setArchiveFilterScope(e.target.value as "current" | "all")}
+              className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 pr-7 text-xs font-semibold text-slate-700 cursor-pointer focus:outline-none focus:ring-1 focus:ring-amber-500"
+            >
+              <option value="current">Current ({matchingPlans.length})</option>
+              <option value="all">All ({plans.length})</option>
+            </select>
 
-            <div className="relative">
-              <Search className="h-3.5 w-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+            <div className="relative flex-1 sm:w-56">
+              <Search className="h-3.5 w-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
               <input
                 type="text"
-                aria-label="Search archive by plan reference, subject, cohort, week, or remark"
+                aria-label="Search archive"
                 value={archiveSearch}
                 onChange={e => setArchiveSearch(e.target.value)}
-                placeholder="Search archive..."
-                className="pl-8 pr-3 py-1 bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl text-xs font-semibold text-slate-700 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 w-36"
+                placeholder="Search…"
+                className="w-full h-8 pl-8 pr-3 bg-white border border-slate-200 rounded-lg text-xs text-slate-700 outline-none focus:ring-1 focus:ring-amber-500 focus:border-amber-500"
               />
             </div>
           </div>
         </div>
 
-        {/* Archive — single department-wise accordion (no separate week views) */}
         <div className="mt-3">
           <MentorPlanAccordion
             plans={filteredArchivePlans}
@@ -3204,41 +3139,281 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
         </div>
       </div>
 
-      {/* Mobile submit bar (M-F14): primary actions stay within thumb reach while
-          editing on a phone. Deliberately `fixed`, not `sticky`: the dashboard shell
-          scrolls inside an `overflow-hidden`/`overflow-y-auto` chain, which strands a
-          sticky bar mid-page (or clips it) once the plan list is shorter than the
-          viewport. It is pinned just above the mentor bottom nav (`fixed bottom-0
-          z-50`, 4.5rem tall) instead of colliding with it; the nav already carries
-          `env(safe-area-inset-bottom)`, so the bar keeps a flat 0.75rem padding.
-          z-40 keeps it under dialogs (z-50) and toasts (z-9999, top-right). Desktop
-          keeps the toolbar actions above. */}
-      {isEditable && (
-        <div
-          className="fixed bottom-[calc(4.5rem_+_env(safe-area-inset-bottom))] left-0 right-0 z-40 md:hidden border-t border-slate-200 bg-white px-3 pt-3 pb-3 shadow-[0_-6px_24px_-8px_rgba(15,23,42,0.28)]"
+      {/* Week Plan Popup (opens for any week pill or after Excel upload; Submit sits inside) */}
+      {showNewWeekModal && (
+        <Dialog
+          open={showNewWeekModal}
+          onOpenChange={(next) => {
+            if (!next && !saving) setShowNewWeekModal(false);
+          }}
+          ariaLabel={`Week ${selectedWeek} — ${selectedSubject}`}
+          overlayClassName="bg-slate-950/60 backdrop-blur-sm p-3 sm:p-4"
+          panelClassName="max-w-5xl max-h-[90dvh] bg-white rounded-2xl border border-slate-200 shadow-card p-0 space-y-0 flex flex-col overflow-hidden"
         >
-          <div className="mx-auto flex w-full max-w-3xl items-center gap-2">
-            <button
-              type="button"
-              disabled={saving}
-              onClick={() => handleSavePlan("Draft")}
-              className="flex-1 min-h-[44px] px-3 py-2.5 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
-            >
-              <Save className="h-4 w-4" />
-              <span>Save Draft</span>
-            </button>
-            <button
-              type="button"
-              disabled={saving}
-              onClick={() => handleSavePlan("Submitted")}
-              className="flex-1 min-h-[44px] px-3 py-2.5 rounded-xl text-xs font-black text-white btn-gradient border border-amber-500/30 shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
-            >
-              <Send className="h-4 w-4" />
-              <span>{submitLabel}</span>
-            </button>
+          {/* Popup Header */}
+          <div className="px-4 sm:px-5 py-3.5 border-b border-slate-200 flex items-start justify-between gap-3 shrink-0 bg-white">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-base font-bold tracking-tight text-slate-900 font-mono tabular-nums">
+                  W{selectedWeek} · {teachingPeriodsCount} {teachingPeriodsCount === 1 ? "period" : "periods"}
+                </h2>
+                <span className="text-slate-300">·</span>
+                <span className="text-sm font-semibold text-slate-800 truncate">{selectedSubject}</span>
+                <SubjectKindBadgePill kind={selectedSubjectKind} className="text-[11px] font-bold" />
+                {isVerified ? (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                    <CheckCircle2 className="h-3 w-3 text-emerald-600" />
+                    <span>Verified{verifiedBy ? ` · ${verifiedBy}` : ""}</span>
+                  </span>
+                ) : (
+                  <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
+                    currentStatus === "Needs Revision"
+                      ? "bg-rose-50 text-rose-700 border-rose-200"
+                      : currentStatus === "Submitted"
+                        ? "bg-amber-50 text-amber-800 border-amber-200"
+                        : "bg-slate-50 text-slate-600 border-slate-200"
+                  }`}>
+                    {currentStatus}
+                  </span>
+                )}
+                {isEditable && blankTopicPeriodsCount > 0 && (
+                  <span className="text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full tabular-nums">
+                    {blankTopicPeriodsCount} blank
+                  </span>
+                )}
+              </div>
+              <p className="text-[11px] text-slate-500 font-medium mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                <span className="font-semibold text-slate-700">{selectedClass}</span>
+                {(startDate || endDate) && (
+                  <>
+                    <span className="text-slate-300">·</span>
+                    <span className="font-mono tabular-nums">
+                      {startDate && endDate ? `${formatShortDate(startDate)} – ${formatShortDate(endDate)}` : startDate || endDate}
+                    </span>
+                  </>
+                )}
+                <span className="text-slate-300">·</span>
+                <span>{workingDaysCount}d</span>
+                {currentPlanId && (
+                  <>
+                    <span className="text-slate-300">·</span>
+                    <span className="font-mono">{mentorPlanRefs.get(currentPlanId) || currentPlanId}</span>
+                  </>
+                )}
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              {isEditable && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      type="button"
+                      className="h-8 px-2.5 rounded-lg text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 transition-colors inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                    >
+                      <Upload className="h-3.5 w-3.5 text-slate-500" />
+                      <span className="hidden sm:inline">Import</span>
+                      <ChevronDown className="h-3 w-3 text-slate-400" />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="min-w-[160px]">
+                    <DropdownMenuItem onClick={handleDownloadTemplate} className="gap-2 text-xs font-medium cursor-pointer">
+                      <Download className="h-3.5 w-3.5 text-slate-500" />
+                      <span>Template (.xlsx)</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => fileInputRef.current?.click()} className="gap-2 text-xs font-medium cursor-pointer">
+                      <Upload className="h-3.5 w-3.5 text-slate-500" />
+                      <span>Upload Excel</span>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+              {dailyTasks.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => void handleExportCurrentPlan()}
+                  className="h-8 px-2.5 rounded-lg text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 transition-colors inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                >
+                  <Download className="h-3.5 w-3.5 text-slate-500" />
+                  <span className="hidden sm:inline">Export</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setShowNewWeekModal(false)}
+                disabled={saving}
+                aria-label="Close"
+                className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
           </div>
-        </div>
+
+          {currentStatus === "Needs Revision" ? (
+            <div className="px-4 sm:px-5 py-2 bg-amber-50 border-b border-amber-200 flex items-center gap-2 text-xs text-amber-900 shrink-0" role="status">
+              <AlertCircle className="h-4 w-4 text-amber-700 shrink-0" />
+              <span>
+                <strong className="font-semibold">Revision:</strong> {revisionRemark || "See History for SME remark."}
+              </span>
+            </div>
+          ) : isEditable && blankTopicPeriodsCount > 0 ? (
+            <div className="px-4 sm:px-5 py-2 bg-amber-50 border-b border-amber-200 flex items-center gap-2 text-xs text-amber-900 shrink-0">
+              <AlertCircle className="h-4 w-4 text-amber-700 shrink-0" />
+              <span>
+                <strong className="font-semibold tabular-nums">{blankTopicPeriodsCount}</strong>{" "}
+                {blankTopicPeriodsCount === 1 ? "period has" : "periods have"} no topic — SME will see &ldquo;No topic specified&rdquo;.
+              </span>
+            </div>
+          ) : null}
+
+          {/* Popup Scrollable Content: exact timetable periods + collapsible previous weeks */}
+          <div className="flex-1 min-h-0 overflow-y-auto bg-white">
+            {renderPeriodTable()}
+
+            {matchingPlans.filter(p => p.week_number !== selectedWeek).length > 0 && (
+              <details className="border-t border-slate-200 bg-slate-50/50">
+                <summary className="px-4 sm:px-5 py-2.5 text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer select-none">
+                  Previous Weeks ({matchingPlans.filter(p => p.week_number !== selectedWeek).length})
+                </summary>
+                <div className="px-4 sm:px-5 pb-3 divide-y divide-slate-200/70">
+                  {[...matchingPlans]
+                    .filter(p => p.week_number !== selectedWeek)
+                    .sort((a, b) => b.week_number - a.week_number)
+                    .map(p => {
+                      const pTasks = parseSessionPlan(p.session_plan).filter(t => !isHolidayTask(t));
+                      const pFilled = pTasks.filter(t => Boolean(t.topic && t.topic.trim())).length;
+                      const dot =
+                        p.status === "Verified"
+                          ? "bg-emerald-500"
+                          : p.status === "Needs Revision"
+                            ? "bg-rose-500"
+                            : p.status === "Submitted"
+                              ? "bg-amber-500"
+                              : "bg-slate-300";
+                      return (
+                        <div key={p.id || p.week_number} className="py-2 flex items-center gap-3 text-xs">
+                          <span className="font-mono tabular-nums font-bold text-slate-800 w-9 shrink-0">W{p.week_number}</span>
+                          <span className="font-mono tabular-nums text-[11px] text-slate-500 w-28 shrink-0 hidden sm:inline">
+                            {p.start_date && p.end_date ? `${formatShortDate(p.start_date)}–${formatShortDate(p.end_date)}` : "—"}
+                          </span>
+                          <span className="font-mono tabular-nums text-[11px] font-semibold text-slate-700 w-12 shrink-0">
+                            {pFilled}/{pTasks.length}
+                          </span>
+                          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 shrink-0">
+                            <span className={`h-1.5 w-1.5 rounded-full ${dot}`} />
+                            <span>{p.status}</span>
+                          </span>
+                          <span className="text-[11px] text-slate-500 truncate min-w-0 flex-1 hidden md:inline">
+                            {p.sme_remarks || p.cam_feedback || (p.verified_by ? `by ${p.verified_by}` : "—")}
+                          </span>
+                        </div>
+                      );
+                    })}
+                </div>
+              </details>
+            )}
+          </div>
+
+          {/* Popup Footer: Save Draft + Submit directly inside the popup */}
+          <div className="px-4 sm:px-5 py-3 border-t border-slate-200 bg-white flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 shrink-0">
+            <span className="text-xs font-mono tabular-nums text-slate-500 font-medium">
+              {filledPeriodsCount}/{teachingPeriodsCount} topics
+            </span>
+            <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+              {isVerified ? (
+                <button
+                  type="button"
+                  onClick={() => setShowNewWeekModal(false)}
+                  className="h-9 px-4 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
+                >
+                  Close
+                </button>
+              ) : currentStatus === "Submitted" ? (
+                <>
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={handleUnlock}
+                    className="h-9 px-3.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-xs font-semibold text-amber-800 transition-colors inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  >
+                    <Edit2 className="h-3.5 w-3.5" />
+                    <span>Edit</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowNewWeekModal(false)}
+                    className="h-9 px-4 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
+                  >
+                    Close
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => setShowNewWeekModal(false)}
+                    className="h-9 px-3.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={async () => {
+                      const ok = await handleSavePlan("Draft");
+                      if (ok) setShowNewWeekModal(false);
+                    }}
+                    className="h-9 px-3.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition-colors inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  >
+                    <Save className="h-3.5 w-3.5" />
+                    <span>Save Draft</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={async () => {
+                      const ok = await handleSavePlan("Submitted", { skipBlankConfirm: true });
+                      if (ok) setShowNewWeekModal(false);
+                    }}
+                    className="h-9 px-4 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60 flex-1 sm:flex-initial"
+                  >
+                    {saving ? (
+                      <>
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        <span>Submitting…</span>
+                      </>
+                    ) : (
+                      <>
+                        <Send className="h-3.5 w-3.5" />
+                        <span>{submitLabel}</span>
+                      </>
+                    )}
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        </Dialog>
       )}
+
+      {/* Submit to SME Review Popup (current week + previous weeks) */}
+      <SubmitPlanModal
+        open={showSubmitModal}
+        onClose={() => setShowSubmitModal(false)}
+        onConfirm={handleConfirmSubmit}
+        submitting={saving}
+        weekNumber={selectedWeek}
+        classGroup={selectedClass}
+        subject={selectedSubject}
+        startDate={startDate}
+        endDate={endDate}
+        currentStatus={currentStatus}
+        tasks={dailyTasks}
+        previousPlans={matchingPlans}
+        parseTasks={parseSessionPlan}
+      />
 
       {/* ─── Plan View Popup (quick-view without loading into editor) ─── */}
       <PlanViewPopup
@@ -3339,17 +3514,17 @@ const PlanWrapStrip: React.FC<PlanWrapStripProps> = ({ wrap, isFutureWeek: futur
     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-px bg-slate-200 border border-slate-200 rounded-xl overflow-hidden">
       {cells.map(cell => (
         <div key={cell.label} className="bg-white px-3 py-2.5">
-          <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-400">{cell.label}</span>
+          <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">{cell.label}</span>
           <span className="block text-base font-black tabular-nums text-slate-900 leading-snug">{cell.value}</span>
-          <span className="block text-[10px] font-medium text-slate-400">{cell.sub}</span>
+          <span className="block text-[11px] font-medium text-slate-500">{cell.sub}</span>
         </div>
       ))}
       <div className="bg-white px-3 py-2.5">
-        <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-400">Completion</span>
+        <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Completion</span>
         {futureWeek ? (
           <>
-            <span className="block text-base font-black tabular-nums text-slate-400 leading-snug">—</span>
-            <span className="block text-[10px] font-medium text-slate-400">not started</span>
+            <span className="block text-base font-black tabular-nums text-slate-500 leading-snug">—</span>
+            <span className="block text-[11px] font-medium text-slate-500">not started</span>
           </>
         ) : (
           <>
@@ -3379,9 +3554,9 @@ const DayWiseScheduleTable: React.FC<DayWiseScheduleTableProps> = ({
   collapsed,
   onToggleDay
 }) => (
-  <Table className="w-full text-xs min-w-[720px]" containerClassName="max-h-[46vh]">
+  <Table className="w-full text-xs min-w-[720px]">
     <TableHeader>
-      <TableRow className="bg-white text-[10px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-200">
+      <TableRow className="bg-white text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200">
         <TableHead className="py-2 px-3 w-10 text-center">#</TableHead>
         <TableHead className="py-2 px-3 w-36">Period</TableHead>
         <TableHead className="py-2 px-3 w-24">Mode</TableHead>
@@ -3427,10 +3602,10 @@ const DayWiseScheduleTable: React.FC<DayWiseScheduleTableProps> = ({
                     {dayMeta ? (
                       <span className="text-[11px] font-semibold text-slate-500 whitespace-nowrap">{dayMeta}</span>
                     ) : (
-                      <span className="text-[11px] font-medium italic text-slate-400 whitespace-nowrap">Unscheduled</span>
+                      <span className="text-[11px] font-medium italic text-slate-500 whitespace-nowrap">Unscheduled</span>
                     )}
                     {camOrder && (
-                      <span className="text-[10px] font-medium text-slate-400 whitespace-nowrap">
+                      <span className="text-[11px] font-medium text-slate-500 whitespace-nowrap">
                         CAM order: {camOrder}
                       </span>
                     )}
@@ -3438,7 +3613,7 @@ const DayWiseScheduleTable: React.FC<DayWiseScheduleTableProps> = ({
 
                   <span className="flex items-center gap-2.5 shrink-0">
                     {group.isHoliday ? (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-rose-600 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-700 whitespace-nowrap">
                         <AlertCircle className="h-3 w-3" />
                         <span>Holiday</span>
                       </span>
@@ -3459,13 +3634,13 @@ const DayWiseScheduleTable: React.FC<DayWiseScheduleTableProps> = ({
                             style={{ width: `${Math.min(100, group.pct)}%` }}
                           />
                         </span>
-                        <span className="text-[10px] font-bold text-slate-400 tabular-nums w-8 text-right">
+                        <span className="text-[11px] font-bold text-slate-500 tabular-nums w-8 text-right">
                           {group.pct}%
                         </span>
                       </>
                       )
                     ) : (
-                      <span className="text-[11px] font-medium text-slate-400 whitespace-nowrap">No periods</span>
+                      <span className="text-[11px] font-medium text-slate-500 whitespace-nowrap">No periods</span>
                     )}
                   </span>
                 </button>
@@ -3482,17 +3657,17 @@ const DayWiseScheduleTable: React.FC<DayWiseScheduleTableProps> = ({
                 return (
                   <TableRow key={`${group.key}-${taskIdx}`} className={conducted && planned ? "bg-emerald-50/20" : ""}>
                     <TableCell className="py-2 px-3 text-center">
-                      <span className="text-[11px] font-bold tabular-nums text-slate-400">{taskIdx + 1}</span>
+                      <span className="text-[11px] font-bold tabular-nums text-slate-500">{taskIdx + 1}</span>
                     </TableCell>
                     <TableCell className="py-2 px-3">
                       <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700 text-[11px] whitespace-nowrap">
-                        <Clock className="h-3 w-3 text-slate-400 shrink-0" />
+                        <Clock className="h-3 w-3 text-slate-500 shrink-0" />
                         <span>{task.periodSlot || `Period ${taskIdx + 1}`}</span>
                       </span>
                     </TableCell>
                     <TableCell className="py-2 px-3">
                       {holidayRow ? (
-                        <span className="text-slate-400 italic text-[11px]">—</span>
+                        <span className="text-slate-500 italic text-[11px]">—</span>
                       ) : (
                         <span className="text-[11px] font-medium text-slate-500 whitespace-nowrap">
                           {task.teachingMode || "—"}
@@ -3500,18 +3675,18 @@ const DayWiseScheduleTable: React.FC<DayWiseScheduleTableProps> = ({
                       )}
                     </TableCell>
                     <TableCell className="py-2 px-3">
-                      <div className={`font-semibold ${planned ? "text-slate-800" : "text-slate-400 italic"}`}>
+                      <div className={`font-semibold ${planned ? "text-slate-800" : "text-slate-500 italic"}`}>
                         {planned ? task.topic : "No topic specified"}
                       </div>
                       {task.objectives && (
-                        <div className="text-[10.5px] text-slate-500 mt-0.5">{task.objectives}</div>
+                        <div className="text-[11px] text-slate-500 mt-0.5">{task.objectives}</div>
                       )}
                       {task.materialUrl && (
                         <a
                           href={task.materialUrl}
                           target="_blank"
                           rel="noreferrer noopener"
-                          className="inline-flex items-center gap-1 mt-0.5 text-[10.5px] font-bold text-amber-700 hover:underline"
+                          className="inline-flex items-center gap-1 mt-0.5 text-[11px] font-bold text-amber-700 hover:underline"
                         >
                           <ExternalLink className="h-2.5 w-2.5" />
                           <span>Material</span>
@@ -3519,26 +3694,60 @@ const DayWiseScheduleTable: React.FC<DayWiseScheduleTableProps> = ({
                       )}
                     </TableCell>
                     <TableCell className="py-2 px-3">
-                      {conducted && planned ? (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 whitespace-nowrap">
-                          <CheckCircle className="h-3 w-3" />
-                          <span>Conducted</span>
-                        </span>
-                      ) : planned ? (
-                        group.date && group.date > localTodayStr() ? (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500 whitespace-nowrap">
-                            <Clock className="h-3 w-3" />
-                            <span>Scheduled</span>
-                          </span>
-                        ) : (
+                      {(() => {
+                        const ds = task.deliveryStatus;
+                        if (holidayRow) {
+                          return <span className="text-rose-600 italic text-[11px]">Holiday</span>;
+                        }
+                        if (!planned) {
+                          return <span className="text-slate-500 italic text-[11px]">—</span>;
+                        }
+                        if (ds === "not_conducted") {
+                          return (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-[11px] font-bold text-rose-700 whitespace-nowrap">
+                              <AlertCircle className="h-3 w-3" />
+                              <span>Not Conducted</span>
+                            </span>
+                          );
+                        }
+                        if (ds === "with_changes") {
+                          return (
+                            <div>
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-800 whitespace-nowrap">
+                                <CheckCircle className="h-3 w-3" />
+                                <span>With Changes</span>
+                              </span>
+                              {task.actualTopic && task.actualTopic.toLowerCase().trim() !== String(task.topic || "").toLowerCase().trim() && (
+                                <div className="text-[11px] text-amber-900 font-medium mt-0.5">
+                                  Actual: {task.actualTopic}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        }
+                        if (ds === "as_planned" || conducted) {
+                          return (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-emerald-700 whitespace-nowrap">
+                              <CheckCircle className="h-3 w-3" />
+                              <span>As Planned</span>
+                            </span>
+                          );
+                        }
+                        if (group.date && group.date > localTodayStr()) {
+                          return (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500 whitespace-nowrap">
+                              <Clock className="h-3 w-3" />
+                              <span>Scheduled</span>
+                            </span>
+                          );
+                        }
+                        return (
                           <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 whitespace-nowrap">
                             <Clock className="h-3 w-3" />
                             <span>Pending</span>
                           </span>
-                        )
-                      ) : (
-                        <span className="text-slate-400 italic text-[11px]">—</span>
-                      )}
+                        );
+                      })()}
                       {/* The tracker row this verdict came from, so the evidence is visible. */}
                       {(() => {
                         const evidence = task.matchedTracker as any;
@@ -3548,7 +3757,7 @@ const DayWiseScheduleTable: React.FC<DayWiseScheduleTableProps> = ({
                           .filter(Boolean);
                         if (bits.length === 0) return null;
                         return (
-                          <div className="text-[10px] font-medium text-slate-400 mt-0.5 whitespace-nowrap">
+                          <div className="text-[11px] font-medium text-slate-500 mt-0.5 whitespace-nowrap">
                             {bits.join(" · ")}
                           </div>
                         );
@@ -3615,14 +3824,14 @@ const PlanQueueTabs: React.FC<{
           aria-pressed={isActive}
           aria-current={isActive ? "true" : undefined}
           onClick={() => onChange(tab.key)}
-          className={`px-3 py-2 min-h-[40px] rounded-lg text-[11px] font-bold whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
+          className={`px-3 py-2 min-h-[40px] rounded-lg text-[11px] font-bold whitespace-nowrap transition cursor-pointer inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
             isActive ? "bg-white text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"
           }`}
         >
           <span>{label}</span>
           <span
             aria-label={`${count} plans`}
-            className={`px-1.5 py-0.5 rounded-md text-[9.5px] font-black tabular-nums ${
+            className={`px-1.5 py-0.5 rounded-md text-[11px] font-black tabular-nums ${
               tab.key === "revision" && count > 0
                 ? "bg-rose-100 text-rose-700"
                 : tab.key === "pending" && count > 0
@@ -3643,8 +3852,8 @@ const PlanQueueTabs: React.FC<{
 const PlanReviewHistory: React.FC<{ entries: PlanReviewEntry[] }> = ({ entries }) => {
   if (!entries || entries.length === 0) {
     return (
-      <p className="text-[11px] text-slate-400 font-medium italic">
-        No review decisions recorded yet.
+      <p className="text-[11px] text-slate-500 font-medium italic">
+        No review decisions yet.
       </p>
     );
   }
@@ -3662,23 +3871,23 @@ const PlanReviewHistory: React.FC<{ entries: PlanReviewEntry[] }> = ({ entries }
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 flex-wrap">
                 <span
-                  className={`text-[10px] font-black uppercase tracking-wide ${
+                  className={`text-[11px] font-black uppercase tracking-wide ${
                     verified ? "text-emerald-700" : "text-rose-700"
                   }`}
                 >
                   {verified ? "Verified" : entry.status}
                 </span>
-                <span className="text-[10.5px] font-bold text-slate-600">
+                <span className="text-[11px] font-bold text-slate-600">
                   by {entry.actor_name || "Reviewer"}
                   {entry.actor_role ? ` (${entry.actor_role})` : ""}
                 </span>
                 {entry.created_at && (
-                  <span className="text-[10px] font-medium text-slate-400">
+                  <span className="text-[11px] font-medium text-slate-500">
                     {String(entry.created_at).slice(0, 10)}
                   </span>
                 )}
                 {entry.legacy && (
-                  <span className="px-1 py-0.5 rounded text-[9px] font-bold bg-slate-100 text-slate-500">
+                  <span className="px-1 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-500">
                     earlier decision
                   </span>
                 )}
@@ -3715,6 +3924,17 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
 }) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { slots, subjectsList, coursesList } = useApp();
+
+  const resolvePlanSubjectKind = (subject: string, classGroup?: string | null) => {
+    const cohort = parseCohort(classGroup || "");
+    const slot = findSlotForCohortSubject(slots, subject, classGroup, coursesList, subjectsList);
+    const slotLike = slot || {
+      department: cohort.courseName,
+      semester: cohort.semester ? `Semester ${cohort.semester}` : "",
+    };
+    return resolveSubjectKindBadge(subject, slotLike, subjectsList);
+  };
 
   // Filters
   const [selectedCollege, setSelectedCollege] = useState<string>(collegeId || "all");
@@ -4320,11 +4540,16 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
               "Teaching Mode": task.teachingMode || "—",
               "Tracker Conducted Status": group.isHoliday
                 ? "Holiday"
-                : task.conductedStatus === "Completed" || task.status === "Completed"
-                ? "Completed"
+                : task.deliveryStatus === "not_conducted"
+                ? "Not Conducted"
+                : task.deliveryStatus === "with_changes"
+                ? "With Changes"
+                : task.deliveryStatus === "as_planned" || task.conductedStatus === "Completed" || task.status === "Completed"
+                ? "As Planned"
                 : group.date && group.date > localTodayStr()
                 ? "Scheduled"
                 : "Pending",
+              "Actual Topic Conducted": task.actualTopic || "—",
               "Material Link": task.materialUrl || "—"
             });
           });
@@ -4360,7 +4585,7 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
                 </span>
               )}
               {collegeName && (
-                <span className="text-[11px] font-medium text-slate-400">
+                <span className="text-[11px] font-medium text-slate-500">
                   {collegeName}
                 </span>
               )}
@@ -4388,7 +4613,7 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
                   </span>
                 </>
               ) : (
-                <span className="text-slate-400 italic">no periods planned yet</span>
+                <span className="text-slate-500 italic">no periods planned yet</span>
               )}
             </p>
           </div>
@@ -4425,7 +4650,7 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
           <div className="flex flex-col lg:flex-row lg:items-center gap-3">
             <PlanQueueTabs active={activeTab} counts={queueCounts} onChange={setActiveTab} neutral={!isSME} />
             {/* Shortcut legend for every role (C-F20); SME keeps the fuller a/r keys. */}
-            <span className="inline-flex flex-wrap items-center gap-1 text-[10px] font-medium text-slate-500">
+            <span className="inline-flex flex-wrap items-center gap-1 text-[11px] font-medium text-slate-500">
               <kbd className="px-1 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono font-bold text-slate-600">j</kbd>/<kbd className="px-1 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono font-bold text-slate-600">k</kbd> move ·
               <kbd className="px-1 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono font-bold text-slate-600">Enter</kbd> open
               {isSME && (
@@ -4434,14 +4659,14 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
             </span>
 
             <div className="relative flex-1 min-w-[220px]">
-              <Search className="h-3.5 w-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <Search className="h-3.5 w-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
               <input
                 type="text"
                 aria-label="Search plans"
                 placeholder="Search plan ref, mentor, subject, cohort, topic or remark…"
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-8 py-2 bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl text-xs font-medium text-slate-800 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
+                className="w-full pl-9 pr-8 py-2 bg-sunken border border-slate-200 inset-shadow-well focus:bg-white rounded-xl text-xs font-medium text-slate-800 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
               />
               {searchQuery && (
                 <button
@@ -4474,14 +4699,14 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           {allColleges.length > 1 && (
             <div className="flex items-center gap-2">
-              <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                 Campus
               </label>
               <select
                 aria-label="Campus / College"
                 value={selectedCollege}
                 onChange={e => { setSelectedCollege(e.target.value); setSelectedWeek("all"); }}
-                className="w-auto min-w-[190px] px-2.5 py-1.5 bg-sunken dark:bg-[var(--surface-well)] border border-slate-200 dark:border-slate-800 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
+                className="w-auto min-w-[190px] px-2.5 py-1.5 bg-sunken border border-slate-200 inset-shadow-well focus:bg-white rounded-xl text-xs font-bold text-slate-800 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
               >
                 <option value="all">All Campuses</option>
                 {allColleges
@@ -4527,11 +4752,11 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
           <div className="py-12 text-center">
             {activeTab === "pending" ? (
               <>
-                <CheckCircle2 className="h-6 w-6 text-emerald-500 mx-auto mb-2" />
+                <CheckCircle2 className="h-6 w-6 text-emerald-600 mx-auto mb-2" />
                 <p className="text-xs font-black text-slate-700">
                   {isSME ? "Queue clear — nothing waiting on you." : "Nothing awaiting SME review."}
                 </p>
-                <p className="text-[11px] text-slate-400 font-medium">
+                <p className="text-[11px] text-slate-500 font-medium">
                   New submissions appear here the moment a mentor sends a plan.
                 </p>
               </>
@@ -4541,7 +4766,7 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
                 <p className="text-xs font-black text-slate-700">
                   {isSME ? "No plans need revision." : "No plans awaiting a mentor update."}
                 </p>
-                <p className="text-[11px] text-slate-400 font-medium">
+                <p className="text-[11px] text-slate-500 font-medium">
                   {isSME
                     ? "Plans you send back are pinned here until the mentor re-submits."
                     : "Plans the mentor has been asked to update appear here until they re-submit."}
@@ -4567,7 +4792,7 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
               <>
                 <FileSpreadsheet className="h-6 w-6 text-slate-300 mx-auto mb-2" />
                 <p className="text-xs font-black text-slate-700">No plans match these filters.</p>
-                <p className="text-[11px] text-slate-400 font-medium">
+                <p className="text-[11px] text-slate-500 font-medium">
                   Try a different campus, week, or clear the search box.
                 </p>
               </>
@@ -4599,27 +4824,28 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
                     <h3 className="text-base font-black tracking-tight text-slate-900">
                       Week {inspectingPlan.week_number} Plan: {inspectingPlan.subject}
                     </h3>
+                    <SubjectKindBadgePill kind={resolvePlanSubjectKind(inspectingPlan.subject, inspectingPlan.class_group)} className="text-[11px] font-black" />
                     <button
                       type="button"
                       onClick={() => copyPlanRef(planRefs.get(inspectingPlan.id) || inspectingPlan.id)}
                       title="Copy plan reference"
                       aria-label={`Copy plan reference ${planRefs.get(inspectingPlan.id) || inspectingPlan.id}`}
-                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-white border border-slate-200 font-mono text-[10px] font-bold text-slate-600 hover:text-amber-700 cursor-pointer"
+                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-white border border-slate-200 font-mono text-[11px] font-bold text-slate-600 hover:text-amber-700 cursor-pointer"
                     >
                       <span>{planRefs.get(inspectingPlan.id) || inspectingPlan.id}</span>
                       {copiedRef === (planRefs.get(inspectingPlan.id) || inspectingPlan.id) ? (
-                        <Check className="h-2.5 w-2.5 text-emerald-600" />
+                        <Check className="h-2.5 w-2.5 text-emerald-700" />
                       ) : (
-                        <Copy className="h-2.5 w-2.5 text-slate-400" />
+                        <Copy className="h-2.5 w-2.5 text-slate-500" />
                       )}
                     </button>
                     <PlanStatusLabel status={inspectingPlan.status} />
                     {role === "cm" ? (
-                      <span className="text-[10px] font-bold text-amber-700">
+                      <span className="text-[11px] font-bold text-amber-700">
                         Can request changes
                       </span>
                     ) : isViewOnly && (
-                      <span className="text-[10px] font-bold text-slate-400">
+                      <span className="text-[11px] font-bold text-slate-500">
                         View only
                       </span>
                     )}
@@ -4650,23 +4876,23 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
               {/* ─── Plan meta: what was submitted, when, and by whom ─── */}
               <div className="flex flex-wrap gap-x-6 gap-y-2 rounded-xl border border-slate-200 bg-slate-50/60 px-4 py-3">
                 <div className="flex items-baseline gap-1.5">
-                  <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400">Unit</span>
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Unit</span>
                   <span className="text-[11px] font-bold text-slate-800">{inspectingPlan.unit || "Not set"}</span>
                 </div>
                 <div className="flex items-baseline gap-1.5">
-                  <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400">Submitted</span>
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Submitted</span>
                   <span className="text-[11px] font-bold text-slate-800">{formatSubmittedAt(inspectingPlan.submitted_at)}</span>
                 </div>
                 <div className="flex items-baseline gap-1.5">
-                  <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400">Revisions asked</span>
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Revisions asked</span>
                   <span className="text-[11px] font-bold text-slate-800">{inspectingPlan.revision_count ?? 0}</span>
                 </div>
                 <div className="flex items-baseline gap-1.5">
-                  <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400">Last reviewer</span>
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Last reviewer</span>
                   <span className="text-[11px] font-bold text-slate-800">{inspectingPlan.verified_by || "Not reviewed"}</span>
                 </div>
                 <div className="flex items-baseline gap-1.5">
-                  <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400">Material</span>
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Material</span>
                   {inspectingPlan.material_url ? (
                     <a
                       href={inspectingPlan.material_url}
@@ -4687,7 +4913,7 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-3">
                   {inspectingPlan.topics_planned && (
                     <div>
-                      <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      <div className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                         Topics planned
                       </div>
                       <p className="text-[12px] font-medium leading-relaxed text-slate-700 whitespace-pre-wrap break-words">
@@ -4697,7 +4923,7 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
                   )}
                   {inspectingPlan.learning_objectives && (
                     <div>
-                      <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      <div className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                         Learning objectives
                       </div>
                       <p className="text-[12px] font-medium leading-relaxed text-slate-700 whitespace-pre-wrap break-words">
@@ -4716,11 +4942,11 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
                 <div className="flex items-baseline justify-between gap-2 flex-wrap">
                   <h4 className="text-sm font-bold tracking-tight text-slate-900">
                     Day-wise schedule
-                    <span className="ml-2 text-[11px] font-medium text-slate-400">cross-checked with the academic tracker</span>
+                    <span className="ml-2 text-[11px] font-medium text-slate-500">cross-checked with the academic tracker</span>
                   </h4>
                   {inspectionGroups.length > 1 && (
-                    <span className="text-[10px] font-medium text-slate-400">
-                      Click a day to collapse
+                    <span className="text-[11px] font-medium text-slate-500">
+                      Tap day to collapse
                     </span>
                   )}
                 </div>
@@ -4729,7 +4955,7 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
                   <div className="border border-dashed border-slate-200 rounded-xl p-8 text-center">
                     <CalendarDays className="h-7 w-7 text-slate-300 mx-auto mb-2" />
                     <p className="text-xs font-bold text-slate-500">No periods planned for this week.</p>
-                    <p className="text-[11px] text-slate-400 mt-0.5">
+                    <p className="text-[11px] text-slate-500 mt-0.5">
                       The mentor has not filled any topic for this week yet.
                     </p>
                   </div>
@@ -4747,14 +4973,14 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
               {/* Remarks & Verification Details */}
               {(inspectingPlan.sme_remarks || inspectingPlan.cam_feedback) && (
                 <div>
-                  <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     {isSME ? "SME remarks & feedback" : "Remarks & feedback"}
                   </span>
                   <p className="mt-1 whitespace-pre-wrap text-[12px] font-medium leading-relaxed text-slate-700">
                     {inspectingPlan.sme_remarks || inspectingPlan.cam_feedback}
                   </p>
                   {inspectingPlan.verified_by && (
-                    <span className="mt-1 block text-[10px] font-medium text-slate-400">
+                    <span className="mt-1 block text-[11px] font-medium text-slate-500">
                       Reviewed by {inspectingPlan.verified_by} on {inspectingPlan.verified_at}
                     </span>
                   )}
@@ -4763,7 +4989,7 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
 
               {/* Attributable decision trail */}
               <div>
-                <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
+                <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">
                   Review history
                 </span>
                 <PlanReviewHistory entries={inspectingPlan.review_history || []} />
@@ -4772,7 +4998,7 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
 
             {/* Modal Footer */}
             <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 px-4 sm:px-6 py-3.5 border-t border-slate-100 bg-white">
-              <span className="font-mono text-[10px] font-bold text-slate-400">{planRefs.get(inspectingPlan.id) || inspectingPlan.id}</span>
+              <span className="font-mono text-[11px] font-bold text-slate-500">{planRefs.get(inspectingPlan.id) || inspectingPlan.id}</span>
               <div className="flex items-center gap-2">
                 {role === "cm" && planQueueBucket(inspectingPlan.status) !== "draft" && inspectingPlan.status !== "Verified" && (
                   <button
@@ -4788,7 +5014,7 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
                   <button
                     type="button"
                     onClick={() => openReviewPanel(inspectingPlan)}
-                    className="px-4 py-2 min-h-[40px] rounded-xl bg-zinc-900 hover:bg-zinc-900 text-white text-xs font-black transition-colors cursor-pointer flex items-center gap-1.5"
+                    className="px-4 py-2 min-h-[40px] rounded-xl bg-slate-900 hover:bg-slate-900 text-white text-xs font-black transition-colors cursor-pointer flex items-center gap-1.5"
                   >
                     <ShieldCheck className="h-4 w-4" />
                     <span>Review &amp; decide</span>
@@ -4821,9 +5047,10 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
                 <h3 className="text-sm font-black tracking-tight text-slate-900">
                   Request changes — Week {cmRequestPlan.week_number} plan
                 </h3>
-                <p className="text-xs text-slate-500 font-medium mt-0.5">
-                  Faculty: {cmRequestPlan.mentor_name} • {cmRequestPlan.subject} •{" "}
-                  {planRefs.get(cmRequestPlan.id) || cmRequestPlan.id}
+                <p className="text-xs text-slate-500 font-medium mt-0.5 flex items-center gap-1.5 flex-wrap">
+                  <span>Faculty: {cmRequestPlan.mentor_name} • {cmRequestPlan.subject}</span>
+                  <SubjectKindBadgePill kind={resolvePlanSubjectKind(cmRequestPlan.subject, cmRequestPlan.class_group)} />
+                  <span>• {planRefs.get(cmRequestPlan.id) || cmRequestPlan.id}</span>
                 </p>
               </div>
               <button
@@ -4844,7 +5071,7 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
 
             {(cmRequestPlan.sme_remarks || cmRequestPlan.cam_feedback) && (
               <div>
-                <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">
                   Previous remarks &amp; feedback
                 </span>
                 <p className="mt-1 whitespace-pre-wrap text-[12px] font-medium leading-relaxed text-slate-700">
@@ -4855,9 +5082,9 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
 
             <div>
               <label htmlFor="cm-request-remarks" className="block text-xs font-bold text-slate-700 mb-1">
-                What update is needed? <span aria-hidden="true" className="text-rose-600">*</span>
+                What update is needed? <span aria-hidden="true" className="text-rose-700">*</span>
               </label>
-              <p id="cm-request-help" className="text-[10.5px] text-slate-600 font-medium mb-1.5">
+              <p id="cm-request-help" className="text-[11px] text-slate-600 font-medium mb-1.5">
                 Required — the mentor sees this note when the plan is sent back.
               </p>
               <textarea
@@ -4869,7 +5096,7 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
                 placeholder="Explain what the mentor should update..."
                 value={cmFeedbackInput}
                 onChange={e => setCmFeedbackInput(e.target.value)}
-                className={`w-full p-3 bg-sunken inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl text-xs text-slate-800 outline-none focus:ring-1 focus:ring-rose-400 border ${cmRequestError ? "border-rose-400" : "border-slate-200"}`}
+                className={`w-full p-3 bg-sunken inset-shadow-well focus:bg-white rounded-xl text-xs text-slate-800 outline-none focus:ring-1 focus:ring-rose-400 border ${cmRequestError ? "border-rose-400" : "border-slate-200"}`}
               />
             </div>
 
@@ -4880,7 +5107,7 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
             )}
 
             <div>
-              <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
+              <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">
                 Review history
               </span>
               <PlanReviewHistory entries={cmRequestPlan.review_history || []} />
@@ -4930,9 +5157,10 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
                   <p className="text-xs text-slate-500 font-medium">
                     Faculty: {selectedPlanForReview.mentor_name} • Week {selectedPlanForReview.week_number} •{" "}
                     {selectedPlanForReview.subject}
-                    {(selectedPlanForReview.subject_type || "Academic") === "Skill" && (
-                      <span className="ml-1.5 px-1.5 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 text-[9.5px] font-black uppercase">Skill</span>
-                    )}
+                    <SubjectKindBadgePill
+                      kind={resolvePlanSubjectKind(selectedPlanForReview.subject, selectedPlanForReview.class_group)}
+                      className="ml-1.5 text-[11px] font-black"
+                    />
                   </p>
                 </div>
                 <button
@@ -4949,31 +5177,31 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
                 {/* Current status + plan meta, one quiet row */}
                 <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1.5">
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400">Status</span>
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Status</span>
                     <PlanStatusLabel status={selectedPlanForReview.status} />
                   </span>
                   <span className="inline-flex items-baseline gap-1.5">
-                    <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400">Ref</span>
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Ref</span>
                     <span className="font-mono text-[11px] font-bold text-slate-800">{planRefs.get(selectedPlanForReview.id) || selectedPlanForReview.id}</span>
                   </span>
                   <span className="inline-flex items-baseline gap-1.5">
-                    <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400">Submitted</span>
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Submitted</span>
                     <span className="text-[11px] font-bold text-slate-800">{formatSubmittedAt(selectedPlanForReview.submitted_at)}</span>
                   </span>
                   <span className="inline-flex items-baseline gap-1.5">
-                    <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400">Revisions</span>
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Revisions</span>
                     <span className="text-[11px] font-bold text-slate-800">{selectedPlanForReview.revision_count ?? 0}</span>
                   </span>
                   <span className="inline-flex items-baseline gap-1.5">
-                    <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400">Unit</span>
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Unit</span>
                     <span className="text-[11px] font-bold text-slate-800">{selectedPlanForReview.unit || "Not set"}</span>
                   </span>
                   <span className="inline-flex items-baseline gap-1.5">
-                    <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-500">Last reviewer</span>
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Last reviewer</span>
                     <span className="text-[11px] font-bold text-slate-800">{selectedPlanForReview.verified_by || "Not reviewed"}</span>
                   </span>
                   <span className="inline-flex items-baseline gap-1.5">
-                    <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-500">Material</span>
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Material</span>
                     {selectedPlanForReview.material_url ? (
                       <a
                         href={selectedPlanForReview.material_url}
@@ -4994,7 +5222,7 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
                   <div className="mb-3 grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-3">
                     {selectedPlanForReview.topics_planned && (
                       <div>
-                        <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                        <div className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                           Topics planned
                         </div>
                         <p className="text-[12px] font-medium leading-relaxed text-slate-700 whitespace-pre-wrap break-words">
@@ -5004,7 +5232,7 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
                     )}
                     {selectedPlanForReview.learning_objectives && (
                       <div>
-                        <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                        <div className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                           Learning objectives
                         </div>
                         <p className="text-[12px] font-medium leading-relaxed text-slate-700 whitespace-pre-wrap break-words">
@@ -5019,8 +5247,8 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
                 {reviewGroups.length === 0 ? (
                   <div className="mt-3 border border-dashed border-slate-200 rounded-xl p-6 text-center">
                     <CalendarDays className="h-6 w-6 text-slate-300 mx-auto mb-2" />
-                    <p className="text-xs font-bold text-slate-500">No periods in this plan yet.</p>
-                    <p className="text-[11px] text-slate-400 mt-0.5">The mentor has not added sessions for this week.</p>
+                    <p className="text-xs font-bold text-slate-500">No periods yet.</p>
+                    <p className="text-[11px] text-slate-500 mt-0.5">The mentor has not added sessions for this week.</p>
                   </div>
                 ) : (
                   <div className="mt-3 border border-slate-200 rounded-xl overflow-hidden">
@@ -5037,7 +5265,7 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
                       {selectedPlanForReview.sme_remarks || selectedPlanForReview.cam_feedback}
                     </p>
                     {selectedPlanForReview.verified_by && (
-                      <span className="mt-1 block text-[10px] font-medium text-slate-600">
+                      <span className="mt-1 block text-[11px] font-medium text-slate-600">
                         Reviewed by {selectedPlanForReview.verified_by} on {formatDateOnly(selectedPlanForReview.verified_at)}
                       </span>
                     )}
@@ -5051,10 +5279,10 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
               <div className="p-4 sm:p-6 space-y-4 overflow-y-auto">
               <div>
                 <label htmlFor="sme-review-remarks" className="block text-xs font-bold text-slate-700 mb-1">
-                  Remarks <span aria-hidden="true" className="text-rose-600">*</span>
+                  Remarks <span aria-hidden="true" className="text-rose-700">*</span>
                   <span className="ml-1 font-medium text-slate-500">(required to request a revision)</span>
                 </label>
-                <p id="remarks-help" className="text-[10.5px] text-slate-600 font-medium mb-1.5">
+                <p id="remarks-help" className="text-[11px] text-slate-600 font-medium mb-1.5">
                   {(selectedPlanForReview.subject_type || "Academic") === "Skill"
                     ? "Required to request a revision and to verify a skill plan. Optional otherwise."
                     : "Required to request a revision. Optional when verifying."}
@@ -5068,7 +5296,7 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
                   placeholder="Write your remarks, feedback, or approval note..."
                   value={feedbackInput}
                   onChange={e => setFeedbackInput(e.target.value)}
-                  className={`w-full p-3 bg-sunken inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl text-xs text-slate-800 outline-none focus:ring-1 focus:ring-amber-400 border ${reviewError ? "border-rose-400" : "border-slate-200"}`}
+                  className={`w-full p-3 bg-sunken inset-shadow-well focus:bg-white rounded-xl text-xs text-slate-800 outline-none focus:ring-1 focus:ring-amber-400 border ${reviewError ? "border-rose-400" : "border-slate-200"}`}
                 />
               </div>
 
@@ -5103,7 +5331,7 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
                         Not Cleared
                       </button>
                     </div>
-                    <p className="text-[10.5px] text-slate-400 mt-1.5 font-medium">
+                    <p className="text-[11px] text-slate-500 mt-1.5 font-medium">
                       The skill verdict you choose is recorded together with your plan decision.
                     </p>
                   </div>
@@ -5121,7 +5349,7 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
                       <ShieldCheck className="h-3.5 w-3.5" />
                       <span>{submittingReview ? "Saving…" : "Verify plan"}</span>
                     </button>
-                    <p className="text-[10.5px] text-slate-600 font-medium -mt-1">
+                    <p className="text-[11px] text-slate-600 font-medium -mt-1">
                       Locks {planRefs.get(selectedPlanForReview.id) || selectedPlanForReview.id} as Verified. The mentor cannot edit it afterwards.
                     </p>
                     <button
@@ -5133,7 +5361,7 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
                       <AlertCircle className="h-3.5 w-3.5" />
                       <span>{submittingReview ? "Saving…" : "Request revision"}</span>
                     </button>
-                    <p className="text-[10.5px] text-slate-600 font-medium -mt-1">
+                    <p className="text-[11px] text-slate-600 font-medium -mt-1">
                       Sends the plan back to the mentor with your remarks. The mentor must address them, then re-submit.
                     </p>
                   </div>
@@ -5146,7 +5374,7 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
                 )}
 
                 <div>
-                  <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
+                  <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">
                     Review history
                   </span>
                   <PlanReviewHistory entries={selectedPlanForReview.review_history || []} />

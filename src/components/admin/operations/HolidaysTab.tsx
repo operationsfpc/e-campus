@@ -225,7 +225,7 @@ export const HolidaysTab: React.FC<HolidaysTabProps> = ({
               const targetCampus = colleges.find(c => c.id === hol.college_id)?.name || "All Campuses";
               return (
                 <TableRow key={hol.id}>
-                  <TableCell className="font-bold text-gray-900">{hol.title}</TableCell>
+                  <TableCell className="font-bold text-slate-900">{hol.title}</TableCell>
                   <TableCell className="font-semibold text-amber-500">{hol.date}</TableCell>
                   <TableCell>
                     <Badge variant="secondary">{hol.type}</Badge>

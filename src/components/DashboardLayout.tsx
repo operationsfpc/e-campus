@@ -134,7 +134,6 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
     lastSyncTime,
     logout
   } = useApp();
-  // ROLE_UI_AUDIT C3: toasts replace the old blocking alert() calls.
   const { toast: showToast } = useToast();
 
   const [isManualRefreshing, setIsManualRefreshing] = useState(false);
@@ -285,7 +284,7 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
       }
     } catch (err: any) {
       console.warn("[Notifications] Activation error:", err);
-      showToast("An error occurred while enabling notifications. Please try again.", "error");
+      showToast("Notifications error. Try again.", "error");
     } finally {
       setIsActivatingPush(false);
     }
@@ -599,7 +598,7 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
     setPassSuccess("");
 
     if (!currentPassword) {
-      setPassError("Please enter your current password.");
+      setPassError("Enter current password.");
       return;
     }
     if (!newPassword || newPassword.trim().length < 6) {
@@ -867,7 +866,7 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
   }
 
   return (
-    <div className="h-dvh flex flex-col font-sans bg-warm-canvas text-gray-800 transition-colors duration-200 overflow-hidden relative">
+    <div className="min-h-dvh flex flex-col font-sans bg-warm-canvas text-slate-800 transition-colors duration-200 overflow-x-clip relative">
       {!isFirstLoginRequired && <>
       <QueryPrefetcher />
       {/* Data-load failure retry banner — names the actual cause. The blanket
@@ -893,7 +892,7 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
 
       {/* Floating Application-Style Notification Permission Banner */}
       {showPromptBanner && devicePermission === "default" && (
-        <div className="sticky top-0 z-[65] w-full bg-slate-900 text-white px-4 py-2.5 shadow-md flex items-center justify-between gap-3 border-b border-slate-800 animate-fadeIn">
+        <div role="region" aria-label="Enable notifications" className="sticky top-0 z-[65] w-full bg-slate-900 text-white px-4 py-2.5 shadow-md flex items-center justify-between gap-3 border-b border-slate-800 animate-fadeIn">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="h-7 w-7 rounded-lg bg-amber-500/20 border border-amber-500/30 flex items-center justify-center shrink-0">
               <Bell className="h-4 w-4 text-amber-300" />
@@ -914,7 +913,7 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
             <button
               type="button"
               onClick={handleDismissPrompt}
-              className="px-2.5 py-1 text-slate-400 hover:text-white text-xs font-medium rounded-lg hover:bg-white/10 transition-colors cursor-pointer"
+              className="px-2.5 py-1 text-slate-200 hover:text-white text-xs font-semibold rounded-lg hover:bg-white/10 transition-colors cursor-pointer"
             >
               Later
             </button>
@@ -924,7 +923,7 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
 
       {/* Capped lists are a payload guard, not an outage: amber, dismissible, no retry. */}
       {!dataLoadError && displayCappedSections.length > 0 && !isCappedNoticeDismissed && (
-        <div className="sticky top-0 z-[60] w-full bg-amber-50/90 backdrop-blur-md border-b border-amber-200/60 px-4 py-2 flex items-center justify-center gap-3 transition-all shadow-xs">
+        <div role="region" aria-label="Workspace notices" className="sticky top-0 z-[60] w-full bg-amber-50/90 backdrop-blur-md border-b border-amber-200/60 px-4 py-2 flex items-center justify-center gap-3 transition-all shadow-xs">
           <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0" />
           <span className="text-xs font-semibold text-amber-900 tracking-tight" role="status">
             {describeCappedSections(cappedSections)}
@@ -942,21 +941,32 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
 
       {/* Top indeterminate sync progress line */}
       {isDataLoading && (
-        <div role="status" aria-live="polite" className="absolute top-0 left-0 right-0 h-0.5 z-50 overflow-hidden bg-slate-200 dark:bg-slate-800">
+        <div role="status" aria-live="polite" className="absolute top-0 left-0 right-0 h-0.5 z-50 overflow-hidden bg-slate-200">
           <span className="sr-only">Loading workspace data\u2026</span>
-          <div className="h-full bg-slate-900 dark:bg-slate-100 animate-pulse w-full" />
+          <div className="h-full bg-slate-900 animate-pulse w-full" />
         </div>
       )}
 
       {/* Global Header — one width and one surface for every role */}
-      <div className="relative w-[96%] sm:w-[94%] md:w-[92%] lg:w-[88%] xl:w-[85%] max-w-7xl mx-auto self-center mt-2.5 sm:mt-3 md:mt-3.5 z-30 shrink-0">
+      <div className="sticky top-2.5 sm:top-3 md:top-3.5 z-40 w-[96%] sm:w-[94%] md:w-[92%] lg:w-[88%] xl:w-[85%] max-w-7xl mx-auto self-center mt-2.5 sm:mt-3 md:mt-3.5 shrink-0">
         <header className="floating-header w-full px-3.5 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between transition-all rounded-2xl border border-slate-200/80 shadow-xs bg-white/95 backdrop-blur-md">
         {/* Left: Brand + Role Badge */}
         <div className="flex items-center gap-2.5 sm:gap-3.5 shrink-0">
+          <h1 className="sr-only">
+            {normalizeRoleValue(currentRole) === "mentor" && "Mentor Workspace"}
+            {normalizeRoleValue(currentRole) === "hr" && "HR Audit Portal"}
+            {normalizeRoleValue(currentRole) === "cm" && "CM Dashboard"}
+            {normalizeRoleValue(currentRole) === "kam" && "Key Account Manager"}
+            {normalizeRoleValue(currentRole) === "student" && "Student Portal"}
+            {normalizeRoleValue(currentRole) === "fee_manager" && "Fee Collections"}
+            {normalizeRoleValue(currentRole) === "sme" && "SME Evaluation Hub"}
+            {normalizeRoleValue(currentRole) === "L and D" && "L&D"}
+            {normalizeRoleValue(currentRole) === "admin" && "Super Admin Console"}
+          </h1>
           <img src="/E-Campus.png" alt="FACE Prep E-Campus Logo" className="h-7 sm:h-9 md:h-10 w-auto object-contain shrink-0 max-h-10" />
           {normalizeRoleValue(currentRole) !== "admin" && (
             <div className="hidden sm:flex items-center gap-2 border-l border-slate-200 pl-3">
-              <span className="px-2.5 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-[10px] text-slate-700 dark:text-slate-300 font-bold uppercase tracking-wider block truncate border border-slate-200/60 dark:border-slate-700">
+              <span className="px-2.5 py-0.5 rounded-lg bg-slate-100 text-[11px] text-slate-700 font-bold uppercase tracking-wider block truncate border border-slate-200/60">
                 {normalizeRoleValue(currentRole) === "mentor" && "Mentor Workspace"}
                 {normalizeRoleValue(currentRole) === "hr" && "HR Audit Portal"}
                 {normalizeRoleValue(currentRole) === "cm" && "CM Dashboard"}
@@ -964,7 +974,7 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
                 {normalizeRoleValue(currentRole) === "student" && "Student Portal"}
                 {normalizeRoleValue(currentRole) === "fee_manager" && "Fee Collections"}
                 {normalizeRoleValue(currentRole) === "sme" && "SME Evaluation Hub"}
-                {normalizeRoleValue(currentRole) === "L and D" && "Learning & Development (L&D)"}
+                {normalizeRoleValue(currentRole) === "L and D" && "L&D"}
               </span>
             </div>
           )}
@@ -977,7 +987,7 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
                 setRole("admin");
                 router.push("/admin/overview");
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-bold transition-all shadow-2xs cursor-pointer ml-1 animate-fadeIn shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-bold transition-all shadow-2xs cursor-pointer ml-1 animate-fadeIn shrink-0"
               title="Return to Super Admin Central Console"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
@@ -996,12 +1006,12 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
             onClick={handleManualRefresh}
             disabled={isManualRefreshing || isDataLoading}
             aria-label={isManualRefreshing || isDataLoading ? "Syncing data" : `Reload latest data — last synced ${lastSyncTime || "just now"}`}
-            className="relative flex items-center justify-center h-8.5 w-8.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 hover:bg-white dark:hover:bg-slate-700 transition-all cursor-pointer shadow-2xs disabled:opacity-70"
+            className="relative flex items-center justify-center h-8.5 w-8.5 rounded-xl bg-slate-50 border border-slate-200/80 hover:bg-white transition-all cursor-pointer shadow-2xs disabled:opacity-70"
             title={`Last synced ${lastSyncTime || "just now"} — click to reload latest data from server`}
           >
-            <RefreshCw className={`h-4 w-4 ${isManualRefreshing || isDataLoading ? "text-slate-900 dark:text-slate-100 animate-spin" : "text-slate-600 dark:text-slate-300"}`} />
+            <RefreshCw className={`h-4 w-4 ${isManualRefreshing || isDataLoading ? "text-slate-900 animate-spin" : "text-slate-600"}`} />
             {!isManualRefreshing && !isDataLoading && (
-              <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-emerald-500 border border-white dark:border-slate-900" aria-hidden="true" />
+              <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-emerald-500 border border-white" aria-hidden="true" />
             )}
           </button>
 
@@ -1012,14 +1022,14 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
               onClick={() => {
                 setShowNotifications((p) => !p);
               }}
-              className={`relative flex items-center justify-center h-8.5 w-8.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 hover:bg-white dark:hover:bg-slate-700 transition-all cursor-pointer shadow-2xs ${
-                hasUnread ? "ring-1 ring-amber-400/60 ring-offset-1 dark:ring-offset-slate-900 bg-amber-50 dark:bg-amber-950/30" : ""
+              className={`relative flex items-center justify-center h-8.5 w-8.5 rounded-xl bg-slate-50 border border-slate-200/80 hover:bg-white transition-all cursor-pointer shadow-2xs ${
+                hasUnread ? "ring-1 ring-amber-400/60 ring-offset-1 bg-amber-50" : ""
               } ${bellShake ? "animate-[wiggle_0.5s_ease-in-out]" : ""}`}
               title="Notifications"
             >
-              <Bell className={`h-4 w-4 ${hasUnread ? "text-amber-600 dark:text-amber-400" : "text-slate-600 dark:text-slate-300"} ${hasUnread ? "animate-pulse" : ""}`} />
+              <Bell className={`h-4 w-4 ${hasUnread ? "text-amber-600" : "text-slate-600"} ${hasUnread ? "animate-pulse" : ""}`} />
               {hasUnread && (
-                <span className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-rose-500 text-white text-[8.5px] font-black flex items-center justify-center border border-white dark:border-slate-900 shadow-xs">
+                <span className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-rose-500 text-white text-[8.5px] font-black flex items-center justify-center border border-white shadow-xs">
                   {unreadCount > 99 ? "99+" : unreadCount}
                 </span>
               )}
@@ -1027,18 +1037,18 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
 
             {/* Dropdown Panel */}
             {showNotifications && (
-              <div className="fixed inset-x-3 top-16 sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2.5 w-auto sm:w-[420px] max-w-none sm:max-w-[92vw] max-h-[75vh] sm:max-h-[70vh] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-card-lg z-[70] overflow-hidden flex flex-col animate-fadeIn">
+              <div className="fixed inset-x-3 top-16 sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2.5 w-auto sm:w-[420px] max-w-none sm:max-w-[92vw] max-h-[75vh] sm:max-h-[70vh] bg-white border border-slate-200 rounded-2xl shadow-card-lg z-[70] overflow-hidden flex flex-col animate-fadeIn">
               {/* Header */}
-              <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 flex items-center justify-between">
+              <div className="px-4 py-3 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <div className="h-8 w-8 rounded-xl bg-slate-900 dark:bg-slate-800 flex items-center justify-center shadow-xs">
+                  <div className="h-8 w-8 rounded-xl bg-slate-900 flex items-center justify-center shadow-xs">
                     <MessageSquare className="h-4 w-4 text-white" />
                   </div>
                   <div>
-                    <p className="text-[11px] font-black text-slate-800 dark:text-white tracking-tight">
+                    <p className="text-[11px] font-black text-slate-800 tracking-tight">
                       Notifications
                     </p>
-                    <p className="text-[9px] text-slate-400 font-medium">
+                    <p className="text-[11px] text-slate-500 font-medium">
                       {hasUnread
                         ? `${unreadCount} unread · ${notifications.length} total`
                         : `${notifications.length} notifications`}
@@ -1051,16 +1061,16 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
                     onClick={() => {
                       notificationsQuery.refetch();
                     }}
-                    className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                    className="p-1.5 rounded-lg hover:bg-slate-100 transition-colors"
                     title="Refresh"
                   >
-                    <RefreshCw className={`h-3.5 w-3.5 text-slate-500 dark:text-slate-400 ${notificationsLoading ? "animate-spin" : ""}`} />
+                    <RefreshCw className={`h-3.5 w-3.5 text-slate-500 ${notificationsLoading ? "animate-spin" : ""}`} />
                   </button>
                   {hasUnread && (
                     <button
                       type="button"
                       onClick={clearAllNotifs}
-                      className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 text-[9px] font-bold hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+                      className="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-slate-800 text-[11px] font-bold hover:bg-slate-200 transition-colors"
                     >
                       Mark all read
                     </button>
@@ -1069,14 +1079,14 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
               </div>
 
               {/* Device Notification Status & Test Alert Bar */}
-              <div className="px-3.5 py-2 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 text-[11px]">
+              <div className="px-3.5 py-2 bg-slate-50 border-b border-slate-100 flex items-center justify-between gap-2 text-[11px]">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <span
                     className={`h-2 w-2 rounded-full shrink-0 ${
                       devicePermission === "granted" ? "bg-emerald-500" : "bg-amber-400"
                     }`}
                   />
-                  <span className="font-semibold text-slate-700 dark:text-slate-200 truncate">
+                  <span className="font-semibold text-slate-700 truncate">
                     {devicePermission === "granted"
                       ? "Device Alerts Active"
                       : devicePermission === "denied"
@@ -1088,7 +1098,7 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
                   <button
                     type="button"
                     onClick={handleSendTestNotification}
-                    className="px-2 py-0.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 dark:bg-zinc-900/40 dark:text-amber-300 font-bold text-[10px] transition-colors shrink-0 cursor-pointer"
+                    className="px-2 py-0.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 font-bold text-[11px] transition-colors shrink-0 cursor-pointer"
                     title="Send a sample notification to your OS lock screen / notification center"
                   >
                     Test Alert
@@ -1098,7 +1108,7 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
                     type="button"
                     onClick={handleEnableNotifications}
                     disabled={isActivatingPush}
-                    className="px-2 py-0.5 rounded-lg btn-gradient border border-amber-500/30 hover:border-amber-500/60 text-white font-bold text-[10px] transition-colors disabled:opacity-50 shrink-0 cursor-pointer"
+                    className="px-2 py-0.5 rounded-lg btn-gradient border border-amber-500/30 hover:border-amber-500/60 text-white font-bold text-[11px] transition-colors disabled:opacity-50 shrink-0 cursor-pointer"
                   >
                     {isActivatingPush ? "Enabling..." : "Enable"}
                   </button>
@@ -1108,36 +1118,36 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
               {/* List */}
               <div className="overflow-y-auto flex-1 max-h-[58vh]">
                 {notificationsLoading && notifications.length === 0 ? (
-                  <div className="px-4 py-10 flex flex-col items-center justify-center text-slate-400">
-                    <Loader2 className="h-6 w-6 animate-spin mb-2 text-slate-700 dark:text-slate-300" />
+                  <div className="px-4 py-10 flex flex-col items-center justify-center text-slate-500">
+                    <Loader2 className="h-6 w-6 animate-spin mb-2 text-slate-700" />
                     <p className="text-[11px] font-semibold">Loading notifications…</p>
                   </div>
                 ) : notifications.length === 0 ? (
                   <div className="px-4 py-12 flex flex-col items-center justify-center">
-                    <div className="h-14 w-14 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center mb-3">
-                      <Inbox className="h-6 w-6 text-slate-400" />
+                    <div className="h-14 w-14 rounded-2xl bg-slate-100 flex items-center justify-center mb-3">
+                      <Inbox className="h-6 w-6 text-slate-500" />
                     </div>
-                    <p className="text-xs font-bold text-slate-600 dark:text-slate-300">
+                    <p className="text-xs font-bold text-slate-600">
                       All caught up
                     </p>
-                    <p className="text-[10px] text-slate-400 mt-0.5 text-center max-w-[240px]">
+                    <p className="text-[11px] text-slate-500 mt-0.5 text-center max-w-[240px]">
                       You don't have any notifications yet. Reminders and activity will show here.
                     </p>
                   </div>
                 ) : (
-                    <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                    <div className="divide-y divide-slate-100">
                       {notifications.map((n) => {
                         const isRead = !!n.is_read;
                         const isActive = activeNotificationId === n.id;
                         const t = n.type || "info";
                         const accent =
                           t === "reminder"
-                            ? "bg-amber-50 dark:bg-amber-950/30 text-amber-600 dark:text-amber-400 border-amber-100 dark:border-amber-900/60"
+                            ? "bg-amber-50 text-amber-600 border-amber-100"
                             : t === "success"
-                            ? "bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400 border-emerald-100 dark:border-emerald-900/60"
+                            ? "bg-emerald-50 text-emerald-600 border-emerald-100"
                             : t === "warning" || t === "alert"
-                            ? "bg-rose-50 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400 border-rose-100 dark:border-rose-900/60"
-                            : "bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border-slate-200 dark:border-slate-700";
+                            ? "bg-rose-50 text-rose-600 border-rose-100"
+                            : "bg-slate-100 text-slate-800 border-slate-200";
                         const target = resolveNotificationTarget(n);
                         const Icon =
                           t === "reminder" ? Bell : t === "success" ? CheckCircle2 : t === "warning" ? AlertCircle : MessageSquare;
@@ -1148,8 +1158,8 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
                             onClick={() => handleNotificationClick(n)}
                             className={`group relative px-3.5 py-3 transition-all cursor-pointer ${
                               isRead
-                                ? "bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/60"
-                                : "bg-slate-50/80 dark:bg-slate-800/40 hover:bg-slate-100/70 dark:hover:bg-slate-800/70"
+                                ? "bg-white hover:bg-slate-50"
+                                : "bg-slate-50/80 hover:bg-slate-100/70"
                             } ${isActive ? "opacity-60" : ""}`}
                           >
                             {!isRead && (
@@ -1161,10 +1171,10 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
                               </div>
                               <div className="flex-1 min-w-0">
                                 <div className="flex items-start justify-between gap-2">
-                                  <p className={`text-[11px] font-black text-slate-800 dark:text-slate-100 leading-snug group-hover:text-slate-900 dark:group-hover:text-slate-100 transition-colors ${!isRead ? "text-slate-900 dark:text-white" : ""}`}>
+                                  <p className={`text-[11px] font-black text-slate-800 leading-snug group-hover:text-slate-900 transition-colors ${!isRead ? "text-slate-900" : ""}`}>
                                     {n.title || "Notification"}
                                   </p>
-                                  <span className="shrink-0 text-[9px] font-mono font-semibold text-slate-400">
+                                  <span className="shrink-0 text-[11px] font-mono font-semibold text-slate-500">
                                     {(() => {
                                       try {
                                         const d = new Date(n.created_at);
@@ -1184,7 +1194,7 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
                                     })()}
                                   </span>
                                 </div>
-                                <p className="mt-0.5 text-[10.5px] leading-snug text-slate-600 dark:text-slate-400 font-medium line-clamp-3">
+                                <p className="mt-0.5 text-[11px] leading-snug text-slate-600 font-medium line-clamp-3">
                                   {n.message}
                                 </p>
                                 <div className="mt-2.5 flex items-center justify-between gap-2 flex-wrap">
@@ -1201,7 +1211,7 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
                                         e.stopPropagation();
                                         markNotifRead(n.id);
                                       }}
-                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-[9px] font-bold transition-colors ml-auto"
+                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-bold transition-colors ml-auto"
                                       title="Mark as read without opening"
                                     >
                                       <Check className="h-3 w-3 text-emerald-600" />
@@ -1219,14 +1229,14 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
               </div>
 
               {/* Footer */}
-              <div className="px-4 py-2.5 border-t border-slate-100 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/50 flex items-center justify-between">
-                <p className="text-[9px] text-slate-400 font-medium">
+              <div className="px-4 py-2.5 border-t border-slate-100 bg-slate-50/50 flex items-center justify-between">
+                <p className="text-[11px] text-slate-500 font-medium">
                   Auto-refreshes every {hasUnread ? "15s" : "30s"}
                 </p>
                 <button
                   type="button"
                   onClick={() => setShowNotifications(false)}
-                  className="text-[9.5px] font-bold text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 px-2 py-1 rounded-md hover:bg-white dark:hover:bg-slate-800 transition-colors"
+                  className="text-[9.5px] font-bold text-slate-500 hover:text-slate-700 px-2 py-1 rounded-md hover:bg-white transition-colors"
                 >
                   Close
                 </button>
@@ -1268,9 +1278,9 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
     </div>
 
       {/* Main Workspace Dashboard Content */}
-      <main className="flex-grow flex flex-col relative overflow-hidden min-h-0">
+      <main className="flex-grow flex flex-col relative min-h-0">
         {/* Modern Dot Grid Background Pattern Overlay */}
-        <div className="absolute inset-0 bg-dotted-grid pointer-events-none opacity-25 dark:opacity-15 z-0" />
+        <div className="absolute inset-0 bg-dotted-grid pointer-events-none opacity-25 z-0" />
         {children}
 
         {/* Global Floating Feedback Button — clears the mobile bottom navigation */}
@@ -1282,10 +1292,10 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
                 setShowFeedbackModal(true);
                 setFeedbackModalTab("submit");
               }}
-              className="flex items-center gap-2 px-3.5 py-2.5 rounded-lg bg-slate-900 dark:bg-slate-800 text-white font-bold text-xs shadow-md hover:bg-slate-800 dark:hover:bg-slate-700 transition-all cursor-pointer border border-slate-700/50"
+              className="flex items-center gap-2 px-3.5 py-2.5 rounded-lg bg-slate-900 text-white font-bold text-xs shadow-md hover:bg-slate-800 transition-all cursor-pointer border border-slate-700/50"
               title="Report an Issue or Feedback"
             >
-              <AlertCircle className="h-4 w-4 text-slate-300 dark:text-slate-300" />
+              <AlertCircle className="h-4 w-4 text-slate-300" />
               <span className="hidden sm:inline">Report Issue / Feedback</span>
             </button>
           </div>
@@ -1302,22 +1312,22 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
           }}
           ariaLabel={isFirstLoginRequired ? "Password change required" : "Change password"}
           overlayClassName="bg-slate-950/60 backdrop-blur-sm"
-          panelClassName="max-w-md bg-white dark:bg-slate-900 p-6 space-y-0 max-h-[90vh] overflow-y-auto"
+          panelClassName="max-w-md bg-white p-6 space-y-0 max-h-[90vh] overflow-y-auto"
         >
             {/* Ambient Top Glow */}
-            <div className="absolute top-0 left-0 right-0 h-1 bg-slate-900 dark:bg-slate-100" />
+            <div className="absolute top-0 left-0 right-0 h-1 bg-slate-900" />
 
             {/* Modal Header */}
-            <div className="flex items-center justify-between pb-4 mb-5 border-b border-slate-100 dark:border-slate-800">
+            <div className="flex items-center justify-between pb-4 mb-5 border-b border-slate-100">
               <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-800 dark:text-slate-200 shadow-sm">
+                <div className="h-10 w-10 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-800 shadow-sm">
                   <ShieldCheck className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white tracking-tight">
+                  <h3 className="text-base font-bold text-slate-900 tracking-tight">
                     {isFirstLoginRequired ? "Password Change Required" : "Change Password"}
                   </h3>
-                  <p className="text-[11px] text-slate-400 font-medium">
+                  <p className="text-[11px] text-slate-500 font-medium">
                     {isFirstLoginRequired ? "First login security requirement" : "Update your account login security credentials"}
                   </p>
                 </div>
@@ -1328,7 +1338,7 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
                   onClick={() => setShowPasswordModal(false)}
                   disabled={isSavingPass || Boolean(passSuccess)}
                   aria-label="Close password dialog"
-                  className="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all cursor-pointer"
+                  className="p-1.5 rounded-xl text-slate-500 hover:text-slate-600 hover:bg-slate-100 transition-all cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -1337,8 +1347,8 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
 
             {/* Mandatory First Login Notice */}
             {isFirstLoginRequired && (
-              <div className="mb-4 p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/50 flex items-start gap-3 text-xs text-amber-800 dark:text-amber-300">
-                <Lock className="h-4 w-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+              <div className="mb-4 p-3.5 rounded-xl bg-amber-50 border border-amber-200 flex items-start gap-3 text-xs text-amber-800">
+                <Lock className="h-4 w-4 shrink-0 mt-0.5 text-amber-600" />
                 <div>
                   <p className="font-bold">First Login Security Requirement</p>
                   <p className="text-[11px] opacity-90 mt-0.5 leading-relaxed">
@@ -1350,14 +1360,14 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
 
             {/* Notifications */}
             {passError && (
-              <div className="mb-4 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/50 flex items-start gap-2.5 text-xs text-rose-600 dark:text-rose-400" role="alert">
+              <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 flex items-start gap-2.5 text-xs text-rose-600" role="alert">
                 <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
                 <span>{passError}</span>
               </div>
             )}
 
             {passSuccess && (
-              <div role="status" className="mb-4 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/50 flex items-start gap-2.5 text-xs text-emerald-600 dark:text-emerald-400">
+              <div role="status" className="mb-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-start gap-2.5 text-xs text-emerald-600">
                 <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
                 <span>{passSuccess}</span>
               </div>
@@ -1367,25 +1377,25 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
             <form onSubmit={handlePasswordSubmit} className="space-y-4">
               {/* Account Email (Read-only badge) */}
               <div>
-                <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">
+                <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">
                   Account Email
                 </label>
                 <input
                   type="email"
                   readOnly
                   value={currentUserEmail}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-100/70 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/60 text-xs font-mono font-semibold text-slate-600 dark:text-slate-300 cursor-not-allowed"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-100/70 border border-slate-200 text-xs font-mono font-semibold text-slate-600 cursor-not-allowed"
                   aria-label="Account Email"
                 />
               </div>
 
               {/* Current Password */}
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+                <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
                   Current Password
                 </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
                     <Lock className="h-3.5 w-3.5" />
                   </div>
                   <input
@@ -1394,13 +1404,13 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
                     value={currentPassword}
                     onChange={(e) => setCurrentPassword(e.target.value)}
                     placeholder="Enter current password"
-                    className="w-full pl-9 pr-10 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-400 focus:border-slate-700 transition-all"
+                    className="w-full pl-9 pr-10 py-2.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-400 focus:border-slate-700 transition-all"
                     aria-label="Current Password"
                   />
                   <button
                     type="button"
                     onClick={() => setShowCurrentPass((p) => !p)}
-                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
+                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-500 hover:text-slate-600 transition-colors"
                     aria-label="Show or hide current password"
                   >
                     {showCurrentPass ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
@@ -1410,11 +1420,11 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
 
               {/* New Password */}
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+                <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
                   New Password
                 </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
                     <KeyRound className="h-3.5 w-3.5" />
                   </div>
                   <input
@@ -1422,14 +1432,14 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
                     required
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="Enter new password (min. 6 chars)"
-                    className="w-full pl-9 pr-10 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-400 focus:border-slate-700 transition-all"
+                    placeholder="New password (min. 6 chars)"
+                    className="w-full pl-9 pr-10 py-2.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-400 focus:border-slate-700 transition-all"
                     aria-label="New Password"
                   />
                   <button
                     type="button"
                     onClick={() => setShowNewPass((p) => !p)}
-                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
+                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-500 hover:text-slate-600 transition-colors"
                     aria-label="Show or hide new password"
                   >
                     {showNewPass ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
@@ -1439,11 +1449,11 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
 
               {/* Confirm New Password */}
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+                <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
                   Confirm New Password
                 </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
                     <KeyRound className="h-3.5 w-3.5" />
                   </div>
                   <input
@@ -1452,13 +1462,13 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Confirm new password"
-                    className="w-full pl-9 pr-10 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-400 focus:border-slate-700 transition-all"
+                    className="w-full pl-9 pr-10 py-2.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-400 focus:border-slate-700 transition-all"
                     aria-label="Confirm New Password"
                   />
                   <button
                     type="button"
                     onClick={() => setShowConfirmPass((p) => !p)}
-                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
+                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-500 hover:text-slate-600 transition-colors"
                     aria-label="Show or hide confirm password"
                   >
                     {showConfirmPass ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
@@ -1473,7 +1483,7 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
                     type="button"
                     onClick={handleLogout}
                     disabled={isLoggingOut}
-                    className="flex-1 py-2.5 rounded-xl border border-rose-200 dark:border-rose-900/50 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-all cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-60 disabled:cursor-wait"
+                    className="flex-1 py-2.5 rounded-xl border border-rose-200 text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-all cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-60 disabled:cursor-wait"
                   >
                     {isLoggingOut
                       ? <span className="h-3.5 w-3.5 rounded-full border-2 border-rose-500 border-t-transparent animate-spin" />
@@ -1485,7 +1495,7 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
                     type="button"
                     onClick={() => setShowPasswordModal(false)}
                     disabled={isSavingPass || Boolean(passSuccess)}
-                    className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer"
+                    className="flex-1 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition-all cursor-pointer"
                   >
                     Cancel
                   </button>
@@ -1517,37 +1527,37 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
         }}
         ariaLabel="Support and feedback center"
         overlayClassName="bg-slate-950/60 backdrop-blur-sm"
-        panelClassName="max-w-xl bg-white dark:bg-slate-900 rounded-2xl p-0 space-y-0 overflow-hidden flex flex-col max-h-[90vh]"
+        panelClassName="max-w-xl bg-white rounded-2xl p-0 space-y-0 overflow-hidden flex flex-col max-h-[90vh]"
       >
             {/* Modal Header */}
-            <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-900">
+            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
               <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-xl bg-slate-900 dark:bg-slate-800 flex items-center justify-center text-white shadow-xs font-bold">
+                <div className="h-10 w-10 rounded-xl bg-slate-900 flex items-center justify-center text-white shadow-xs font-bold">
                   <AlertCircle className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-black text-slate-900 dark:text-white">Support & Feedback Center</h3>
-                  <p className="text-[11px] text-slate-400 font-medium">Report issues or track live status of your submitted tickets</p>
+                  <h3 className="text-base font-black text-slate-900">Support & Feedback Center</h3>
+                  <p className="text-[11px] text-slate-500 font-medium">Report issues or track live status of your submitted tickets</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setShowFeedbackModal(false)}
-                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all cursor-pointer"
+                className="p-1.5 rounded-xl text-slate-500 hover:text-slate-600 hover:bg-slate-100 transition-all cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
             {/* Navigation Tabs */}
-            <div className="flex border-b border-slate-100 dark:border-slate-800 px-6 pt-2 bg-slate-50/50 dark:bg-slate-900/50">
+            <div className="flex border-b border-slate-100 px-6 pt-2 bg-slate-50/50">
               <button
                 type="button"
                 onClick={() => setFeedbackModalTab("submit")}
                 className={`flex items-center gap-2 py-2.5 px-4 text-xs font-bold border-b-2 transition-all cursor-pointer ${
                   feedbackModalTab === "submit"
-                    ? "border-slate-900 text-slate-900 dark:border-white dark:text-white font-extrabold"
-                    : "border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+                    ? "border-slate-900 text-slate-900 font-extrabold"
+                    : "border-transparent text-slate-500 hover:text-slate-700"
                 }`}
               >
                 <Send className="h-3.5 w-3.5" />
@@ -1560,14 +1570,14 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
                 }}
                 className={`flex items-center gap-2 py-2.5 px-4 text-xs font-bold border-b-2 transition-all cursor-pointer ${
                   feedbackModalTab === "history"
-                    ? "border-slate-900 text-slate-900 dark:border-white dark:text-white font-extrabold"
-                    : "border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+                    ? "border-slate-900 text-slate-900 font-extrabold"
+                    : "border-transparent text-slate-500 hover:text-slate-700"
                 }`}
               >
                 <ClipboardList className="h-3.5 w-3.5" />
                 <span>My Submitted Issues</span>
                 {myFeedbackList.length > 0 && (
-                  <span className="px-1.5 py-0.2 rounded-full text-[10px] font-black bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200">
+                  <span className="px-1.5 py-0.2 rounded-full text-[11px] font-black bg-slate-200 text-slate-800">
                     {myFeedbackList.length}
                   </span>
                 )}
@@ -1622,24 +1632,24 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
                       setIsSubmittingFeedback(false);
                     }
                   }}
-                  className="space-y-4 text-xs font-semibold text-slate-700 dark:text-slate-200"
+                  className="space-y-4 text-xs font-semibold text-slate-700"
                 >
                   {/* Reporter context banner */}
                   {(() => {
                     const rep = getReporterDetails();
                     return (
-                      <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700 p-3 text-[11px] flex items-center justify-between gap-2 flex-wrap">
+                      <div className="rounded-xl bg-slate-50 border border-slate-100 p-3 text-[11px] flex items-center justify-between gap-2 flex-wrap">
                         <div className="flex items-center gap-2">
                           <User className="h-4 w-4 text-slate-500" />
-                          <span className="font-bold text-slate-800 dark:text-slate-200">
-                            Submitting as: <span className="text-slate-900 dark:text-white font-bold">{rep.userName || rep.userId}</span>
+                          <span className="font-bold text-slate-800">
+                            Submitting as: <span className="text-slate-900 font-bold">{rep.userName || rep.userId}</span>
                           </span>
-                          <span className="px-2 py-0.5 rounded-md bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-[10px] font-black uppercase text-slate-600 dark:text-slate-300">
+                          <span className="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[11px] font-black uppercase text-slate-600">
                             {rep.userRole}
                           </span>
                         </div>
                         {(rep.collegeName || rep.department) && (
-                          <div className="text-[10px] text-slate-400 font-medium truncate">
+                          <div className="text-[11px] text-slate-500 font-medium truncate">
                             {rep.collegeName} {rep.department ? `(${rep.department})` : ""}
                           </div>
                         )}
@@ -1652,7 +1662,7 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
                       <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Issue Category</label>
                       <select
                         name="type"
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] dark:border-slate-700 bg-sunken dark:bg-slate-800 text-xs font-bold focus:outline-none focus:border-slate-700"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white bg-sunken text-xs font-bold focus:outline-none focus:border-slate-700"
                         aria-label="Issue Category"
                       >
                         <option value="bug">Bug / Error Report</option>
@@ -1674,7 +1684,7 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
                         title="Enter a valid phone number (digits, +, spaces or dashes)"
                         defaultValue={getReporterDetails().contactInfo}
                         placeholder="e.g. +91 9876543210"
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] dark:border-slate-700 bg-sunken dark:bg-slate-800 text-xs outline-none focus:border-slate-700 font-medium"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white bg-sunken text-xs outline-none focus:border-slate-700 font-medium"
                         aria-label="Contact Phone (Optional)"
                       />
                     </div>
@@ -1687,19 +1697,19 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
                       name="title"
                       type="text"
                       placeholder="e.g. Date of birth is incorrect in my profile"
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] dark:border-slate-700 bg-sunken dark:bg-slate-800 text-xs outline-none focus:border-slate-700 font-bold"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white bg-sunken text-xs outline-none focus:border-slate-700 font-bold"
                       aria-label="Title / Summary"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Detailed Description</label>
+                    <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Description</label>
                     <textarea
                       required
                       name="description"
                       rows={4}
                       placeholder="Describe what happened, what needs correction, and any error message you encountered..."
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] dark:border-slate-700 bg-sunken dark:bg-slate-800 text-xs outline-none focus:border-slate-700 font-medium resize-none"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 inset-shadow-well focus:bg-white bg-sunken text-xs outline-none focus:border-slate-700 font-medium resize-none"
                       aria-label="Detailed Description"
                     />
                   </div>
@@ -1708,7 +1718,7 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
                     <button
                       type="button"
                       onClick={() => setShowFeedbackModal(false)}
-                      className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer"
+                      className="flex-1 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition-all cursor-pointer"
                     >
                       Cancel
                     </button>
@@ -1735,13 +1745,13 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
                 /* History Tab: Track status of submitted issues */
                 <div className="space-y-3">
                   <div className="flex items-center justify-between pb-1">
-                    <p className="text-xs font-bold text-slate-600 dark:text-slate-300">
+                    <p className="text-xs font-bold text-slate-600">
                       Your Reported Issues ({myFeedbackList.length})
                     </p>
                     <button
                       type="button"
                       onClick={() => myFeedbackQuery.refetch()}
-                      className="flex items-center gap-1 text-[11px] font-semibold text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white transition-colors cursor-pointer underline"
+                      className="flex items-center gap-1 text-[11px] font-semibold text-slate-700 hover:text-slate-900 transition-colors cursor-pointer underline"
                     >
                       <RefreshCw className={`h-3 w-3 ${myFeedbackLoading ? "animate-spin" : ""}`} />
                       <span>Refresh</span>
@@ -1749,15 +1759,15 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
                   </div>
 
                   {myFeedbackLoading ? (
-                    <div className="py-12 flex flex-col items-center justify-center text-slate-400">
-                      <Loader2 className="h-6 w-6 animate-spin text-slate-700 dark:text-slate-300 mb-2" />
+                    <div className="py-12 flex flex-col items-center justify-center text-slate-500">
+                      <Loader2 className="h-6 w-6 animate-spin text-slate-700 mb-2" />
                       <p className="text-xs font-semibold">Loading your issues...</p>
                     </div>
                   ) : myFeedbackList.length === 0 ? (
-                    <div className="py-12 text-center bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-700 p-6">
+                    <div className="py-12 text-center bg-slate-50 rounded-2xl border border-slate-100 p-6">
                       <MessageSquare className="h-10 w-10 text-slate-300 mx-auto mb-2" />
-                      <p className="text-xs font-bold text-slate-700 dark:text-slate-200">No issues submitted yet</p>
-                      <p className="text-[11px] text-slate-400 mt-1 max-w-xs mx-auto">
+                      <p className="text-xs font-bold text-slate-700">No issues submitted yet</p>
+                      <p className="text-[11px] text-slate-500 mt-1 max-w-xs mx-auto">
                         If you encounter bugs, broken features, or data discrepancies, report them using the form.
                       </p>
                       <button
@@ -1777,12 +1787,12 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
                         return (
                           <div
                             key={item.id}
-                            className="bg-white dark:bg-slate-800/80 border border-slate-100 dark:border-slate-700 rounded-2xl p-4 space-y-2.5 shadow-card"
+                            className="bg-white border border-slate-100 rounded-2xl p-4 space-y-2.5 shadow-card"
                           >
                             <div className="flex items-center justify-between gap-2 flex-wrap">
                               <div className="flex items-center gap-2">
                                 <span
-                                  className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider border ${
+                                  className={`px-2 py-0.5 rounded-md text-[11px] font-black uppercase tracking-wider border ${
                                     item.type === "bug"
                                       ? "bg-rose-50 text-rose-700 border-rose-200"
                                       : item.type === "feature"
@@ -1793,7 +1803,7 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
                                   {item.type || "issue"}
                                 </span>
                                 <span
-                                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider border ${
+                                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-black uppercase tracking-wider border ${
                                     isPending
                                       ? "bg-amber-50 text-amber-700 border-amber-300"
                                       : isResolved
@@ -1809,7 +1819,7 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
                                   {isPending ? "Pending Review" : item.status}
                                 </span>
                               </div>
-                              <span className="text-[10px] text-slate-400 font-medium">
+                              <span className="text-[11px] text-slate-500 font-medium">
                                 {item.created_at ? new Date(item.created_at).toLocaleString("en-IN", {
                                   day: "2-digit",
                                   month: "short",
@@ -1822,22 +1832,22 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
                             </div>
 
                             <div>
-                              <h4 className="text-xs font-black text-slate-900 dark:text-white">{item.title}</h4>
-                              <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-1 whitespace-pre-wrap font-medium">
+                              <h4 className="text-xs font-black text-slate-900">{item.title}</h4>
+                              <p className="text-[11px] text-slate-600 mt-1 whitespace-pre-wrap font-medium">
                                 {item.description}
                               </p>
                             </div>
 
                             {/* Admin Resolution Remarks */}
                             {(item.admin_notes || item.resolved_by) && (
-                              <div className="rounded-lg bg-emerald-50/90 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 p-2.5 space-y-1">
-                                <div className="flex items-center justify-between text-[11px] font-bold text-emerald-800 dark:text-emerald-300">
+                              <div className="rounded-lg bg-emerald-50/90 border border-emerald-200 p-2.5 space-y-1">
+                                <div className="flex items-center justify-between text-[11px] font-bold text-emerald-800">
                                   <span className="inline-flex items-center gap-1.5">
                                     <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
                                     Admin Response
                                   </span>
                                   {item.resolved_at && (
-                                    <span className="text-[9px] font-mono text-emerald-600 dark:text-emerald-400">
+                                    <span className="text-[11px] font-mono text-emerald-600">
                                       {new Date(item.resolved_at).toLocaleDateString("en-IN", {
                                         day: "2-digit",
                                         month: "short",
@@ -1846,11 +1856,11 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
                                     </span>
                                   )}
                                 </div>
-                                <p className="text-[11px] text-emerald-950 dark:text-emerald-100 font-medium whitespace-pre-wrap pl-5">
+                                <p className="text-[11px] text-emerald-950 font-medium whitespace-pre-wrap pl-5">
                                   {item.admin_notes || "Resolved by administration."}
                                 </p>
                                 {item.resolved_by && (
-                                  <p className="text-[9px] text-emerald-700 dark:text-emerald-400 pl-5">
+                                  <p className="text-[11px] text-emerald-700 pl-5">
                                     Handled by: <span className="font-semibold">{item.resolved_by}</span>
                                   </p>
                                 )}
@@ -1858,7 +1868,7 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
                             )}
 
                             {isPending && (
-                              <p className="text-[10px] text-slate-400 italic">
+                              <p className="text-[11px] text-slate-500 italic">
                                 Queued for administrator review. You will receive an in-app notification once addressed.
                               </p>
                             )}
@@ -1921,7 +1931,7 @@ export function ProfessionalLoader({ message }: { message?: string }) {
       <div className="flex flex-col items-center gap-3">
         <img src="/E-Campus.png" alt="FACE Prep E-Campus" className="h-9 w-auto object-contain" />
         <div className="flex items-center gap-2">
-          <Loader2 className="h-4 w-4 text-slate-700 dark:text-slate-300 animate-spin shrink-0" />
+          <Loader2 className="h-4 w-4 text-slate-700 animate-spin shrink-0" />
           <span
             className={`text-xs font-bold text-slate-500 transition-opacity duration-300 ${
               fade ? "opacity-0" : "opacity-100"

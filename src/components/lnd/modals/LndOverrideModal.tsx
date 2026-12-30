@@ -88,23 +88,23 @@ export default function LndOverrideModal({
         }}
         ariaLabel={editSession.id ? "Edit L&D session" : "Create L&D session"}
         overlayClassName="bg-slate-950/60 backdrop-blur-sm"
-        panelClassName="max-w-md rounded-2xl p-6 bg-white dark:bg-slate-900 max-h-[90vh]"
+        panelClassName="max-w-md rounded-2xl p-6 bg-white max-h-[90vh]"
       >
   
           <button
             onClick={setEditSession.bind(null, null)}
             aria-label="Close session editor"
-            className="absolute right-4 top-4 p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-slate-400 hover:text-slate-800 dark:hover:text-white transition-colors cursor-pointer"
+            className="absolute right-4 top-4 p-1.5 hover:bg-slate-100 rounded-xl text-slate-400 hover:text-slate-800 transition-colors cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
   
           <div className="overflow-y-auto max-h-[88dvh] overscroll-contain scroll-touch pr-2">
-            <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+            <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
               <div className="p-1.5 rounded-lg bg-amber-600/10 text-amber-600">
                 <Settings className="h-4.5 w-4.5" />
               </div>
-              <h3 className="text-sm font-black uppercase text-slate-900 dark:text-white tracking-wider">
+              <h3 className="text-sm font-black uppercase text-slate-900 tracking-wider">
                 {editSession.id ? "Manual Override L&D Session Session" : "Schedule New L&D Session Session"}
               </h3>
             </div>
@@ -143,7 +143,7 @@ export default function LndOverrideModal({
                 aria-label="Faculty Mentor"
                 value={editSession.mentorName}
                 disabled
-                className="w-full px-3 py-2 text-xs font-bold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-500 dark:text-slate-400"
+                className="w-full px-3 py-2 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl text-slate-500"
               />
             </div>
   
@@ -170,7 +170,7 @@ export default function LndOverrideModal({
   
             {/* Assigned SME */}
             <Select
-              label="Subject Matter Expert (SME)"
+              label="SME"
               value={editSession.smeId}
               onChange={(e) => setEditSession({ ...editSession, smeId: e.target.value })}
               options={smeOptions}
@@ -185,7 +185,7 @@ export default function LndOverrideModal({
                   aria-label="Date"
                   value={editSession.dateStr}
                   onChange={(e) => setEditSession({ ...editSession, dateStr: e.target.value })}
-                  className="w-full px-3 py-1.5 text-xs font-bold border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-600/30 focus:border-amber-600 cursor-pointer"
+                  className="w-full px-3 py-1.5 text-xs font-bold border border-slate-200 rounded-xl bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-600/30 focus:border-amber-600 cursor-pointer"
                 />
               </div>
   
@@ -207,7 +207,7 @@ export default function LndOverrideModal({
                   <button
                     type="button"
                     onClick={() => onReallocateSme(editSession)}
-                    className="text-xs font-black text-amber-600 dark:text-amber-400 hover:text-amber-700 flex items-center gap-1 cursor-pointer"
+                    className="text-xs font-black text-amber-600 hover:text-amber-700 flex items-center gap-1 cursor-pointer"
                   >
                     <RefreshCw className="h-3.5 w-3.5" /> Reallocate / Swap SME
                   </button>
@@ -246,7 +246,7 @@ export default function LndOverrideModal({
               <button
                 type="button"
                 onClick={setEditSession.bind(null, null)}
-                className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-bold cursor-pointer transition-colors"
+                className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold cursor-pointer transition-colors"
               >
                 Cancel
               </button>

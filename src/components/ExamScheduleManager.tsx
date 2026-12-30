@@ -562,7 +562,7 @@ export const ExamScheduleManager: React.FC<{
   // Auto-recalculate dates sequentially
   const handleAutoSequenceDates = () => {
     if (!batchStartDate) {
-      toast("Please pick a starting date first", "warning");
+      toast("Pick a starting date first", "warning");
       return;
     }
 
@@ -626,17 +626,17 @@ export const ExamScheduleManager: React.FC<{
 
   const validateTimetableDraft = (): boolean => {
     if (!batchExamName.trim()) {
-      toast("Please enter an exam title (e.g. CIA 1)", "warning");
+      toast("Enter an exam title (e.g. CIA 1)", "warning");
       return false;
     }
     if (!batchDept) {
-      toast("Please select a department", "warning");
+      toast("Select a department", "warning");
       return false;
     }
 
     const selectedToSchedule = subjectRows.filter((r) => r.included);
     if (selectedToSchedule.length === 0) {
-      toast("Please select at least one subject to schedule", "warning");
+      toast("Select at least one subject to schedule", "warning");
       return false;
     }
 
@@ -654,7 +654,7 @@ export const ExamScheduleManager: React.FC<{
       const eMin = parseTimeToMinutes(row.end_time);
 
       if (!sMin || !eMin) {
-        toast(`Please choose valid start and end times for ${row.subject_name}`, "warning");
+        toast(`Choose valid start/end times for ${row.subject_name}`, "warning");
         return false;
       }
       if (eMin <= sMin) {
@@ -679,15 +679,15 @@ export const ExamScheduleManager: React.FC<{
 
   const handleOpenTimetableStep = () => {
     if (!batchExamName.trim()) {
-      toast("Please enter an Exam Title", "warning");
+      toast("Enter an Exam Title", "warning");
       return;
     }
     if (!batchDept) {
-      toast("Please select a Department", "warning");
+      toast("Select a Department", "warning");
       return;
     }
     if (!batchStartDate) {
-      toast("Please pick a starting date", "warning");
+      toast("Pick a starting date", "warning");
       return;
     }
     if (formStep === 1) applyStartDateToRows(batchStartDate);
@@ -1024,7 +1024,7 @@ export const ExamScheduleManager: React.FC<{
   // Export CSV of Campus Exam Marksheets
   const handleExportMarksCSV = () => {
     if (filteredCampusMarks.length === 0) {
-      toast("No campus mark records found to export for the selected filter.", "warning");
+      toast("No marks to export.", "warning");
       return;
     }
     let csv = "Roll Number,Student Name,Department,Cohort,Exam Type,Subject Name,Subject Code,Exam Date,Marks Obtained,Max Marks,Percentage,Grade,Status,Evaluator Mentor,Remarks\n";
@@ -1054,7 +1054,7 @@ export const ExamScheduleManager: React.FC<{
       {!embedded ? (
         <div className="bg-white border border-slate-100 rounded-2xl p-5 md:p-6 shadow-card flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
-            <div className="h-11 w-11 rounded-2xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-amber-400 shadow-sm shrink-0">
+            <div className="h-11 w-11 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center text-amber-400 shadow-sm shrink-0">
               <Award className="h-6 w-6" />
             </div>
             <div>
@@ -1082,7 +1082,7 @@ export const ExamScheduleManager: React.FC<{
                 onClick={() => setActiveMainTab("schedules")}
                 className={`flex-1 sm:flex-initial px-3.5 py-1.5 text-xs rounded-lg transition-all cursor-pointer ${
                   activeMainTab === "schedules"
-                    ? "bg-zinc-900 text-white shadow-xs font-extrabold"
+                    ? "bg-slate-900 text-white shadow-xs font-extrabold"
                     : "text-slate-600 hover:text-slate-900 font-semibold"
                 }`}
               >
@@ -1093,7 +1093,7 @@ export const ExamScheduleManager: React.FC<{
                 onClick={() => setActiveMainTab("marks_registry")}
                 className={`flex-1 sm:flex-initial px-3.5 py-1.5 text-xs rounded-lg transition-all cursor-pointer ${
                   activeMainTab === "marks_registry"
-                    ? "bg-zinc-900 text-white shadow-xs font-extrabold"
+                    ? "bg-slate-900 text-white shadow-xs font-extrabold"
                     : "text-slate-600 hover:text-slate-900 font-semibold"
                 }`}
               >
@@ -1108,7 +1108,7 @@ export const ExamScheduleManager: React.FC<{
                   <button
                     type="button"
                     onClick={handleOpenCreateModal}
-                    className="inline-flex items-center justify-center gap-1.5 h-9 px-4 bg-zinc-900 hover:bg-zinc-800 text-white rounded-xl text-xs font-bold shadow-xs transition-all cursor-pointer active:scale-[0.98]"
+                    className="inline-flex items-center justify-center gap-1.5 h-9 px-4 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold shadow-xs transition-all cursor-pointer active:scale-[0.98]"
                   >
                     <Plus className="h-4 w-4 text-amber-400" />
                     <span>Schedule Timetable</span>
@@ -1164,7 +1164,7 @@ export const ExamScheduleManager: React.FC<{
                 onClick={() => setActiveMainTab("schedules")}
                 className={`flex-1 sm:flex-initial px-3.5 py-1.5 text-xs rounded-lg transition-all cursor-pointer ${
                   activeMainTab === "schedules"
-                    ? "bg-zinc-900 text-white shadow-xs font-extrabold"
+                    ? "bg-slate-900 text-white shadow-xs font-extrabold"
                     : "text-slate-600 hover:text-slate-900 font-semibold"
                 }`}
               >
@@ -1175,7 +1175,7 @@ export const ExamScheduleManager: React.FC<{
                 onClick={() => setActiveMainTab("marks_registry")}
                 className={`flex-1 sm:flex-initial px-3.5 py-1.5 text-xs rounded-lg transition-all cursor-pointer ${
                   activeMainTab === "marks_registry"
-                    ? "bg-zinc-900 text-white shadow-xs font-extrabold"
+                    ? "bg-slate-900 text-white shadow-xs font-extrabold"
                     : "text-slate-600 hover:text-slate-900 font-semibold"
                 }`}
               >
@@ -1204,7 +1204,7 @@ export const ExamScheduleManager: React.FC<{
                 <button
                   type="button"
                   onClick={handleOpenCreateModal}
-                  className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 bg-zinc-900 hover:bg-zinc-800 text-white rounded-xl text-xs font-bold shadow-xs transition-all cursor-pointer active:scale-[0.98]"
+                  className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold shadow-xs transition-all cursor-pointer active:scale-[0.98]"
                 >
                   <Plus className="h-4 w-4 text-amber-400" />
                   <span>Schedule Timetable</span>
@@ -1484,15 +1484,15 @@ export const ExamScheduleManager: React.FC<{
 
                     {/* Accordion Body: Mobile Cards (< md) */}
                     {isOpen && (
-                      <div className="block md:hidden divide-y divide-slate-100 dark:divide-slate-800 p-3 space-y-3">
+                      <div className="block md:hidden divide-y divide-slate-100 p-3 space-y-3">
                         {batch.slots.map((slot, sIdx) => {
                           const subObj = subjectsList.find(s => s.name?.toLowerCase().trim() === slot.subject_name?.toLowerCase().trim());
                           const subjectType = ((slot as any).subject_type || subObj?.type || "ACADEMIC").toUpperCase();
                           return (
-                            <div key={slot.id} className="p-3 bg-slate-50/70 dark:bg-slate-800/40 rounded-xl space-y-2 border border-slate-100 dark:border-slate-800">
+                            <div key={slot.id} className="p-3 bg-slate-50/70 rounded-xl space-y-2 border border-slate-100">
                               <div className="flex items-start justify-between gap-2">
                                 <div>
-                                  <span className="font-extrabold text-slate-900 dark:text-white text-xs block">{slot.subject_name}</span>
+                                  <span className="font-extrabold text-slate-900 text-xs block">{slot.subject_name}</span>
                                   {slot.subject_code && (
                                     <span className="text-[10px] text-slate-400 font-mono">{slot.subject_code}</span>
                                   )}
@@ -1507,7 +1507,7 @@ export const ExamScheduleManager: React.FC<{
                                   {subjectType}
                                 </span>
                               </div>
-                              <div className="flex flex-wrap items-center justify-between text-[11px] text-slate-600 dark:text-slate-300 gap-2 pt-1 border-t border-slate-200/50 dark:border-slate-700/50">
+                              <div className="flex flex-wrap items-center justify-between text-[11px] text-slate-600 gap-2 pt-1 border-t border-slate-200/50">
                                 <div className="flex items-center gap-1.5 font-bold">
                                   <Calendar className="h-3 w-3 text-amber-500 shrink-0" />
                                   <span>{slot.exam_date}</span>
@@ -1819,7 +1819,7 @@ export const ExamScheduleManager: React.FC<{
           {/* Student Exam Mark Submissions Table */}
           <div className="space-y-3">
             <div className="bg-white border border-slate-100 rounded-2xl shadow-card overflow-hidden">
-              <div className="overflow-x-auto max-h-[600px] scroll-touch">
+              <div className="overflow-x-auto">
                 <Table className="w-full text-left text-xs border-collapse min-w-[850px]">
                   <TableHeader className="bg-sunken text-slate-500 font-extrabold uppercase text-[10px] tracking-wider sticky top-0 border-b border-slate-200 z-10">
                     <TableRow>
@@ -1845,7 +1845,7 @@ export const ExamScheduleManager: React.FC<{
                     ) : filteredCampusMarks.length === 0 ? (
                       <TableRow>
                         <TableCell colSpan={9} className="p-12 text-center text-slate-400 italic">
-                          No evaluated exam marks found matching the criteria.
+                          No evaluated marks match.
                         </TableCell>
                       </TableRow>
                     ) : (
@@ -2058,7 +2058,7 @@ export const ExamScheduleManager: React.FC<{
                             onClick={() => setBatchExamName(preset)}
                             className={`px-2.5 py-1 rounded-lg text-[10.5px] font-bold transition-all cursor-pointer ${
                               batchExamName.trim().toLowerCase() === preset.toLowerCase()
-                                ? "bg-zinc-900 text-amber-400 border border-amber-500 shadow-2xs font-bold"
+                                ? "bg-slate-900 text-amber-400 border border-amber-500 shadow-2xs font-bold"
                                 : "bg-slate-100 hover:bg-slate-200 text-slate-600"
                             }`}
                           >
@@ -2223,7 +2223,7 @@ export const ExamScheduleManager: React.FC<{
 
                     {subjectRows.length === 0 ? (
                       <div className="p-8 text-center bg-slate-50 border border-dashed border-slate-200 rounded-xl space-y-2">
-                        <p className="text-xs font-bold text-slate-500">No subjects found for {batchDept}.</p>
+                        <p className="text-xs font-bold text-slate-500">No subjects for {batchDept}.</p>
                         <button
                           type="button"
                           onClick={handleAddSubjectRow}
@@ -2261,7 +2261,7 @@ export const ExamScheduleManager: React.FC<{
                                         <span
                                           className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-md border ${
                                             row.subject_type === "SKILL"
-                                              ? "bg-zinc-100 text-zinc-800 border-zinc-200"
+                                              ? "bg-slate-100 text-slate-800 border-slate-200"
                                               : row.subject_type === "LAB"
                                               ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                                               : row.subject_type === "GENERAL" || row.subject_type === "ELECTIVE"
@@ -2411,7 +2411,7 @@ export const ExamScheduleManager: React.FC<{
                     <button
                       type="button"
                         onClick={handleOpenTimetableStep}
-                      className="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white dark:bg-amber-500 dark:hover:bg-amber-400 dark:text-slate-950 rounded-xl text-xs font-bold shadow-sm flex items-center gap-1.5 cursor-pointer"
+                      className="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold shadow-sm flex items-center gap-1.5 cursor-pointer"
                     >
                       <span>Next: Build Timetable</span>
                       <ArrowRight className="h-4 w-4" />
@@ -2431,7 +2431,7 @@ export const ExamScheduleManager: React.FC<{
                       type="button"
                       onClick={handleReviewTimetable}
                       disabled={subjectRows.filter((r) => r.included).length === 0}
-                      className="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white dark:bg-amber-500 dark:hover:bg-amber-400 dark:text-slate-950 rounded-xl text-xs font-bold shadow-sm cursor-pointer disabled:opacity-50"
+                      className="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold shadow-sm cursor-pointer disabled:opacity-50"
                     >
                       Review timetable
                       <ArrowRight className="ml-1.5 inline h-4 w-4" />
@@ -2450,7 +2450,7 @@ export const ExamScheduleManager: React.FC<{
                     <button
                       type="submit"
                       disabled={isSubmitting || subjectRows.filter((r) => r.included).length === 0}
-                      className="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white dark:bg-amber-500 dark:hover:bg-amber-400 dark:text-slate-950 rounded-xl text-xs font-bold shadow-sm cursor-pointer disabled:opacity-50"
+                      className="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold shadow-sm cursor-pointer disabled:opacity-50"
                     >
                       {isSubmitting ? "Publishing Timetable..." : `Confirm & Publish ${subjectRows.filter((r) => r.included).length} Subjects`}
                     </button>

@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   autoFillWeekFromAnchor,
   cascadeRealignCycle,
-  getWeekBoundaries
+  getWeekBoundaries,
+  parseDayOrderSettings,
+  DEFAULT_DAY_ORDER_SETTINGS
 } from "@/lib/dailyConfigForm";
 
 describe("autoFillWeekFromAnchor", () => {
@@ -148,5 +150,75 @@ describe("cascadeRealignCycle", () => {
     expect(wednesday?.dayOrder).toBe("Day 5");
     expect(thursday?.dayOrder).toBe("Day 1"); // loops back to Day 1
     expect(friday?.dayOrder).toBe("Day 2");
+  });
+
+  it("preserves event and exam_day types when cascading day orders forward", () => {
+    const configsWithEventAndExam = [
+      { dateStr: "2026-11-16", day_type: "working", day_order: "Day 1" },
+      { dateStr: "2026-11-17", day_type: "holiday", day_order: "None" },
+      { dateStr: "2026-11-18", day_type: "event", day_order: "Day 3" },
+      { dateStr: "2026-11-19", day_type: "exam_day", day_order: "Day 4" },
+      { dateStr: "2026-11-20", day_type: "working", day_order: "Day 5" }
+    ];
+
+    const cascaded = cascadeRealignCycle(
+      "2026-11-17",
+      "holiday",
+      "None",
+      configsWithEventAndExam,
+      5,
+      weekDates
+    );
+
+    const wed = cascaded.find(c => c.dateStr === "2026-11-18");
+    const thu = cascaded.find(c => c.dateStr === "2026-11-19");
+    expect(wed?.dayType).toBe("event");
+    expect(wed?.dayOrder).toBe("Day 2");
+    expect(thu?.dayType).toBe("exam_day");
+    expect(thu?.dayOrder).toBe("Day 3");
+  });
+
+  it("respects skipSundays=false in autoFillWeekFromAnchor and cascadeRealignCycle", () => {
+    const filled = autoFillWeekFromAnchor(
+      weekDates,
+      [{ dateStr: "2026-11-16", day_type: "working", day_order: "Day 1" }],
+      5,
+      null,
+      undefined,
+      null,
+      false
+    );
+    expect(filled[5].dayType).toBe("working");
+    expect(filled[6].dayType).toBe("working");
+
+    const cascaded = cascadeRealignCycle(
+      "2026-11-20",
+      "working",
+      "Day 5",
+      [],
+      5,
+      ["2026-11-20", "2026-11-21", "2026-11-22"],
+      null,
+      false
+    );
+    expect(cascaded[1].dayType).toBe("working");
+    expect(cascaded[2].dayType).toBe("working");
+  });
+});
+
+describe("parseDayOrderSettings", () => {
+  it("returns all-true defaults for missing or corrupt values", () => {
+    expect(parseDayOrderSettings(null)).toEqual(DEFAULT_DAY_ORDER_SETTINGS);
+    expect(parseDayOrderSettings("{bad-json")).toEqual(DEFAULT_DAY_ORDER_SETTINGS);
+  });
+
+  it("parses JSON strings and preserves explicit false values", () => {
+    expect(
+      parseDayOrderSettings(JSON.stringify({ auto_advance: false, skip_sundays: false, cascade_subsequent: false }))
+    ).toEqual({
+      auto_advance: false,
+      skip_sundays: false,
+      cascade_subsequent: false
+    });
   });
 });

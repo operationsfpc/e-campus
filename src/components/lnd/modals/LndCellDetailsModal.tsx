@@ -40,23 +40,23 @@ export default function LndCellDetailsModal({
         }}
         ariaLabel={cellPopover ? `${cellPopover.day} ${cellPopover.timeSlot} mentors` : "Mentor availability"}
         overlayClassName="bg-slate-950/60 backdrop-blur-sm"
-        panelClassName="max-w-md rounded-2xl p-6 space-y-4 bg-white dark:bg-slate-900 max-h-[90vh]"
+        panelClassName="max-w-md rounded-2xl p-6 space-y-4 bg-white max-h-[90vh]"
       >
   
           <button
             onClick={setCellPopover.bind(null, null)}
             aria-label="Close mentor availability"
-            className="absolute right-4 top-4 p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-slate-400 hover:text-slate-800 dark:hover:text-white transition-colors cursor-pointer"
+            className="absolute right-4 top-4 p-1.5 hover:bg-slate-100 rounded-xl text-slate-400 hover:text-slate-800 transition-colors cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
   
-          <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+          <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
             <div className="p-1.5 rounded-lg bg-amber-600/10 text-amber-600">
               <Calendar className="h-4.5 w-4.5" />
             </div>
             <div>
-              <h3 className="text-sm font-black uppercase text-slate-900 dark:text-white tracking-wider">
+              <h3 className="text-sm font-black uppercase text-slate-900 tracking-wider">
                 {cellPopover.day} ({cellPopover.dateFormatted})
               </h3>
               <p className="text-[10px] text-slate-400 font-bold">{cellPopover.timeSlot}</p>
@@ -116,19 +116,19 @@ export default function LndCellDetailsModal({
                         toast(`${mentor.name} is busy teaching: ${statusObj.label} (${statusObj.group})`, "warning");
                       }
                     }}
-                    className={`flex items-center justify-between p-3 rounded-xl border text-xs font-bold cursor-pointer transition-all hover:bg-slate-50 dark:hover:bg-slate-800 ${isFree
-                      ? "bg-emerald-50/40 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300"
+                    className={`flex items-center justify-between p-3 rounded-xl border text-xs font-bold cursor-pointer transition-all hover:bg-slate-50 ${isFree
+                      ? "bg-emerald-50/40 border-emerald-200 text-emerald-800"
                       : isDemo
-                        ? "bg-amber-600/10 dark:bg-amber-600/20 border-amber-600/30 text-amber-600 dark:text-amber-400"
+                        ? "bg-amber-600/10 border-amber-600/30 text-amber-600"
                         : isPreview
-                          ? "bg-amber-50/30 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300"
+                          ? "bg-amber-50/30 border-amber-200 text-amber-700"
                           : isBlocked
                             ? "bg-amber-50/10 border-amber-100/50 text-amber-600/80 cursor-not-allowed"
-                            : "bg-slate-50/50 dark:bg-slate-800/40 border-slate-100 dark:border-slate-800 text-slate-400"
+                            : "bg-slate-50/50 border-slate-100 text-slate-400"
                       }`}
                   >
                     <div className="space-y-0.5 text-left">
-                      <span className="text-slate-800 dark:text-slate-100 block">{mentor.name}</span>
+                      <span className="text-slate-800 block">{mentor.name}</span>
                       {!isFree && (
                         <span className="text-[9px] text-slate-400 font-semibold block">
                           {statusObj.label}
@@ -136,14 +136,14 @@ export default function LndCellDetailsModal({
                       )}
                     </div>
                     <span className={`px-2 py-0.5 rounded-lg text-[9px] font-black uppercase shrink-0 ${isFree
-                      ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
+                      ? "bg-emerald-100 text-emerald-700"
                       : isDemo
-                        ? "bg-amber-600/20 text-amber-600 dark:text-amber-400"
+                        ? "bg-amber-600/20 text-amber-600"
                         : isPreview
-                          ? "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300"
+                          ? "bg-amber-100 text-amber-700"
                           : isBlocked
                             ? "bg-amber-100 text-amber-600"
-                            : "bg-slate-100 dark:bg-slate-800 text-slate-400"
+                            : "bg-slate-100 text-slate-400"
                       }`}>
                       {isFree ? "Free" : isDemo ? "L&D Session" : isPreview ? "Draft" : isBlocked ? "Blocked" : "Busy"}
                     </span>

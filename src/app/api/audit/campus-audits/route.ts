@@ -454,7 +454,7 @@ export async function POST(request: Request) {
         const auditLink = `${origin}/audit?tab=assigned&auditId=${id}`;
 
         const emailHtml = `
-          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 12px;">
+          <div style="font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 12px;">
             <div style="background: #1E7A3C; color: white; padding: 18px; border-radius: 8px 8px 0 0; text-align: center;">
               <h2 style="margin: 0; font-size: 18px; font-weight: bold;">Campus E-Audit • Action Required</h2>
               <p style="margin: 4px 0 0; font-size: 13px; opacity: 0.9;">Intra-KAM Peer Review Assignment</p>

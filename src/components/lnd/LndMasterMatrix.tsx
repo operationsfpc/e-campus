@@ -38,7 +38,7 @@ export interface LndMasterMatrixProps {
   onOpenSession: (session: any) => void;
 }
 
-const BAND_COLS = "sticky left-0 z-10 bg-slate-50/95 dark:bg-slate-900/95 border-r border-slate-200 dark:border-slate-800 text-left";
+const BAND_COLS = "sticky left-0 z-10 bg-slate-50/95 border-r border-slate-200 text-left";
 
 /**
  * The on-screen twin of the workbook's Master_Grid: one row per evaluator inside a Day Order band,
@@ -66,31 +66,31 @@ export default function LndMasterMatrix({
     : weekDates.filter(d => d.dateStr === mobileSelectedDate);
 
   return (
-    <div className="bg-white/90 dark:bg-[var(--surface-1)]/90 border border-slate-100 dark:border-slate-800/80 rounded-2xl shadow-card overflow-hidden backdrop-blur-md">
-      <div className="px-5 py-3 bg-gradient-to-r from-slate-50 to-white dark:from-slate-900/90 dark:to-[var(--surface-1)] border-b border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+    <div className="bg-white/90 border border-slate-100 rounded-2xl shadow-card overflow-hidden backdrop-blur-md">
+      <div className="px-5 py-3 bg-gradient-to-r from-slate-50 to-white border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <div className="text-xs font-black text-slate-800 dark:text-white uppercase tracking-wider">
+          <div className="text-xs font-black text-slate-800 uppercase tracking-wider">
             Unified Evaluator Matrix
           </div>
-          <p className="text-[10px] text-slate-500 dark:text-slate-400 font-semibold">
+          <p className="text-[10px] text-slate-500 font-semibold">
             Day Order × evaluator matrix with demo evaluation slots.
           </p>
         </div>
-        <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
+        <span className="text-[10px] font-bold text-slate-500">
           {smes.length} evaluator row{smes.length === 1 ? "" : "s"} per day · {slots.length} window
           {slots.length === 1 ? "" : "s"}
         </span>
       </div>
 
       {/* Mobile Day Selector Pill Strip */}
-      <div className="flex md:hidden items-center gap-1.5 overflow-x-auto p-3 bg-slate-50/70 dark:bg-slate-900/50 border-b border-slate-200/80 dark:border-slate-800 no-scrollbar">
+      <div className="flex md:hidden items-center gap-1.5 overflow-x-auto p-3 bg-slate-50/70 border-b border-slate-200/80 no-scrollbar">
         <button
           type="button"
           onClick={() => setMobileSelectedDate("all")}
           className={`px-3 py-1 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
             mobileSelectedDate === "all"
-              ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-xs"
-              : "bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
+              ? "bg-slate-900 text-white shadow-xs"
+              : "bg-white border border-slate-200 text-slate-600"
           }`}
         >
           All Days
@@ -105,14 +105,14 @@ export default function LndMasterMatrix({
               onClick={() => setMobileSelectedDate(d.dateStr)}
               className={`px-3 py-1 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1 ${
                 isSelected
-                  ? "bg-zinc-900 text-amber-400 border border-amber-500 shadow-xs font-bold"
-                  : "bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
+                  ? "bg-slate-900 text-amber-400 border border-amber-500 shadow-xs font-bold"
+                  : "bg-white border border-slate-200 text-slate-600"
               }`}
             >
               <span>{d.day.slice(0, 3)}</span>
               {info.dayOrder && (
                 <span className={`text-[9.5px] px-1 py-0.2 rounded font-black ${
-                  isSelected ? "bg-zinc-900 text-white" : "bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-300"
+                  isSelected ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-500"
                 }`}>
                   {info.dayOrder}
                 </span>
@@ -122,22 +122,22 @@ export default function LndMasterMatrix({
         })}
       </div>
 
-      <div className="overflow-x-auto max-h-[70vh] no-scrollbar">
+      <div className="overflow-x-auto no-scrollbar">
         <table className="w-full border-collapse text-center min-w-[1080px]">
           <caption className="sr-only">
             L&amp;D demo allocation matrix: rows are evaluators grouped by campus day order, columns are
             demo evaluation time windows.
           </caption>
           <thead>
-            <tr className="bg-slate-50/95 dark:bg-slate-900/95 text-xs font-bold uppercase border-b border-slate-200 dark:border-slate-800 sticky top-0 z-20">
+            <tr className="bg-slate-50/95 text-xs font-bold uppercase border-b border-slate-200 sticky top-0 z-20">
               <th
                 scope="col"
-                className="p-3 text-left text-[10px] font-black text-slate-400 uppercase tracking-wider w-[210px] sticky left-0 z-30 bg-slate-100/95 dark:bg-slate-950/95 border-r border-slate-200 dark:border-slate-800"
+                className="p-3 text-left text-[10px] font-black text-slate-400 uppercase tracking-wider w-[210px] sticky left-0 z-30 bg-slate-100/95 border-r border-slate-200"
               >
                 Evaluator
               </th>
               {slots.map(slot => (
-                <th key={slot} scope="col" className="p-2 text-[9.5px] font-black text-slate-600 dark:text-slate-300 border-l border-slate-100 dark:border-slate-800 whitespace-nowrap">
+                <th key={slot} scope="col" className="p-2 text-[9.5px] font-black text-slate-600 border-l border-slate-100 whitespace-nowrap">
                   {slot}
                 </th>
               ))}
@@ -154,33 +154,33 @@ export default function LndMasterMatrix({
                     <th
                       scope="colgroup"
                       colSpan={columnCount}
-                      className={`px-4 py-1.5 text-left text-[10px] font-black uppercase tracking-wider border-y border-slate-200/80 dark:border-slate-800 ${
+                      className={`px-4 py-1.5 text-left text-[10px] font-black uppercase tracking-wider border-y border-slate-200/80 ${
                         info.isHoliday
-                          ? "bg-rose-50/70 text-rose-700 dark:bg-rose-950/30 dark:text-rose-300"
-                          : "bg-slate-100/80 text-slate-600 dark:bg-slate-800/70 dark:text-slate-300"
+                          ? "bg-rose-50/70 text-rose-700"
+                          : "bg-slate-100/80 text-slate-600"
                       }`}
                     >
-                      <span className={info.isHoliday ? "" : "text-amber-600 dark:text-amber-400"}>{info.dayOrder}</span>
-                      <span className="text-slate-400 dark:text-slate-500"> · {date.day.slice(0, 3)} ({date.formatted})</span>
-                      <span className="text-slate-400 dark:text-slate-500">
+                      <span className={info.isHoliday ? "" : "text-amber-600"}>{info.dayOrder}</span>
+                      <span className="text-slate-400"> · {date.day.slice(0, 3)} ({date.formatted})</span>
+                      <span className="text-slate-400">
                         {info.isHoliday ? " · campus closed" : ` · ${info.periods} timetable period${info.periods === 1 ? "" : "s"}`}
                       </span>
                     </th>
                   </tr>
                   {smes.map(sme => (
-                    <tr key={`${sme.id}_${date.dateStr}`} className="border-b border-slate-100 dark:border-slate-800/70 align-top">
+                    <tr key={`${sme.id}_${date.dateStr}`} className="border-b border-slate-100 align-top">
                       <th scope="row" className={`p-2 ${BAND_COLS}`}>
-                        <div className="text-[10.5px] font-black text-slate-800 dark:text-slate-100 truncate">{sme.name}</div>
+                        <div className="text-[10.5px] font-black text-slate-800 truncate">{sme.name}</div>
                         <div className="text-[9px] font-bold text-slate-400 truncate">{sme.subject || "Evaluator"}</div>
                       </th>
                       {slots.map(slot => {
                         const status = slotStatusAt(sme.id, date.day, date.dateStr, slot);
-                        const cell = "p-1 border-l border-slate-100 dark:border-slate-800 text-center";
+                        const cell = "p-1 border-l border-slate-100 text-center";
 
                         if (info.isHoliday) {
                           return (
                             <td key={slot} className={cell}>
-                              <span className="block py-1 rounded-md bg-rose-50/40 dark:bg-rose-950/20 text-[9px] font-bold uppercase text-rose-600 dark:text-rose-300">
+                              <span className="block py-1 rounded-md bg-rose-50/40 text-[9px] font-bold uppercase text-rose-600">
                                 Holiday
                               </span>
                             </td>
@@ -189,7 +189,7 @@ export default function LndMasterMatrix({
                         if (status.status === "leave") {
                           return (
                             <td key={slot} className={cell}>
-                              <span className="block py-1 rounded-md bg-amber-50/60 dark:bg-amber-950/20 text-[9px] font-bold text-amber-900 dark:text-amber-200">
+                              <span className="block py-1 rounded-md bg-amber-50/60 text-[9px] font-bold text-amber-900">
                                 SME on leave
                               </span>
                             </td>
@@ -198,7 +198,7 @@ export default function LndMasterMatrix({
                         if (status.status === "training") {
                           return (
                             <td key={slot} className={cell}>
-                              <span className="block py-1 rounded-md bg-amber-50/60 dark:bg-zinc-900/20 text-[9px] font-bold text-zinc-900 dark:text-amber-400">
+                              <span className="block py-1 rounded-md bg-amber-50/60 text-[9px] font-bold text-slate-900">
                                 Training
                               </span>
                             </td>
@@ -207,7 +207,7 @@ export default function LndMasterMatrix({
                         if (status.status === "off_duty") {
                           return (
                             <td key={slot} className={cell}>
-                              <span className="block py-1 rounded-md bg-slate-50/60 dark:bg-slate-900/30 text-[9px] font-medium text-slate-400 dark:text-slate-500">
+                              <span className="block py-1 rounded-md bg-slate-50/60 text-[9px] font-medium text-slate-400">
                                 Off-duty
                               </span>
                             </td>
@@ -218,13 +218,13 @@ export default function LndMasterMatrix({
                           const mentorName = sess.mentorName || sess.mentor_name || "Unassigned";
                           return (
                             <td key={slot} className={cell}>
-                              <div className="space-y-0.5 rounded-lg bg-rose-50/80 dark:bg-rose-950/25 border border-rose-200/80 dark:border-rose-800/40 p-1.5 text-left shadow-2xs">
+                              <div className="space-y-0.5 rounded-lg bg-rose-50/80 border border-rose-200/80 p-1.5 text-left shadow-2xs">
                                 <div className="flex items-center gap-1">
                                   <button
                                     type="button"
                                     onClick={() => onOpenSession(sess)}
                                     title="View session details"
-                                    className="flex-1 min-w-0 text-[10px] font-bold text-rose-950 dark:text-rose-100 truncate text-left cursor-pointer hover:underline"
+                                    className="flex-1 min-w-0 text-[10px] font-bold text-rose-950 truncate text-left cursor-pointer hover:underline"
                                   >
                                     {mentorName}
                                   </button>
@@ -232,12 +232,12 @@ export default function LndMasterMatrix({
                                     type="button"
                                     aria-label={`Clear ${mentorName} from ${slot} on ${date.dateStr}`}
                                     onClick={() => onAllocate(sme.id, "__CLEAR__", date.dateStr, slot, sess.id)}
-                                    className="p-0.5 rounded text-rose-400 hover:text-rose-600 hover:bg-rose-100/70 dark:hover:bg-rose-900/40 shrink-0 cursor-pointer"
+                                    className="p-0.5 rounded text-rose-400 hover:text-rose-600 hover:bg-rose-100/70 shrink-0 cursor-pointer"
                                   >
                                     <X className="h-3 w-3" aria-hidden="true" />
                                   </button>
                                 </div>
-                                <span className="block px-1 text-[8px] font-bold uppercase text-rose-700/90 dark:text-rose-300 truncate">
+                                <span className="block px-1 text-[8px] font-bold uppercase text-rose-700/90 truncate">
                                   Booked · {sess.collegeName || "Campus"}
                                 </span>
                               </div>
@@ -249,7 +249,7 @@ export default function LndMasterMatrix({
                         if (free.length === 0) {
                           return (
                             <td key={slot} className={cell}>
-                              <span className="block py-1 rounded-md border border-dashed border-slate-200/70 dark:border-slate-800/60 text-[9px] font-medium text-slate-400">
+                              <span className="block py-1 rounded-md border border-dashed border-slate-200/70 text-[9px] font-medium text-slate-400">
                                 {closed ? "No timetable" : "Nobody free"}
                               </span>
                             </td>
@@ -263,7 +263,7 @@ export default function LndMasterMatrix({
                               onChange={e => {
                                 if (e.target.value) onAllocate(sme.id, e.target.value, date.dateStr, slot);
                               }}
-                              className="w-full text-[10px] font-semibold bg-white dark:bg-slate-900 border border-mint-200/70 dark:border-mint-800/50 text-mint-900 dark:text-mint-200 rounded-md px-1 py-1 focus:outline-none focus:ring-1 focus:ring-mint-400 cursor-pointer truncate"
+                              className="w-full text-[10px] font-semibold bg-white border border-mint-200/70 text-mint-900 rounded-md px-1 py-1 focus:outline-none focus:ring-1 focus:ring-mint-400 cursor-pointer truncate"
                             >
                               <option value="" disabled>
                                 -- {free.length} free --

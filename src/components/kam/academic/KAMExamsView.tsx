@@ -250,17 +250,17 @@ export function KAMExamsView({ scopedColleges, collegeId = "all", onCollegeChang
   return (
     <div className="space-y-6 animate-fadeIn pb-12">
       {/* ── TOP HEADER & INLINE FILTERS TOOLBAR ── */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl p-5 shadow-card">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-5 pb-4 border-b border-slate-100 dark:border-slate-800">
+      <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-5 pb-4 border-b border-slate-100">
           <div>
             <div className="flex items-center gap-2">
-              <div className="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 border border-amber-200/60 dark:border-amber-800/60">
+              <div className="p-2 rounded-xl bg-amber-50 text-amber-600 border border-amber-200/60">
                 <Award className="h-5 w-5" />
               </div>
-              <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
+              <h2 className="text-base font-extrabold text-slate-900">
                 Institutional Assessments & Marks Studio
               </h2>
-              <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+              <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
                 Read-Only Audit
               </span>
             </div>
@@ -270,14 +270,14 @@ export function KAMExamsView({ scopedColleges, collegeId = "all", onCollegeChang
           </div>
 
           {/* Sub-tab view toggle */}
-          <div className="flex items-center bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl self-start lg:self-auto border border-slate-200/60 dark:border-slate-700/60">
+          <div className="flex items-center bg-slate-100 p-1 rounded-xl self-start lg:self-auto border border-slate-200/60">
             <button
               type="button"
               onClick={() => { setActiveSubTab("schedules"); setPage(1); }}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
                 activeSubTab === "schedules"
-                  ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs"
-                  : "text-slate-500 hover:text-slate-900 dark:hover:text-white"
+                  ? "bg-white text-slate-900 shadow-xs"
+                  : "text-slate-500 hover:text-slate-900"
               }`}
             >
               Exam Timetables ({filteredExams.length})
@@ -287,8 +287,8 @@ export function KAMExamsView({ scopedColleges, collegeId = "all", onCollegeChang
               onClick={() => { setActiveSubTab("marks"); setPage(1); }}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
                 activeSubTab === "marks"
-                  ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs"
-                  : "text-slate-500 hover:text-slate-900 dark:hover:text-white"
+                  ? "bg-white text-slate-900 shadow-xs"
+                  : "text-slate-500 hover:text-slate-900"
               }`}
             >
               Marks Registry ({filteredMarks.length})
@@ -313,7 +313,7 @@ export function KAMExamsView({ scopedColleges, collegeId = "all", onCollegeChang
                 setPage(1);
                 onCollegeChange?.(val);
               }}
-              className="text-xs font-bold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
+              className="text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"
             >
               <option value="all">All Supervised Campuses ({scopedColleges.length})</option>
               {scopedColleges.map(c => (
@@ -332,7 +332,7 @@ export function KAMExamsView({ scopedColleges, collegeId = "all", onCollegeChang
               aria-label="Filter Department"
               value={selectedDept}
               onChange={e => { setSelectedDept(e.target.value); setPage(1); }}
-              className="text-xs font-bold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
+              className="text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"
             >
               <option value="all">All Departments</option>
               {departments.map(d => (
@@ -351,7 +351,7 @@ export function KAMExamsView({ scopedColleges, collegeId = "all", onCollegeChang
               aria-label="Filter Semester"
               value={selectedSem}
               onChange={e => { setSelectedSem(e.target.value); setPage(1); }}
-              className="text-xs font-bold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
+              className="text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"
             >
               <option value="all">All Semesters</option>
               {ALL_SEMESTERS.map(s => (
@@ -372,7 +372,7 @@ export function KAMExamsView({ scopedColleges, collegeId = "all", onCollegeChang
                 placeholder={activeSubTab === "schedules" ? "Search subject or code..." : "Search student or roll no..."}
                 value={searchQuery}
                 onChange={e => { setSearchQuery(e.target.value); setPage(1); }}
-                className="w-full text-xs font-bold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                className="w-full text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"
               />
             </div>
           </div>
@@ -413,10 +413,10 @@ export function KAMExamsView({ scopedColleges, collegeId = "all", onCollegeChang
 
       {/* ── SUB-VIEW 1: EXAM SCHEDULES TABLE ── */}
       {activeSubTab === "schedules" && (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-100 dark:border-slate-800 shadow-card">
+        <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-card">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
+              <h3 className="text-sm font-extrabold text-slate-900">
                 Exam Timetable Master Ledger
               </h3>
               <p className="text-xs text-slate-400 font-semibold mt-0.5">
@@ -431,7 +431,7 @@ export function KAMExamsView({ scopedColleges, collegeId = "all", onCollegeChang
             </div>
           ) : filteredExams.length === 0 ? (
             <div className="p-12 text-center space-y-2">
-              <Award className="h-8 w-8 text-slate-300 dark:text-slate-600 mx-auto" />
+              <Award className="h-8 w-8 text-slate-300 mx-auto" />
               <div className="text-xs font-bold text-slate-500">No examination schedules match your filters</div>
               <p className="text-[11px] text-slate-400">Try switching the campus filter or resetting search terms</p>
             </div>
@@ -440,7 +440,7 @@ export function KAMExamsView({ scopedColleges, collegeId = "all", onCollegeChang
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="border-b border-slate-100 dark:border-slate-800 text-slate-400 font-bold uppercase text-[10px]">
+                    <tr className="border-b border-slate-100 text-slate-400 font-bold uppercase text-[10px]">
                       <th className="py-3 px-3">Subject / Course</th>
                       <th className="py-3 px-3">Campus</th>
                       <th className="py-3 px-3">Department</th>
@@ -451,27 +451,27 @@ export function KAMExamsView({ scopedColleges, collegeId = "all", onCollegeChang
                       <th className="py-3 px-3 text-right">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-medium">
+                  <tbody className="divide-y divide-slate-100 font-medium">
                     {paginatedExams.map((e, idx) => {
                       const campusName = e.college_id ? (campusNameMap.get(e.college_id.toLowerCase()) || e.college_id) : "Assigned Campus";
                       return (
-                        <tr key={e.id || idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
-                          <td className="py-3 px-3 font-bold text-slate-900 dark:text-white">
+                        <tr key={e.id || idx} className="hover:bg-slate-50/50 transition-colors">
+                          <td className="py-3 px-3 font-bold text-slate-900">
                             <div>{e.subject_name}</div>
                             {e.subject_code && (
                               <div className="text-[10px] font-mono text-slate-400">{e.subject_code}</div>
                             )}
                           </td>
-                          <td className="py-3 px-3 text-slate-600 dark:text-slate-300 font-semibold">
+                          <td className="py-3 px-3 text-slate-600 font-semibold">
                             {campusName}
                           </td>
-                          <td className="py-3 px-3 text-slate-600 dark:text-slate-300">
+                          <td className="py-3 px-3 text-slate-600">
                             {e.department}
                           </td>
                           <td className="py-3 px-3 text-slate-500 font-semibold">
                             {e.semester}
                           </td>
-                          <td className="py-3 px-3 text-slate-700 dark:text-slate-300">
+                          <td className="py-3 px-3 text-slate-700">
                             <div className="flex items-center gap-1.5 font-bold">
                               <Calendar className="h-3 w-3 text-slate-400" />
                               <span>{e.exam_date}</span>
@@ -481,8 +481,8 @@ export function KAMExamsView({ scopedColleges, collegeId = "all", onCollegeChang
                               <span>{getExamTimeRange(e)}</span>
                             </div>
                           </td>
-                          <td className="py-3 px-3 font-semibold text-slate-700 dark:text-slate-300">
-                            <span className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-300 text-[11px] font-bold">
+                          <td className="py-3 px-3 font-semibold text-slate-700">
+                            <span className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-900 text-[11px] font-bold">
                               {e.exam_type || "Assessment"}
                             </span>
                           </td>
@@ -508,7 +508,7 @@ export function KAMExamsView({ scopedColleges, collegeId = "all", onCollegeChang
               </div>
 
               {filteredExams.length > PAGE_SIZE && (
-                <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800">
+                <div className="mt-4 pt-4 border-t border-slate-100">
                   <Pagination
                     currentPage={page}
                     totalItems={filteredExams.length}
@@ -524,10 +524,10 @@ export function KAMExamsView({ scopedColleges, collegeId = "all", onCollegeChang
 
       {/* ── SUB-VIEW 2: MARKS REGISTRY TABLE ── */}
       {activeSubTab === "marks" && (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-100 dark:border-slate-800 shadow-card">
+        <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-card">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
+              <h3 className="text-sm font-extrabold text-slate-900">
                 Student Marks & Performance Registry
               </h3>
               <p className="text-xs text-slate-400 font-semibold mt-0.5">
@@ -542,7 +542,7 @@ export function KAMExamsView({ scopedColleges, collegeId = "all", onCollegeChang
             </div>
           ) : filteredMarks.length === 0 ? (
             <div className="p-12 text-center space-y-2">
-              <Award className="h-8 w-8 text-slate-300 dark:text-slate-600 mx-auto" />
+              <Award className="h-8 w-8 text-slate-300 mx-auto" />
               <div className="text-xs font-bold text-slate-500">No mark records match your filters</div>
               <p className="text-[11px] text-slate-400">Campus Managers will sync evaluation results once assessments conclude</p>
             </div>
@@ -551,7 +551,7 @@ export function KAMExamsView({ scopedColleges, collegeId = "all", onCollegeChang
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="border-b border-slate-100 dark:border-slate-800 text-slate-400 font-bold uppercase text-[10px]">
+                    <tr className="border-b border-slate-100 text-slate-400 font-bold uppercase text-[10px]">
                       <th className="py-3 px-3">Student Name</th>
                       <th className="py-3 px-3">Roll / Reg No</th>
                       <th className="py-3 px-3">Department</th>
@@ -561,23 +561,23 @@ export function KAMExamsView({ scopedColleges, collegeId = "all", onCollegeChang
                       <th className="py-3 px-3 text-right">Result</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-medium">
+                  <tbody className="divide-y divide-slate-100 font-medium">
                     {paginatedMarks.map((m, idx) => {
                       const isAbsent = Boolean(m.is_absent);
                       const passThreshold = m.passing_marks || (m.max_marks * 0.4) || 20;
                       const isPassed = !isAbsent && m.marks_obtained !== null && m.marks_obtained >= passThreshold;
                       return (
-                        <tr key={m.id || idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
-                          <td className="py-3 px-3 font-bold text-slate-900 dark:text-white">
+                        <tr key={m.id || idx} className="hover:bg-slate-50/50 transition-colors">
+                          <td className="py-3 px-3 font-bold text-slate-900">
                             {m.student_name || "Student"}
                           </td>
                           <td className="py-3 px-3 font-mono text-[11px] text-slate-500">
                             {m.roll_number || "—"}
                           </td>
-                          <td className="py-3 px-3 text-slate-600 dark:text-slate-300">
+                          <td className="py-3 px-3 text-slate-600">
                             {m.exam_department || m.student_department || "General"}
                           </td>
-                          <td className="py-3 px-3 text-slate-700 dark:text-slate-200 font-semibold">
+                          <td className="py-3 px-3 text-slate-700 font-semibold">
                             {m.subject_name || "Subject"}
                           </td>
                           <td className="py-3 px-3 text-slate-500">
@@ -616,7 +616,7 @@ export function KAMExamsView({ scopedColleges, collegeId = "all", onCollegeChang
               </div>
 
               {filteredMarks.length > PAGE_SIZE && (
-                <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800">
+                <div className="mt-4 pt-4 border-t border-slate-100">
                   <Pagination
                     currentPage={page}
                     totalItems={filteredMarks.length}

@@ -52,11 +52,11 @@ export default function LndStatsHeader({
       aria-label="L&D allocation summary"
       className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
     >
-      <div className="rounded-2xl border border-slate-100 dark:border-slate-800/80 bg-white/80 dark:bg-[var(--surface-1)]/80 p-4 flex flex-col gap-2 shadow-card">
+      <div className="rounded-2xl border border-slate-100 bg-white/80 p-4 flex flex-col gap-2 shadow-card">
         <span className="text-[9.5px] font-black uppercase tracking-wider text-slate-400">
           Demo Allocation Progress
         </span>
-        <span className="text-xl font-black leading-none text-slate-900 dark:text-white">
+        <span className="text-xl font-black leading-none text-slate-900">
           {scheduledHours}
           <span className="text-sm font-bold text-slate-400"> / {targetHours}h</span>
         </span>
@@ -66,27 +66,27 @@ export default function LndStatsHeader({
           aria-valuemin={0}
           aria-valuemax={100}
           aria-label="Scheduled faculty hours against the weekly quota target"
-          className="h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden"
+          className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden"
         >
           <div
             className="h-full rounded-full btn-gradient transition-all"
             style={{ width: `${progressPct}%` }}
           />
         </div>
-        <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
+        <span className="text-[10px] font-bold text-slate-500">
           {progressPct}% of this week&apos;s quota
         </span>
       </div>
 
-      <div className="rounded-2xl border border-slate-100 dark:border-slate-800/80 bg-white/80 dark:bg-[var(--surface-1)]/80 p-4 flex flex-col gap-2 shadow-card">
+      <div className="rounded-2xl border border-slate-100 bg-white/80 p-4 flex flex-col gap-2 shadow-card">
         <span className="text-[9.5px] font-black uppercase tracking-wider text-slate-400">
           Evaluator Capacity
         </span>
-        <span className="text-xl font-black leading-none text-slate-900 dark:text-white">
+        <span className="text-xl font-black leading-none text-slate-900">
           {evaluatorCount}
           <span className="text-sm font-bold text-slate-400"> evaluator{evaluatorCount === 1 ? "" : "s"}</span>
         </span>
-        <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400">
+        <span className="text-[10px] font-bold text-emerald-700">
           {openWindows} open demo window{openWindows === 1 ? "" : "s"}
         </span>
         <span className="text-[10px] font-semibold text-slate-400">
@@ -108,22 +108,22 @@ export default function LndStatsHeader({
           onActionRequiredClick ? "cursor-pointer hover:scale-[1.02] active:scale-[0.98]" : ""
         } ${
           actionRequired > 0
-            ? "border-amber-200/80 dark:border-amber-800/50 bg-amber-50/60 dark:bg-amber-950/20"
-            : "border-slate-200/80 dark:border-slate-800/80 bg-white/80 dark:bg-[var(--surface-1)]/80"
+            ? "border-amber-200/80 bg-amber-50/60"
+            : "border-slate-200/80 bg-white/80"
         }`}
-        title={onActionRequiredClick ? "Click to view Reallocation Queue in Demos tab" : undefined}
+        title={onActionRequiredClick ? "Tap to view Reallocation Queue" : undefined}
       >
         <span className="text-[9.5px] font-black uppercase tracking-wider text-slate-400">
           Action Required
         </span>
         <span
           className={`text-xl font-black leading-none ${
-            actionRequired > 0 ? "text-amber-800 dark:text-amber-300" : "text-slate-900 dark:text-white"
+            actionRequired > 0 ? "text-amber-800" : "text-slate-900"
           }`}
         >
           {actionRequired}
         </span>
-        <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
+        <span className="text-[10px] font-bold text-slate-500">
           {leaveAffected} leave-affected session{leaveAffected === 1 ? "" : "s"}
         </span>
         <span className="text-[10px] font-semibold text-slate-400">
@@ -131,11 +131,11 @@ export default function LndStatsHeader({
         </span>
       </div>
 
-      <div className="rounded-2xl border border-slate-100 dark:border-slate-800/80 bg-white/80 dark:bg-[var(--surface-1)]/80 p-4 flex flex-col gap-2 shadow-card">
+      <div className="rounded-2xl border border-slate-100 bg-white/80 p-4 flex flex-col gap-2 shadow-card">
         <span className="text-[9.5px] font-black uppercase tracking-wider text-slate-400">
           Faculty Quota Status
         </span>
-        <span className="text-xl font-black leading-none text-slate-900 dark:text-white">
+        <span className="text-xl font-black leading-none text-slate-900">
           {quotaSatisfied}
           <span className="text-sm font-bold text-slate-400"> / {quotaTotal} met</span>
         </span>
@@ -145,14 +145,14 @@ export default function LndStatsHeader({
           aria-valuemin={0}
           aria-valuemax={100}
           aria-label="Share of faculty who have met their weekly L&D quota"
-          className="h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden"
+          className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden"
         >
           <div
             className="h-full rounded-full bg-emerald-500 transition-all"
             style={{ width: `${quotaPct}%` }}
           />
         </div>
-        <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
+        <span className="text-[10px] font-bold text-slate-500">
           {quotaTotal - quotaSatisfied} faculty still short of their hours
         </span>
       </div>

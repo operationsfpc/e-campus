@@ -1,6 +1,10 @@
 "use client";
 
 import React from "react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Mentor, Slot, ApprovedHandover, HandoverRequest } from "@/context/AppContext";
 import { isAnyPendingCmRequest } from "@/lib/requestStatus";
 import { BookOpen } from "lucide-react";
@@ -32,20 +36,20 @@ export const HandoverLedger: React.FC<HandoverLedgerProps> = ({
   onAskSwap,
 }) => {
   return (
-                <div className="bg-white border border-slate-100 rounded-2xl p-6 shadow-card space-y-4">
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                <Card className="rounded-2xl p-5 space-y-4">
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
                     <div className="flex items-center gap-2">
-                      <BookOpen className="h-5 w-5 text-amber-500" />
+                      <BookOpen className="h-5 w-5 text-amber-700" />
                       <div>
-                        <h3 className="text-sm font-bold text-slate-900">Compensation &amp; Workload Balance Ledger</h3>
-                        <p className="text-xs text-slate-400 font-semibold mt-0.5">
+                        <h3 className="text-sm font-bold text-slate-900">Compensation & Workload Balance</h3>
+                        <p className="text-xs text-slate-500 font-semibold mt-0.5">
                           Track classes handed over or covered, and pending hour compensations.
                         </p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                      <span className="px-2 py-0.5 rounded bg-rose-50 border border-rose-200 text-rose-600">Given (-)</span>
-                      <span className="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-600">Covered (+)</span>
+                    <div className="flex items-center gap-2 text-xs font-bold text-slate-500 uppercase tracking-wider">
+                      <Badge variant="destructive" className="px-2 py-0.5 rounded bg-rose-50 border border-rose-200 text-rose-700">Given (-)</Badge>
+                      <Badge variant="success" className="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-700">Covered (+)</Badge>
                     </div>
                   </div>
 
@@ -115,66 +119,65 @@ export const HandoverLedger: React.FC<HandoverLedgerProps> = ({
 
                     if (ledgerList.length === 0) {
                       return (
-                        <div className="text-center py-6 border border-slate-100 rounded-xl bg-slate-50/30">
+                        <div className="text-center py-4 border border-slate-100 rounded-xl bg-slate-50/30">
                           <p className="text-xs text-slate-500 italic">No approved handover history to calculate balance.</p>
                         </div>
                       );
                     }
 
                     return (
-                      <div className="overflow-x-auto border border-slate-200 rounded-xl shadow-xs scroll-touch">
-                        <table className="w-full border-collapse text-left text-xs">
-                          <thead>
-                            <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase text-[9.5px] whitespace-nowrap">
-                              <th className="p-3">Month</th>
-                              <th className="p-3">Subject</th>
-                              <th className="p-3">Faculty Member</th>
-                              <th className="p-3 text-center">Given (−)</th>
-                              <th className="p-3 text-center">Covered (+)</th>
-                              <th className="p-3 text-right">Balance</th>
-                              <th className="p-3 text-right">Compensation Status</th>
-                              <th className="p-3 text-center">Action</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-slate-100 bg-white">
+                      <Table containerClassName="border border-slate-200 rounded-xl shadow-xs scroll-touch" className="text-xs">
+                          <TableHeader>
+                            <TableRow className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase text-xs whitespace-nowrap hover:bg-slate-50">
+                              <TableHead className="p-3 text-slate-500 font-bold">Month</TableHead>
+                              <TableHead className="p-3 text-slate-500 font-bold">Subject</TableHead>
+                              <TableHead className="p-3 text-slate-500 font-bold">Faculty Member</TableHead>
+                              <TableHead className="p-3 text-center text-slate-500 font-bold">Given (−)</TableHead>
+                              <TableHead className="p-3 text-center text-slate-500 font-bold">Covered (+)</TableHead>
+                              <TableHead className="p-3 text-right text-slate-500 font-bold">Balance</TableHead>
+                              <TableHead className="p-3 text-right text-slate-500 font-bold">Compensation Status</TableHead>
+                              <TableHead className="p-3 text-center text-slate-500 font-bold">Action</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody className="bg-white">
                             {ledgerList.map((row, idx) => {
                               const isPastMonth = row.month < currentMonthStr;
                               return (
-                                <tr key={idx} className="hover:bg-slate-50/50 transition-colors text-slate-700">
-                                  <td className="p-3 font-semibold whitespace-nowrap">{formatMonthLabel(row.month)}</td>
-                                  <td className="p-3 font-medium text-slate-600">{row.subject}</td>
-                                  <td className="p-3 font-bold text-slate-800">{row.otherName}</td>
-                                  <td className="p-3 text-center">
+                                <TableRow key={idx} className="hover:bg-slate-50/50 text-slate-700">
+                                  <TableCell className="p-3 font-semibold whitespace-nowrap">{formatMonthLabel(row.month)}</TableCell>
+                                  <TableCell className="p-3 font-medium text-slate-600">{row.subject}</TableCell>
+                                  <TableCell className="p-3 font-bold text-slate-800">{row.otherName}</TableCell>
+                                  <TableCell className="p-3 text-center">
                                     {row.given > 0
-                                      ? <span className="px-2 py-0.5 rounded bg-rose-50 border border-rose-200 text-rose-700 font-black whitespace-nowrap">−{row.given} hr{row.given > 1 ? "s" : ""}</span>
+                                      ? <Badge variant="destructive" className="px-2 py-0.5 rounded bg-rose-50 border border-rose-200 text-rose-700 font-black whitespace-nowrap">−{row.given} hr{row.given > 1 ? "s" : ""}</Badge>
                                       : <span className="text-slate-300 font-semibold">—</span>}
-                                  </td>
-                                  <td className="p-3 text-center">
+                                  </TableCell>
+                                  <TableCell className="p-3 text-center">
                                     {row.received > 0
-                                      ? <span className="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-700 font-black whitespace-nowrap">+{row.received} hr{row.received > 1 ? "s" : ""}</span>
+                                      ? <Badge variant="success" className="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-700 font-black whitespace-nowrap">+{row.received} hr{row.received > 1 ? "s" : ""}</Badge>
                                       : <span className="text-slate-300 font-semibold">—</span>}
-                                  </td>
-                                  <td className={`p-3 text-right font-black text-sm whitespace-nowrap ${row.balance > 0 ? "text-emerald-600" : row.balance < 0 ? "text-rose-600" : "text-slate-500"}`}>
+                                  </TableCell>
+                                  <TableCell className={`p-3 text-right font-black text-sm whitespace-nowrap ${row.balance > 0 ? "text-emerald-700" : row.balance < 0 ? "text-rose-700" : "text-slate-500"}`}>
                                     {row.balance > 0 ? `+${row.balance}` : row.balance < 0 ? `-${Math.abs(row.balance)}` : "0"}
-                                  </td>
-                                  <td className="p-3 text-right whitespace-nowrap">
+                                  </TableCell>
+                                  <TableCell className="p-3 text-right whitespace-nowrap">
                                     {row.balance === 0 ? (
-                                      <span className="px-2.5 py-1 rounded-md bg-slate-100 text-slate-600 border border-slate-200 text-[9.5px] font-black uppercase inline-flex items-center">Balanced</span>
+                                      <Badge variant="secondary" className="px-2.5 py-1 rounded-md bg-slate-100 text-slate-600 border border-slate-200 text-xs font-black uppercase inline-flex items-center">Balanced</Badge>
                                     ) : isPastMonth ? (
-                                      <span className="px-2.5 py-1 rounded-md bg-red-50 text-rose-700 border border-red-200 text-[9.5px] font-black uppercase inline-flex items-center">
+                                      <Badge variant="destructive" className="px-2.5 py-1 rounded-md bg-rose-50 text-rose-700 border border-rose-200 text-xs font-black uppercase inline-flex items-center">
                                         {row.balance < 0 ? `You owe ${Math.abs(row.balance)} hr` : `Owed ${row.balance} hr`} — Overdue
-                                      </span>
+                                      </Badge>
                                     ) : row.balance < 0 ? (
-                                      <span className="px-2.5 py-1 rounded-md bg-amber-50 text-amber-700 border border-amber-200 text-[9.5px] font-black uppercase inline-flex items-center">
+                                      <Badge variant="warning" className="px-2.5 py-1 rounded-md bg-amber-50 text-amber-700 border border-amber-200 text-xs font-black uppercase inline-flex items-center">
                                         Compensate {Math.abs(row.balance)} hr to {row.otherName.split(" ")[0]}
-                                      </span>
+                                      </Badge>
                                     ) : (
-                                      <span className="px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[9.5px] font-black uppercase inline-flex items-center">
+                                      <Badge variant="success" className="px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-black uppercase inline-flex items-center">
                                         {row.otherName.split(" ")[0]} owes you {row.balance} hr
-                                      </span>
+                                      </Badge>
                                     )}
-                                  </td>
-                                  <td className="p-3 text-center whitespace-nowrap">
+                                  </TableCell>
+                                  <TableCell className="p-3 text-center whitespace-nowrap">
                                     {row.balance < 0 ? (
                                       (() => {
                                         // Check if there's already a pending swap offer for this pair
@@ -185,29 +188,28 @@ export const HandoverLedger: React.FC<HandoverLedgerProps> = ({
                                             (isAnyPendingCmRequest(r.status))
                                         );
                                         return pendingSwap ? (
-                                          <span className="px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-600 text-[9px] font-black uppercase">Offer Sent</span>
+                                          <Badge variant="warning" className="px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-700 text-xs font-black uppercase">Offer Sent</Badge>
                                         ) : (
                                           <button
                                             type="button"
                                             onClick={() => onAskSwap({ otherMentorId: row.otherId, otherMentorName: row.otherName, subject: row.subject, month: row.month, balance: row.balance })}
-                                            className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white border border-white/10 text-[9.5px] font-black uppercase tracking-wide transition-colors shadow-sm"
+                                            className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white border border-white/10 text-xs font-black uppercase tracking-wide transition-colors shadow-sm"
                                           >
                                             ↔ Ask Swap
                                           </button>
                                         );
                                       })()
                                     ) : (
-                                      <span className="text-slate-300 text-[9px]">—</span>
+                                      <span className="text-slate-300 text-xs">—</span>
                                     )}
-                                  </td>
-                                </tr>
+                                  </TableCell>
+                                </TableRow>
                               );
                             })}
-                          </tbody>
-                        </table>
-                      </div>
+                        </TableBody>
+                      </Table>
                     );
                   })()}
-                </div>
+                </Card>
   );
 };

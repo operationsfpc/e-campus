@@ -50,8 +50,8 @@ export const UserCredentialDialog: React.FC<UserCredentialDialogProps> = ({
       overlayClassName="p-4 bg-slate-950/60 backdrop-blur-sm"
       panelClassName="max-w-md overflow-hidden animate-slideUp p-0 space-y-0 max-h-[90vh]"
     >
-      <div className="flex justify-between items-center p-6 border-b border-gray-100 bg-gray-50">
-        <h3 className="font-extrabold text-gray-900 text-sm flex items-center gap-1.5 font-sans">
+      <div className="flex justify-between items-center p-6 border-b border-slate-100 bg-slate-50">
+        <h3 className="font-extrabold text-slate-900 text-sm flex items-center gap-1.5 font-sans">
           <ShieldCheck className="h-5 w-5 text-amber-500" />
           {editingUser ? "Edit User" : "Add User"}
         </h3>
@@ -60,7 +60,7 @@ export const UserCredentialDialog: React.FC<UserCredentialDialogProps> = ({
           size="icon"
           aria-label="Close dialog"
           onClick={() => onOpenChange(false)}
-          className="h-auto w-auto p-1 hover:bg-gray-200 rounded-lg transition-colors cursor-pointer text-gray-500 hover:text-gray-800"
+          className="h-auto w-auto p-1 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer text-slate-500 hover:text-slate-800"
         >
           <X className="h-4 w-4" />
         </Button>
@@ -75,7 +75,7 @@ export const UserCredentialDialog: React.FC<UserCredentialDialogProps> = ({
         )}
 
         <div className="space-y-1">
-          <label className="text-[10px] text-gray-400 uppercase tracking-wider block font-bold">Email</label>
+          <label className="text-[10px] text-slate-400 uppercase tracking-wider block font-bold">Email</label>
           <Input
             aria-label="Email"
             type="email"
@@ -83,23 +83,23 @@ export const UserCredentialDialog: React.FC<UserCredentialDialogProps> = ({
             placeholder="user@faceprep.in"
             value={form.email}
             onChange={(e) => onFormChange({ ...form, email: e.target.value })}
-            className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
+            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
           />
         </div>
 
         <div className="space-y-1">
-          <label className="text-[10px] text-gray-400 uppercase tracking-wider block font-bold">Role</label>
+          <label className="text-[10px] text-slate-400 uppercase tracking-wider block font-bold">Role</label>
           <Select
             aria-label="Role"
             value={form.role}
             onChange={(e) => onFormChange({ ...form, role: e.target.value })}
-            className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
+            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
           >
             <option value="admin">Admin</option>
-            <option value="cm">Campus Manager (CM)</option>
+            <option value="cm">CM</option>
             <option value="kam">Key Account Manager (KAM)</option>
             <option value="mentor">Faculty Mentor</option>
-            <option value="sme">Subject Matter Expert (SME)</option>
+            <option value="sme">SME</option>
             <option value="student">Student</option>
             <option value="fee_manager">Fee Manager</option>
             <option value="L and D">L&D</option>
@@ -112,7 +112,7 @@ export const UserCredentialDialog: React.FC<UserCredentialDialogProps> = ({
             <div>
               <div className="text-[10px] text-amber-700 font-bold uppercase tracking-wider">Current Password</div>
               {editingUser.plain_password ? (
-                <div className="font-mono text-sm font-black text-zinc-950 mt-0.5">
+                <div className="font-mono text-sm font-black text-slate-950 mt-0.5">
                   {editingUser.plain_password}
                 </div>
               ) : (
@@ -136,7 +136,7 @@ export const UserCredentialDialog: React.FC<UserCredentialDialogProps> = ({
         )}
 
         <div className="space-y-1">
-          <label className="text-[10px] text-gray-400 uppercase tracking-wider block font-bold">
+          <label className="text-[10px] text-slate-400 uppercase tracking-wider block font-bold">
             {editingUser ? "New Password (optional)" : "Password"}
           </label>
           <Input
@@ -144,41 +144,41 @@ export const UserCredentialDialog: React.FC<UserCredentialDialogProps> = ({
             placeholder={editingUser ? "Leave blank to keep unchanged" : "Default: password123"}
             value={form.password || ""}
             onChange={(e) => onFormChange({ ...form, password: e.target.value })}
-            className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 font-mono text-xs"
+            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 font-mono text-xs"
           />
         </div>
 
         <div className="space-y-1">
-          <label className="text-[10px] text-gray-400 uppercase tracking-wider block font-bold">Reference ID (optional)</label>
+          <label className="text-[10px] text-slate-400 uppercase tracking-wider block font-bold">Reference ID (optional)</label>
           <Input
             aria-label="Reference ID (optional)"
             type="text"
             placeholder="e.g. mentor_101 or student_101"
             value={form.reference_id || ""}
             onChange={(e) => onFormChange({ ...form, reference_id: e.target.value })}
-            className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 font-mono text-[11px]"
+            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 font-mono text-[11px]"
           />
         </div>
 
         <div className="space-y-1">
-          <label className="text-[10px] text-gray-400 uppercase tracking-wider block font-bold">Status</label>
+          <label className="text-[10px] text-slate-400 uppercase tracking-wider block font-bold">Status</label>
           <Select
             aria-label="Status"
             value={form.status}
             onChange={(e) => onFormChange({ ...form, status: e.target.value as "Active" | "Inactive" })}
-            className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
+            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
           >
             <option value="Active">Active</option>
             <option value="Inactive">Inactive</option>
           </Select>
         </div>
 
-        <div className="flex justify-end gap-2 pt-4 border-t border-gray-100">
+        <div className="flex justify-end gap-2 pt-4 border-t border-slate-100">
           <Button
             variant="ghost"
             type="button"
             onClick={() => onOpenChange(false)}
-            className="h-auto px-4 py-2 hover:bg-gray-100 text-gray-500 rounded-xl transition-all font-bold cursor-pointer"
+            className="h-auto px-4 py-2 hover:bg-slate-100 text-slate-500 rounded-xl transition-all font-bold cursor-pointer"
           >
             Cancel
           </Button>

@@ -1,6 +1,9 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/apiFetch";
 import { qk } from "@/lib/queryKeys";
@@ -260,9 +263,9 @@ export const MentorExamMarksStudio: React.FC = () => {
 
     const pct = (marksVal / maxM) * 100;
     if (pct >= 90) return { grade: "O", label: "Outstanding", color: "bg-emerald-100 text-emerald-800 border-emerald-300" };
-    if (pct >= 80) return { grade: "A+", label: "Excellent", color: "bg-green-100 text-green-800 border-green-300" };
-    if (pct >= 70) return { grade: "A", label: "Very Good", color: "bg-teal-100 text-teal-800 border-teal-300" };
-    if (pct >= 60) return { grade: "B+", label: "Good", color: "bg-blue-100 text-blue-800 border-blue-300" };
+    if (pct >= 80) return { grade: "A+", label: "Excellent", color: "bg-emerald-100 text-emerald-800 border-emerald-300" };
+    if (pct >= 70) return { grade: "A", label: "Very Good", color: "bg-emerald-100 text-emerald-800 border-emerald-300" };
+    if (pct >= 60) return { grade: "B+", label: "Good", color: "bg-slate-100 text-slate-800 border-slate-300" };
     if (pct >= 50) return { grade: "B", label: "Above Average", color: "bg-amber-100 text-amber-800 border-amber-300" };
     if (marksVal >= passM) return { grade: "C", label: "Pass", color: "bg-amber-100 text-amber-800 border-amber-300" };
     return { grade: "RA / F", label: "Re-Appear", color: "bg-rose-100 text-rose-800 border-rose-300" };
@@ -458,7 +461,7 @@ export const MentorExamMarksStudio: React.FC = () => {
     }
     const confirmed = await showConfirm({
       title: "Publish attendance & marks?",
-      message: `Publish ${selectedExam.exam_type} — ${selectedExam.subject_name} (out of ${globalMaxMarks}) for ${pendingRoster.length} students? ${blankMarks.length} still have no mark entered, ${absentCount} are absent and ${odCount} are on duty (saved with no mark). Once published, these entries lock and corrections need Campus Manager (CM) approval.`,
+      message: `Publish ${selectedExam.exam_type} — ${selectedExam.subject_name} (out of ${globalMaxMarks}) for ${pendingRoster.length} students? ${blankMarks.length} still have no mark entered, ${absentCount} are absent and ${odCount} are on duty (saved with no mark). Once published, these entries lock and corrections need CM approval.`,
       confirmLabel: PUBLISH_LABEL,
     });
     if (!confirmed) return;
@@ -515,7 +518,7 @@ export const MentorExamMarksStudio: React.FC = () => {
     e.preventDefault();
     if (!editingStudent || !selectedExam) return;
     if (!proposedMark.trim() || isNaN(parseFloat(proposedMark))) {
-      toast("Please enter a valid proposed mark", "warning");
+      toast("Enter a valid proposed mark", "warning");
       return;
     }
     const num = parseFloat(proposedMark);
@@ -524,7 +527,7 @@ export const MentorExamMarksStudio: React.FC = () => {
       return;
     }
     if (!editReason.trim()) {
-      toast("Please provide a mandatory reason for changing already entered marks", "warning");
+      toast("Provide a reason for changing marks", "warning");
       return;
     }
 
@@ -543,7 +546,7 @@ export const MentorExamMarksStudio: React.FC = () => {
         }
       });
       if (data.success) {
-        toast("Marks edit approval request submitted to Campus Manager (CM)!", "success");
+        toast("Marks edit approval request submitted to CM!", "success");
         setEditRequestModalOpen(false);
         setEditingStudent(null);
         setProposedMark("");
@@ -586,8 +589,7 @@ export const MentorExamMarksStudio: React.FC = () => {
   return (
     <div className="space-y-6 font-sans">
       {/* Header Banner */}
-      <div className="bg-zinc-900 p-5 md:p-6 rounded-2xl text-white shadow-card flex flex-col md:flex-row md:items-center justify-between gap-4 border border-amber-500/30 relative overflow-hidden">
-        <div className="absolute left-0 top-0 bottom-0 w-1 bg-amber-500" />
+      <div className="bg-slate-900 p-5 md:p-6 rounded-2xl text-white shadow-card flex flex-col md:flex-row md:items-center justify-between gap-4 border border-amber-500/30 relative overflow-hidden">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <div className="h-8 w-8 rounded-lg bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-400">
@@ -602,7 +604,7 @@ export const MentorExamMarksStudio: React.FC = () => {
             type="button"
             onClick={() => examsQuery.refetch()}
             disabled={loadingExams}
-            className="px-3.5 py-2 bg-amber-500/10 hover:bg-amber-500/20 text-amber-100 border border-amber-500/20 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+            className="px-3.5 py-2 bg-amber-500/10 hover:bg-amber-500/20 text-amber-100 border border-amber-500/20 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loadingExams ? "animate-spin" : ""}`} />
             <span>Refresh Schedules</span>
@@ -612,7 +614,7 @@ export const MentorExamMarksStudio: React.FC = () => {
 
       {!selectedExamId ? (
         /* STEP 0 + 1: EXAM TYPE PICKER → SUBJECT LIST */
-        <div className="bg-white border border-slate-100 rounded-2xl p-6 shadow-card space-y-5">
+        <Card className="bg-white border border-slate-100 rounded-2xl p-6 shadow-card space-y-5">
           {/* Header */}
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
             <div className="flex items-center gap-3">
@@ -620,17 +622,17 @@ export const MentorExamMarksStudio: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setSelectedExamType(null)}
-                  className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold transition-all cursor-pointer flex items-center gap-1"
+                  className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold transition cursor-pointer flex items-center gap-1"
                 >
                   ← All Types
                 </button>
               )}
               <div>
                 <h2 className="text-sm font-black text-slate-900 uppercase tracking-wider flex items-center gap-2">
-                  <BookOpen className="h-4 w-4 text-amber-500" />
+                  <BookOpen className="h-4 w-4 text-amber-600" />
                   {selectedExamType ? `${selectedExamType} — Select Subject` : "Select Assessment Type"}
                 </h2>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <p className="text-xs text-slate-500 mt-0.5">
                   {selectedExamType
                     ? `${examTypeExams.length} subject(s) in ${selectedExamType}`
                     : "Pick an exam type to see its subjects and enter marks."}
@@ -646,10 +648,10 @@ export const MentorExamMarksStudio: React.FC = () => {
                     key={t}
                     type="button"
                     onClick={() => setExamTabFilter(t)}
-                    className={`px-3 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                    className={`px-3 py-1 text-xs font-bold rounded-lg transition cursor-pointer ${
                       examTabFilter === t
                         ? "bg-amber-100 text-amber-800 border border-amber-200 shadow-xs"
-                        : "bg-transparent text-slate-400 hover:text-amber-600 hover:bg-amber-50/50"
+                        : "bg-transparent text-slate-500 hover:text-amber-700 hover:bg-amber-50/50"
                     }`}
                   >
                     {t === "ready" ? "Ready" : t === "upcoming" ? "Upcoming" : "All"}
@@ -658,7 +660,7 @@ export const MentorExamMarksStudio: React.FC = () => {
               </div>
 
               <div className="relative w-full sm:w-56">
-                <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
+                <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-500" />
                 <input
                   type="text"
                   aria-label="Search subject or exam"
@@ -672,13 +674,13 @@ export const MentorExamMarksStudio: React.FC = () => {
           </div>
 
           {loadingExams ? (
-            <div className="py-16 text-center text-slate-400 font-bold text-xs space-y-2">
-              <RefreshCw className="h-6 w-6 animate-spin mx-auto text-amber-500" />
+            <div className="py-16 text-center text-slate-500 font-bold text-xs space-y-2">
+              <RefreshCw className="h-6 w-6 animate-spin mx-auto text-amber-600" />
               <p>Loading examination timetables...</p>
             </div>
           ) : filteredExams.length === 0 ? (
             <div className="py-14 text-center border-2 border-dashed border-slate-200 rounded-2xl p-6">
-              <div className="h-12 w-12 rounded-2xl bg-amber-50 text-amber-500 flex items-center justify-center mx-auto mb-3">
+              <div className="h-12 w-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto mb-3">
                 <Award className="h-6 w-6" />
               </div>
               <h3 className="text-sm font-bold text-slate-800">No Assessment Schedules Found</h3>
@@ -700,15 +702,15 @@ export const MentorExamMarksStudio: React.FC = () => {
                     key={examType}
                     type="button"
                     onClick={() => setSelectedExamType(examType)}
-                    className="p-5 rounded-2xl shadow-card border border-amber-50 hover:border-amber-200 hover:shadow-card-lg transition-all bg-white flex flex-col items-start gap-3 text-left group cursor-pointer"
+                    className="p-5 rounded-2xl shadow-card border border-amber-50 hover:border-amber-200 hover:shadow-card-lg transition bg-white flex flex-col items-start gap-3 text-left group cursor-pointer"
                   >
                     <div className="flex items-center justify-between w-full">
-                      <span className="px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-slate-900 border border-slate-800 text-amber-400 shadow-xs">
+                      <Badge className="px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-slate-900 border border-slate-800 text-amber-400 shadow-xs">
                         {examType}
-                      </span>
-                      <span className="text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-100">
+                      </Badge>
+                      <Badge variant="warning" className="text-[11px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-100">
                         {typeExams.length} subject{typeExams.length !== 1 ? "s" : ""}
-                      </span>
+                      </Badge>
                     </div>
 
                     <div className="w-full space-y-1.5">
@@ -719,18 +721,18 @@ export const MentorExamMarksStudio: React.FC = () => {
                       {/* Progress bar */}
                       <div className="w-full h-1.5 bg-amber-50 rounded-full overflow-hidden">
                         <div
-                          className="h-full bg-amber-500 rounded-full transition-all"
+                          className="h-full bg-amber-500 rounded-full transition"
                           style={{ width: `${typeExams.length > 0 ? (conductedCount / typeExams.length) * 100 : 0}%` }}
                         />
                       </div>
                       {minDate && (
-                        <p className="text-[10px] text-slate-400 font-medium">
+                        <p className="text-[11px] text-slate-500 font-medium">
                           {minDate === maxDate ? minDate : `${minDate} → ${maxDate}`}
                         </p>
                       )}
                     </div>
 
-                    <div className="flex items-center gap-1 text-amber-500 text-xs font-extrabold group-hover:gap-2 transition-all">
+                    <div className="flex items-center gap-1 text-amber-600 text-xs font-extrabold group-hover:gap-2 transition">
                       <span>Enter Marks</span>
                       <ArrowRight className="h-3.5 w-3.5" />
                     </div>
@@ -742,8 +744,8 @@ export const MentorExamMarksStudio: React.FC = () => {
             /* STEP 1: Subject Cards within selected Exam Type */
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {examTypeExams.length === 0 ? (
-                <div className="col-span-full py-10 text-center text-slate-400 text-sm font-bold">
-                  No subjects found for <strong>{selectedExamType}</strong> matching the current filter.
+                <div className="col-span-full py-10 text-center text-slate-500 text-sm font-bold">
+                  No subjects for {selectedExamType} matching filter.
                 </div>
               ) : (
                 examTypeExams.map((ex) => {
@@ -752,28 +754,28 @@ export const MentorExamMarksStudio: React.FC = () => {
                   return (
                     <div
                       key={ex.id}
-                      className="p-5 rounded-2xl shadow-card border border-amber-50 hover:border-amber-200 hover:shadow-card-lg transition-all bg-white flex flex-col justify-between space-y-4 group"
+                      className="p-5 rounded-2xl shadow-card border border-amber-50 hover:border-amber-200 hover:shadow-card-lg transition bg-white flex flex-col justify-between space-y-4 group"
                     >
                       <div className="space-y-2.5">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-50 text-amber-700 border border-amber-200">
+                          <Badge variant="warning" className="px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wider bg-amber-50 text-amber-700 border border-amber-200">
                             {ex.exam_type}
-                          </span>
-                          <span className={`px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase ${
+                          </Badge>
+                          <Badge variant="destructive" className={`px-2 py-0.5 rounded-full text-[11px] font-extrabold uppercase ${
                             timelineStatus === "completed"
                               ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                               : timelineStatus === "in_progress"
                                 ? "bg-amber-50 text-amber-700 border border-amber-200"
                                 : timelineStatus === "cancelled"
                                   ? "bg-rose-50 text-rose-700 border border-rose-200"
-                                  : "bg-amber-50/50 text-amber-600 border border-amber-100"
+                                  : "bg-amber-50/50 text-amber-700 border border-amber-100"
                           }`}>
                             {timelineStatus === "completed" ? "Ready" : timelineStatus === "in_progress" ? "In Progress" : timelineStatus === "cancelled" ? "Cancelled" : "Upcoming"}
-                          </span>
+                          </Badge>
                         </div>
 
                         <div>
-                          <h3 className="font-extrabold text-slate-900 text-sm group-hover:text-amber-600 transition-colors">
+                          <h3 className="font-extrabold text-slate-900 text-sm group-hover:text-amber-700 transition-colors">
                             {ex.subject_name}
                           </h3>
                           <div className="text-xs text-slate-500 font-semibold mt-0.5">
@@ -784,12 +786,12 @@ export const MentorExamMarksStudio: React.FC = () => {
                         <div className="space-y-1.5 pt-2 border-t border-slate-100 text-[11px] text-slate-600 font-medium">
                           <div className="flex items-center justify-between gap-1.5">
                             <div className="flex items-center gap-1.5">
-                              <Calendar className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+                              <Calendar className="h-3.5 w-3.5 text-amber-600 shrink-0" />
                               <span>Date: <strong>{ex.exam_date}</strong></span>
                             </div>
                           </div>
                           <div className="flex items-center gap-1.5">
-                            <Clock className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+                            <Clock className="h-3.5 w-3.5 text-amber-600 shrink-0" />
                             <span>Timing: <strong>{getExamTimeRange(ex)}</strong></span>
                           </div>
                         </div>
@@ -798,7 +800,7 @@ export const MentorExamMarksStudio: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => selectExamForGrading(ex)}
-                        className="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:btn-gradient text-white text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-xs cursor-pointer"
+                        className="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:btn-gradient text-white text-xs font-bold transition flex items-center justify-center gap-2 shadow-xs cursor-pointer"
                       >
                         <Edit3 className="h-4 w-4" />
                         <span>{canEnterMarks ? "Mark Attendance & Enter Marks →" : "Preview Roster →"}</span>
@@ -809,12 +811,12 @@ export const MentorExamMarksStudio: React.FC = () => {
               )}
             </div>
           )}
-        </div>
+        </Card>
       ) : (
         /* STEP 2: MARKS EVALUATION & ROSTER TABLE */
         <div className="space-y-5">
           {/* Active Exam Header & Config Card */}
-          <div className="bg-white border border-amber-50 rounded-2xl p-5 shadow-card space-y-4">
+          <Card className="bg-white border border-amber-50 rounded-2xl p-5 shadow-card space-y-4">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-amber-100 pb-4">
               <div className="flex items-start gap-3">
                 <button
@@ -825,16 +827,16 @@ export const MentorExamMarksStudio: React.FC = () => {
                     setSelectedExamId(null);
                     setMarksState({});
                   }}
-                  className="mt-0.5 p-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-100 transition-all cursor-pointer"
+                  className="mt-0.5 p-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-100 transition cursor-pointer"
                   title="Back to Exam Selection"
                 >
                   ← Back
                 </button>
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="px-2.5 py-0.5 rounded-md bg-amber-50 text-amber-700 font-black text-xs uppercase border border-amber-200">
+                    <Badge variant="warning" className="px-2.5 py-0.5 rounded-md bg-amber-50 text-amber-700 font-black text-xs uppercase border border-amber-200">
                       {selectedExam?.exam_type}
-                    </span>
+                    </Badge>
                     <h2 className="text-base font-black text-slate-900">
                       {selectedExam?.subject_name}
                     </h2>
@@ -847,20 +849,16 @@ export const MentorExamMarksStudio: React.FC = () => {
 
               {/* Action Buttons */}
               <div className="flex items-center gap-2 flex-wrap">
-                <button
-                  type="button"
-                  onClick={handleExportCSV}
-                  className="px-3.5 py-2 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-100 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
-                >
+                <Button type="button" variant="ghost" className="px-3.5 py-2 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-100 rounded-xl text-xs font-bold transition flex items-center gap-1.5 h-auto" onClick={handleExportCSV}>
                   <Download className="h-3.5 w-3.5" />
                   <span>Export Marksheet CSV</span>
-                </button>
+                </Button>
 
                 <button
                   type="button"
                   onClick={handleSaveMarks}
                   disabled={!isExamOver || isSavingMarks || loadingRoster || roster.every((st) => st.has_saved_mark)}
-                  className="px-5 py-2 btn-gradient border border-amber-500/30 hover:border-amber-500/60 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="px-5 py-2 btn-gradient border border-amber-500/30 hover:border-amber-500/60 text-white rounded-xl text-xs font-bold transition flex items-center gap-2 shadow-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {isSavingMarks ? (
                     <>
@@ -880,14 +878,14 @@ export const MentorExamMarksStudio: React.FC = () => {
             {/* Lock Banner when exam is in progress or in future */}
             {!isExamOver && (
               <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 flex items-start gap-3 shadow-2xs">
-                <Clock className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                <Clock className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
                 <div>
                   <div className="font-extrabold text-xs uppercase tracking-wide text-amber-800 flex items-center gap-1.5">
-                    <Lock className="w-4 h-4 text-amber-600" />
+                    <Lock className="w-4 h-4 text-amber-700" />
                     <span>Examination in Progress / Scheduled</span>
                   </div>
                   <p className="text-xs text-amber-700 mt-0.5">
-                    This examination concludes on <strong>{selectedExam?.exam_date}</strong> at <strong>{selectedExam ? getExamTimeRange(selectedExam) : "Time not set"}</strong>. You can preview the student roster, but marks and attendance entry will automatically unlock once the examination session is completed.
+                    Exam concludes on <strong>{selectedExam?.exam_date}</strong> at <strong>{selectedExam ? getExamTimeRange(selectedExam) : "Time not set"}</strong>. Preview roster available; marks unlock after session completes.
                   </p>
                 </div>
               </div>
@@ -897,7 +895,7 @@ export const MentorExamMarksStudio: React.FC = () => {
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 pt-1">
               {/* Max Marks Scale Config */}
               <div className="p-3 bg-amber-50/70 border border-amber-200 rounded-xl">
-                <label className="text-[10px] font-black uppercase text-amber-800 block mb-1">
+                <label className="text-[11px] font-black uppercase text-amber-800 block mb-1">
                   Out Of (Max Marks)
                 </label>
                 <input
@@ -912,13 +910,13 @@ export const MentorExamMarksStudio: React.FC = () => {
                     setGlobalMaxMarks(val);
                     setGlobalPassingMarks(Math.round(val * 0.4));
                   }}
-                  className="w-full bg-white border border-amber-200 rounded-lg px-2.5 py-1 text-sm font-black text-zinc-900 focus:outline-none focus:border-amber-500 disabled:bg-slate-100 disabled:text-slate-400"
+                  className="w-full bg-white border border-amber-200 rounded-lg px-2.5 py-1 text-sm font-black text-slate-900 focus:outline-none focus:border-amber-500 disabled:bg-slate-100 disabled:text-slate-500"
                 />
               </div>
 
               {/* Passing Marks Config */}
               <div className="p-3 bg-amber-50/70 border border-amber-200 rounded-xl">
-                <label className="text-[10px] font-black uppercase text-amber-800 block mb-1">
+                <label className="text-[11px] font-black uppercase text-amber-800 block mb-1">
                   Passing Marks
                 </label>
                 <input
@@ -929,31 +927,31 @@ export const MentorExamMarksStudio: React.FC = () => {
                   disabled={!isExamOver}
                   value={globalPassingMarks}
                   onChange={(e) => setGlobalPassingMarks(parseFloat(e.target.value) || 0)}
-                  className="w-full bg-white border border-amber-200 rounded-lg px-2.5 py-1 text-sm font-black text-zinc-900 focus:outline-none focus:border-amber-500 disabled:bg-slate-100 disabled:text-slate-400"
+                  className="w-full bg-white border border-amber-200 rounded-lg px-2.5 py-1 text-sm font-black text-slate-900 focus:outline-none focus:border-amber-500 disabled:bg-slate-100 disabled:text-slate-500"
                 />
               </div>
 
               {/* KPI 1: Evaluated */}
               <div className="p-3 bg-slate-50 border border-slate-100 rounded-xl text-center">
-                <span className="text-[9px] font-black uppercase text-slate-500 block">Evaluated</span>
+                <span className="text-[11px] font-black uppercase text-slate-500 block">Evaluated</span>
                 <span className="text-base font-black text-slate-800">{summaryStats.evaluated} / {summaryStats.total}</span>
               </div>
 
               {/* KPI 2: Passed */}
               <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-center">
-                <span className="text-[9px] font-black uppercase text-emerald-700 block">Passed</span>
+                <span className="text-[11px] font-black uppercase text-emerald-700 block">Passed</span>
                 <span className="text-base font-black text-emerald-800">{summaryStats.passed} ({summaryStats.passPct}%)</span>
               </div>
 
               {/* KPI 3: Failed / Arrears */}
               <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-center">
-                <span className="text-[9px] font-black uppercase text-rose-700 block">Arrears / Fail</span>
+                <span className="text-[11px] font-black uppercase text-rose-700 block">Arrears / Fail</span>
                 <span className="text-base font-black text-rose-800">{summaryStats.failed}</span>
               </div>
 
               {/* KPI 4: Absent */}
               <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-center">
-                <span className="text-[9px] font-black uppercase text-amber-700 block">Absent (AB)</span>
+                <span className="text-[11px] font-black uppercase text-amber-700 block">Absent (AB)</span>
                 <span className="text-base font-black text-amber-800">{summaryStats.absent}</span>
               </div>
             </div>
@@ -962,7 +960,7 @@ export const MentorExamMarksStudio: React.FC = () => {
             <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
               <div className="flex items-center gap-2 w-full sm:w-auto flex-wrap">
                 <div className="relative w-full sm:w-60">
-                  <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+                  <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-500" />
                   <input
                     type="text"
                     aria-label="Search student or roll no"
@@ -978,7 +976,7 @@ export const MentorExamMarksStudio: React.FC = () => {
                     aria-label="Filter Cohort"
                     value={cohortFilter}
                     onChange={(e) => setCohortFilter(e.target.value)}
-                    className="py-1.5 px-3 text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[var(--surface-well)] text-slate-700 dark:text-slate-200 focus:outline-none focus:border-amber-500"
+                    className="py-1.5 px-3 text-xs font-bold rounded-xl border border-slate-200 bg-white text-slate-700 focus:outline-none focus:border-amber-500"
                   >
                     <option value="all">All Cohorts ({availableCohorts.length})</option>
                     {availableCohorts.map(c => (
@@ -1022,7 +1020,7 @@ export const MentorExamMarksStudio: React.FC = () => {
                     key={tab}
                     type="button"
                     onClick={() => setStatusRosterFilter(tab)}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    className={`px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
                       statusRosterFilter === tab
                         ? "bg-slate-900 text-white shadow-2xs"
                         : "bg-slate-100 text-slate-600 hover:bg-slate-200"
@@ -1033,19 +1031,19 @@ export const MentorExamMarksStudio: React.FC = () => {
                 ))}
               </div>
             </div>
-          </div>
+          </Card>
 
           {/* Student Marks Evaluation Table & Mobile Cards */}
-          <div className="bg-white border border-slate-100 rounded-2xl shadow-card max-h-[60dvh] overflow-y-auto overscroll-contain">
+          <Card className="bg-white border border-slate-100 rounded-2xl shadow-card overflow-x-auto">
             {/* Mobile Cards (< md) */}
             <div className="block md:hidden divide-y divide-slate-100 p-3 space-y-3">
               {loadingRoster ? (
-                <div className="p-8 text-center text-slate-400 font-bold text-xs">
-                  <RefreshCw className="h-5 w-5 animate-spin mx-auto text-amber-500 mb-2" />
+                <div className="p-8 text-center text-slate-500 font-bold text-xs">
+                  <RefreshCw className="h-5 w-5 animate-spin mx-auto text-amber-600 mb-2" />
                   Loading student roster...
                 </div>
               ) : filteredRoster.length === 0 ? (
-                <div className="p-8 text-center text-slate-400 font-medium text-xs italic">
+                <div className="p-8 text-center text-slate-500 font-medium text-xs italic">
                   No students matching criteria.
                 </div>
               ) : (
@@ -1066,7 +1064,7 @@ export const MentorExamMarksStudio: React.FC = () => {
                           type="button"
                           disabled={!isExamOver || isAlreadySubmitted}
                           onClick={() => handleToggleStudentAttendance(st.student_id)}
-                          className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-black uppercase transition-all cursor-pointer border shadow-2xs ${
+                          className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-black uppercase transition cursor-pointer border shadow-2xs ${
                             state.isAbsent
                               ? "bg-rose-50 text-rose-700 border-rose-200"
                               : state.isOD
@@ -1080,16 +1078,16 @@ export const MentorExamMarksStudio: React.FC = () => {
 
                       <div className="grid grid-cols-2 gap-2.5 items-center">
                         <div>
-                          <label className="text-[10px] font-bold text-slate-400 block mb-1 uppercase tracking-wider">Marks (/{globalMaxMarks})</label>
+                          <label className="text-[11px] font-bold text-slate-500 block mb-1 uppercase tracking-wider">Marks (/{globalMaxMarks})</label>
                           {!isExamOver ? (
-                            <div className="py-2 px-3 bg-slate-100 text-slate-400 font-bold text-xs rounded-lg border border-slate-200 text-center flex items-center justify-center gap-1">
+                            <div className="py-2 px-3 bg-slate-100 text-slate-500 font-bold text-xs rounded-lg border border-slate-200 text-center flex items-center justify-center gap-1">
                               <Lock className="w-3 h-3" />
                               <span>Locked</span>
                             </div>
                           ) : isAlreadySubmitted ? (
                             <div className="flex items-center gap-1.5 font-bold text-xs text-slate-800">
-                              <span className="px-2.5 py-1 bg-slate-100 border border-slate-200 rounded-lg">{st.marks_obtained}</span>
-                              <span className="text-[10px] text-emerald-600 font-bold">Saved</span>
+                              <Badge variant="secondary" className="px-2.5 py-1 bg-slate-100 border border-slate-200 rounded-lg">{st.marks_obtained}</Badge>
+                              <span className="text-[11px] text-emerald-700 font-bold">Saved</span>
                             </div>
                           ) : state.isAbsent ? (
                             <div className="py-2 px-3 bg-rose-50 border border-rose-200 text-rose-700 font-bold text-xs rounded-lg text-center">
@@ -1108,7 +1106,7 @@ export const MentorExamMarksStudio: React.FC = () => {
                           )}
                         </div>
                         <div>
-                          <label className="text-[10px] font-bold text-slate-400 block mb-1 uppercase tracking-wider">Grade &amp; Status</label>
+                          <label className="text-[11px] font-bold text-slate-500 block mb-1 uppercase tracking-wider">Grade &amp; Status</label>
                           <div className="flex items-center gap-2">
                             <span className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase border ${color}`}>
                               {grade}
@@ -1141,9 +1139,9 @@ export const MentorExamMarksStudio: React.FC = () => {
             </div>
 
             {/* Desktop Table (>= md) */}
-            <div className="hidden md:block overflow-x-auto max-h-[550px] scroll-touch">
+            <div className="hidden md:block overflow-x-auto">
               <Table className="w-full text-left text-xs border-collapse min-w-[850px]">
-                <TableHeader className="bg-slate-50 text-slate-500 font-extrabold uppercase text-[10px] tracking-wider sticky top-0 border-b border-slate-200 z-10">
+                <TableHeader className="bg-slate-50 text-slate-500 font-extrabold uppercase text-[11px] tracking-wider sticky top-0 border-b border-slate-200 z-10">
                   <TableRow className="hover:bg-slate-50">
                     <TableHead className="p-3 text-center w-12">#</TableHead>
                     <TableHead className="p-3">Student Details</TableHead>
@@ -1158,14 +1156,14 @@ export const MentorExamMarksStudio: React.FC = () => {
                 <TableBody className="divide-y divide-slate-100 bg-white font-medium">
                   {loadingRoster ? (
                     <TableRow>
-                      <TableCell colSpan={8} className="p-12 text-center text-slate-400 font-bold">
-                        <RefreshCw className="h-6 w-6 animate-spin mx-auto text-amber-500 mb-2" />
+                      <TableCell colSpan={8} className="p-12 text-center text-slate-500 font-bold">
+                        <RefreshCw className="h-6 w-6 animate-spin mx-auto text-amber-600 mb-2" />
                         Loading student evaluation roster...
                       </TableCell>
                     </TableRow>
                   ) : filteredRoster.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={8} className="p-10 text-center text-slate-400 font-medium italic">
+                      <TableCell colSpan={8} className="p-10 text-center text-slate-500 font-medium italic">
                         No students matching the selected filter.
                       </TableCell>
                     </TableRow>
@@ -1179,12 +1177,12 @@ export const MentorExamMarksStudio: React.FC = () => {
 
                       return (
                         <TableRow key={st.student_id} className="hover:bg-slate-50/70 transition-colors">
-                          <TableCell className="p-3 text-center font-mono text-[11px] text-slate-400">
+                          <TableCell className="p-3 text-center font-mono text-[11px] text-slate-500">
                             {(rosterPage - 1) * rosterPageSize + idx + 1}
                           </TableCell>
                           <TableCell className="p-3">
                             <div className="font-extrabold text-slate-900">{st.student_name}</div>
-                            <div className="font-mono text-[10px] text-slate-400">{st.roll_number || st.student_id}</div>
+                            <div className="font-mono text-[11px] text-slate-500">{st.roll_number || st.student_id}</div>
                           </TableCell>
                           <TableCell className="p-3">
                             <span className="font-semibold text-slate-700">{st.classGroup || st.department || "General"}</span>
@@ -1194,33 +1192,33 @@ export const MentorExamMarksStudio: React.FC = () => {
                               type="button"
                                 disabled={!isExamOver || isAlreadySubmitted}
                               onClick={() => handleToggleStudentAttendance(st.student_id)}
-                              className={`px-3 py-1 rounded-full text-[11px] font-black uppercase transition-all cursor-pointer border shadow-2xs ${
+                              className={`px-3 py-1 rounded-full text-[11px] font-black uppercase transition cursor-pointer border shadow-2xs ${
                                 state.isAbsent
                                   ? "bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100"
                                   : state.isOD
                                   ? "bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100"
                                   : "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
                               } disabled:opacity-60 disabled:cursor-not-allowed`}
-                              title="Click to toggle Present → Absent → OD"
+                              title="Tap to toggle Present → Absent → OD"
                             >
                               {state.isAbsent ? "Absent (AB)" : state.isOD ? "On Duty (OD)" : "Present (P)"}
                             </button>
                           </TableCell>
                           <TableCell className="p-3 text-center">
                             {!isExamOver ? (
-                              <div className="py-1.5 px-3 bg-slate-100 text-slate-400 font-black text-xs rounded-xl border border-slate-200 text-center flex items-center justify-center gap-1">
+                              <div className="py-1.5 px-3 bg-slate-100 text-slate-500 font-black text-xs rounded-xl border border-slate-200 text-center flex items-center justify-center gap-1">
                                 <Lock className="w-3 h-3" />
                                 <span>Locked</span>
                               </div>
                             ) : isAlreadySubmitted ? (
                               <div className="flex items-center justify-center gap-2">
-                                <span className="font-black text-sm text-slate-900 px-2 py-0.5 bg-slate-100 border border-slate-200 rounded-lg">
+                                <Badge variant="secondary" className="font-black text-sm text-slate-900 px-2 py-0.5 bg-slate-100 border border-slate-200 rounded-lg">
                                   {st.marks_obtained}
-                                </span>
+                                </Badge>
                                 {pendingReqMark ? (
-                                  <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[9px] font-black uppercase">
+                                  <Badge variant="warning" className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[11px] font-black uppercase">
                                     Req: {pendingReqMark} (Pending CM)
-                                  </span>
+                                  </Badge>
                                 ) : (
                                   <button
                                     type="button"
@@ -1230,8 +1228,8 @@ export const MentorExamMarksStudio: React.FC = () => {
                                       setEditReason("");
                                       setEditRequestModalOpen(true);
                                     }}
-                                    className="px-2 py-1 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 rounded-lg text-[9.5px] font-black uppercase inline-flex items-center gap-1 transition-all cursor-pointer shadow-2xs"
-                                    title="Marks have been submitted. Click to request CM approval to edit mark."
+                                    className="px-2 py-1 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 rounded-lg text-[11px] font-black uppercase inline-flex items-center gap-1 transition cursor-pointer shadow-2xs"
+                                    title="Submitted. Tap to request CM approval to edit."
                                   >
                                     <Edit3 className="h-3 w-3" />
                                     <span>Edit (Req CM)</span>
@@ -1269,7 +1267,7 @@ export const MentorExamMarksStudio: React.FC = () => {
                                       }
                                     }));
                                   }}
-                                  className="w-full text-center font-black text-sm text-slate-900 bg-sunken border border-slate-200 inset-shadow-well rounded-xl py-1.5 focus:bg-white focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 disabled:bg-slate-100 disabled:text-slate-400"
+                                  className="w-full text-center font-black text-sm text-slate-900 bg-sunken border border-slate-200 inset-shadow-well rounded-xl py-1.5 focus:bg-white focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 disabled:bg-slate-100 disabled:text-slate-500"
                                 />
                               </div>
                             )}
@@ -1278,7 +1276,7 @@ export const MentorExamMarksStudio: React.FC = () => {
                             / {globalMaxMarks}
                           </TableCell>
                           <TableCell className="p-3 text-center">
-                            <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase border ${color}`}>
+                            <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase border ${color}`}>
                               {grade}
                             </span>
                           </TableCell>
@@ -1336,14 +1334,14 @@ export const MentorExamMarksStudio: React.FC = () => {
                   type="button"
                   onClick={handleSaveMarks}
                   disabled={!isExamOver || isSavingMarks || loadingRoster || roster.every((st) => st.has_saved_mark)}
-                  className="px-6 py-2 btn-gradient border border-amber-500/30 hover:border-amber-500/60 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="px-6 py-2 btn-gradient border border-amber-500/30 hover:border-amber-500/60 text-white rounded-xl text-xs font-bold transition flex items-center gap-2 shadow-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Save className="h-4 w-4" />
                   <span>{isSavingMarks ? "Saving..." : PUBLISH_LABEL}</span>
                 </button>
               </div>
             </div>
-          </div>
+          </Card>
 
           {/* ── POPUP MODAL: Request CAM Approval to Edit Marks ── */}
           {editRequestModalOpen && editingStudent && selectedExam && (
@@ -1357,16 +1355,16 @@ export const MentorExamMarksStudio: React.FC = () => {
               }}
               ariaLabel="Request Marks Modification"
               overlayClassName="p-4 bg-slate-950/60 backdrop-blur-sm animate-fadeIn"
-              panelClassName="max-w-md max-h-[90vh] p-6 space-y-4 rounded-2xl overflow-y-auto overscroll-contain"
+              panelClassName="max-w-md max-h-[90vh] p-6 space-y-4 rounded-2xl overflow-y-auto overscroll-auto"
             >
                 <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                   <div className="flex items-center gap-2">
-                    <div className="h-8 w-8 rounded-lg bg-amber-50 text-amber-500 flex items-center justify-center font-bold">
+                    <div className="h-8 w-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center font-bold">
                       <Edit3 className="h-4 w-4" />
                     </div>
                     <div>
                       <h3 className="text-sm font-black text-slate-900">Request Marks Modification</h3>
-                      <p className="text-[10.5px] text-slate-500 font-medium">CM Approval Required to alter submitted mark</p>
+                      <p className="text-[11px] text-slate-500 font-medium">CM Approval Required to alter submitted mark</p>
                     </div>
                   </div>
                   <button
@@ -1376,7 +1374,7 @@ export const MentorExamMarksStudio: React.FC = () => {
                       setEditingStudent(null);
                     }}
                     aria-label="Close"
-                    className="p-1 rounded-lg text-slate-400 hover:bg-slate-100 transition-colors"
+                    className="p-1 rounded-lg text-slate-500 hover:bg-slate-100 transition-colors"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -1393,9 +1391,9 @@ export const MentorExamMarksStudio: React.FC = () => {
                   </div>
                   <div className="flex justify-between border-t border-slate-200/60 pt-1.5">
                     <span className="text-slate-500 font-semibold">Current Saved Mark:</span>
-                    <span className="font-black text-rose-700 bg-rose-50 px-2 py-0.5 rounded border border-rose-200">
+                    <Badge variant="destructive" className="font-black text-rose-700 bg-rose-50 px-2 py-0.5 rounded border border-rose-200">
                       {editingStudent.marks_obtained ?? "—"} / {globalMaxMarks}
-                    </span>
+                    </Badge>
                   </div>
                 </div>
 
@@ -1439,13 +1437,10 @@ export const MentorExamMarksStudio: React.FC = () => {
                     >
                       Cancel
                     </button>
-                    <button
-                      type="submit"
-                      disabled={isSubmittingEditReq}
-                      className="flex-1 btn-gradient border border-amber-500/30 hover:border-amber-500/60 text-white font-bold py-2 rounded-xl text-xs shadow-sm transition-all cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-50"
-                    >
+                    <Button type="submit" variant="brand" className="flex-1 btn-gradient border border-amber-500/30 hover:border-amber-500/60 text-white font-bold py-2 rounded-xl text-xs shadow-sm transition flex items-center justify-center gap-1.5 disabled:opacity-50 h-auto"
+                      disabled={isSubmittingEditReq}>
                       {isSubmittingEditReq ? "Submitting..." : "Send Request to CM"}
-                    </button>
+                    </Button>
                   </div>
                 </form>
             </Dialog>

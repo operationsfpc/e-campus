@@ -182,7 +182,7 @@ export function DropdownMenuContent({
         zIndex: 99999
       }}
       className={cn(
-        "min-w-[10rem] overflow-hidden rounded-xl border border-slate-200 bg-white p-1 text-slate-800 shadow-card-lg dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200",
+        "min-w-[10rem] overflow-hidden rounded-xl border border-slate-200 bg-white p-1 text-slate-800 shadow-card-lg",
         className
       )}
       onClick={(e) => e.stopPropagation()}
@@ -224,8 +224,8 @@ export function DropdownMenuItem({
       className={cn(
         "relative flex w-full cursor-pointer select-none items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-bold transition-colors outline-none",
         destructive
-          ? "text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40"
-          : "text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800",
+          ? "text-rose-600 hover:bg-rose-50"
+          : "text-slate-700 hover:bg-slate-100",
         disabled && "pointer-events-none opacity-50",
         className
       )}
@@ -236,7 +236,7 @@ export function DropdownMenuItem({
 }
 
 export function DropdownMenuSeparator({ className }: { className?: string }) {
-  return <div className={cn("-mx-1 my-1 h-px bg-slate-100 dark:bg-slate-800", className)} />;
+  return <div className={cn("-mx-1 my-1 h-px bg-slate-100", className)} />;
 }
 
 export function DropdownMenuLabel({
@@ -276,7 +276,7 @@ export const ActionDropdownButton = React.forwardRef<
       ref={ref}
       type="button"
       className={cn(
-        "rounded-2xl border border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/80 hover:border-slate-300 dark:hover:border-slate-600 text-slate-800 dark:text-slate-100 font-extrabold inline-flex items-center shadow-2xs cursor-pointer transition-all active:scale-[0.98] select-none whitespace-nowrap",
+        "rounded-2xl border border-slate-200/90 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-800 font-extrabold inline-flex items-center shadow-2xs cursor-pointer transition-all active:scale-[0.98] select-none whitespace-nowrap",
         isSm ? "h-8 px-3 text-[11px] gap-2" : "h-9 px-3.5 text-xs gap-2.5",
         className
       )}
@@ -284,12 +284,12 @@ export const ActionDropdownButton = React.forwardRef<
     >
       <Icon
         strokeWidth={2.4}
-        className={cn("text-amber-500 dark:text-amber-400 shrink-0", isSm ? "h-3.5 w-3.5" : "h-3.5 w-3.5")}
+        className={cn("text-amber-500 shrink-0", isSm ? "h-3.5 w-3.5" : "h-3.5 w-3.5")}
       />
-      <span className="font-extrabold tracking-tight text-slate-800 dark:text-slate-100">{label}</span>
+      <span className="font-extrabold tracking-tight text-slate-800">{label}</span>
       <ChevronDown
         strokeWidth={2.4}
-        className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400 shrink-0"
+        className="h-3.5 w-3.5 text-slate-500 shrink-0"
       />
     </button>
   );

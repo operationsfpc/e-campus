@@ -30,6 +30,10 @@ export interface DailySessionTask {
   materialUrl?: string;
   status: "Planned" | "Completed" | "Rescheduled";
   conductedStatus?: "Completed" | "Pending";
+  /** Delivery outcome synced from academic_tracker via weekly_plan_id */
+  deliveryStatus?: "as_planned" | "with_changes" | "not_conducted" | "pending";
+  actualTopic?: string;
+  deliveryRemarks?: string;
   matchedTracker?: unknown;
 }
 
@@ -98,8 +102,10 @@ export function isTaskPlanned(task: DailySessionTask): boolean {
   return Boolean(String(task?.topic || "").trim());
 }
 
-// Helper: Conducted = tracker says Completed, or the legacy status fallback.
+// Helper: Conducted = tracker says as_planned/with_changes (never not_conducted), or legacy Completed.
 export function isTaskConducted(task: DailySessionTask): boolean {
+  if (task?.deliveryStatus === "not_conducted") return false;
+  if (task?.deliveryStatus === "as_planned" || task?.deliveryStatus === "with_changes") return true;
   return task?.conductedStatus === "Completed" || task?.status === "Completed";
 }
 

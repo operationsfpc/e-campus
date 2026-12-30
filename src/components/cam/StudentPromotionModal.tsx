@@ -396,10 +396,10 @@ export const StudentPromotionModal: React.FC<StudentPromotionModalProps> = ({
 
           {eligibleStudents.length === 0 ? (
             <div className="py-10 text-center text-slate-400 font-semibold">
-              No active students found in {selectedCourse?.name || "this course"} — Semester {fromSemester}.
+              No active students in {selectedCourse?.name || "this course"} — Sem {fromSemester}.
             </div>
           ) : (
-            <div className="max-h-72 overflow-y-auto">
+            <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead className="sticky top-0 bg-slate-100 border-b border-slate-200 text-[10px] font-extrabold uppercase text-slate-600">
                   <tr>

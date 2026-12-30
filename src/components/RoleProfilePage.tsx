@@ -23,6 +23,7 @@ type ProfileField = { label: string; key: string };
 const ROLE_FIELDS: Record<string, ProfileField[]> = {
   student: [
     { label: "Register number", key: "register_number" }, { label: "Roll number", key: "roll_number" },
+    { label: "CAN ID", key: "can_id" },
     { label: "Class", key: "classGroup" }, { label: "Section", key: "section" },
     { label: "Department", key: "department" }, { label: "Semester", key: "semester" },
     { label: "Academic group", key: "academic_group" }, { label: "Medium", key: "medium" },
@@ -98,7 +99,7 @@ function RoleProfileContent() {
   const email = cleanValue(profile.email) || cleanValue(data?.session?.email) || cleanValue(currentUser?.email);
   const roleTitle = ({
     student: "Student", mentor: "Faculty Mentor", cm: "Campus Manager", kam: "Key Account Manager",
-    admin: "Administrator", sme: "Subject Matter Expert", hr: "Human Resources",
+    admin: "Administrator", sme: "SME", hr: "Human Resources",
     fee_manager: "Fee Manager", "L and D": "Learning & Development", program_ops: "Program Operations",
   } as Record<string, string>)[role] || formatRoleLabel(role);
   const displayFields = ROLE_FIELDS[role] || [];
@@ -169,82 +170,82 @@ function RoleProfileContent() {
 
   return (
     <section className="mx-auto w-full max-w-5xl space-y-5 p-4 pb-10 sm:p-6">
-      <button type="button" onClick={() => router.push(homePath)} className="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 transition hover:text-slate-900 dark:hover:text-white">
+      <button type="button" onClick={() => router.push(homePath)} className="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 transition hover:text-slate-900">
         <ArrowLeft className="h-4 w-4" /> Back to workspace
       </button>
 
-      <header className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:flex-row sm:items-center">
-        <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-amber-50 text-lg font-bold text-amber-800 dark:bg-zinc-900/40 dark:text-amber-400">{initials(name)}</div>
+      <header className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center">
+        <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-amber-50 text-lg font-bold text-amber-800">{initials(name)}</div>
         <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">My profile</p>
-          <h1 className="mt-1 truncate text-xl font-bold text-slate-900 dark:text-white">{name}</h1>
+          <h1 className="mt-1 truncate text-xl font-bold text-slate-900">{name}</h1>
           <p className="mt-1 text-sm text-slate-500">{roleTitle}</p>
         </div>
-        {profile.status && <span className="w-fit rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold capitalize text-slate-700 dark:bg-slate-800 dark:text-slate-200">{cleanValue(profile.status)}</span>}
+        {profile.status && <span className="w-fit rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold capitalize text-slate-700">{cleanValue(profile.status)}</span>}
       </header>
 
       <div className="grid gap-5 md:grid-cols-2">
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-          <h2 className="text-sm font-bold text-slate-900 dark:text-white">Account</h2>
-          <dl className="mt-4 divide-y divide-slate-100 dark:divide-slate-800">
+        <section className="rounded-2xl border border-slate-200 bg-white p-5">
+          <h2 className="text-sm font-bold text-slate-900">Account</h2>
+          <dl className="mt-4 divide-y divide-slate-100">
             {email && <ProfileRow label="Email" value={email} icon={<Mail className="h-3.5 w-3.5" />} />}
             {cleanValue(profile.id) && <ProfileRow label="Account ID" value={cleanValue(profile.id)!} />}
             {cleanValue(profile.last_login) && <ProfileRow label="Last sign-in" value={cleanValue(profile.last_login)!} />}
           </dl>
         </section>
 
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-          <h2 className="text-sm font-bold text-slate-900 dark:text-white">Role details</h2>
+        <section className="rounded-2xl border border-slate-200 bg-white p-5">
+          <h2 className="text-sm font-bold text-slate-900">Role details</h2>
           {hasRoleDetails ? (
-            <dl className="mt-4 divide-y divide-slate-100 dark:divide-slate-800">
+            <dl className="mt-4 divide-y divide-slate-100">
               {details.map((field) => <ProfileRow key={field.label} label={field.label} value={field.value} />)}
               {campusDisplay && <ProfileRow label="Campus" value={campusDisplay} icon={<Building2 className="h-3.5 w-3.5" />} />}
               {data?.campus?.kam_name && <ProfileRow label="Assigned KAM" value={data.campus.kam_name} />}
             </dl>
           ) : (
-            <p className="mt-3 text-sm text-slate-500">No additional role details are recorded.</p>
+            <p className="mt-3 text-sm text-slate-500">No details.</p>
           )}
           {role === "student" && !editing && (
-            <div className="mt-5 border-t border-slate-100 pt-4 dark:border-slate-800">
-              {editEnabled && currentStudent ? <button type="button" onClick={() => setEditing(true)} className="rounded-lg bg-slate-900 px-3.5 py-2 text-sm font-semibold text-white hover:bg-slate-700 dark:bg-white dark:text-slate-900">Edit personal details</button> : <p className="text-xs text-slate-500">Personal edits are managed by your campus for this class.</p>}
+            <div className="mt-5 border-t border-slate-100 pt-4">
+              {editEnabled && currentStudent ? <button type="button" onClick={() => setEditing(true)} className="rounded-lg bg-slate-900 px-3.5 py-2 text-sm font-semibold text-white hover:bg-slate-700">Edit</button> : <p className="text-xs text-slate-500">Personal edits are managed by your campus for this class.</p>}
             </div>
           )}
         </section>
       </div>
 
       {role === "student" && editing && (
-        <form onSubmit={saveStudentDetails} className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-          <div className="mb-4 flex items-center justify-between gap-3"><h2 className="text-sm font-bold text-slate-900 dark:text-white">Edit personal details</h2><button type="button" onClick={() => setEditing(false)} className="text-xs font-semibold text-slate-500 hover:text-slate-900">Cancel</button></div>
+        <form onSubmit={saveStudentDetails} className="rounded-2xl border border-slate-200 bg-white p-5">
+          <div className="mb-4 flex items-center justify-between gap-3"><h2 className="text-sm font-bold text-slate-900">Edit details</h2><button type="button" onClick={() => setEditing(false)} className="text-xs font-semibold text-slate-500 hover:text-slate-900">Cancel</button></div>
           <div className="grid gap-4 sm:grid-cols-2">
-            {(["name", "email", "phone", "parent_phone", "dob"] as const).map((key) => <label key={key} className="space-y-1.5"><span className="text-xs font-semibold capitalize text-slate-600 dark:text-slate-300">{key === "parent_phone" ? "Parent phone" : key.replace(/_/g, " ")}</span><input type={key === "dob" ? "date" : key === "email" ? "email" : "text"} value={draft[key]} onChange={(event) => setDraft((previous) => ({ ...previous, [key]: event.target.value }))} className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-amber-400 dark:border-slate-700 dark:bg-slate-950 dark:text-white" /></label>)}
+            {(["name", "email", "phone", "parent_phone", "dob"] as const).map((key) => <label key={key} className="space-y-1.5"><span className="text-xs font-semibold capitalize text-slate-600">{key === "parent_phone" ? "Parent phone" : key.replace(/_/g, " ")}</span><input type={key === "dob" ? "date" : key === "email" ? "email" : "text"} value={draft[key]} onChange={(event) => setDraft((previous) => ({ ...previous, [key]: event.target.value }))} className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-amber-400" /></label>)}
           </div>
-          <button type="submit" disabled={saving} className="mt-5 inline-flex items-center gap-2 rounded-lg bg-zinc-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"><Save className="h-4 w-4" />{saving ? "Saving…" : "Save changes"}</button>
+          <button type="submit" disabled={saving} className="mt-5 inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"><Save className="h-4 w-4" />{saving ? "Saving…" : "Save changes"}</button>
         </form>
       )}
 
       {role === "kam" && data?.portfolioCampuses?.length ? (
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-          <h2 className="text-sm font-bold text-slate-900 dark:text-white">Assigned campus portfolio <span className="ml-1 text-slate-500">({data.portfolioCampuses.length})</span></h2>
+        <section className="rounded-2xl border border-slate-200 bg-white p-5">
+          <h2 className="text-sm font-bold text-slate-900">Assigned campus portfolio <span className="ml-1 text-slate-500">({data.portfolioCampuses.length})</span></h2>
           <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {data.portfolioCampuses.map((campus) => <li key={campus.id} className="rounded-lg bg-slate-50 px-3 py-2.5 text-sm dark:bg-slate-800"><span className="block font-semibold text-slate-800 dark:text-slate-100">{campus.name}</span>{campus.code && <span className="mt-0.5 block text-xs text-slate-500">{campus.code}</span>}</li>)}
+            {data.portfolioCampuses.map((campus) => <li key={campus.id} className="rounded-lg bg-slate-50 px-3 py-2.5 text-sm"><span className="block font-semibold text-slate-800">{campus.name}</span>{campus.code && <span className="mt-0.5 block text-xs text-slate-500">{campus.code}</span>}</li>)}
           </ul>
         </section>
       ) : null}
 
       {role === "mentor" && (
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-          <h2 className="text-sm font-bold text-slate-900 dark:text-white">Class in-charge assignments</h2>
+        <section className="rounded-2xl border border-slate-200 bg-white p-5">
+          <h2 className="text-sm font-bold text-slate-900">Class in-charge assignments</h2>
           {data?.classInchargeAssignments?.length ? (
             <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {data.classInchargeAssignments.map((assignment) => (
-                <li key={assignment.id} className="rounded-lg bg-slate-50 px-3 py-3 dark:bg-slate-800">
-                  <span className="block text-sm font-semibold text-slate-800 dark:text-slate-100">{assignment.classGroup}</span>
+                <li key={assignment.id} className="rounded-lg bg-slate-50 px-3 py-3">
+                  <span className="block text-sm font-semibold text-slate-800">{assignment.classGroup}</span>
                   <span className="mt-1 block text-xs text-slate-500">{[assignment.year, assignment.department].filter(Boolean).join(" · ")}</span>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="mt-3 text-sm text-slate-500">No class in-charge assignments are recorded for your mentor profile.</p>
+            <p className="mt-3 text-sm text-slate-500">No class in-charge assignments recorded.</p>
           )}
         </section>
       )}
@@ -253,7 +254,7 @@ function RoleProfileContent() {
 }
 
 function ProfileRow({ label, value, icon }: { label: string; value: string; icon?: ReactNode }) {
-  return <div className="flex items-start justify-between gap-4 py-3"><dt className="flex items-center gap-2 text-xs font-medium text-slate-500">{icon}{label}</dt><dd className="max-w-[65%] break-words text-right text-sm font-medium text-slate-800 dark:text-slate-100">{value}</dd></div>;
+  return <div className="flex items-start justify-between gap-4 py-3"><dt className="flex items-center gap-2 text-xs font-medium text-slate-500">{icon}{label}</dt><dd className="max-w-[65%] break-words text-right text-sm font-medium text-slate-800">{value}</dd></div>;
 }
 
 export function RoleProfilePage() {

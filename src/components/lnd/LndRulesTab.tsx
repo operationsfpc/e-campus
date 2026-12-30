@@ -96,10 +96,10 @@ export default function LndRulesTab({
     >
       <div className="space-y-6">
         {/* Target L&D Config Card */}
-        <div className="bg-slate-50/80 dark:bg-slate-800/40 p-4 rounded-xl border border-slate-100 dark:border-slate-800 space-y-3">
+        <div className="bg-slate-50/80 p-4 rounded-xl border border-slate-100 space-y-3">
           <div className="flex items-center justify-between">
             <div className="space-y-0.5">
-              <span className="text-xs font-black uppercase text-slate-800 dark:text-white">Default Weekly L&D Target per Mentor</span>
+              <span className="text-xs font-black uppercase text-slate-800">Default Weekly L&D Target per Mentor</span>
               <p className="text-[10.5px] text-slate-400 font-medium">Global target for mentors across active departments</p>
             </div>
             <div className="flex items-center gap-3">
@@ -109,16 +109,16 @@ export default function LndRulesTab({
                 max={10}
                 value={targetDemosCount}
                 onChange={(e) => setTargetDemosCount(Math.max(1, parseInt(e.target.value) || 1))}
-                className="w-16 text-center py-1.5 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-black bg-white dark:bg-slate-900 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-600/30"
+                className="w-16 text-center py-1.5 border border-slate-200 rounded-xl text-xs font-black bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-600/30"
               />
-              <span className="text-xs font-bold text-slate-500 dark:text-slate-400">L&D session(s) / week</span>
+              <span className="text-xs font-bold text-slate-500">L&D session(s) / week</span>
             </div>
           </div>
         </div>
 
         {/* Department Rules Grid */}
         <div className="space-y-3">
-          <h4 className="text-xs font-black uppercase text-slate-700 dark:text-slate-200 tracking-wider">Department Quotas</h4>
+          <h4 className="text-xs font-black uppercase text-slate-700 tracking-wider">Department Quotas</h4>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {mentorGroups.map((groupName) => {
               const existing = demoRules?.find(r => r.subject?.toLowerCase().trim() === groupName.toLowerCase().trim());
@@ -127,9 +127,9 @@ export default function LndRulesTab({
               const isDirty = localVal !== dbVal;
 
               return (
-                <div key={groupName} className="flex items-center justify-between p-4 rounded-2xl bg-white/80 dark:bg-[var(--surface-1)]/80 border border-slate-100 dark:border-slate-800 shadow-card">
+                <div key={groupName} className="flex items-center justify-between p-4 rounded-2xl bg-white/80 border border-slate-100 shadow-card">
                   <div>
-                    <span className="text-xs font-black text-slate-800 dark:text-white block">{groupName}</span>
+                    <span className="text-xs font-black text-slate-800 block">{groupName}</span>
                     <span className="text-[10px] text-slate-400 font-semibold block">Target: {dbVal} L&D/week</span>
                   </div>
                   <div className="flex items-center gap-2">
@@ -139,7 +139,7 @@ export default function LndRulesTab({
                       max={14}
                       value={localVal}
                       onChange={(e) => setDeptRuleInputs(prev => ({ ...prev, [groupName]: Math.max(1, parseInt(e.target.value) || 1) }))}
-                      className="w-14 text-center p-1.5 text-xs font-bold border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] dark:border-slate-700 rounded-lg bg-sunken dark:bg-slate-800 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-600/30"
+                      className="w-14 text-center p-1.5 text-xs font-bold border border-slate-200 inset-shadow-well focus:bg-white rounded-lg bg-sunken text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-600/30"
                     />
                     <button
                       onClick={async () => {
@@ -153,7 +153,7 @@ export default function LndRulesTab({
                         }
                       }}
                       disabled={!isDirty || savingRuleGroup === groupName}
-                      className={`px-3 py-1.5 text-[10px] font-black rounded-lg transition-all ${isDirty && savingRuleGroup !== groupName ? "bg-amber-600 hover:bg-amber-700 text-white shadow-xs cursor-pointer" : "bg-slate-100 dark:bg-slate-800 text-slate-400 cursor-not-allowed"
+                      className={`px-3 py-1.5 text-[10px] font-black rounded-lg transition-all ${isDirty && savingRuleGroup !== groupName ? "bg-amber-600 hover:bg-amber-700 text-white shadow-xs cursor-pointer" : "bg-slate-100 text-slate-400 cursor-not-allowed"
                         }`}
                     >
                       Save
@@ -166,14 +166,14 @@ export default function LndRulesTab({
         </div>
 
         {/* MENTOR GROUP-WISEINDIVIDUAL FACULTY L&D QUOTA CONFIGURATOR */}
-        <div className="bg-white/80 dark:bg-[var(--surface-1)]/80 p-5 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-card space-y-4 font-sans mt-6 backdrop-blur-md">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
+        <div className="bg-white/80 p-5 rounded-2xl border border-slate-100 shadow-card space-y-4 font-sans mt-6 backdrop-blur-md">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-100 pb-4">
             <div>
-              <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+              <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
                 <Users className="h-4 w-4 text-amber-600" />
                 Individual Mentor Targets
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">
+              <p className="text-xs text-slate-500 font-medium mt-0.5">
                 Custom weekly L&D targets per mentor.
               </p>
             </div>
@@ -213,7 +213,7 @@ export default function LndRulesTab({
             }
           >
             <thead>
-              <tr className="bg-slate-50/80 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 font-black uppercase text-[9.5px] tracking-wider border-b border-slate-200 dark:border-slate-800">
+              <tr className="bg-slate-50/80 text-slate-600 font-black uppercase text-[9.5px] tracking-wider border-b border-slate-200">
                 <th className="p-3">Faculty Name</th>
                 <th className="p-3">Mentor Group</th>
                 <th className="p-3">College &amp; Department</th>
@@ -221,7 +221,7 @@ export default function LndRulesTab({
                 <th className="p-3 text-right">Set Target Stepper</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-medium text-slate-700 dark:text-slate-300">
+            <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
               {rulesPagination.pageItems.length > 0 ? (
                 rulesPagination.pageItems.map(m => {
                   const groupName = getMentorGroup(m);
@@ -230,31 +230,31 @@ export default function LndRulesTab({
                   const colName = collegesById.get(m.college_id)?.name || m.department || "Faculty";
 
                   return (
-                    <tr key={m.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
-                      <td className="p-3 font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <tr key={m.id} className="hover:bg-slate-50/50 transition-colors">
+                      <td className="p-3 font-bold text-slate-900 flex items-center gap-2">
                         <User className="h-3.5 w-3.5 text-amber-600" />
                         {m.name}
                       </td>
                       <td className="p-3">
-                        <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-600/10 text-amber-600 dark:text-amber-400 border border-amber-600/20">
+                        <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-600/10 text-amber-600 border border-amber-600/20">
                           {groupName}
                         </span>
                       </td>
-                      <td className="p-3 text-slate-500 dark:text-slate-400 text-[11px]">
+                      <td className="p-3 text-slate-500 text-[11px]">
                         {colName}
                       </td>
                       <td className="p-3 text-center">
-                        <span className="px-2.5 py-1 rounded-lg bg-amber-600/10 text-amber-600 dark:text-amber-400 font-black text-xs">
+                        <span className="px-2.5 py-1 rounded-lg bg-amber-600/10 text-amber-600 font-black text-xs">
                           {customTarget} L&D/Wk
                         </span>
                       </td>
                       <td className="p-3 text-right">
-                        <div className="inline-flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700">
+                        <div className="inline-flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
                           <button
                             type="button"
                             onClick={() => handleSetMentorTarget(m.id, customTarget - 1)}
                             aria-label={`Decrease ${m.name} weekly L&D target`}
-                            className="w-6 h-6 rounded-lg bg-white dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-black flex items-center justify-center cursor-pointer shadow-xs transition-colors"
+                            className="w-6 h-6 rounded-lg bg-white hover:bg-slate-200 text-slate-700 font-black flex items-center justify-center cursor-pointer shadow-xs transition-colors"
                           >
                             -
                           </button>
@@ -265,7 +265,7 @@ export default function LndRulesTab({
                             aria-label={`Custom weekly L&D target for ${m.name}`}
                             value={customTarget}
                             onChange={(e) => handleSetMentorTarget(m.id, parseInt(e.target.value) || 0)}
-                            className="w-10 text-center text-xs font-black bg-transparent border-none focus:outline-none text-slate-800 dark:text-white"
+                            className="w-10 text-center text-xs font-black bg-transparent border-none focus:outline-none text-slate-800"
                           />
                           <button
                             type="button"

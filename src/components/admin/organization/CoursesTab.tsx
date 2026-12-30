@@ -438,16 +438,16 @@ export const CoursesTab: React.FC = () => {
                   className="flex flex-wrap items-center gap-x-2 gap-y-1 hover:text-amber-500 transition-all text-left font-extrabold cursor-pointer border-none bg-transparent p-0 max-w-full"
                 >
                   {isColExpanded ? (
-                    <ChevronDown className="h-5 w-5 text-gray-500 shrink-0" />
+                    <ChevronDown className="h-5 w-5 text-slate-500 shrink-0" />
                   ) : (
-                    <ChevronRight className="h-5 w-5 text-gray-500 shrink-0" />
+                    <ChevronRight className="h-5 w-5 text-slate-500 shrink-0" />
                   )}
                   <Building2 className="h-5 w-5 text-amber-500 shrink-0" />
                   <div className="leading-tight flex-1 min-w-0">
-                    <span className="text-sm font-black text-gray-900 block truncate sm:whitespace-normal">
+                    <span className="text-sm font-black text-slate-900 block truncate sm:whitespace-normal">
                       {col.name}
                     </span>
-                    <span className="text-[10px] text-gray-400 block font-normal mt-0.5 truncate sm:whitespace-normal">
+                    <span className="text-[10px] text-slate-400 block font-normal mt-0.5 truncate sm:whitespace-normal">
                       {col.address || "No Address"}
                     </span>
                   </div>
@@ -502,11 +502,11 @@ export const CoursesTab: React.FC = () => {
                                 className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 hover:text-amber-500 transition-all text-left font-bold cursor-pointer border-none bg-transparent p-0 max-w-full select-none"
                               >
                                 {isDeptExpanded ? (
-                                  <ChevronDown className="h-4 w-4 text-gray-500 shrink-0" />
+                                  <ChevronDown className="h-4 w-4 text-slate-500 shrink-0" />
                                 ) : (
-                                  <ChevronRight className="h-4 w-4 text-gray-500 shrink-0" />
+                                  <ChevronRight className="h-4 w-4 text-slate-500 shrink-0" />
                                 )}
-                                <span className="text-xs font-black text-gray-900">{dept.name}</span>
+                                <span className="text-xs font-black text-slate-900">{dept.name}</span>
                                 <CourseInfoButton course={dept} collegeId={col.id} size="xs" />
                                 {dept.code && (
                                   <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-[9px] font-bold">
@@ -569,15 +569,15 @@ export const CoursesTab: React.FC = () => {
                                 })()}
                               </div>
 
-                              <div className="flex items-center gap-4 text-[11px] font-bold text-gray-600">
+                              <div className="flex items-center gap-4 text-[11px] font-bold text-slate-600">
                                 <span>
-                                  Faculty: <span className="text-gray-900">{facultyCount}</span>
+                                  Faculty: <span className="text-slate-900">{facultyCount}</span>
                                 </span>
                                 <span>
-                                  Subjects: <span className="text-gray-900">{deptSubjects.length}</span>
+                                  Subjects: <span className="text-slate-900">{deptSubjects.length}</span>
                                 </span>
 
-                                <div className="flex items-center ml-2 border-l border-gray-200 pl-3">
+                                <div className="flex items-center ml-2 border-l border-slate-200 pl-3">
                                   <DropdownMenu>
                                     <DropdownMenuTrigger asChild>
                                       <ActionDropdownButton size="sm" />
@@ -607,37 +607,37 @@ export const CoursesTab: React.FC = () => {
 
                             {/* Department expanded */}
                             {isDeptExpanded && (
-                              <div className="p-3 bg-gray-50/50 space-y-4">
+                              <div className="p-3 bg-slate-50/50 space-y-4">
                                 {/* Course Overview Details Card */}
                                 <div className="bg-white border border-slate-100 rounded-2xl p-4 shadow-card flex flex-col md:flex-row justify-between gap-4">
                                   <div className="space-y-2 flex-1">
-                                    <span className="text-xs font-bold text-gray-400 uppercase tracking-wider block">
+                                    <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
                                       Course Details
                                     </span>
-                                    <p className="text-[11px] text-gray-500 leading-relaxed font-semibold">
+                                    <p className="text-[11px] text-slate-500 leading-relaxed font-semibold">
                                       {dept.description || "No description provided for this course."}
                                     </p>
                                   </div>
-                                  <div className="grid grid-cols-2 gap-x-8 gap-y-2 text-[11px] font-bold text-gray-600 shrink-0 md:border-l md:border-gray-200 md:pl-6 md:min-w-[280px]">
+                                  <div className="grid grid-cols-2 gap-x-8 gap-y-2 text-[11px] font-bold text-slate-600 shrink-0 md:border-l md:border-slate-200 md:pl-6 md:min-w-[280px]">
                                     <div>
-                                      <span className="text-[9px] uppercase tracking-wider text-gray-400 block mb-0.5">
+                                      <span className="text-[9px] uppercase tracking-wider text-slate-400 block mb-0.5">
                                         Course Duration
                                       </span>
-                                      <span className="text-gray-900 font-extrabold">
+                                      <span className="text-slate-900 font-extrabold">
                                         {dept.years || 4} Year(s) ({Number(dept.years || 4) * 2} Semesters)
                                       </span>
                                     </div>
                                     <div>
-                                      <span className="text-[9px] uppercase tracking-wider text-gray-400 block mb-0.5">
+                                      <span className="text-[9px] uppercase tracking-wider text-slate-400 block mb-0.5">
                                         Code Prefix
                                       </span>
                                       <span className="text-amber-500 font-extrabold">{dept.code || "None"}</span>
                                     </div>
                                     <div>
-                                      <span className="text-[9px] uppercase tracking-wider text-gray-400 block mb-0.5">
+                                      <span className="text-[9px] uppercase tracking-wider text-slate-400 block mb-0.5">
                                         Offerings
                                       </span>
-                                      <span className="text-gray-900 font-extrabold">
+                                      <span className="text-slate-900 font-extrabold">
                                         {dept.default_shift === "all"
                                           ? "Shift 1, 2 & General"
                                           : dept.default_shift === "both"
@@ -650,10 +650,10 @@ export const CoursesTab: React.FC = () => {
                                       </span>
                                     </div>
                                     <div className="col-span-2">
-                                      <span className="text-[9px] uppercase tracking-wider text-gray-400 block mb-0.5">
+                                      <span className="text-[9px] uppercase tracking-wider text-slate-400 block mb-0.5">
                                         Assigned Classrooms
                                       </span>
-                                      <span className="text-gray-900 font-extrabold block">
+                                      <span className="text-slate-900 font-extrabold block">
                                         {formatYearWiseRooms(dept.default_room)}
                                       </span>
                                     </div>
@@ -661,12 +661,12 @@ export const CoursesTab: React.FC = () => {
                                       <span className="text-[9px] uppercase tracking-wider text-amber-700 font-bold block mb-0.5">
                                         Batch Incharge (Faculty Coordinator)
                                       </span>
-                                      <span className="text-zinc-900 font-black text-xs block">
+                                      <span className="text-slate-900 font-black text-xs block">
                                         {dept.incharge_mentor_name || "Not Assigned"}
                                       </span>
                                     </div>
                                     <div>
-                                      <span className="text-[9px] uppercase tracking-wider text-gray-400 block mb-0.5">
+                                      <span className="text-[9px] uppercase tracking-wider text-slate-400 block mb-0.5">
                                         Current Status
                                       </span>
                                       <span
@@ -712,19 +712,19 @@ export const CoursesTab: React.FC = () => {
                                         className="border border-slate-100 rounded-2xl overflow-hidden bg-white shadow-card flex flex-col"
                                       >
                                         {/* Year card header */}
-                                        <div className="flex flex-col sm:flex-row sm:items-center justify-between p-3 bg-slate-50 border-b border-slate-100 font-bold text-gray-800 text-xs gap-2">
+                                        <div className="flex flex-col sm:flex-row sm:items-center justify-between p-3 bg-slate-50 border-b border-slate-100 font-bold text-slate-800 text-xs gap-2">
                                           <button
                                             onClick={() => toggleDeptYear(dept.id, yr)}
                                             className="flex flex-wrap items-center gap-x-2 gap-y-1 hover:text-amber-500 transition-all text-left font-extrabold cursor-pointer border-none bg-transparent p-0 max-w-full"
                                           >
                                             {isYearExpanded ? (
-                                              <ChevronDown className="h-4 w-4 text-gray-500 shrink-0" />
+                                              <ChevronDown className="h-4 w-4 text-slate-500 shrink-0" />
                                             ) : (
-                                              <ChevronRight className="h-4 w-4 text-gray-500 shrink-0" />
+                                              <ChevronRight className="h-4 w-4 text-slate-500 shrink-0" />
                                             )}
                                             <div className="flex items-baseline gap-1.5">
                                               <span>{yr}</span>
-                                              <span className="text-[10.5px] text-gray-400 font-semibold lowercase">
+                                              <span className="text-[10.5px] text-slate-400 font-semibold lowercase">
                                                 (sem {2 * (i + 1) - 1}/{2 * (i + 1)})
                                               </span>
                                             </div>
@@ -741,7 +741,7 @@ export const CoursesTab: React.FC = () => {
                                           <Button
                                             variant="ghost"
                                             onClick={() => handleOpenSubjectModal(undefined, dept.name, yr, col.id)}
-                                            className="h-auto flex items-center justify-center gap-1 text-[10px] bg-amber-50 border border-amber-200 text-amber-700 hover:bg-zinc-900 hover:text-white hover:border-amber-500 px-2 py-1 rounded-lg transition-all font-bold cursor-pointer w-full sm:w-auto shrink-0"
+                                            className="h-auto flex items-center justify-center gap-1 text-[10px] bg-amber-50 border border-amber-200 text-amber-700 hover:bg-slate-900 hover:text-white hover:border-amber-500 px-2 py-1 rounded-lg transition-all font-bold cursor-pointer w-full sm:w-auto shrink-0"
                                           >
                                             <Plus className="h-3 w-3" />
                                             Add Subject
@@ -750,22 +750,22 @@ export const CoursesTab: React.FC = () => {
 
                                         {/* Year card body */}
                                         {isYearExpanded && (
-                                          <div className="p-3.5 flex-1 grid grid-cols-1 md:grid-cols-2 gap-4 bg-gray-50/30">
+                                          <div className="p-3.5 flex-1 grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-50/30">
                                             {/* Odd semester */}
                                             <div className="space-y-2">
                                               <span className="text-[10px] font-extrabold text-amber-700 uppercase tracking-wider block">
                                                 {semOdd} ({semOddSubjects.length})
                                               </span>
                                               {semOddSubjects.length === 0 ? (
-                                                <p className="text-[10px] text-gray-400 italic">No subjects added.</p>
+                                                <p className="text-[10px] text-slate-400 italic">No subjects added.</p>
                                               ) : (
                                                 <div className="space-y-1">
                                                   {semOddSubjects.map(s => (
                                                     <div
                                                       key={s.id}
-                                                      className="p-1.5 rounded-lg bg-white border border-gray-200 flex items-center justify-between gap-2"
+                                                      className="p-1.5 rounded-lg bg-white border border-slate-200 flex items-center justify-between gap-2"
                                                     >
-                                                      <span className="font-bold text-gray-800 truncate">{s.name}</span>
+                                                      <span className="font-bold text-slate-800 truncate">{s.name}</span>
                                                       <div className="flex items-center gap-1 shrink-0">
                                                         <Badge variant="outline" className="text-[9px]">
                                                           {s.type || "SKILL"}
@@ -776,7 +776,7 @@ export const CoursesTab: React.FC = () => {
                                                           onClick={() => handleOpenSubjectModal(s)}
                                                           className="h-6 w-6"
                                                         >
-                                                          <Edit className="h-3 w-3 text-gray-400 hover:text-amber-500" />
+                                                          <Edit className="h-3 w-3 text-slate-400 hover:text-amber-500" />
                                                         </Button>
                                                       </div>
                                                     </div>
@@ -791,15 +791,15 @@ export const CoursesTab: React.FC = () => {
                                                 {semEven} ({semEvenSubjects.length})
                                               </span>
                                               {semEvenSubjects.length === 0 ? (
-                                                <p className="text-[10px] text-gray-400 italic">No subjects added.</p>
+                                                <p className="text-[10px] text-slate-400 italic">No subjects added.</p>
                                               ) : (
                                                 <div className="space-y-1">
                                                   {semEvenSubjects.map(s => (
                                                     <div
                                                       key={s.id}
-                                                      className="p-1.5 rounded-lg bg-white border border-gray-200 flex items-center justify-between gap-2"
+                                                      className="p-1.5 rounded-lg bg-white border border-slate-200 flex items-center justify-between gap-2"
                                                     >
-                                                      <span className="font-bold text-gray-800 truncate">{s.name}</span>
+                                                      <span className="font-bold text-slate-800 truncate">{s.name}</span>
                                                       <div className="flex items-center gap-1 shrink-0">
                                                         <Badge variant="outline" className="text-[9px]">
                                                           {s.type || "SKILL"}
@@ -810,7 +810,7 @@ export const CoursesTab: React.FC = () => {
                                                           onClick={() => handleOpenSubjectModal(s)}
                                                           className="h-6 w-6"
                                                         >
-                                                          <Edit className="h-3 w-3 text-gray-400 hover:text-amber-500" />
+                                                          <Edit className="h-3 w-3 text-slate-400 hover:text-amber-500" />
                                                         </Button>
                                                       </div>
                                                     </div>

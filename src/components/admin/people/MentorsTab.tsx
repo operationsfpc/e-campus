@@ -373,7 +373,7 @@ export const MentorsTab: React.FC = () => {
         setShowImportPreview(true);
       } catch (err) {
         console.error("Error reading Excel file:", err);
-        toast("Failed to parse Excel file. Please use the downloaded template.", "error");
+        toast("Failed to parse Excel. Use the downloaded template.", "error");
       }
     };
     reader.readAsBinaryString(file);
@@ -549,7 +549,7 @@ export const MentorsTab: React.FC = () => {
               <TableCell colSpan={isCampusShiftBased ? 7 : 6} className="h-36 text-center">
                 <div className="flex flex-col items-center justify-center gap-2 text-slate-500 py-4">
                   <UserCheck className="h-8 w-8 text-slate-300" />
-                  <p className="text-sm font-bold text-slate-700">No mentors found matching your search</p>
+                  <p className="text-sm font-bold text-slate-700">No mentors match search.</p>
                   <p className="text-xs text-slate-400">Try adjusting your filters or search keywords</p>
                   {(mentorSearchQuery || mentorCollegeFilter !== "all") && (
                     <button
@@ -584,17 +584,17 @@ export const MentorsTab: React.FC = () => {
                         {m.avatar}
                       </div>
                       <div>
-                        <span className="font-bold text-gray-900 block">{m.name}</span>
-                        <span className="text-[10px] text-gray-400 font-mono">{m.id}</span>
+                        <span className="font-bold text-slate-900 block">{m.name}</span>
+                        <span className="text-[10px] text-slate-400 font-mono">{m.id}</span>
                       </div>
                     </div>
                   </TableCell>
-                  <TableCell className="font-mono text-gray-600">{m.email}</TableCell>
+                  <TableCell className="font-mono text-slate-600">{m.email}</TableCell>
                   <TableCell>
                     <Badge variant="secondary">{mentorGrp}</Badge>
                   </TableCell>
                   <TableCell className="font-bold">
-                    {col ? col.name : <span className="text-gray-400 italic">Unassigned</span>}
+                    {col ? col.name : <span className="text-slate-400 italic">Unassigned</span>}
                   </TableCell>
                   {isCampusShiftBased && (
                     <TableCell>
@@ -610,7 +610,7 @@ export const MentorsTab: React.FC = () => {
                           </Badge>
                         ))
                       ) : (
-                        <span className="text-gray-400 italic text-xs">No subjects mapped</span>
+                        <span className="text-slate-400 italic text-xs">No subjects mapped</span>
                       )}
                     </div>
                   </TableCell>

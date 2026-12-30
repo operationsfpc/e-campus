@@ -4,6 +4,7 @@ import React from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/context/ToastContext";
+import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/apiFetch";
 import { qk } from "@/lib/queryKeys";
 import {
@@ -235,7 +236,7 @@ export function NotificationsView({ userId, portalType }: { userId?: string; por
           </div>
           <div>
             <h1 className="text-lg font-black text-slate-900 tracking-tight flex items-center gap-2">
-              Notification Activity Feed
+              Notifications
               {unreadCount > 0 && (
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-50 text-rose-700 border border-rose-200">
                   {unreadCount} Unread
@@ -246,20 +247,16 @@ export function NotificationsView({ userId, portalType }: { userId?: string; por
         </div>
 
         {unreadCount > 0 && (
-          <button
-            type="button"
-            className="px-3.5 py-1.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 rounded-xl transition-all text-xs font-bold shadow-2xs flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
-            onClick={markAllAsRead}
-          >
-            <CheckCheck className="w-3.5 h-3.5 text-amber-500" />
+          <Button variant="outline" className="text-slate-700 font-bold shadow-2xs self-start sm:self-auto shrink-0" onClick={markAllAsRead}>
+            <CheckCheck className="w-3.5 h-3.5 text-amber-500 shrink-0" />
             Mark All as Read
-          </button>
+          </Button>
         )}
       </div>
 
       {/* Device Notification Alert Banner */}
       {deviceNotifStatus !== "granted" && !hidePermissionBanner && (
-        <div className="bg-gradient-to-r from-amber-500 to-blue-50 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs relative">
+        <div className="bg-gradient-to-r from-amber-500 to-amber-100 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs relative">
           <button
             type="button"
             onClick={handleHidePermissionBanner}
@@ -271,11 +268,11 @@ export function NotificationsView({ userId, portalType }: { userId?: string; por
             </svg>
           </button>
           <div className="flex items-center gap-3">
-            <div className="h-9 w-9 rounded-xl btn-gradient text-white flex items-center justify-center shrink-0 shadow-xs">
-              <Bell className="h-4.5 w-4.5 animate-bounce" />
-            </div>
+            <Button variant="gold" size="icon" className="text-slate-950 shadow-xs shrink-0">
+              <Bell className="h-4.5 w-4.5 text-slate-950" />
+            </Button>
             <div>
-              <p className="text-xs font-bold text-zinc-950">Enable Desktop & Mobile Notifications</p>
+              <p className="text-xs font-bold text-slate-950">Enable Notifications</p>
               <p className="text-[11px] text-amber-700/80">
                 Receive instant alerts on your screen even when the app is in the background or minimized.
               </p>
@@ -286,7 +283,7 @@ export function NotificationsView({ userId, portalType }: { userId?: string; por
             onClick={handleEnableDeviceNotifs}
             className="px-4 py-2 btn-gradient border border-amber-500/30 hover:border-amber-500/60 text-white text-xs font-bold rounded-xl shadow-xs transition-all cursor-pointer self-start sm:self-auto shrink-0"
           >
-            Enable Device Alerts
+            Enable
           </button>
         </div>
       )}
@@ -298,7 +295,7 @@ export function NotificationsView({ userId, portalType }: { userId?: string; por
           </div>
           <h3 className="text-sm font-bold text-slate-700">No Notifications</h3>
           <p className="text-xs text-slate-400 max-w-sm mx-auto">
-            You&apos;re completely up to date. Activity alerts and schedule updates will show up here.
+            All caught up.
           </p>
         </div>
       ) : (
@@ -322,7 +319,7 @@ export function NotificationsView({ userId, portalType }: { userId?: string; por
                     {!n.is_read && (
                       <span className="h-2 w-2 rounded-full btn-gradient shrink-0" />
                     )}
-                    <h3 className={`text-sm font-black tracking-tight ${n.is_read ? "text-slate-800" : "text-zinc-950"}`}>
+                    <h3 className={`text-sm font-black tracking-tight ${n.is_read ? "text-slate-800" : "text-slate-950"}`}>
                       {n.title}
                     </h3>
                   </div>

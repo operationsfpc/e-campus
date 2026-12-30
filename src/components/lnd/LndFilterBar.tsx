@@ -130,7 +130,7 @@ export default function LndFilterBar({
   }, [gridScopeSmes, selectedSmeId, smes]);
 
   return (
-    <div className="relative z-30 bg-white/90 dark:bg-[var(--surface-1)]/90 border border-slate-100 dark:border-slate-800/80 p-4 rounded-2xl shadow-card backdrop-blur-md flex flex-col gap-3.5 w-full">
+    <div className="relative z-30 bg-white/90 border border-slate-100 p-4 rounded-2xl shadow-card backdrop-blur-md flex flex-col gap-3.5 w-full">
       {/* Row 1 — filters: labelled, searchable, keyboard-operable comboboxes */}
       <div className="flex flex-col lg:flex-row lg:items-end gap-3">
         <div className="flex flex-1 flex-col sm:flex-row flex-wrap gap-3">
@@ -177,14 +177,14 @@ export default function LndFilterBar({
           <div className="min-w-[220px] flex-1 sm:max-w-[240px]">
             <span
               id="lnd-week-control-label"
-              className="text-[10px] text-slate-500 dark:text-slate-400 font-extrabold uppercase tracking-wider block"
+              className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block"
             >
               Visible Week
             </span>
             <div
               role="group"
               aria-labelledby="lnd-week-control-label"
-              className="mt-1 flex items-center gap-1 p-1 bg-slate-50 dark:bg-[var(--surface-well)] border border-slate-200 dark:border-slate-800 rounded-2xl"
+              className="mt-1 flex items-center gap-1 p-1 bg-slate-50 border border-slate-200 rounded-2xl"
             >
               <Button
                 variant="outline"
@@ -195,7 +195,7 @@ export default function LndFilterBar({
                 onClick={() => onWeekOffset(-1)}
               />
               <div className="flex-1 min-w-0 text-center px-1">
-                <div className="text-[11px] font-black text-slate-800 dark:text-slate-100 leading-tight">
+                <div className="text-[11px] font-black text-slate-800 leading-tight">
                   Week {selectedWeek}
                 </div>
                 <div className="text-[9px] font-bold text-slate-400 truncate leading-tight">{weekRangeLabel}</div>
@@ -234,7 +234,7 @@ export default function LndFilterBar({
         </div>
       </div>
 
-      <p role="status" className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+      <p role="status" className="text-[11px] font-bold text-slate-500">
         {lndActiveFilters.length === 0
           ? `Showing all ${gridScopeSmes.length} evaluators in scope · ${colleges.length} campuses · ${mentors.length} mentors.`
           : `Filtered by ${lndActiveFilters.join(" → ")} · ${
@@ -252,30 +252,30 @@ export default function LndFilterBar({
       />
 
       {/* Status indicators (Lite Pastel Legend matching Excel) & View Switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100 dark:border-slate-800/80">
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
         <div className="flex gap-2 items-center flex-wrap">
           <span className="text-[10px] font-black uppercase text-slate-400 mr-1">Legend:</span>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-mint-50 text-mint-800 dark:bg-mint-950/40 dark:text-mint-300 border border-mint-200/70 dark:border-mint-800/50">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-mint-50 text-mint-800 border border-mint-200/70">
             <span className="h-2 w-2 rounded-full bg-mint-500 shrink-0" />
             Free Slot
           </span>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-200/70 dark:border-rose-800/50">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-800 border border-rose-200/70">
             <span className="h-2 w-2 rounded-full bg-amber-500 shrink-0" />
             Confirmed Booked
           </span>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 dark:bg-zinc-900/40 dark:text-amber-400 border border-amber-200/70 dark:border-zinc-800/50">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200/70">
             <span className="h-2 w-2 rounded-full bg-amber-500 shrink-0" />
             Training Window
           </span>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200/70 dark:border-amber-800/50">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200/70">
             <span className="h-2 w-2 rounded-full bg-amber-500 shrink-0" />
             SME on Leave
           </span>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-50 text-slate-600 dark:bg-slate-800 dark:text-slate-400 border border-slate-200/70 dark:border-slate-700">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-50 text-slate-600 border border-slate-200/70">
             <span className="h-2 w-2 rounded-full bg-slate-400 shrink-0" />
             Off-Duty
           </span>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-200/70 dark:border-rose-800">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200/70">
             <span className="h-2 w-2 rounded-full bg-rose-400 shrink-0" />
             Holiday
           </span>
@@ -285,7 +285,7 @@ export default function LndFilterBar({
         <div
           role="group"
           aria-label="Grid view mode"
-          className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-2xl border border-slate-200 dark:border-slate-700"
+          className="flex items-center gap-1 p-1 bg-slate-100 rounded-2xl border border-slate-200"
         >
           <button
             type="button"
@@ -293,8 +293,8 @@ export default function LndFilterBar({
             onClick={() => onGridDisplayMode("master")}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-black transition-all cursor-pointer ${
               gridDisplayMode === "master"
-                ? "bg-white dark:bg-[var(--surface-1)] text-zinc-900 dark:text-zinc-100 shadow-2xs ring-1 ring-inset ring-amber-500/40"
-                : "text-slate-500 hover:text-slate-900 dark:hover:text-white"
+                ? "bg-white text-slate-900 shadow-2xs ring-1 ring-inset ring-amber-500/40"
+                : "text-slate-500 hover:text-slate-900"
             }`}
           >
             {gridDisplayMode === "master" ? <Check className="h-3.5 w-3.5 text-amber-500" aria-hidden="true" /> : <Sparkles className="h-3.5 w-3.5 text-amber-500" aria-hidden="true" />}
@@ -306,8 +306,8 @@ export default function LndFilterBar({
             onClick={() => onGridDisplayMode("periods")}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-black transition-all cursor-pointer ${
               gridDisplayMode === "periods"
-                ? "bg-white dark:bg-[var(--surface-1)] text-zinc-900 dark:text-zinc-100 shadow-2xs ring-1 ring-inset ring-amber-500/40"
-                : "text-slate-500 hover:text-slate-900 dark:hover:text-white"
+                ? "bg-white text-slate-900 shadow-2xs ring-1 ring-inset ring-amber-500/40"
+                : "text-slate-500 hover:text-slate-900"
             }`}
           >
             {gridDisplayMode === "periods" ? <Check className="h-3.5 w-3.5 text-amber-500" aria-hidden="true" /> : <Table className="h-3.5 w-3.5" aria-hidden="true" />}

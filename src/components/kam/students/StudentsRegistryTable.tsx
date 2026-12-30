@@ -194,6 +194,7 @@ export const StudentsRegistryTable: React.FC<StudentsRegistryTableProps> = ({
       const headers = [
         "Roll No",
         "Register No",
+        "CAN ID",
         "Student Name",
         "Email ID",
         "Dept & Class",
@@ -218,6 +219,7 @@ export const StudentsRegistryTable: React.FC<StudentsRegistryTableProps> = ({
       const rows = sortedStudents.map((st, idx) => [
         st.roll_number || "—",
         st.register_number || "—",
+        st.canId || st.can_id || "—",
         st.name,
         st.email || "—",
         st.department ? (st.department + (st.classGroup ? " - " + st.classGroup : "")) : "General",
@@ -259,22 +261,22 @@ export const StudentsRegistryTable: React.FC<StudentsRegistryTableProps> = ({
   return (
     <div className="space-y-6 font-sans">
       {/* ── INTERNAL HEADER & FILTERS BAR (No global banner) ── */}
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 rounded-2xl p-5 shadow-card space-y-4">
+      <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-card space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-amber-500 text-zinc-950 flex items-center justify-center font-black shadow-xs">
+            <div className="h-10 w-10 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-black shadow-xs">
               <GraduationCap className="h-5 w-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-base font-extrabold text-zinc-900 dark:text-white">
+                <h2 className="text-base font-extrabold text-slate-900">
                   Students Audit Registry
                 </h2>
                 <Badge variant="outline" className="text-[10px] uppercase font-bold text-amber-500 border-amber-500/40">
                   Direct Ledger Audit
                 </Badge>
               </div>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400 font-semibold mt-0.5">
+              <p className="text-xs text-slate-500 font-semibold mt-0.5">
                 Complete student records table • Attendance, assessments, exam marks, coding stats &amp; fee dues
               </p>
             </div>
@@ -284,7 +286,7 @@ export const StudentsRegistryTable: React.FC<StudentsRegistryTableProps> = ({
             <button
               type="button"
               onClick={handleExportStudents}
-              className="h-9 px-3.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-700 text-xs font-bold text-zinc-700 dark:text-zinc-200 flex items-center gap-2 transition-all cursor-pointer shadow-xs active:scale-95"
+              className="h-9 px-3.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 flex items-center gap-2 transition-all cursor-pointer shadow-xs active:scale-95"
             >
               <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
               <span>Export Registry (Excel)</span>
@@ -294,17 +296,17 @@ export const StudentsRegistryTable: React.FC<StudentsRegistryTableProps> = ({
 
         {/* ── 4 KPI SUMMARY CARDS ── */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
-          <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/40 border border-zinc-200/80 dark:border-zinc-800 space-y-0.5">
-            <span className="text-[10px] font-black uppercase text-zinc-400">Total Enrolled</span>
-            <div className="text-lg font-black text-zinc-900 dark:text-white">
+          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-0.5">
+            <span className="text-[10px] font-black uppercase text-slate-400">Total Enrolled</span>
+            <div className="text-lg font-black text-slate-900">
               {students.length.toLocaleString()} Students
             </div>
-            <span className="text-[10px] text-zinc-500 font-semibold">Across Supervised Campuses</span>
+            <span className="text-[10px] text-slate-500 font-semibold">Across Supervised Campuses</span>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/40 border border-zinc-200/80 dark:border-zinc-800 space-y-0.5">
-            <span className="text-[10px] font-black uppercase text-zinc-400">Average Attendance</span>
-            <div className="text-lg font-black text-emerald-600 dark:text-emerald-400">
+          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-0.5">
+            <span className="text-[10px] font-black uppercase text-slate-400">Average Attendance</span>
+            <div className="text-lg font-black text-emerald-600">
               {avgAttendance}%
             </div>
             <span className="text-[10px] text-emerald-600 font-semibold flex items-center gap-1">
@@ -312,16 +314,16 @@ export const StudentsRegistryTable: React.FC<StudentsRegistryTableProps> = ({
             </span>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/40 border border-zinc-200/80 dark:border-zinc-800 space-y-0.5">
-            <span className="text-[10px] font-black uppercase text-zinc-400">Healthy Standing</span>
-            <div className="text-lg font-black text-zinc-900 dark:text-white">
+          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-0.5">
+            <span className="text-[10px] font-black uppercase text-slate-400">Healthy Standing</span>
+            <div className="text-lg font-black text-slate-900">
               {distribution.healthy || Math.round(students.length * 0.82)}
             </div>
-            <span className="text-[10px] text-zinc-500 font-semibold">&gt;75% Attendance &amp; 0 Arrears</span>
+            <span className="text-[10px] text-slate-500 font-semibold">&gt;75% Attendance &amp; 0 Arrears</span>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/40 border border-zinc-200/80 dark:border-zinc-800 space-y-0.5">
-            <span className="text-[10px] font-black uppercase text-zinc-400">At Risk / Review</span>
+          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-0.5">
+            <span className="text-[10px] font-black uppercase text-slate-400">At Risk / Review</span>
             <div className="text-lg font-black text-rose-500">
               {distribution.atRisk + distribution.critical || Math.round(students.length * 0.18)}
             </div>
@@ -335,7 +337,7 @@ export const StudentsRegistryTable: React.FC<StudentsRegistryTableProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-2.5 pt-1">
           {/* Internal Campus Selector */}
           <div>
-            <label htmlFor="kam-students-campus-select" className="text-[10px] font-black uppercase text-zinc-400 block mb-1">Campus / College</label>
+            <label htmlFor="kam-students-campus-select" className="text-[10px] font-black uppercase text-slate-400 block mb-1">Campus / College</label>
             <select
               id="kam-students-campus-select"
               aria-label="Campus / College"
@@ -345,7 +347,7 @@ export const StudentsRegistryTable: React.FC<StudentsRegistryTableProps> = ({
                 setSelectedCollegeId(val);
                 onCollegeChange?.(val);
               }}
-              className="w-full text-xs font-bold bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl px-3 py-2 text-zinc-800 dark:text-zinc-100 outline-none focus:ring-2 focus:ring-amber-500"
+              className="w-full text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 outline-none focus:ring-2 focus:ring-amber-500"
             >
               <option value="all">All Supervised Campuses</option>
               {colleges.map((c) => (
@@ -358,13 +360,13 @@ export const StudentsRegistryTable: React.FC<StudentsRegistryTableProps> = ({
 
           {/* Department Filter */}
           <div>
-            <label htmlFor="kam-students-dept-select" className="text-[10px] font-black uppercase text-zinc-400 block mb-1">Department</label>
+            <label htmlFor="kam-students-dept-select" className="text-[10px] font-black uppercase text-slate-400 block mb-1">Department</label>
             <select
               id="kam-students-dept-select"
               aria-label="Department"
               value={selectedDept}
               onChange={(e) => setSelectedDept(e.target.value)}
-              className="w-full text-xs font-bold bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl px-3 py-2 text-zinc-800 dark:text-zinc-100 outline-none focus:ring-2 focus:ring-amber-500"
+              className="w-full text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 outline-none focus:ring-2 focus:ring-amber-500"
             >
               <option value="all">All Departments</option>
               {availableDepts.map((d) => (
@@ -377,13 +379,13 @@ export const StudentsRegistryTable: React.FC<StudentsRegistryTableProps> = ({
 
           {/* Semester Filter */}
           <div>
-            <label htmlFor="kam-students-sem-select" className="text-[10px] font-black uppercase text-zinc-400 block mb-1">Semester</label>
+            <label htmlFor="kam-students-sem-select" className="text-[10px] font-black uppercase text-slate-400 block mb-1">Semester</label>
             <select
               id="kam-students-sem-select"
               aria-label="Semester"
               value={selectedSem}
               onChange={(e) => setSelectedSem(e.target.value)}
-              className="w-full text-xs font-bold bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl px-3 py-2 text-zinc-800 dark:text-zinc-100 outline-none focus:ring-2 focus:ring-amber-500"
+              className="w-full text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 outline-none focus:ring-2 focus:ring-amber-500"
             >
               <option value="all">All Semesters</option>
               {ALL_SEMESTERS.map((s) => (
@@ -396,13 +398,13 @@ export const StudentsRegistryTable: React.FC<StudentsRegistryTableProps> = ({
 
           {/* Risk Tier Filter */}
           <div>
-            <label htmlFor="kam-students-tier-select" className="text-[10px] font-black uppercase text-zinc-400 block mb-1">Compliance Tier</label>
+            <label htmlFor="kam-students-tier-select" className="text-[10px] font-black uppercase text-slate-400 block mb-1">Compliance Tier</label>
             <select
               id="kam-students-tier-select"
               aria-label="Compliance Tier"
               value={riskFilter}
               onChange={(e) => setRiskFilter(e.target.value)}
-              className="w-full text-xs font-bold bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl px-3 py-2 text-zinc-800 dark:text-zinc-100 outline-none focus:ring-2 focus:ring-amber-500"
+              className="w-full text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 outline-none focus:ring-2 focus:ring-amber-500"
             >
               <option value="all">All Students</option>
               <option value="healthy">Healthy Only (&gt;75%)</option>
@@ -413,13 +415,13 @@ export const StudentsRegistryTable: React.FC<StudentsRegistryTableProps> = ({
 
           {/* Student Status Filter */}
           <div>
-            <label htmlFor="kam-students-status-select" className="text-[10px] font-black uppercase text-zinc-400 block mb-1">Student Status</label>
+            <label htmlFor="kam-students-status-select" className="text-[10px] font-black uppercase text-slate-400 block mb-1">Student Status</label>
             <select
               id="kam-students-status-select"
               aria-label="Student Status"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as any)}
-              className="w-full text-xs font-bold bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl px-3 py-2 text-zinc-800 dark:text-zinc-100 outline-none focus:ring-2 focus:ring-amber-500"
+              className="w-full text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 outline-none focus:ring-2 focus:ring-amber-500"
             >
               <option value="all">All Statuses</option>
               <option value="active">Active Only</option>
@@ -429,15 +431,15 @@ export const StudentsRegistryTable: React.FC<StudentsRegistryTableProps> = ({
 
           {/* Search Query */}
           <div>
-            <label className="text-[10px] font-black uppercase text-zinc-400 block mb-1">Search Registry</label>
+            <label className="text-[10px] font-black uppercase text-slate-400 block mb-1">Search Registry</label>
             <div className="relative">
-              <Search className="h-3.5 w-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="Name, Roll No, Register No..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-8 pr-3 py-2 text-xs font-bold border border-zinc-200 dark:border-zinc-700 rounded-xl bg-zinc-50 dark:bg-zinc-800 outline-none focus:ring-2 focus:ring-amber-500"
+                className="w-full pl-8 pr-3 py-2 text-xs font-bold border border-slate-200 rounded-xl bg-slate-50 outline-none focus:ring-2 focus:ring-amber-500"
               />
             </div>
           </div>
@@ -445,55 +447,55 @@ export const StudentsRegistryTable: React.FC<StudentsRegistryTableProps> = ({
       </div>
 
       {/* ── HIGH-DENSITY AUDIT REGISTRY TABLE (NO MODAL / TABLE ALONE) ── */}
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 rounded-2xl shadow-card max-h-[min(60dvh,600px)] overflow-y-auto overscroll-contain">
+      <div className="bg-white border border-slate-200/90 rounded-2xl shadow-card">
         <div className="overflow-x-auto">
           <Table>
-            <TableHeader className="bg-zinc-50 dark:bg-zinc-800/60 border-b border-zinc-200 dark:border-zinc-800">
+            <TableHeader className="bg-slate-50 border-b border-slate-200">
               <TableRow>
-                <TableHead className="w-10 p-3 text-center text-[10px] font-black uppercase text-zinc-400">
+                <TableHead className="w-10 p-3 text-center text-[10px] font-black uppercase text-slate-400">
                   Details
                 </TableHead>
                 <TableHead
                   onClick={() => handleSort("name")}
-                  className="cursor-pointer text-[10px] font-black uppercase tracking-wider text-zinc-500 hover:text-zinc-900 dark:hover:text-white"
+                  className="cursor-pointer text-[10px] font-black uppercase tracking-wider text-slate-500 hover:text-slate-900"
                 >
                   Student Identity
                 </TableHead>
-                <TableHead className="text-[10px] font-black uppercase tracking-wider text-zinc-500">
+                <TableHead className="text-[10px] font-black uppercase tracking-wider text-slate-500">
                   Campus / Institution
                 </TableHead>
-                <TableHead className="text-[10px] font-black uppercase tracking-wider text-zinc-500">
+                <TableHead className="text-[10px] font-black uppercase tracking-wider text-slate-500">
                   Department &amp; Cohort
                 </TableHead>
                 <TableHead
                   onClick={() => handleSort("attendancePct")}
-                  className="cursor-pointer text-[10px] font-black uppercase tracking-wider text-zinc-500 text-center hover:text-zinc-900 dark:hover:text-white"
+                  className="cursor-pointer text-[10px] font-black uppercase tracking-wider text-slate-500 text-center hover:text-slate-900"
                 >
                   Attendance %
                 </TableHead>
-                <TableHead className="text-[10px] font-black uppercase tracking-wider text-zinc-500 text-center">
+                <TableHead className="text-[10px] font-black uppercase tracking-wider text-slate-500 text-center">
                   Conduct Breakdown
                 </TableHead>
-                <TableHead className="text-[10px] font-black uppercase tracking-wider text-zinc-500 text-center">
+                <TableHead className="text-[10px] font-black uppercase tracking-wider text-slate-500 text-center">
                   Compliance Status
                 </TableHead>
-                <TableHead className="text-[10px] font-black uppercase tracking-wider text-zinc-500 text-right pr-6">
+                <TableHead className="text-[10px] font-black uppercase tracking-wider text-slate-500 text-right pr-6">
                   Record Audit
                 </TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody className="divide-y divide-zinc-100 dark:divide-zinc-800 text-xs">
+            <TableBody className="divide-y divide-slate-100 text-xs">
               {loading ? (
                 Array.from({ length: 8 }).map((_, i) => (
                   <TableRow key={i}>
                     <TableCell colSpan={8} className="py-4">
-                      <div className="h-6 bg-zinc-100 dark:bg-zinc-800 rounded-xl animate-pulse" />
+                      <div className="h-6 bg-slate-100 rounded-xl animate-pulse" />
                     </TableCell>
                   </TableRow>
                 ))
               ) : paginatedStudents.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={8} className="py-12 text-center text-zinc-400 font-semibold">
+                  <TableCell colSpan={8} className="py-12 text-center text-slate-400 font-semibold">
                     No student records found matching current criteria.
                   </TableCell>
                 </TableRow>
@@ -514,8 +516,8 @@ export const StudentsRegistryTable: React.FC<StudentsRegistryTableProps> = ({
                     <React.Fragment key={st.id}>
                       <TableRow
                         onClick={() => toggleRowExpansion(st.id)}
-                        className={`hover:bg-zinc-50 dark:hover:bg-zinc-800/40 transition-colors cursor-pointer group ${
-                          isExpanded ? "bg-amber-50/40 dark:bg-amber-950/20" : ""
+                        className={`hover:bg-slate-50 transition-colors cursor-pointer group ${
+                          isExpanded ? "bg-amber-50/40" : ""
                         }`}
                       >
                         {/* Expand toggle */}
@@ -526,7 +528,7 @@ export const StudentsRegistryTable: React.FC<StudentsRegistryTableProps> = ({
                               e.stopPropagation();
                               toggleRowExpansion(st.id);
                             }}
-                            className="p-1 rounded-lg hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition-colors"
+                            className="p-1 rounded-lg hover:bg-slate-200 text-slate-400 hover:text-slate-900 transition-colors"
                             title={isExpanded ? "Collapse inline record" : "Expand inline record"}
                           >
                             {isExpanded ? (
@@ -540,12 +542,12 @@ export const StudentsRegistryTable: React.FC<StudentsRegistryTableProps> = ({
                         {/* Identity */}
                         <TableCell className="p-3">
                           <div className="flex items-center gap-3">
-                            <div className="h-9 w-9 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-400 font-black text-xs flex items-center justify-center shrink-0 border border-amber-500/30">
+                            <div className="h-9 w-9 rounded-xl bg-amber-500/20 text-amber-600 font-black text-xs flex items-center justify-center shrink-0 border border-amber-500/30">
                               {initials}
                             </div>
                             <div>
                               <div className="flex items-center gap-2">
-                                <span className="font-extrabold text-zinc-900 dark:text-white group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">
+                                <span className="font-extrabold text-slate-900 group-hover:text-amber-600 transition-colors">
                                   {st.name}
                                 </span>
                                 <Badge
@@ -563,36 +565,37 @@ export const StudentsRegistryTable: React.FC<StudentsRegistryTableProps> = ({
                                   {(st.status || "Active") === "Active" ? "Active" : (st.status || "Active") === "Left" ? "Left" : (st.status || "Active") === "Discontinued" ? "Discontinued" : (st.status || "Active")}
                                 </Badge>
                               </div>
-                              <div className="text-[11px] font-mono text-zinc-400 flex flex-col gap-0.5 mt-0.5">
-                                <span>Roll: <span className="font-bold text-zinc-300">{st.rollNumber || "—"}</span></span>
-                                <span>Reg: <span className="font-bold text-zinc-300">{st.registerNumber || "—"}</span></span>
-                                <span>ID: <span className="font-bold text-zinc-300">{st.id}</span></span>
+                              <div className="text-[11px] font-mono text-slate-400 flex flex-col gap-0.5 mt-0.5">
+                                <span>Roll: <span className="font-bold text-slate-300">{st.rollNumber || "—"}</span></span>
+                                <span>Reg: <span className="font-bold text-slate-300">{st.registerNumber || "—"}</span></span>
+                                {st.canId && <span>CAN: <span className="font-bold text-slate-300">{st.canId}</span></span>}
+                                <span>ID: <span className="font-bold text-slate-300">{st.id}</span></span>
                               </div>
                             </div>
                           </div>
                         </TableCell>
 
                         {/* Campus */}
-                        <TableCell className="p-3 font-semibold text-zinc-700 dark:text-zinc-300">
+                        <TableCell className="p-3 font-semibold text-slate-700">
                           <div className="flex items-center gap-1.5">
-                            <Building2 className="h-3.5 w-3.5 text-zinc-400 shrink-0" />
+                            <Building2 className="h-3.5 w-3.5 text-slate-400 shrink-0" />
                             <span className="line-clamp-1">{st.collegeName || "Main Campus"}</span>
                           </div>
                         </TableCell>
 
                         {/* Department & Cohort */}
                         <TableCell className="p-3">
-                          <div className="font-bold text-zinc-900 dark:text-white">{st.department || "General"}</div>
-                          <div className="text-[11px] text-zinc-400">
+                          <div className="font-bold text-slate-900">{st.department || "General"}</div>
+                          <div className="text-[11px] text-slate-400">
                             {st.semester ? `Sem ${st.semester}` : "Current Semester"}
                             {st.classGroup && st.classGroup !== st.department && ` • ${st.classGroup}`}
                           </div>
                           {st.inchargeMentorName ? (
-                            <div className="text-[10px] font-bold text-amber-700 dark:text-amber-400 mt-0.5">
+                            <div className="text-[10px] font-bold text-amber-700 mt-0.5">
                               Incharge: {st.inchargeMentorName}
                             </div>
                           ) : (
-                            <div className="text-[10px] text-zinc-400 dark:text-zinc-500 mt-0.5">
+                            <div className="text-[10px] text-slate-400 mt-0.5">
                               Incharge: Not Assigned
                             </div>
                           )}
@@ -604,15 +607,15 @@ export const StudentsRegistryTable: React.FC<StudentsRegistryTableProps> = ({
                             <span
                               className={`font-black text-xs ${
                                 attPct >= 75
-                                  ? "text-emerald-600 dark:text-emerald-400"
+                                  ? "text-emerald-600"
                                   : attPct >= 60
-                                  ? "text-amber-600 dark:text-amber-400"
-                                  : "text-rose-600 dark:text-rose-400"
+                                  ? "text-amber-600"
+                                  : "text-rose-600"
                               }`}
                             >
                               {attPct >= 0 ? `${attPct}%` : "—"}
                             </span>
-                            <div className="w-16 bg-zinc-200 dark:bg-zinc-700 h-1.5 rounded-full overflow-hidden">
+                            <div className="w-16 bg-slate-200 h-1.5 rounded-full overflow-hidden">
                               <div
                                 className={`h-full rounded-full ${
                                   attPct >= 75 ? "bg-emerald-500" : attPct >= 60 ? "bg-amber-500" : "bg-rose-500"
@@ -624,11 +627,11 @@ export const StudentsRegistryTable: React.FC<StudentsRegistryTableProps> = ({
                         </TableCell>
 
                         {/* Conduct Breakdown */}
-                        <TableCell className="p-3 text-center text-zinc-600 dark:text-zinc-400 text-[11px] font-semibold">
+                        <TableCell className="p-3 text-center text-slate-600 text-[11px] font-semibold">
                           <div>
                             Present: <strong className="text-emerald-600 font-bold">{st.presentMarks || 0}</strong> / {st.totalMarks || 0}
                           </div>
-                          <div className="text-[10px] text-zinc-400">
+                          <div className="text-[10px] text-slate-400">
                             Absent: {st.absentMarks || 0} • OD: {st.odMarks || 0}
                           </div>
                         </TableCell>
@@ -657,7 +660,7 @@ export const StudentsRegistryTable: React.FC<StudentsRegistryTableProps> = ({
                                 href={`mailto:${st.email}`}
                                 onClick={(e) => e.stopPropagation()}
                                 title={`Email: ${st.email}`}
-                                className="p-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-600 dark:text-zinc-300 transition-colors"
+                                className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors"
                               >
                                 <Mail className="h-3.5 w-3.5 text-amber-500" />
                               </a>
@@ -667,7 +670,7 @@ export const StudentsRegistryTable: React.FC<StudentsRegistryTableProps> = ({
                                 href={`tel:${st.phone}`}
                                 onClick={(e) => e.stopPropagation()}
                                 title={`Call: ${st.phone}`}
-                                className="p-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-600 dark:text-zinc-300 transition-colors"
+                                className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors"
                               >
                                 <Phone className="h-3.5 w-3.5 text-amber-500" />
                               </a>
@@ -678,7 +681,7 @@ export const StudentsRegistryTable: React.FC<StudentsRegistryTableProps> = ({
                                 e.stopPropagation();
                                 toggleRowExpansion(st.id);
                               }}
-                              className="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-100 dark:hover:bg-white dark:text-zinc-950 text-[11px] font-bold transition-all shadow-xs"
+                              className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold transition-all shadow-xs"
                             >
                               {isExpanded ? "Hide" : "Inspect"}
                             </button>
@@ -688,7 +691,7 @@ export const StudentsRegistryTable: React.FC<StudentsRegistryTableProps> = ({
 
                       {/* ── INLINE EXPANDED SUB-ROW (NO MODAL / TABLE ALONE) ── */}
                       {isExpanded && (
-                        <TableRow className="bg-zinc-50/80 dark:bg-zinc-900/90 border-b border-zinc-200 dark:border-zinc-800">
+                        <TableRow className="bg-slate-50/80 border-b border-slate-200">
                           <TableCell colSpan={8} className="p-4 sm:p-5">
                             <StudentInlineInspectionRow
                               studentId={st.id}
@@ -712,7 +715,7 @@ export const StudentsRegistryTable: React.FC<StudentsRegistryTableProps> = ({
 
         {/* Standardized Pagination Bar */}
         {sortedStudents.length > 0 && (
-          <div className="p-3 border-t border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900/50">
+          <div className="p-3 border-t border-slate-200 bg-slate-50/50">
             <Pagination
               currentPage={currentPage}
               totalItems={sortedStudents.length}
@@ -796,7 +799,7 @@ function StudentInlineInspectionRow({ studentId, collegeId, rollNumber, studentN
 
   if (isLoading || isLoadingExams) {
     return (
-      <div className="py-6 flex items-center justify-center gap-2 text-xs font-bold text-zinc-400">
+      <div className="py-6 flex items-center justify-center gap-2 text-xs font-bold text-slate-400">
         <Loader2 className="h-4 w-4 animate-spin text-amber-500" />
         <span>Loading detailed ledger records for {studentName}…</span>
       </div>
@@ -810,32 +813,32 @@ function StudentInlineInspectionRow({ studentId, collegeId, rollNumber, studentN
   const feeSummary = data?.feeSummary;
 
   return (
-    <div className="space-y-4 rounded-xl bg-white dark:bg-zinc-950 p-4 border border-zinc-200 dark:border-zinc-800 shadow-inner">
+    <div className="space-y-4 rounded-xl bg-white p-4 border border-slate-200 shadow-inner">
       {/* Cohort & Batch Incharge Details Strip */}
-      <div className="bg-slate-50 dark:bg-zinc-900/60 rounded-xl p-3 border border-slate-200/80 dark:border-zinc-800 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+      <div className="bg-slate-50 rounded-xl p-3 border border-slate-200/80 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
         <div>
-          <span className="text-[10px] font-bold uppercase text-zinc-400 tracking-wider block">Department</span>
-          <span className="font-extrabold text-zinc-900 dark:text-zinc-100 truncate block mt-0.5">{department || data?.student?.department || "General"}</span>
+          <span className="text-[10px] font-bold uppercase text-slate-400 tracking-wider block">Department</span>
+          <span className="font-extrabold text-slate-900 truncate block mt-0.5">{department || data?.student?.department || "General"}</span>
         </div>
         <div>
-          <span className="text-[10px] font-bold uppercase text-zinc-400 tracking-wider block">Cohort / Batch</span>
-          <span className="font-extrabold text-zinc-900 dark:text-zinc-100 truncate block mt-0.5">{classGroup || data?.student?.classGroup || "General Batch"}</span>
+          <span className="text-[10px] font-bold uppercase text-slate-400 tracking-wider block">Cohort / Batch</span>
+          <span className="font-extrabold text-slate-900 truncate block mt-0.5">{classGroup || data?.student?.classGroup || "General Batch"}</span>
         </div>
         <div>
-          <span className="text-[10px] font-bold uppercase text-amber-700 dark:text-amber-400 tracking-wider block">Batch Incharge</span>
-          <span className="font-black text-amber-800 dark:text-amber-400 truncate block mt-0.5">
+          <span className="text-[10px] font-bold uppercase text-amber-700 tracking-wider block">Batch Incharge</span>
+          <span className="font-black text-amber-800 truncate block mt-0.5">
             {inchargeMentorName || data?.student?.inchargeMentorName || "Not Assigned"}
           </span>
         </div>
       </div>
 
       {/* ── CM ACTION: Mark Student Left / Discontinued ── */}
-      <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/50 rounded-xl p-3 mb-4">
+      <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 mb-4">
         <div className="flex items-center gap-2 mb-2">
           <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0" />
-          <span className="text-xs font-black text-amber-900 dark:text-amber-100 uppercase">Change Student Status</span>
+          <span className="text-xs font-black text-amber-900 uppercase">Change Student Status</span>
         </div>
-        <div className="text-[11px] text-amber-800 dark:text-amber-200 mb-3">
+        <div className="text-[11px] text-amber-800 mb-3">
           Current status:{" "}
           <span
             className={`font-bold ${(data?.student?.status || "Active") === "Active" ? "text-emerald-700" : (data?.student?.status || "Active") === "Left" ? "text-amber-700" : "text-rose-700"}`}
@@ -844,21 +847,21 @@ function StudentInlineInspectionRow({ studentId, collegeId, rollNumber, studentN
           </span>
           {markLeftOpen ? (
             <div className="mt-3 space-y-2">
-              <label className="text-[10px] font-bold uppercase text-amber-700 dark:text-amber-300 block mb-1">New Status</label>
+              <label className="text-[10px] font-bold uppercase text-amber-700 block mb-1">New Status</label>
               <select
                 value={markLeftStatus}
                 onChange={(e) => setMarkLeftStatus(e.target.value as any)}
-                className="w-full text-xs font-bold bg-white dark:bg-zinc-800 border border-amber-300 dark:border-amber-500 rounded px-2 py-1.5 text-amber-900 dark:text-amber-100 outline-none focus:ring-2 focus:ring-amber-500"
+                className="w-full text-xs font-bold bg-white border border-amber-300 rounded px-2 py-1.5 text-amber-900 outline-none focus:ring-2 focus:ring-amber-500"
               >
                 <option value="Left">Left</option>
                 <option value="Discontinued">Discontinued</option>
               </select>
-              <label className="text-[10px] font-bold uppercase text-amber-700 dark:text-amber-300 block mb-1 mt-2">Reason</label>
+              <label className="text-[10px] font-bold uppercase text-amber-700 block mb-1 mt-2">Reason</label>
               <textarea
                 value={markLeftReason}
                 onChange={(e) => setMarkLeftReason(e.target.value)}
                 rows={2}
-                className="w-full text-xs font-bold bg-white dark:bg-zinc-800 border border-amber-300 dark:border-amber-500 rounded px-2 py-1.5 text-amber-900 dark:text-amber-100 outline-none focus:ring-2 focus:ring-amber-500"
+                className="w-full text-xs font-bold bg-white border border-amber-300 rounded px-2 py-1.5 text-amber-900 outline-none focus:ring-2 focus:ring-amber-500"
                 placeholder="Reason for marking student as Left/Discontinued…"
               />
               <div className="flex items-center gap-2 mt-3">
@@ -866,7 +869,7 @@ function StudentInlineInspectionRow({ studentId, collegeId, rollNumber, studentN
                   type="button"
                   onClick={() => setMarkLeftOpen(false)}
                   disabled={markLeftLoading}
-                  className="px-3 py-1.5 rounded-lg text-xs font-bold text-zinc-600 dark:text-zinc-300 bg-zinc-200 dark:bg-zinc-700 hover:bg-zinc-300 transition-colors disabled:opacity-50"
+                  className="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 bg-slate-200 hover:bg-slate-300 transition-colors disabled:opacity-50"
                 >
                   Cancel
                 </button>
@@ -900,9 +903,9 @@ function StudentInlineInspectionRow({ studentId, collegeId, rollNumber, studentN
       </div>
 
       {/* Inline Sub-Tab Switcher */}
-      <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-3 flex-wrap gap-2">
+      <div className="flex items-center justify-between border-b border-slate-200 pb-3 flex-wrap gap-2">
         <div className="flex items-center gap-1.5">
-          <span className="text-xs font-extrabold text-zinc-900 dark:text-white mr-2">
+          <span className="text-xs font-extrabold text-slate-900 mr-2">
             Ledger Details:
           </span>
           {[
@@ -920,14 +923,14 @@ function StudentInlineInspectionRow({ studentId, collegeId, rollNumber, studentN
                 onClick={() => setActiveSubView(tab.key as any)}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                   isActive
-                    ? "bg-zinc-900 text-white dark:bg-white dark:text-zinc-950 shadow-xs"
-                    : "text-zinc-500 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                    ? "bg-slate-900 text-white shadow-xs"
+                    : "text-slate-500 hover:text-slate-900 hover:bg-slate-100"
                 }`}
               >
-                <Icon className={`h-3 w-3 ${isActive ? "text-amber-400 dark:text-amber-500" : "text-zinc-400"}`} />
+                <Icon className={`h-3 w-3 ${isActive ? "text-amber-400" : "text-slate-400"}`} />
                 <span>{tab.label}</span>
                 {tab.count !== null && (
-                  <span className="text-[10px] px-1 rounded-full bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300">
+                  <span className="text-[10px] px-1 rounded-full bg-slate-200 text-slate-600">
                     {tab.count}
                   </span>
                 )}
@@ -937,7 +940,7 @@ function StudentInlineInspectionRow({ studentId, collegeId, rollNumber, studentN
         </div>
 
         {feeSummary && (
-          <div className="text-[11px] font-bold text-zinc-500 flex items-center gap-2">
+          <div className="text-[11px] font-bold text-slate-500 flex items-center gap-2">
             <span>Fee Status:</span>
             <Badge variant={feeSummary.status === "cleared" ? "success" : "warning"}>
               {feeSummary.status.toUpperCase()} (₹ {feeSummary.totalPaid.toLocaleString()} / ₹ {feeSummary.totalFees.toLocaleString()})
@@ -948,10 +951,10 @@ function StudentInlineInspectionRow({ studentId, collegeId, rollNumber, studentN
 
       {/* SUB-VIEW 1: CIA & EXAM MARKS */}
       {activeSubView === "marks" && (
-        <div className="max-h-[min(55dvh,520px)] overflow-auto overscroll-contain scroll-touch">
+        <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-zinc-200 dark:border-zinc-800 text-zinc-400 font-bold uppercase text-[11px]">
+              <tr className="border-b border-slate-200 text-slate-400 font-bold uppercase text-[11px]">
                 <th className="py-2 px-3">Date</th>
                 <th className="py-2 px-3">Assessment Type</th>
                 <th className="py-2 px-3">Subject</th>
@@ -961,10 +964,10 @@ function StudentInlineInspectionRow({ studentId, collegeId, rollNumber, studentN
                 <th className="py-2 px-3 text-right">Result</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
+            <tbody className="divide-y divide-slate-100">
               {examMarks.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-4 text-center text-zinc-400">
+                  <td colSpan={7} className="py-4 text-center text-slate-400">
                     No examination records entered for this student yet.
                   </td>
                 </tr>
@@ -977,10 +980,10 @@ function StudentInlineInspectionRow({ studentId, collegeId, rollNumber, studentN
                   const isPassed = !m.is_absent && obt !== null && obt >= pass;
 
                   return (
-                    <tr key={m.id || idx} className="hover:bg-zinc-50 dark:hover:bg-zinc-900">
-                      <td className="py-2 px-3 font-mono text-[11px] text-zinc-500">{m.exam_date || "—"}</td>
-                      <td className="py-2 px-3 font-bold text-zinc-900 dark:text-white">{m.exam_type || "Assessment"}</td>
-                      <td className="py-2 px-3 font-semibold text-zinc-800 dark:text-zinc-200">{m.subject_name || "Course Subject"}</td>
+                    <tr key={m.id || idx} className="hover:bg-slate-50">
+                      <td className="py-2 px-3 font-mono text-[11px] text-slate-500">{m.exam_date || "—"}</td>
+                      <td className="py-2 px-3 font-bold text-slate-900">{m.exam_type || "Assessment"}</td>
+                      <td className="py-2 px-3 font-semibold text-slate-800">{m.subject_name || "Course Subject"}</td>
                       <td className="py-2 px-3 text-center font-bold">
                         {m.is_absent ? (
                           <span className="text-rose-500">ABSENT</span>
@@ -1008,10 +1011,10 @@ function StudentInlineInspectionRow({ studentId, collegeId, rollNumber, studentN
 
       {/* SUB-VIEW 2: SESSION ATTENDANCE LOGS */}
       {activeSubView === "attendance" && (
-        <div className="max-h-[min(55dvh,520px)] overflow-auto overscroll-contain scroll-touch">
+        <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-zinc-200 dark:border-zinc-800 text-zinc-400 font-bold uppercase text-[11px]">
+              <tr className="border-b border-slate-200 text-slate-400 font-bold uppercase text-[11px]">
                 <th className="py-2 px-3">Date</th>
                 <th className="py-2 px-3">Slot Time</th>
                 <th className="py-2 px-3">Subject</th>
@@ -1020,10 +1023,10 @@ function StudentInlineInspectionRow({ studentId, collegeId, rollNumber, studentN
                 <th className="py-2 px-3 text-right">Attendance Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
+            <tbody className="divide-y divide-slate-100">
               {dailyAttendance.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-4 text-center text-zinc-400">
+                  <td colSpan={6} className="py-4 text-center text-slate-400">
                     No recent session attendance logs available.
                   </td>
                 </tr>
@@ -1031,12 +1034,12 @@ function StudentInlineInspectionRow({ studentId, collegeId, rollNumber, studentN
                 dailyAttendance.slice(-12).map((r: any, idx: number) => {
                   const st = (r.status || "").toLowerCase();
                   return (
-                    <tr key={r.id || idx} className="hover:bg-zinc-50 dark:hover:bg-zinc-900">
-                      <td className="py-2 px-3 font-mono text-[11px] text-zinc-500">{r.dateStr || "—"}</td>
+                    <tr key={r.id || idx} className="hover:bg-slate-50">
+                      <td className="py-2 px-3 font-mono text-[11px] text-slate-500">{r.dateStr || "—"}</td>
                       <td className="py-2 px-3 font-semibold">{r.time || "Regular Slot"}</td>
-                      <td className="py-2 px-3 font-bold text-zinc-900 dark:text-white">{r.subject || "Subject"}</td>
-                      <td className="py-2 px-3 text-zinc-500">{r.location || "Room 101"}</td>
-                      <td className="py-2 px-3 text-zinc-600 dark:text-zinc-300">{r.markedBy || "Teaching Faculty"}</td>
+                      <td className="py-2 px-3 font-bold text-slate-900">{r.subject || "Subject"}</td>
+                      <td className="py-2 px-3 text-slate-500">{r.location || "Room 101"}</td>
+                      <td className="py-2 px-3 text-slate-600">{r.markedBy || "Teaching Faculty"}</td>
                       <td className="py-2 px-3 text-right">
                         <Badge variant={st === "present" ? "success" : st === "od" ? "outline" : "destructive"}>
                           {st === "present" ? "Present" : st === "od" ? "On Duty" : "Absent"}
@@ -1053,10 +1056,10 @@ function StudentInlineInspectionRow({ studentId, collegeId, rollNumber, studentN
 
       {/* SUB-VIEW 3: FEE REALIZATION & INVOICES */}
       {activeSubView === "fees" && (
-        <div className="max-h-[min(55dvh,520px)] overflow-auto overscroll-contain scroll-touch">
+        <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-zinc-200 dark:border-zinc-800 text-zinc-400 font-bold uppercase text-[11px]">
+              <tr className="border-b border-slate-200 text-slate-400 font-bold uppercase text-[11px]">
                 <th className="py-2 px-3">Fee Type</th>
                 <th className="py-2 px-3">Due / Recorded Date</th>
                 <th className="py-2 px-3 text-center">Amount Due</th>
@@ -1064,18 +1067,18 @@ function StudentInlineInspectionRow({ studentId, collegeId, rollNumber, studentN
                 <th className="py-2 px-3 text-right">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
+            <tbody className="divide-y divide-slate-100">
               {fees.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-4 text-center text-zinc-400">
+                  <td colSpan={5} className="py-4 text-center text-slate-400">
                     No pending fee dues logged. Program fee is fully realized.
                   </td>
                 </tr>
               ) : (
                 fees.map((f: any, idx: number) => (
-                  <tr key={f.id || idx} className="hover:bg-zinc-50 dark:hover:bg-zinc-900">
-                    <td className="py-2 px-3 font-bold text-zinc-900 dark:text-white">{f.fee_type || "Semester Tuition & Training"}</td>
-                    <td className="py-2 px-3 font-mono text-[11px] text-zinc-500">{f.due_date || f.created_at?.slice(0, 10) || "—"}</td>
+                  <tr key={f.id || idx} className="hover:bg-slate-50">
+                    <td className="py-2 px-3 font-bold text-slate-900">{f.fee_type || "Semester Tuition & Training"}</td>
+                    <td className="py-2 px-3 font-mono text-[11px] text-slate-500">{f.due_date || f.created_at?.slice(0, 10) || "—"}</td>
                     <td className="py-2 px-3 text-center font-bold">₹ {Number(f.amount || 0).toLocaleString("en-IN")}</td>
                     <td className="py-2 px-3 text-center font-bold text-emerald-600">₹ {Number(f.paid_amount || 0).toLocaleString("en-IN")}</td>
                     <td className="py-2 px-3 text-right">
@@ -1095,12 +1098,12 @@ function StudentInlineInspectionRow({ studentId, collegeId, rollNumber, studentN
       {activeSubView === "coding" && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {subjectAnalytics.map((sub: any, idx: number) => (
-            <div key={idx} className="p-3 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 space-y-1.5">
+            <div key={idx} className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-zinc-900 dark:text-white truncate">{sub.subject}</span>
+                <span className="text-xs font-bold text-slate-900 truncate">{sub.subject}</span>
                 <span className="text-xs font-black text-amber-500">{sub.attendancePct}%</span>
               </div>
-              <div className="w-full bg-zinc-200 dark:bg-zinc-700 h-1.5 rounded-full overflow-hidden">
+              <div className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
                 <div
                   className={`h-full rounded-full ${
                     sub.attendancePct >= 75 ? "bg-emerald-500" : sub.attendancePct >= 60 ? "bg-amber-500" : "bg-rose-500"
@@ -1108,7 +1111,7 @@ function StudentInlineInspectionRow({ studentId, collegeId, rollNumber, studentN
                   style={{ width: `${sub.attendancePct}%` }}
                 />
               </div>
-              <div className="text-[10px] text-zinc-400 flex items-center justify-between">
+              <div className="text-[10px] text-slate-400 flex items-center justify-between">
                 <span>Present: {sub.presentPeriods} / {sub.totalPeriods}</span>
                 <span>Absent: {sub.absentPeriods} • OD: {sub.odPeriods}</span>
               </div>

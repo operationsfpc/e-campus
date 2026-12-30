@@ -67,7 +67,7 @@ export const SessionsTab: React.FC<SessionsTabProps> = ({
       />
 
       {isLoading && loginHistory.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 py-16 text-gray-400">
+        <div className="flex flex-col items-center gap-2 py-16 text-slate-400">
           <Loader2 className="h-7 w-7 animate-spin text-amber-500" />
           <p className="text-sm font-semibold">Loading login sessions…</p>
         </div>
@@ -104,7 +104,7 @@ export const SessionsTab: React.FC<SessionsTabProps> = ({
               return (
                 <TableRow key={hist.id}>
                   <TableCell>
-                    <div className="font-bold text-gray-900 font-mono">
+                    <div className="font-bold text-slate-900 font-mono">
                       {matchedUser ? matchedUser.email : hist.user_id}
                     </div>
                     {matchedUser && (
@@ -114,8 +114,8 @@ export const SessionsTab: React.FC<SessionsTabProps> = ({
                     )}
                   </TableCell>
                   <TableCell className="font-semibold text-amber-500">{formatDate(hist.login_time)}</TableCell>
-                  <TableCell className="font-mono text-gray-500">{hist.ip || "127.0.0.1"}</TableCell>
-                  <TableCell className="text-gray-500">{hist.device || "Browser"}</TableCell>
+                  <TableCell className="font-mono text-slate-500">{hist.ip || "127.0.0.1"}</TableCell>
+                  <TableCell className="text-slate-500">{hist.device || "Browser"}</TableCell>
                 </TableRow>
               );
             })}

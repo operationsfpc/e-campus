@@ -72,7 +72,7 @@ export const CampusLogTab: React.FC<CampusLogTabProps> = ({
   return (
     <div className="space-y-6">
       {/* Top Executive Header */}
-      <div className="bg-gradient-to-r from-slate-950 via-zinc-900 to-zinc-900 text-white p-6 rounded-3xl shadow-xl flex flex-wrap items-center justify-between gap-4 border border-amber-400/20">
+      <div className="bg-gradient-to-r from-slate-950 via-slate-900 to-slate-900 text-white p-6 rounded-3xl shadow-xl flex flex-wrap items-center justify-between gap-4 border border-amber-400/20">
         <div>
           <div className="flex items-center gap-2.5">
             <Building2 className="h-6 w-6 text-amber-400" />
@@ -89,10 +89,10 @@ export const CampusLogTab: React.FC<CampusLogTabProps> = ({
           <select
             value={selectedCampusId}
             onChange={(e) => setSelectedCampusId(e.target.value)}
-            className="h-9 px-3 bg-zinc-900 text-white border border-white/20 rounded-xl text-xs font-black outline-none cursor-pointer focus:ring-2 focus:ring-amber-400"
+            className="h-9 px-3 bg-slate-900 text-white border border-white/20 rounded-xl text-xs font-black outline-none cursor-pointer focus:ring-2 focus:ring-amber-400"
           >
             {scopedColleges.map((c) => (
-              <option key={c.id} value={c.id} className="bg-zinc-900 text-white">
+              <option key={c.id} value={c.id} className="bg-slate-900 text-white">
                 {c.name}
               </option>
             ))}
@@ -148,7 +148,7 @@ export const CampusLogTab: React.FC<CampusLogTabProps> = ({
             </span>
             <Users className="h-4 w-4 text-amber-700" />
           </div>
-          <p className="text-2xl font-black text-zinc-900 mt-1">
+          <p className="text-2xl font-black text-slate-900 mt-1">
             {clusterRollup.lowAuditMentorsCount || 0}
           </p>
           <span className="text-[10px] text-slate-400 font-medium">E-Audit score &lt; 70%</span>

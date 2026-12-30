@@ -6,7 +6,7 @@ import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useApp } from "../context/AppContext";
 import { useToast } from "../context/ToastContext";
-import { getCollegePeriodTimeSlots, parseTimeToMinutes } from "@/lib/utils";
+import { getCollegePeriodTimeSlots, isCohortMatching, parseTimeToMinutes } from "@/lib/utils";
 import { apiFetch } from "@/lib/apiFetch";
 import { qk } from "@/lib/queryKeys";
 import { generateId } from "@/lib/id";
@@ -858,7 +858,7 @@ const StudentConductedRosterDrawer = ({
 
               {/* Table */}
               <div className="flex-1 border border-slate-200 rounded-xl overflow-hidden">
-                <Table containerClassName="h-full">
+                <Table>
                   <TableHeader>
                     <TableRow>
                       <TableHead className="w-8">#</TableHead>
@@ -986,7 +986,7 @@ const StudentConductedRosterDrawer = ({
                   {/* Totals */}
                   <Card className="border-amber-200 bg-amber-50/30">
                     <CardContent className="p-4 flex items-center justify-between">
-                      <span className="text-xs font-black text-zinc-900">Total Accepted Capacity</span>
+                      <span className="text-xs font-black text-slate-900">Total Accepted Capacity</span>
                       <span className="text-sm font-black text-amber-800">
                         {interview.accepted_capacity || 0} / {reqCount} students
                       </span>
@@ -1020,7 +1020,7 @@ const StudentConductedRosterDrawer = ({
                     <div className="absolute -left-6 top-1 w-4 h-4 rounded-full border-2 border-white shadow bg-amber-500" />
                     <Card className="border-amber-200 bg-amber-50/30"><CardContent className="p-3.5 space-y-1">
                       <div className="flex items-center justify-between">
-                        <p className="text-xs font-black text-zinc-900">2. Zone Broadcast — Capacity Requests</p>
+                        <p className="text-xs font-black text-slate-900">2. Zone Broadcast — Capacity Requests</p>
                       </div>
                       <p className="text-xs text-amber-800">
                         Capacity request broadcast to regional partner colleges. Total accepted: <strong>{interview.accepted_capacity || 0}/{reqCount}</strong>.
@@ -1098,7 +1098,7 @@ const StudentConductedRosterDrawer = ({
             </div>
             <div className="flex items-center gap-4">
               <div className="text-center">
-                <p className="text-2xl font-black text-slate-900 dark:text-white">{selectedEval.eval?.total_score}/10</p>
+                <p className="text-2xl font-black text-slate-900">{selectedEval.eval?.total_score}/10</p>
                 <p className="text-[10px] text-slate-400 font-semibold">{Math.round((Number(selectedEval.eval?.total_score) || 0) * 10)}%</p>
               </div>
               <div className="flex-1 space-y-1 text-xs">
@@ -1332,9 +1332,19 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
   currentUserName = "User",
   defaultCollegeId
 }) => {
-  const { currentMentor, currentKAM, students, mentors, slots, colleges } = useApp();
+  const { currentMentor, currentKAM, students, mentors, slots, colleges, coursesList, subjectsList } = useApp();
   const { toast, confirm: showConfirm } = useToast();
   const queryClient = useQueryClient();
+
+  const studentMatchesCohort = useCallback((s: any, classGroup?: string | null) => {
+    const raw = String(classGroup || "").replace(/^[\["'\s]+|[\]"'\s]+$/g, "").trim();
+    if (!raw) return true;
+    if (!s) return false;
+    const sCG = String(s.classGroup || "").trim();
+    if (sCG && (sCG.toLowerCase() === raw.toLowerCase() || isCohortMatching(sCG, raw, coursesList, subjectsList))) return true;
+    const sDept = String(s.department || "").trim().toLowerCase();
+    return Boolean(sDept && sDept === raw.toLowerCase());
+  }, [coursesList, subjectsList]);
 
   const [deletingInterviewId, setDeletingInterviewId] = useState<string | null>(null);
   const activeCollegesList = colleges;
@@ -1860,9 +1870,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
     if (!topics.trim()) { toast("Please enter interview topics.", "warning"); return; }
 
     // Dynamic enrolled student count from classGroup
-    const enrolledStudents = students.filter(s => 
-      s.classGroup === selectedClassGroup || s.department === selectedClassGroup
-    );
+    const enrolledStudents = students.filter(s => studentMatchesCohort(s, selectedClassGroup));
     const dynamicStudentCount = enrolledStudents.length > 0 ? enrolledStudents.length : 25;
 
     setIsSubmitting(true);
@@ -2529,10 +2537,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
         const cohortList = req.class_group
           ? students.filter((s: any) => {
               if (s.college_id && currentMentor?.college_id && s.college_id !== currentMentor.college_id) return false;
-              const sCG = (s.classGroup || "").toLowerCase().trim();
-              const sDept = (s.department || "").toLowerCase().trim();
-              const reqCG = (req.class_group || "").toLowerCase().trim();
-              return sCG === reqCG || sDept === reqCG || sCG.includes(reqCG) || reqCG.includes(sCG);
+              return studentMatchesCohort(s, req.class_group);
             })
           : students;
         const pool = cohortList.length > 0 ? cohortList : students;
@@ -2546,10 +2551,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
 
     const filtered = students.filter((s: any) => {
       if (s.college_id && currentMentor?.college_id && s.college_id !== currentMentor.college_id) return false;
-      const sCG = (s.classGroup || "").toLowerCase().trim();
-      const sDept = (s.department || "").toLowerCase().trim();
-      const reqCG = (req.class_group || "").toLowerCase().trim();
-      return sCG === reqCG || sDept === reqCG || sCG.includes(reqCG) || reqCG.includes(sCG);
+      return studentMatchesCohort(s, req.class_group);
     });
     const listToSlice = filtered.length > 0 ? filtered : students;
     return listToSlice.slice(0, assignedCount).map((s: any) => ({
@@ -2787,7 +2789,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                     aria-label="Subject (Assigned Only)"
                     value={selectedSubject}
                     onChange={e => setSelectedSubject(e.target.value)}
-                    className="w-full p-2.5 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-[var(--surface-well)] text-xs font-semibold text-slate-800 dark:text-slate-100 focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 outline-none cursor-pointer"
+                    className="w-full p-2.5 border border-slate-200 rounded-xl bg-white text-xs font-semibold text-slate-800 focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 outline-none cursor-pointer"
                   >
                     {mentorSubjects.length === 0
                       ? <option value="">No non-Tamil subjects assigned</option>
@@ -2803,7 +2805,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                     aria-label="Class / Cohort"
                     value={selectedClassGroup}
                     onChange={e => setSelectedClassGroup(e.target.value)}
-                    className="w-full p-2.5 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-[var(--surface-well)] text-xs font-semibold text-slate-800 dark:text-slate-100 focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 outline-none cursor-pointer"
+                    className="w-full p-2.5 border border-slate-200 rounded-xl bg-white text-xs font-semibold text-slate-800 focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 outline-none cursor-pointer"
                   >
                     {mentorClasses.map(c => {
                       const formatted = c === "III BCA" ? "BCA - Semester 5" : (c.includes("Sem") || c.includes("Year") ? c : `${c} - Semester 5`);
@@ -2849,10 +2851,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                       {(() => {
                         const count = students.filter(s => {
                           if (s.college_id && currentMentor?.college_id && s.college_id !== currentMentor.college_id) return false;
-                          const cleanSel = (selectedClassGroup || "").trim().toLowerCase();
-                          const sCG = (s.classGroup || "").trim().toLowerCase();
-                          const sDept = (s.department || "").trim().toLowerCase();
-                          return sCG === cleanSel || sDept === cleanSel || sCG.includes(cleanSel) || cleanSel.includes(sCG);
+                          return studentMatchesCohort(s, selectedClassGroup);
                         }).length;
                         return `${count} Students in Cohort`;
                       })()}
@@ -3040,7 +3039,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                               : inv.status === "declined" || inv.status === "cancelled"
                               ? "bg-rose-100/90 text-rose-900 border border-rose-300/80"
                               : inv.type === "external"
-                              ? "bg-amber-50/90 text-zinc-900 border border-amber-200/80"
+                              ? "bg-amber-50/90 text-slate-900 border border-amber-200/80"
                               : "bg-amber-100/90 text-amber-900 border border-amber-300/80"
                           }`}
                         >
@@ -3096,7 +3095,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                 {/* Modal Scrollable Body */}
                 <div className="overflow-y-auto pr-1 space-y-3 flex-1 max-h-[60vh]">
                   {getExamDayInfo(selectedCalendarDate) && (
-                    <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-zinc-900 font-bold text-xs flex items-center gap-2">
+                    <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-slate-900 font-bold text-xs flex items-center gap-2">
                       <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" />
                       <span>Exam Day Notice: This date is configured for exams ({getExamDayInfo(selectedCalendarDate)}). Interviews are not conducted on exam days.</span>
                     </div>
@@ -3845,7 +3844,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                                   /* Host Campus: Displays overall broadcast tally & Priority Split trigger */
                                   <div className="flex items-center gap-2">
                                     <span className="text-[11px] font-bold text-amber-800 bg-amber-50 px-3 py-1.5 rounded-xl border border-amber-200">
-                                      Zone Broadcast: <strong className="text-zinc-900 font-black">{totalAccepted}</strong>/{totalReq} Accepted
+                                      Zone Broadcast: <strong className="text-slate-900 font-black">{totalAccepted}</strong>/{totalReq} Accepted
                                       {remainingNeeded > 0 ? ` (${remainingNeeded} Needed)` : " (Fully Tallied)"}
                                     </span>
                                     {totalAccepted > 0 && (
@@ -3880,7 +3879,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                                     </div>
                                   ) : remainingNeeded > 0 ? (
                                     <div className="flex items-center gap-1.5 bg-amber-50 p-1.5 rounded-xl border border-amber-200">
-                                      <span className="text-[10px] font-black text-zinc-900 px-1">
+                                      <span className="text-[10px] font-black text-slate-900 px-1">
                                         Needed: <strong className="text-amber-800 font-black">{remainingNeeded}</strong>/{totalReq}
                                       </span>
                                       <input
@@ -3889,7 +3888,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                                         max={remainingNeeded}
                                         defaultValue={Math.min(10, remainingNeeded)}
                                         id={`cap_accept_inp_${req.id}`}
-                                        className="w-14 p-1 border border-amber-200 rounded-lg text-xs font-black bg-white outline-none text-zinc-900 text-center"
+                                        className="w-14 p-1 border border-amber-200 rounded-lg text-xs font-black bg-white outline-none text-slate-900 text-center"
                                         title={`Enter capacity your campus can accept (up to ${remainingNeeded})`}
                                       />
                                       <button
@@ -4173,7 +4172,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                           {/* Assigned External Faculty List */}
                           {req.assigned_mentor_ids && JSON.parse(req.assigned_mentor_ids).length > 0 && (
                             <div className="p-3.5 bg-amber-50/60 border border-amber-200 rounded-xl space-y-1.5">
-                              <div className="text-[10px] font-black text-zinc-900 uppercase">
+                              <div className="text-[10px] font-black text-slate-900 uppercase">
                                 External Faculty Assigned to Conduct Evaluations
                               </div>
                               <div className="flex flex-wrap gap-2">
@@ -4482,7 +4481,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                                                         <button
                                                           type="button"
                                                           onClick={() => setMentorAllFreePeriods(m.id, freeStructuredSlots.map(s => s.timeSlot), 3)}
-                                                          className="text-[9px] font-black text-amber-700 hover:text-zinc-900 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-2 py-0.5 rounded-md transition-all cursor-pointer"
+                                                          className="text-[9px] font-black text-amber-700 hover:text-slate-900 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-2 py-0.5 rounded-md transition-all cursor-pointer"
                                                           title="Select all free periods for this mentor"
                                                         >
                                                           + All Free ({freeStructuredSlots.length})
@@ -4505,7 +4504,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                                                 <div className="space-y-1">
                                                   <div className="flex items-center gap-1 text-[9px] font-extrabold uppercase text-slate-400">
                                                     <Clock className="w-3 h-3 text-slate-400" />
-                                                    <span>Free Periods (Click to toggle on/off):</span>
+                                                    <span>Free Periods (tap to toggle):</span>
                                                   </div>
                                                   <div className="flex flex-wrap items-center gap-1.5">
                                                     {freeStructuredSlots.length === 0 ? (
@@ -4558,7 +4557,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                                                 {/* Selected Periods Configuration & Student Count Steppers */}
                                                 {isMentorActive && (
                                                   <div className="mt-2 pt-2 border-t border-amber-200 space-y-2 bg-white/90 p-2.5 rounded-xl border border-amber-200">
-                                                    <div className="text-[9px] font-black uppercase text-zinc-900 flex items-center justify-between">
+                                                    <div className="text-[9px] font-black uppercase text-slate-900 flex items-center justify-between">
                                                       <span>Configured Period Batches for {m.name}:</span>
                                                       <span className="text-slate-500 font-bold">{activeSlotKeys.length} Period(s) • ~15m per Candidate</span>
                                                     </div>
@@ -4642,10 +4641,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                                 {/* Dedicated Priority Allocation & Remaining Students Section */}
                                 {(() => {
                                   const cleanCG = (req.class_group || "").replace(/^[\["'\s]+|[\]"'\s]+$/g, "").trim();
-                                  const cohortStudents = students.filter(s =>
-                                    (s.classGroup && (s.classGroup.toLowerCase() === cleanCG.toLowerCase() || s.classGroup.toLowerCase().includes(cleanCG.toLowerCase()))) ||
-                                    (s.department && (s.department.toLowerCase() === cleanCG.toLowerCase() || s.department.toLowerCase().includes(cleanCG.toLowerCase())))
-                                  );
+                                  const cohortStudents = students.filter(s => studentMatchesCohort(s, cleanCG));
 
                                   if (cohortStudents.length === 0) return null;
 

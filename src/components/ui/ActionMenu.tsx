@@ -56,7 +56,7 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({
       type="button"
       aria-label={ariaLabel}
       className={cn(
-        "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[var(--surface-well)] text-slate-700 dark:text-slate-200 text-xs font-bold shadow-2xs hover:bg-slate-50 dark:hover:bg-white/5 transition-all cursor-pointer min-h-[36px]",
+        "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-bold shadow-2xs hover:bg-slate-50 transition-all cursor-pointer min-h-[36px]",
         resolvedTriggerClassName
       )}
     >
@@ -69,7 +69,7 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({
       aria-label={ariaLabel}
       title={triggerLabel}
       className={cn(
-        "inline-flex items-center justify-center h-9 w-9 min-h-[36px] min-w-[36px] rounded-xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-[var(--surface-well)] text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 transition-all cursor-pointer shadow-2xs",
+        "inline-flex items-center justify-center h-9 w-9 min-h-[36px] min-w-[36px] rounded-xl border border-slate-200/80 bg-white text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-all cursor-pointer shadow-2xs",
         resolvedTriggerClassName
       )}
     >
@@ -102,8 +102,8 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({
                 className={cn(
                   "flex items-center justify-between gap-2.5 px-3 py-2 text-xs font-bold rounded-lg cursor-pointer transition-colors",
                   item.variant === "destructive"
-                    ? "text-rose-600 focus:bg-rose-50 focus:text-rose-700 dark:focus:bg-rose-950/30"
-                    : "text-slate-700 dark:text-slate-200 focus:bg-slate-100 dark:focus:bg-white/5"
+                    ? "text-rose-600 focus:bg-rose-50 focus:text-rose-700"
+                    : "text-slate-700 focus:bg-slate-100"
                 )}
               >
                 <div className="flex items-center gap-2 min-w-0">
@@ -111,7 +111,7 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({
                   <span className="truncate">{item.label}</span>
                 </div>
                 {item.badge !== undefined && (
-                  <span className="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300">
+                  <span className="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-600">
                     {item.badge}
                   </span>
                 )}

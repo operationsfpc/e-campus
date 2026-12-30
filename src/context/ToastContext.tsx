@@ -304,12 +304,12 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       {/* ── Top Sleek Glowing Progress Bar ───────── */}
       {isActionLoading && (
         <div
-          className="fixed top-0 left-0 right-0 z-[10001] h-1.5 bg-slate-200/40 dark:bg-slate-800/40 overflow-hidden pointer-events-none"
+          className="fixed top-0 left-0 right-0 z-[10001] h-1.5 bg-slate-200/40 overflow-hidden pointer-events-none"
           role="progressbar"
           aria-label={actionMessage || "Processing request"}
         >
           <div
-            className="h-full bg-gradient-to-r from-indigo-500 via-purple-500 to-indigo-600 w-full"
+            className="h-full bg-gradient-to-r from-amber-500 via-amber-600 to-amber-700 w-full"
           />
         </div>
       )}
@@ -317,14 +317,14 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       {/* ── Floating Action Progress Indicator ───── */}
       {isActionLoading && (
         <div
-          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[10001] flex items-center gap-3 px-5 py-3 rounded-xl bg-slate-900/90 text-white backdrop-blur-xl border border-slate-700/80 shadow-card-lg animate-scaleUp pointer-events-none"
+          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[10001] flex items-center gap-3 px-5 py-3 rounded-xl bg-slate-800 text-white border border-slate-700/50 shadow-card-lg animate-scaleUp pointer-events-none"
           role="status"
           aria-live="polite"
         >
           <div className="flex items-center gap-1.5" aria-hidden="true">
-            <div className="h-2.5 w-2.5 rounded-full bg-indigo-400 animate-bounce" style={{ animationDelay: "0s", animationDuration: "0.8s" }} />
-            <div className="h-2.5 w-2.5 rounded-full bg-indigo-600 animate-bounce" style={{ animationDelay: "0.15s", animationDuration: "0.8s" }} />
-            <div className="h-2.5 w-2.5 rounded-full bg-rose-400 animate-bounce" style={{ animationDelay: "0.30s", animationDuration: "0.8s" }} />
+            <div className="h-2.5 w-2.5 rounded-full bg-amber-400" style={{ animationDelay: "0s", animationDuration: "0.8s" }} />
+            <div className="h-2.5 w-2.5 rounded-full bg-amber-600" style={{ animationDelay: "0.15s", animationDuration: "0.8s" }} />
+            <div className="h-2.5 w-2.5 rounded-full bg-slate-500" style={{ animationDelay: "0.30s", animationDuration: "0.8s" }} />
           </div>
           <span className="text-xs font-bold tracking-wide text-slate-100">{actionMessage || "Processing request..."}</span>
         </div>
@@ -453,7 +453,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           box-shadow: 0 12px 32px rgba(0,0,0,.28);
           backdrop-filter: blur(12px);
           pointer-events: auto;
-          animation: tt-slide-in .32s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+          animation: tt-slide-in .32s cubic-bezier(0.4, 0, 0.2, 1) both;
           border: 1px solid transparent;
         }
         @keyframes tt-slide-in {
@@ -461,10 +461,10 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           to   { opacity: 1; transform: translateY(0) scale(1); }
         }
 
-        .tt-success { background: rgba(4,120,87,.94);  border-color: rgba(16,185,129,.55); color: #ecfdf5; }
-        .tt-error   { background: rgba(153,27,27,.94); border-color: rgba(248,113,113,.5);  color: #fef2f2; }
-        .tt-info    { background: rgba(49,46,129,.94); border-color: rgba(129,140,248,.5);  color: #eef2ff; }
-        .tt-warning { background: rgba(124,45,18,.94); border-color: rgba(251,191,36,.5);   color: #fffbeb; }
+        .tt-success { background: rgba(5,150,105,.95);  border-color: rgba(16,185,129,.55); color: #ffffff; }
+        .tt-error   { background: rgba(225,29,72,.95);  border-color: rgba(248,113,113,.5);  color: #ffffff; }
+        .tt-info    { background: rgba(51,65,85,.95);   border-color: rgba(148,163,184,.55); color: #ffffff; }
+        .tt-warning { background: rgba(180,83,9,.95);   border-color: rgba(251,191,36,.5);  color: #ffffff; }
 
         .tt-icon { width: 1.125rem; height: 1.125rem; flex-shrink: 0; margin-top: .1rem; }
         .tt-msg  { flex: 1; }
@@ -535,26 +535,21 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 
         /* Modal card */
         .tt-modal {
-          background: var(--modal-bg, #1e1e2e);
-          border: 1px solid rgba(255,255,255,.12);
+          background: #ffffff;
+          border: 1px solid rgba(0,0,0,.1);
           border-radius: 1rem;
           padding: 1.75rem 2rem;
           max-width: 26rem;
           width: 100%;
           max-height: 85vh;
           overflow-y: auto;
-          box-shadow: 0 24px 64px rgba(0,0,0,.4);
-          animation: tt-pop-in .32s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+          box-shadow: 0 16px 48px rgba(0,0,0,.15);
+          animation: tt-pop-in .32s cubic-bezier(0.4, 0, 0.2, 1) both;
         }
         .tt-modal:focus { outline: none; }
         @keyframes tt-pop-in {
           from { opacity: 0; transform: scale(.92); }
           to   { opacity: 1; transform: scale(1); }
-        }
-        :root:not(.dark) .tt-modal {
-          background: #fff;
-          border-color: rgba(0,0,0,.1);
-          box-shadow: 0 16px 48px rgba(0,0,0,.15);
         }
 
         .tt-modal-title {
@@ -583,7 +578,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         }
         .tt-btn-cancel  { background: rgba(255,255,255,.1); color: inherit; }
         :root:not(.dark) .tt-btn-cancel { background: #e5e7eb; color: #374151; }
-        .tt-btn-confirm { background: #6366f1; color: #fff; }
+        .tt-btn-confirm { background: #d97706; color: #ffffff; }
         .tt-btn-danger  { background: #ef4444; color: #fff; }
 
         @media (max-width: 767px) {

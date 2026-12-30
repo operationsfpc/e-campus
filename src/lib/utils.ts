@@ -585,8 +585,9 @@ export function formatTimeLabel(timeStr: string): string {
   const parts = timeStr.split(/\s*(?:-|to|TO)\s*/);
   if (parts.length > 0) {
     let start = parts[0].trim();
-    // Normalize A.M / P.M to AM / PM
+    // Normalize A.M / P.M to AM / PM and dotted clock times (9.00 AM) to 9:00 AM
     start = start.replace(/A\.M\.?/i, "AM").replace(/P\.M\.?/i, "PM");
+    start = start.replace(/(\d{1,2})\.(\d{2})/, "$1:$2");
     return start;
   }
   return timeStr;
@@ -2200,6 +2201,55 @@ export function getSubjectKindBadge(
   return { label: "Theory", tone: "sky" };
 }
 
+export interface SubjectKindLookupRow {
+  name?: string | null;
+  type?: string | null;
+  department?: string | null;
+  semester?: string | null;
+}
+
+/**
+ * Resolves the Theory/Lab/Skill/General badge for a course placed on a schedule.
+ *
+ * Exact subject-name matches beat fuzzy aliases so a slot for "ML" (SKILL)
+ * never inherits the type of its alias "Machine Learning" (ACADEMIC) in the
+ * same department/semester. Department + semester narrow ambiguous names
+ * (e.g. "Machine Learning" is ACADEMIC in BCA Sem 4 and SKILL in BCA Sem 5).
+ */
+export function resolveSubjectKindBadge(
+  course: string | null | undefined,
+  slot: { department?: string | null; semester?: string | null } | null | undefined,
+  subjects: SubjectKindLookupRow[] | null | undefined
+): SubjectKindBadge | null {
+  const name = String(course || "").trim();
+  if (!name) return null;
+
+  const norm = (v?: string | null) => String(v || "").toLowerCase().trim();
+  const exactNorm = (v?: string | null) => norm(v).replace(/\s+/g, " ");
+  const dept = norm(slot?.department);
+  const sem = norm(slot?.semester);
+  const list = Array.isArray(subjects) ? subjects : [];
+
+  const exactMatches = list.filter((s) => s.name && exactNorm(s.name) === exactNorm(name));
+  const fuzzyMatches = list.filter(
+    (s) => s.name && isSubjectNameMatch(String(s.name), name) && exactNorm(s.name) !== exactNorm(name)
+  );
+
+  const pickScoped = (pool: SubjectKindLookupRow[]) =>
+    (dept && sem && pool.find((s) => norm(s.department) === dept && norm(s.semester) === sem)) ||
+    (dept && pool.find((s) => norm(s.department) === dept)) ||
+    null;
+
+  const subject =
+    pickScoped(exactMatches) ||
+    pickScoped(fuzzyMatches) ||
+    exactMatches[0] ||
+    fuzzyMatches[0] ||
+    null;
+
+  return getSubjectKindBadge(subject?.type, name);
+}
+
 /**
  * Calculates the weekOffset integer relative to current week (Monday-based) for a given target YYYY-MM-DD date.
  * Allows jump-to-week for class schedule notifications.
@@ -2639,6 +2689,37 @@ export function formatCourseRoomsSummary(defaultRoom?: string | null): string {
     .join(" | ");
 }
 
+/**
+ * Finds the slot for a subject within an explicit cohort.
+ * Unlike a bare subject-name match, this refuses slots from another section,
+ * batch, or department so shared subjects (Aptitude, Communication, EVS, etc.)
+ * never leak another cohort's subject-kind metadata.
+ */
+export function findSlotForCohortSubject(
+  slots: any[] = [],
+  subject?: string | null,
+  classGroup?: string | null,
+  coursesList: any[] = [],
+  subjectsList: any[] = []
+): any | undefined {
+  if (!Array.isArray(slots) || !subject) return undefined;
+  const cg = String(classGroup || "").trim();
+  const cohort = parseCohort(cg);
+  const dept = (cohort.courseName || (cg ? getDeptFromClassGroup(cg) : "") || "").toLowerCase().trim();
+
+  return slots.find((s: any) => {
+    if (!s?.course || !isSubjectNameMatch(s.course, subject)) return false;
+    if (cg && s.classGroup && s.classGroup.trim() !== cg) {
+      if (!isCohortMatching(s.classGroup, cg, coursesList, subjectsList)) return false;
+    }
+    const slotDept = (s.department || (s.classGroup ? getDeptFromClassGroup(s.classGroup) : "") || "").toLowerCase().trim();
+    if (dept && slotDept && dept !== slotDept && !dept.includes(slotDept) && !slotDept.includes(dept)) {
+      return false;
+    }
+    return true;
+  });
+}
+
 /** Resolves Batch Incharge `{ id, name }` for a specific year/semester/section. */
 export function resolveCourseInchargeForCohort(
   inchargeId?: string | null,
@@ -2675,7 +2756,11 @@ export function resolveCourseInchargeForCohort(
     for (const k of keys) {
       if (m[k]) return m[k];
     }
-    return Object.values(m)[0] || "";
+    const values = Object.values(m);
+    // A section-scoped map must never substitute another section's incharge
+    // (e.g. BCA has {"B": "ANTO JEGAN V"} but Section A must stay unassigned).
+    if (sec && values.length > 0) return "";
+    return values.length === 1 ? values[0] : "";
   };
 
   return {

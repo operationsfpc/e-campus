@@ -54,8 +54,8 @@ function ChartCard({
           <Icon className="h-4 w-4" />
         </div>
         <div>
-          <h3 className="text-sm font-black text-gray-900 leading-tight">{title}</h3>
-          {subtitle && <p className="text-[10px] text-gray-400 font-semibold">{subtitle}</p>}
+          <h3 className="text-sm font-black text-slate-900 leading-tight">{title}</h3>
+          {subtitle && <p className="text-[10px] text-slate-400 font-semibold">{subtitle}</p>}
         </div>
       </div>
       {children}
@@ -433,7 +433,7 @@ export function OversightHub() {
             onClick={() => setActiveTab("approvals")}
             className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
               activeTab === "approvals"
-                ? "bg-zinc-900 text-white shadow-xs"
+                ? "bg-slate-900 text-white shadow-xs"
                 : "bg-slate-100 text-slate-600 hover:bg-slate-200"
             }`}
           >
@@ -451,7 +451,7 @@ export function OversightHub() {
             onClick={() => setActiveTab("tickets")}
             className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
               activeTab === "tickets"
-                ? "bg-zinc-900 text-white shadow-xs"
+                ? "bg-slate-900 text-white shadow-xs"
                 : "bg-slate-100 text-slate-600 hover:bg-slate-200"
             }`}
           >
@@ -469,7 +469,7 @@ export function OversightHub() {
             onClick={() => setActiveTab("analytics")}
             className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
               activeTab === "analytics"
-                ? "bg-zinc-900 text-white shadow-xs"
+                ? "bg-slate-900 text-white shadow-xs"
                 : "bg-slate-100 text-slate-600 hover:bg-slate-200"
             }`}
           >
@@ -901,7 +901,7 @@ export function OversightHub() {
               accent="bg-amber-50 text-amber-600"
             >
               {handoverData.byCampus.length === 0 ? (
-                <p className="text-xs text-gray-400 font-semibold text-center py-8">No handover activity.</p>
+                <p className="text-xs text-slate-400 font-semibold text-center py-8">No handover activity.</p>
               ) : (
                 <ResponsiveContainer width="100%" height={220}>
                   <BarChart data={handoverData.byCampus} margin={{ top: 4, right: 8, left: -20, bottom: 0 }}>
@@ -924,7 +924,7 @@ export function OversightHub() {
               accent="bg-rose-50 text-rose-600"
             >
               {ticketData.total === 0 ? (
-                <p className="text-xs text-gray-400 font-semibold text-center py-8">No tickets raised.</p>
+                <p className="text-xs text-slate-400 font-semibold text-center py-8">No tickets raised.</p>
               ) : (
                 <div className="flex items-center gap-4">
                   <ResponsiveContainer width="55%" height={200}>
@@ -960,7 +960,7 @@ export function OversightHub() {
               accent="bg-amber-50 text-amber-700"
             >
               {interviewData.byStatus.length === 0 ? (
-                <p className="text-xs text-gray-400 font-semibold text-center py-8">No interviews in the pipeline.</p>
+                <p className="text-xs text-slate-400 font-semibold text-center py-8">No interviews in the pipeline.</p>
               ) : (
                 <ResponsiveContainer width="100%" height={220}>
                   <BarChart data={interviewData.byStatus} margin={{ top: 4, right: 8, left: -20, bottom: 0 }}>
@@ -980,7 +980,7 @@ export function OversightHub() {
               accent="bg-teal-50 text-teal-600"
             >
               {workloadData.length === 0 ? (
-                <p className="text-xs text-gray-400 font-semibold text-center py-8">No mentors with assigned slots.</p>
+                <p className="text-xs text-slate-400 font-semibold text-center py-8">No mentors with assigned slots.</p>
               ) : (
                 <ResponsiveContainer width="100%" height={220}>
                   <BarChart data={workloadData} layout="vertical" margin={{ top: 0, right: 12, left: 10, bottom: 0 }}>
@@ -996,7 +996,7 @@ export function OversightHub() {
                   </BarChart>
                 </ResponsiveContainer>
               )}
-              <p className="text-[9px] text-gray-400 font-bold mt-2 flex items-center gap-1">
+              <p className="text-[9px] text-slate-400 font-bold mt-2 flex items-center gap-1">
                 <AlertTriangle className="h-3 w-3 text-rose-400" /> Red &gt; 20 hrs/wk · Amber &lt; 5 hrs/wk
               </p>
             </ChartCard>
@@ -1010,7 +1010,7 @@ export function OversightHub() {
               accent="bg-amber-50 text-amber-500"
             >
               {syllabusData.length === 0 ? (
-                <p className="text-xs text-gray-400 font-semibold text-center py-8">No academic tracker entries yet.</p>
+                <p className="text-xs text-slate-400 font-semibold text-center py-8">No academic tracker entries yet.</p>
               ) : (
                 <ResponsiveContainer width="100%" height={220}>
                   <BarChart data={syllabusData} layout="vertical" margin={{ top: 0, right: 20, left: 10, bottom: 0 }}>
@@ -1034,7 +1034,7 @@ export function OversightHub() {
               accent="bg-emerald-50 text-emerald-600"
             >
               {skillData.length === 0 ? (
-                <p className="text-xs text-gray-400 font-semibold text-center py-8">No skill tracker entries yet.</p>
+                <p className="text-xs text-slate-400 font-semibold text-center py-8">No skill tracker entries yet.</p>
               ) : (
                 <ResponsiveContainer width="100%" height={220}>
                   <BarChart data={skillData} margin={{ top: 4, right: 8, left: -20, bottom: 0 }}>
@@ -1071,7 +1071,7 @@ export function OversightHub() {
             value={rejectionReason}
             onChange={(e) => setRejectionReason(e.target.value)}
             placeholder="Explain why this request is being rejected (e.g. Schedule conflict, insufficient notice, policy violation)..."
-            className="w-full text-xs p-3 border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500 font-medium bg-sunken"
+            className="w-full text-xs p-3 border border-slate-200 inset-shadow-well focus:bg-white rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500 font-medium bg-sunken"
           />
         </div>
 

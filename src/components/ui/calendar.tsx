@@ -68,24 +68,24 @@ export function Calendar({
   for (let d = 1; d <= daysInMonth; d++) cells.push(new Date(viewYear, viewMonth, d));
 
   return (
-    <div className={cn("p-4 bg-white dark:bg-[var(--surface-1)] rounded-2xl border border-slate-100 dark:border-slate-800 shadow-card w-[280px] font-sans select-none", className)}>
+    <div className={cn("p-4 bg-white rounded-2xl border border-slate-100 shadow-card w-[280px] font-sans select-none", className)}>
       {/* Header */}
       <div className="flex items-center justify-between mb-3">
         <button
           type="button"
           onClick={prevMonth}
-          className="h-7 w-7 flex items-center justify-center rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 transition-colors"
+          className="h-7 w-7 flex items-center justify-center rounded-lg hover:bg-slate-100 text-slate-500 transition-colors"
           aria-label="Previous month"
         >
           <ChevronLeft className="h-4 w-4" />
         </button>
-        <span className="text-xs font-extrabold text-slate-800 dark:text-slate-200">
+        <span className="text-xs font-extrabold text-slate-800">
           {MONTHS[viewMonth]} {viewYear}
         </span>
         <button
           type="button"
           onClick={nextMonth}
-          className="h-7 w-7 flex items-center justify-center rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 transition-colors"
+          className="h-7 w-7 flex items-center justify-center rounded-lg hover:bg-slate-100 text-slate-500 transition-colors"
           aria-label="Next month"
         >
           <ChevronRight className="h-4 w-4" />
@@ -131,10 +131,10 @@ export function Calendar({
               className={cn(
                 "h-8 w-full rounded-lg text-xs font-semibold transition-all",
                 sel
-                  ? "bg-zinc-900 text-white font-extrabold shadow-xs ring-1 ring-amber-500/50"
+                  ? "bg-slate-900 text-white font-extrabold shadow-xs ring-1 ring-amber-500/50"
                   : isToday
-                  ? "border border-amber-500/70 text-amber-700 dark:text-amber-400 font-extrabold bg-amber-50/50 dark:bg-amber-950/20"
-                  : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800",
+                  ? "border border-amber-500/70 text-amber-700 font-extrabold bg-amber-50/50"
+                  : "text-slate-700 hover:bg-slate-100",
                 dis && "opacity-30 cursor-not-allowed",
                 modClass
               )}

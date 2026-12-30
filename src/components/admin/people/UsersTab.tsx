@@ -447,7 +447,7 @@ export const UsersTab: React.FC = () => {
               onClick={() => setUserSubTab("directory")}
               aria-pressed={userSubTab === "directory"}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                userSubTab === "directory" ? "bg-zinc-900 text-white shadow-sm" : "bg-gray-100 hover:bg-gray-200 text-gray-700"
+                userSubTab === "directory" ? "bg-slate-900 text-white shadow-sm" : "bg-slate-100 hover:bg-slate-200 text-slate-700"
               }`}
             >
               Users
@@ -456,7 +456,7 @@ export const UsersTab: React.FC = () => {
               onClick={() => setUserSubTab("signups")}
               aria-pressed={userSubTab === "signups"}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-                userSubTab === "signups" ? "bg-zinc-900 text-white shadow-sm" : "bg-gray-100 hover:bg-gray-200 text-gray-700"
+                userSubTab === "signups" ? "bg-slate-900 text-white shadow-sm" : "bg-slate-100 hover:bg-slate-200 text-slate-700"
               }`}
             >
               Pending Signups
@@ -530,7 +530,7 @@ export const UsersTab: React.FC = () => {
                 key={r.id}
                 onClick={() => setUsersRoleFilter(r.id)}
                 className={`px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                  usersRoleFilter === r.id ? "bg-zinc-900 text-white shadow-xs" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                  usersRoleFilter === r.id ? "bg-slate-900 text-white shadow-xs" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                 }`}
               >
                 {r.label}
@@ -603,13 +603,13 @@ export const UsersTab: React.FC = () => {
                   return (
                     <TableRow key={user.id}>
                       <TableCell>
-                        <div className="font-bold text-gray-900 text-xs">{user.email}</div>
-                        <div className="text-[9px] font-mono text-gray-400 mt-0.5">{user.id}</div>
+                        <div className="font-bold text-slate-900 text-xs">{user.email}</div>
+                        <div className="text-[9px] font-mono text-slate-400 mt-0.5">{user.id}</div>
                       </TableCell>
                       <TableCell>
                         <Badge variant={roleVariant}>{formatRoleLabel(userRole)}</Badge>
                       </TableCell>
-                      <TableCell className="font-mono text-[10.5px] text-gray-600">
+                      <TableCell className="font-mono text-[10.5px] text-slate-600">
                         {user.reference_id || user.id}
                       </TableCell>
                       <TableCell>
@@ -619,8 +619,8 @@ export const UsersTab: React.FC = () => {
                               <span
                                 className={`font-mono text-xs font-bold px-2.5 py-1 rounded-md border min-w-[90px] text-center select-all ${
                                   isRevealed
-                                    ? "bg-amber-50 border-amber-200 text-zinc-950 font-semibold"
-                                    : "bg-gray-50 border-gray-200 text-gray-500 tracking-widest"
+                                    ? "bg-amber-50 border-amber-200 text-slate-950 font-semibold"
+                                    : "bg-slate-50 border-slate-200 text-slate-500 tracking-widest"
                                 }`}
                               >
                                 {isRevealed ? userPass : "••••••••"}
@@ -630,7 +630,7 @@ export const UsersTab: React.FC = () => {
                                 size="icon"
                                 type="button"
                                 onClick={() => togglePasswordVisibility(user.id)}
-                                className="h-7 w-7 p-1 hover:bg-gray-100 rounded text-gray-500 hover:text-amber-500 transition-colors cursor-pointer"
+                                className="h-7 w-7 p-1 hover:bg-slate-100 rounded text-slate-500 hover:text-amber-500 transition-colors cursor-pointer"
                                 title={isRevealed ? "Hide Password" : "Show Password"}
                               >
                                 {isRevealed ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
@@ -640,7 +640,7 @@ export const UsersTab: React.FC = () => {
                                 size="icon"
                                 type="button"
                                 onClick={() => handleCopyPassword(user.id, userPass)}
-                                className="h-7 w-7 p-1 hover:bg-gray-100 rounded text-gray-500 hover:text-emerald-600 transition-colors cursor-pointer"
+                                className="h-7 w-7 p-1 hover:bg-slate-100 rounded text-slate-500 hover:text-emerald-600 transition-colors cursor-pointer"
                                 title="Copy Password"
                               >
                                 {copiedPassId === user.id ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
@@ -762,9 +762,9 @@ export const UsersTab: React.FC = () => {
             {signupRequests.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={6} className="h-32 text-center">
-                  <div className="flex flex-col items-center gap-2 text-gray-400">
+                  <div className="flex flex-col items-center gap-2 text-slate-400">
                     <UserCheck className="h-8 w-8" />
-                    <p className="text-sm font-semibold">No signup requests submitted yet.</p>
+                    <p className="text-sm font-semibold">No signup requests.</p>
                   </div>
                 </TableCell>
               </TableRow>
@@ -773,8 +773,8 @@ export const UsersTab: React.FC = () => {
                 const targetCol = colleges.find(c => c.id === req.college_id);
                 return (
                   <TableRow key={req.id}>
-                    <TableCell className="font-bold text-gray-900">{req.name}</TableCell>
-                    <TableCell className="font-mono text-gray-600">{req.email}</TableCell>
+                    <TableCell className="font-bold text-slate-900">{req.name}</TableCell>
+                    <TableCell className="font-mono text-slate-600">{req.email}</TableCell>
                     <TableCell>
                       <Badge variant="secondary">
                         {req.requested_role === "pending" ? "Pending Assignment" : formatRoleLabel(req.requested_role)}

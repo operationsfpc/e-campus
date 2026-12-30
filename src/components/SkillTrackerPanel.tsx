@@ -113,7 +113,7 @@ function getSubmissionType(url?: string | null): { label: string; icon: any; col
     return {
       label: isUploaded ? "PDF Document" : "PDF",
       icon: FileText,
-      colorClass: "bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800",
+      colorClass: "bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100",
       isUploaded
     };
   }
@@ -121,7 +121,7 @@ function getSubmissionType(url?: string | null): { label: string; icon: any; col
     return {
       label: isUploaded ? "Excel Sheet" : "Excel / Sheet",
       icon: FileSpreadsheet,
-      colorClass: "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800",
+      colorClass: "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100",
       isUploaded
     };
   }
@@ -129,7 +129,7 @@ function getSubmissionType(url?: string | null): { label: string; icon: any; col
     return {
       label: isUploaded ? "Word Document" : "Word / Doc",
       icon: FileText,
-      colorClass: "bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800",
+      colorClass: "bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100",
       isUploaded
     };
   }
@@ -137,14 +137,14 @@ function getSubmissionType(url?: string | null): { label: string; icon: any; col
     return {
       label: isUploaded ? "Presentation" : "Slides / PPT",
       icon: FileText,
-      colorClass: "bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800",
+      colorClass: "bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100",
       isUploaded
     };
   }
   return {
     label: isUploaded ? "Attached Document" : "Material Link",
     icon: isUploaded ? FileText : ExternalLink,
-    colorClass: "bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100 dark:bg-zinc-900/40 dark:text-amber-300 dark:border-zinc-800",
+    colorClass: "bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100",
     isUploaded
   };
 }
@@ -282,7 +282,7 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
           // Keep existing if already attached
           finalUrl = submissionUrlInput.trim();
           if (!finalUrl) {
-            toast("Please choose a document to upload or enter a link.", "warning");
+            toast("Choose a document to upload or enter link.", "warning");
             setSubmittingLink(false);
             return;
           }
@@ -290,7 +290,7 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
       } else {
         finalUrl = submissionUrlInput.trim();
         if (!finalUrl) {
-          toast("Please enter a valid document link or URL.", "warning");
+          toast("Enter a valid document link or URL.", "warning");
           setSubmittingLink(false);
           return;
         }
@@ -640,7 +640,7 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
           status: verdictStatus,
           score: verdictTarget.week.demo_marks ?? undefined,
           remarks: verdictRemarks.trim(),
-          verifiedBy: reviewerName || "Subject Matter Expert"
+          verifiedBy: reviewerName || "SME"
         }
       });
       if (data.success) {
@@ -774,7 +774,7 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
                 <span className="text-[10px] font-black uppercase tracking-wider text-amber-500">Weeks Tracked</span>
                 <Award className="h-4 w-4 text-amber-500" />
               </div>
-              <div className="text-xl font-black text-zinc-950">{summary.total_weeks}</div>
+              <div className="text-xl font-black text-slate-950">{summary.total_weeks}</div>
             </div>
             <div className="p-3 bg-emerald-50/70 border border-emerald-200/80 rounded-xl space-y-1">
               <div className="flex items-center justify-between">
@@ -818,7 +818,7 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
               aria-label="Subject"
               value={subjectFilter}
               onChange={e => setSubjectFilter(e.target.value)}
-              className="w-full p-2 bg-sunken dark:bg-[var(--surface-well)] border border-slate-200 dark:border-slate-800 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
+              className="w-full p-2 bg-sunken border border-slate-200 inset-shadow-well focus:bg-white rounded-xl text-xs font-bold text-slate-800 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
             >
               <option value="all">All Subjects</option>
               {subjects.map(s => <option key={s} value={s}>{s}</option>)}
@@ -830,7 +830,7 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
               aria-label="Semester"
               value={semesterFilter}
               onChange={e => setSemesterFilter(e.target.value)}
-              className="w-full p-2 bg-sunken dark:bg-[var(--surface-well)] border border-slate-200 dark:border-slate-800 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
+              className="w-full p-2 bg-sunken border border-slate-200 inset-shadow-well focus:bg-white rounded-xl text-xs font-bold text-slate-800 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
             >
               <option value="all">All Semesters</option>
               {availableSemesters.map(sem => (
@@ -844,7 +844,7 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
               aria-label="Week"
               value={weekFilter}
               onChange={e => setWeekFilter(e.target.value)}
-              className="w-full p-2 bg-sunken dark:bg-[var(--surface-well)] border border-slate-200 dark:border-slate-800 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
+              className="w-full p-2 bg-sunken border border-slate-200 inset-shadow-well focus:bg-white rounded-xl text-xs font-bold text-slate-800 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
             >
               <option value="all">All Weeks</option>
               {Array.from({ length: 15 }, (_, i) => i + 1).map(w => (
@@ -858,7 +858,7 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
               aria-label="Verdict"
               value={verdictFilter}
               onChange={e => setVerdictFilter(e.target.value)}
-              className="w-full p-2 bg-sunken dark:bg-[var(--surface-well)] border border-slate-200 dark:border-slate-800 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
+              className="w-full p-2 bg-sunken border border-slate-200 inset-shadow-well focus:bg-white rounded-xl text-xs font-bold text-slate-800 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
             >
               <option value="all">All Verdicts</option>
               <option value="cleared">Cleared</option>
@@ -872,8 +872,8 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
 
       {/* Rows */}
       <div className="bg-white border border-slate-100 rounded-2xl shadow-card overflow-hidden">
-        <div className="max-h-[min(65dvh,720px)] overflow-auto overscroll-contain scroll-touch">
-          <Table className="w-full text-left border-collapse text-xs min-w-[900px]" containerClassName="max-h-[65dvh] overflow-auto overscroll-contain scroll-touch">
+        <div className="overflow-x-auto">
+          <Table className="w-full text-left border-collapse text-xs min-w-[900px]" containerClassName="overflow-x-auto">
               <TableHeader>
               <TableRow className="sticky top-0 z-10 bg-sunken border-b border-slate-200 text-[10px] font-black uppercase tracking-wider text-slate-600">
                 {role !== "mentor" && <TableHead className="p-3.5 min-w-[110px]">Employee ID</TableHead>}
@@ -909,25 +909,25 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
                     colSpan={role !== "mentor" ? 13 : 10}
                     className="p-8 text-center text-slate-400 italic"
                   >
-                    No skill development records found. Records appear once tasks are assigned or imported.
+                    No skill records. Records appear when tasks are assigned or imported.
                   </TableCell>
                 </TableRow>
               ) : (
                 paginatedRows.map(row => (
                   <React.Fragment key={`${row.mentor_id}__${row.subject}`}>
                     {row.weeks.map((w, idx) => (
-                      <TableRow key={`${row.mentor_id}__${row.subject}__${w.week_number}`} className="hover:bg-amber-50/40 dark:hover:bg-slate-800/40 transition-colors">
+                      <TableRow key={`${row.mentor_id}__${row.subject}__${w.week_number}`} className="hover:bg-amber-50/40 transition-colors">
                         {role !== "mentor" && (
                           <>
                             {/* Dedicated Employee ID Column */}
                             <TableCell className="p-3.5 whitespace-nowrap">
-                              <span className="px-2 py-1 rounded-md font-mono text-[10px] font-extrabold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                              <span className="px-2 py-1 rounded-md font-mono text-[10px] font-extrabold bg-slate-100 text-slate-700 border border-slate-200">
                                 {row.mentor_id}
                               </span>
                             </TableCell>
                             {/* Dedicated Mentor Name Column */}
                             <TableCell className="p-3.5 min-w-[160px]">
-                              <div className="font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-1.5 flex-wrap">
+                              <div className="font-extrabold text-slate-900 flex items-center gap-1.5 flex-wrap">
                                 <span>{row.mentor_name || row.mentor_id}</span>
                                 {(mentorSubjectCount.get(row.mentor_id) || 1) > 1 && idx === 0 && (
                                   <span className="px-1.5 py-0.5 rounded-md text-[8px] font-black uppercase bg-amber-50 text-amber-800 border border-amber-200" title={`Teaches ${mentorSubjectCount.get(row.mentor_id)} subjects`}>
@@ -942,7 +942,7 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
                           </>
                         )}
                         <TableCell className="p-3.5">
-                          <span className="font-bold text-slate-800 dark:text-slate-200">{row.subject}</span>
+                          <span className="font-bold text-slate-800">{row.subject}</span>
                         </TableCell>
                         <TableCell className="p-3.5 whitespace-nowrap">
                           {(() => {
@@ -958,19 +958,19 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
                                 <div className="flex items-center justify-between gap-1 text-[10px]">
                                   <span className={`px-1.5 py-0.5 rounded-md font-black uppercase text-[9px] ${
                                     isCertified
-                                      ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 border border-emerald-300"
+                                      ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
                                       : isPending
-                                      ? "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200"
-                                      : "bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300 border border-amber-300"
+                                      ? "bg-slate-100 text-slate-700 border border-slate-200"
+                                      : "bg-amber-100 text-amber-800 border border-amber-300"
                                   }`}>
                                     {isCertified ? "Certified" : isPending ? "Pending" : `In Progress`}
                                   </span>
-                                  <span className="font-extrabold text-slate-600 dark:text-slate-400">{cleared}/{total}</span>
+                                  <span className="font-extrabold text-slate-600">{cleared}/{total}</span>
                                 </div>
-                                <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-1.5 overflow-hidden">
+                                <div className="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
                                   <div
                                     className={`h-full rounded-full transition-all duration-300 ${
-                                      isCertified ? "bg-emerald-500" : cleared > 0 ? "bg-amber-500" : "bg-slate-300 dark:bg-slate-700"
+                                      isCertified ? "bg-emerald-500" : cleared > 0 ? "bg-amber-500" : "bg-slate-300"
                                     }`}
                                     style={{ width: `${pct}%` }}
                                     title={`${pct}% certified (${cleared} of ${total} cleared)`}
@@ -989,7 +989,7 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
                           <SubjectTypeChip type={row.subject_type || "Skill"} />
                         </TableCell>
                         <TableCell className="p-3.5 text-center">
-                          <span className="px-2.5 py-1 rounded-md text-[10px] font-black bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400 border border-amber-200 dark:border-amber-800 whitespace-nowrap">
+                          <span className="px-2.5 py-1 rounded-md text-[10px] font-black bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap">
                             Task {w.week_number}
                           </span>
                         </TableCell>
@@ -1002,7 +1002,7 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
 
                             return (
                               <div className="flex items-start justify-between gap-1.5">
-                                <div className="font-extrabold text-slate-900 dark:text-slate-100 text-xs leading-snug break-words" title={topicText || `Task ${w.week_number}`}>
+                                <div className="font-extrabold text-slate-900 text-xs leading-snug break-words" title={topicText || `Task ${w.week_number}`}>
                                   {topicText || `Task ${w.week_number}`}
                                 </div>
                                 {(instructions || refMaterial) && (
@@ -1018,7 +1018,7 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
                                       subject: row.subject
                                     })}
                                     title="View Task Instructions & Study Material"
-                                    className="p-1 rounded-md text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-950/40 transition-colors shrink-0 cursor-pointer"
+                                    className="p-1 rounded-md text-amber-500 hover:bg-amber-50 transition-colors shrink-0 cursor-pointer"
                                   >
                                     <Info className="h-3.5 w-3.5" />
                                   </button>
@@ -1028,7 +1028,7 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
                           })()}
                         </TableCell>
                         <TableCell className="p-3.5 whitespace-nowrap">
-                          <div className="flex items-center gap-1 text-slate-600 dark:text-slate-300 font-bold text-xs">
+                          <div className="flex items-center gap-1 text-slate-600 font-bold text-xs">
                             <Calendar className="h-3 w-3 text-slate-400 shrink-0" />
                             <span>{(w as any)?.deadline || w.task_given_date || "—"}</span>
                           </div>
@@ -1037,9 +1037,9 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
                           <div className="flex items-center gap-1 font-bold text-xs">
                             <Clock className="h-3 w-3 text-slate-400 shrink-0" />
                             {(w as any)?.submission_date ? (
-                              <span className="text-emerald-700 dark:text-emerald-400">{(w as any).submission_date}</span>
+                              <span className="text-emerald-700">{(w as any).submission_date}</span>
                             ) : w.submission_link ? (
-                              <span className="text-emerald-700 dark:text-emerald-400">Submitted</span>
+                              <span className="text-emerald-700">Submitted</span>
                             ) : (
                               <span className="text-slate-400 italic font-medium">Pending</span>
                             )}
@@ -1069,7 +1069,7 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
                                     <button
                                       type="button"
                                       onClick={() => openSubmissionModal(row, w)}
-                                      title="SME requested revision. Click to re-submit corrected document or link."
+                                      title="SME requested revision. Tap to re-submit corrected document."
                                       className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[9px] font-black uppercase bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-300 transition-colors cursor-pointer shadow-2xs animate-pulse hover:animate-none"
                                     >
                                       <RotateCcw className="h-2.5 w-2.5" />
@@ -1080,14 +1080,14 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
                                       type="button"
                                       onClick={() => openSubmissionModal(row, w)}
                                       title="Edit or replace submission"
-                                      className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:text-white dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                                      className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
                                     >
                                       <Edit3 className="h-3 w-3" />
                                     </button>
                                   ) : role === "mentor" ? (
                                     <span
                                       title="Submitted work is locked. An SME revision request is required to submit a replacement."
-                                      className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1 text-[9px] font-black uppercase tracking-wide text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300"
+                                      className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1 text-[9px] font-black uppercase tracking-wide text-emerald-700"
                                     >
                                       <LockKeyhole className="h-3 w-3" /> Locked
                                     </span>
@@ -1103,8 +1103,8 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
                                   onClick={() => openSubmissionModal(row, w)}
                                   className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[10px] font-bold border transition-colors cursor-pointer shadow-2xs ${
                                     isRevision
-                                      ? "text-rose-700 bg-rose-50 hover:bg-rose-100 border-rose-300 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800"
-                                      : "text-amber-700 bg-amber-50 hover:bg-amber-100 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800"
+                                      ? "text-rose-700 bg-rose-50 hover:bg-rose-100 border-rose-300"
+                                      : "text-amber-700 bg-amber-50 hover:bg-amber-100 border-amber-200"
                                   }`}
                                 >
                                   {isRevision ? <RotateCcw className="h-3 w-3 text-rose-600" /> : <FileUp className="h-3 w-3" />}
@@ -1125,8 +1125,8 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
                                   setVerdictStatus(w.verdict === "cleared" ? "cleared" : w.verdict === "not_cleared" ? "not_cleared" : "cleared");
                                   setVerdictRemarks(w.remarks || "");
                                 }}
-                                className="group inline-flex items-center gap-1.5 px-2 py-1 rounded-xl hover:bg-amber-50 dark:hover:bg-zinc-900/40 border border-transparent hover:border-amber-200 transition-all cursor-pointer hover:scale-102 active:scale-98"
-                                title="Click to mark or update SME verdict"
+                                className="group inline-flex items-center gap-1.5 px-2 py-1 rounded-xl hover:bg-amber-50 border border-transparent hover:border-amber-200 transition-all cursor-pointer hover:scale-102 active:scale-98"
+                                title="Tap to mark or update SME verdict"
                               >
                                 <VerdictBadge
                                   verdict={w.verdict}
@@ -1145,8 +1145,8 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
                               <div
                                 className={`text-[9px] max-w-[170px] mx-auto truncate font-medium p-1 rounded-md ${
                                   w.verdict === "not_cleared" || w.verdict === "needs_revision"
-                                    ? "bg-rose-50 text-rose-700 border border-rose-100 dark:bg-rose-950/30 dark:text-rose-300 dark:border-rose-900"
-                                    : "text-slate-500 bg-slate-50 dark:bg-slate-900/40 border border-slate-100 dark:border-slate-800"
+                                    ? "bg-rose-50 text-rose-700 border border-rose-100"
+                                    : "text-slate-500 bg-slate-50 border border-slate-100"
                                 }`}
                                 title={`SME Remarks: ${w.remarks}`}
                               >
@@ -1216,7 +1216,7 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
             </div>
 
             {verdictTarget.week.demo_status && (
-              <div className="p-3 bg-amber-50/60 border border-amber-200 rounded-xl text-xs font-medium text-zinc-900">
+              <div className="p-3 bg-amber-50/60 border border-amber-200 rounded-xl text-xs font-medium text-slate-900">
                 <div className="flex items-center gap-2">
                   <Award className="h-4 w-4 text-amber-500 shrink-0" />
                   <span>
@@ -1258,7 +1258,7 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
                 onChange={e => setVerdictRemarks(e.target.value)}
                 rows={3}
                 placeholder="SME observations, strengths, improvement areas..."
-                className="w-full p-2.5 bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl text-xs font-medium text-slate-800 outline-none focus:ring-1 focus:ring-amber-400 resize-none"
+                className="w-full p-2.5 bg-sunken border border-slate-200 inset-shadow-well focus:bg-white rounded-xl text-xs font-medium text-slate-800 outline-none focus:ring-1 focus:ring-amber-400 resize-none"
               />
             </div>
 
@@ -1274,7 +1274,7 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
                 type="button"
                 disabled={submittingVerdict}
                 onClick={submitVerdict}
-                className="px-4 py-2 rounded-xl text-xs font-black bg-zinc-900 hover:bg-zinc-900 text-white shadow-xs cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
+                className="px-4 py-2 rounded-xl text-xs font-black bg-slate-900 hover:bg-slate-900 text-white shadow-xs cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
               >
                 {submittingVerdict ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ShieldCheck className="h-3.5 w-3.5" />}
                 Save Verdict
@@ -1335,7 +1335,7 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
                   </div>
                 ) : (
                   <p className="text-[11px] text-rose-700">
-                    Please review your work, attach the corrected document or link, and re-submit for clearance.
+                    Review your work, attach corrected document, re-submit for clearance.
                   </p>
                 )}
               </div>
@@ -1408,7 +1408,7 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
                       <p className="text-xs font-black text-slate-900 line-clamp-1">{selectedFile.name}</p>
                       <p className="text-[11px] font-semibold text-slate-500">{formatFileSize(selectedFile.size)}</p>
                     </div>
-                    <span className="text-[10px] font-bold text-amber-700 hover:underline">Click to change file</span>
+                    <span className="text-[10px] font-bold text-amber-700 hover:underline">Tap to change file</span>
                   </div>
                 ) : (
                   <div className="flex flex-col items-center gap-2">
@@ -1468,7 +1468,7 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
                   value={submissionUrlInput}
                   onChange={(e) => setSubmissionUrlInput(e.target.value)}
                   placeholder="https://drive.google.com/file/d/... or https://example.com/doc.pdf"
-                  className="w-full p-2.5 bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl text-xs font-medium text-slate-800 outline-none focus:ring-1 focus:ring-amber-400"
+                  className="w-full p-2.5 bg-sunken border border-slate-200 inset-shadow-well focus:bg-white rounded-xl text-xs font-medium text-slate-800 outline-none focus:ring-1 focus:ring-amber-400"
                   autoFocus
                 />
               </div>
@@ -1507,7 +1507,7 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
                     className={`px-4 py-2 rounded-xl text-xs font-black text-white shadow-xs cursor-pointer disabled:opacity-50 flex items-center gap-1.5 transition-all ${
                       isRevision
                         ? "bg-rose-600 hover:bg-rose-700 active:scale-95"
-                        : "bg-zinc-900 hover:bg-zinc-900"
+                        : "bg-slate-900 hover:bg-slate-900"
                     }`}
                   >
                     {submittingLink ? (
@@ -1546,15 +1546,15 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
           onOpenChange={(open) => { if (!open) setInstructionTarget(null); }}
           ariaLabel="Task Instructions & Guidance"
           overlayClassName="z-[200] p-4 bg-black/40 backdrop-blur-xs"
-          panelClassName="max-w-lg p-6 space-y-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"
+          panelClassName="max-w-lg p-6 space-y-4 rounded-2xl bg-white border border-slate-200"
         >
-          <div className="flex items-start justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+          <div className="flex items-start justify-between border-b border-slate-100 pb-3">
             <div>
               <div className="flex items-center gap-2">
                 <span className="px-2 py-0.5 rounded-md text-[10px] font-black bg-amber-50 text-amber-700 border border-amber-200">
                   Task {instructionTarget.taskNumber}
                 </span>
-                <h3 className="text-sm font-black text-slate-900 dark:text-white">
+                <h3 className="text-sm font-black text-slate-900">
                   {instructionTarget.topic}
                 </h3>
               </div>
@@ -1567,7 +1567,7 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
             <button
               type="button"
               onClick={() => setInstructionTarget(null)}
-              className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+              className="text-slate-400 hover:text-slate-600 cursor-pointer"
             >
               <X className="h-5 w-5" />
             </button>
@@ -1575,9 +1575,9 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
 
           <div className="space-y-3.5 text-xs">
             {instructionTarget.deadline && (
-              <div className="flex items-center gap-2 p-2.5 bg-slate-50 dark:bg-slate-800 rounded-xl">
+              <div className="flex items-center gap-2 p-2.5 bg-slate-50 rounded-xl">
                 <Calendar className="h-4 w-4 text-amber-500" />
-                <span className="font-bold text-slate-700 dark:text-slate-300">
+                <span className="font-bold text-slate-700">
                   Target Deadline: {instructionTarget.deadline}
                 </span>
               </div>
@@ -1587,7 +1587,7 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
               <label className="block text-[10px] font-black uppercase tracking-wider text-slate-400 mb-1">
                 Task Instructions
               </label>
-              <div className="p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-200 font-medium leading-relaxed whitespace-pre-wrap">
+              <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-medium leading-relaxed whitespace-pre-wrap">
                 {instructionTarget.instructions || "No specific instructions provided for this task."}
               </div>
             </div>
@@ -1601,7 +1601,7 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
                   href={instructionTarget.referenceUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 p-2.5 bg-amber-50 dark:bg-zinc-900/40 border border-amber-200 dark:border-zinc-800 text-amber-700 dark:text-amber-300 rounded-xl font-bold hover:underline"
+                  className="inline-flex items-center gap-1.5 p-2.5 bg-amber-50 border border-amber-200 text-amber-700 rounded-xl font-bold hover:underline"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
                   <span className="truncate max-w-sm">{instructionTarget.referenceUrl}</span>
@@ -1610,11 +1610,11 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
             )}
           </div>
 
-          <div className="flex justify-end pt-3 border-t border-slate-100 dark:border-slate-800">
+          <div className="flex justify-end pt-3 border-t border-slate-100">
             <button
               type="button"
               onClick={() => setInstructionTarget(null)}
-              className="px-4 py-2 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 dark:text-slate-200 dark:bg-slate-800 cursor-pointer"
+              className="px-4 py-2 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 cursor-pointer"
             >
               Close
             </button>
@@ -1629,7 +1629,7 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
           onOpenChange={(next) => { if (!next) setTaskStudioOpen(false); }}
           ariaLabel="Mentor Skill Task Assignment"
           overlayClassName="z-[200] p-4 bg-black/40 backdrop-blur-xs"
-          panelClassName="max-w-5xl max-h-[92vh] overflow-y-auto p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"
+          panelClassName="max-w-5xl max-h-[92vh] overflow-y-auto p-6 rounded-2xl bg-white border border-slate-200"
         >
           <MentorTaskAssignmentStudio
             role={role === "admin" ? "admin" : "sme"}

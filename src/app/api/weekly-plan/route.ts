@@ -11,6 +11,7 @@ import { requireAuth } from "@/lib/authGuard";
 import { ensureMigration } from "@/lib/migrations";
 import { generateId } from "@/lib/id";
 import { dispatchSystemNotification } from "@/lib/notifications";
+import { isTimeSlotMatch } from "@/lib/utils";
 
 const noCacheHeaders = {
   "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0",
@@ -74,7 +75,7 @@ export async function GET(request: Request) {
 
     if (withAudit) {
       // Fetch related conducted topics from academic_tracker and demos if requested or relevant
-      let trackerQuery = "SELECT id, date, period_slot, class_group, subject, unit, topic, comments, status, mentor_id FROM academic_tracker WHERE 1=1";
+      let trackerQuery = "SELECT id, date, period_slot, class_group, subject, unit, topic, comments, status, mentor_id, weekly_plan_id, weekly_plan_week FROM academic_tracker WHERE 1=1";
       const trackerParams: any[] = [];
       if (mentorId && mentorId !== "all") {
         trackerQuery += " AND mentor_id = ?";
@@ -171,14 +172,15 @@ export async function GET(request: Request) {
     }
 
     // Enforce Subject-Group scoping when an SME queries weekly plans so they only see
-    // mentors and subjects belonging to their subject group.
+    // mentors and subjects belonging to their subject group. Fails CLOSED if the SME
+    // profile cannot be resolved so no unlinked account ever sees another group's plans.
     if (auth?.user?.role === "sme") {
       const smeLookupId = auth.user.reference_id || auth.user.id || "";
       const smeLookupEmail = auth.user.email || "";
       const [smeRows = [], sgRows = [], mentorRows = []] = await db
         .multiQuery([
           {
-            sql: "SELECT id, name, subject, head_subject_group, mentor_group FROM sme_users WHERE id = ? OR LOWER(email) = LOWER(?) LIMIT 1",
+            sql: "SELECT id, name, subject, head_subject_group, mentor_group, department FROM sme_users WHERE id = ? OR LOWER(email) = LOWER(?) LIMIT 1",
             params: [smeLookupId, smeLookupEmail]
           },
           { sql: "SELECT id, name, lead_sme_id FROM subject_groups", params: [] },
@@ -186,7 +188,9 @@ export async function GET(request: Request) {
         ])
         .catch(() => [[], [], []]);
       const smeRow = smeRows[0];
-      if (smeRow) {
+      if (!smeRow) {
+        rows = [];
+      } else {
         const smeScope = resolveSmeWorkspaceScope({
           sme: smeRow,
           subjectGroups: sgRows,
@@ -230,12 +234,30 @@ export async function GET(request: Request) {
       };
     };
 
-    // Build comparison metrics & audit summary
-    const conductedTopicSet = new Set(
-      conductedTrackerRows
-        .filter(r => r.topic && r.topic.trim())
-        .map(r => r.topic.toLowerCase().trim())
-    );
+    // Build comparison metrics & audit summary.
+    // Match planned tasks strictly via weekly_plan_id + date + slot first so
+    // "With Changes" (different actual topic) and "Not Conducted" show accurately
+    // to SME, KAM, and CM instead of matching unrelated classes by topic string.
+    const classifyTrackerDelivery = (
+      row: any,
+      plannedTopic: string
+    ): { deliveryStatus: "as_planned" | "with_changes" | "not_conducted"; actualTopic?: string; deliveryRemarks?: string } => {
+      const st = String(row?.status || "").toLowerCase().trim();
+      const comments = String(row?.comments || "");
+      const commentsLow = comments.toLowerCase();
+      const actual = String(row?.topic || "").trim();
+      if (st === "not conducted" || commentsLow.includes("not conducted during this period")) {
+        return { deliveryStatus: "not_conducted", actualTopic: actual || undefined, deliveryRemarks: comments || undefined };
+      }
+      if (
+        commentsLow.includes("topic adjustment") ||
+        commentsLow.includes("with changes") ||
+        (plannedTopic && actual && actual.toLowerCase().trim() !== plannedTopic.toLowerCase().trim())
+      ) {
+        return { deliveryStatus: "with_changes", actualTopic: actual || undefined, deliveryRemarks: comments || undefined };
+      }
+      return { deliveryStatus: "as_planned", actualTopic: actual || undefined, deliveryRemarks: comments || undefined };
+    };
 
     let totalPlannedTopics = 0;
     let completedPlannedTopics = 0;
@@ -249,12 +271,68 @@ export async function GET(request: Request) {
         tasks = [];
       }
 
-      const tasksWithAudit = tasks.map((task: any) => {
-        const topicNorm = (task.topic || "").toLowerCase().trim();
-        const isCompletedInTracker = topicNorm && conductedTopicSet.has(topicNorm);
-        const isConducted = isCompletedInTracker || task.status === "Completed";
+      const planIdStr = String(plan.id || "");
+      const planSubjNorm = String(plan.subject || "").toLowerCase().trim();
+      const linkedTrackerRows = conductedTrackerRows.filter(
+        ct => String(ct.weekly_plan_id || "") === planIdStr
+      );
+      const unlinkedTrackerRows = conductedTrackerRows.filter(
+        ct =>
+          !ct.weekly_plan_id &&
+          (!plan.mentor_id || !ct.mentor_id || ct.mentor_id === plan.mentor_id) &&
+          String(ct.subject || "").toLowerCase().trim() === planSubjNorm
+      );
 
-        if (task.topic && task.topic.trim()) {
+      const usedTrackerIds = new Set<string>();
+
+      const tasksWithAudit = tasks.map((task: any) => {
+        const topicRaw = String(task.topic || "").trim();
+        const topicNorm = topicRaw.toLowerCase();
+        const taskDate = String(task.date || "").slice(0, 10);
+        const taskSlot = String(task.periodSlot || "");
+
+        // 1. Linked by weekly_plan_id + date + period slot
+        let matchedTracker = linkedTrackerRows.find(ct => {
+          if (ct.id && usedTrackerIds.has(String(ct.id))) return false;
+          const ctDate = String(ct.date || "").slice(0, 10);
+          if (taskDate && ctDate && ctDate !== taskDate) return false;
+          const ctSlot = String(ct.period_slot || "");
+          if (taskSlot && ctSlot) {
+            return (
+              ctSlot.toLowerCase().replace(/\s+/g, "") === taskSlot.toLowerCase().replace(/\s+/g, "") ||
+              isTimeSlotMatch(ctSlot, taskSlot)
+            );
+          }
+          return false;
+        }) || null;
+
+        // 2. Linked by weekly_plan_id + date (when slot label differs or wasn't recorded)
+        if (!matchedTracker && taskDate) {
+          matchedTracker = linkedTrackerRows.find(ct => {
+            if (ct.id && usedTrackerIds.has(String(ct.id))) return false;
+            return String(ct.date || "").slice(0, 10) === taskDate;
+          }) || null;
+        }
+
+        // 3. Legacy fallback (unlinked rows for same mentor + subject + exact topic)
+        if (!matchedTracker && topicNorm) {
+          matchedTracker = unlinkedTrackerRows.find(ct => {
+            if (ct.id && usedTrackerIds.has(String(ct.id))) return false;
+            return String(ct.topic || "").toLowerCase().trim() === topicNorm;
+          }) || null;
+        }
+
+        if (matchedTracker?.id) usedTrackerIds.add(String(matchedTracker.id));
+
+        const delivery = matchedTracker
+          ? classifyTrackerDelivery(matchedTracker, topicRaw)
+          : task.status === "Completed"
+            ? { deliveryStatus: "as_planned" as const, actualTopic: topicRaw || undefined, deliveryRemarks: undefined }
+            : { deliveryStatus: "pending" as const, actualTopic: undefined, deliveryRemarks: undefined };
+
+        const isConducted = delivery.deliveryStatus === "as_planned" || delivery.deliveryStatus === "with_changes";
+
+        if (topicRaw) {
           totalPlannedTopics += 1;
           if (isConducted) {
             completedPlannedTopics += 1;
@@ -266,9 +344,10 @@ export async function GET(request: Request) {
         return {
           ...task,
           conductedStatus: isConducted ? "Completed" : "Pending",
-          matchedTracker: conductedTrackerRows.find(
-            ct => ct.topic && ct.topic.toLowerCase().trim() === topicNorm
-          ) || null
+          deliveryStatus: delivery.deliveryStatus,
+          actualTopic: delivery.actualTopic,
+          deliveryRemarks: delivery.deliveryRemarks,
+          matchedTracker
         };
       });
 
@@ -541,6 +620,73 @@ export async function POST(request: Request) {
     }
 
     const savedPlan = await db.get("SELECT * FROM mentor_weekly_plans WHERE id = ?", planId);
+
+    // Best-effort routing notification on submit:
+    // - Notify ONLY the owning active-login SME(s) when the subject group has one.
+    // - Notify Admin when NO active SME owns that subject group (e.g. Mathematics, Aptitude, General).
+    if (status === "Submitted" && savedPlan) {
+      try {
+        const [smeRows = [], sgRows = [], mentorRows = [], subjRows = [], smeAuthRows = []] = await db
+          .multiQuery([
+            { sql: "SELECT id, name, email, subject, head_subject_group, mentor_group, department FROM sme_users", params: [] },
+            { sql: "SELECT id, name, lead_sme_id FROM subject_groups", params: [] },
+            { sql: "SELECT id, name, department, subjects, mentor_group, subject_group, status FROM mentors", params: [] },
+            { sql: "SELECT name, type, department, mentor_group, subject_group FROM subjects", params: [] },
+            { sql: "SELECT id, email, reference_id FROM users WHERE LOWER(role) = 'sme' AND LOWER(status) = 'active'", params: [] }
+          ])
+          .catch(() => [[], [], [], [], []]);
+
+        const matchingSmeRecipients = new Set<string>();
+        for (const sme of smeRows) {
+          const linkedAuth = smeAuthRows.filter(
+            (u: any) =>
+              u.reference_id === sme.id ||
+              u.id === sme.id ||
+              (u.email && sme.email && String(u.email).toLowerCase() === String(sme.email).toLowerCase())
+          );
+          if (linkedAuth.length === 0) continue;
+          const scope = resolveSmeWorkspaceScope({
+            sme,
+            subjectGroups: sgRows,
+            mentors: mentorRows,
+            subjectsCatalog: subjRows
+          });
+          if (isWeeklyPlanInSmeScope(savedPlan, scope)) {
+            linkedAuth.forEach((u: any) => matchingSmeRecipients.add(String(u.id)));
+          }
+        }
+
+        const planWeek = parseInt(String(weekNumber), 10);
+        const mentorLabel = mentorName || savedPlan.mentor_name || "Mentor";
+        if (matchingSmeRecipients.size > 0) {
+          await dispatchSystemNotification(db, {
+            userIds: Array.from(matchingSmeRecipients),
+            collegeId: collegeId || null,
+            title: `Weekly Plan Submitted: Week ${planWeek}`,
+            message: `${mentorLabel} submitted Week ${planWeek} for ${subject} (${classGroup}).`,
+            link: `/sme/weekly_plans`,
+            type: "approval",
+            action: "weekly_plan_submitted",
+            dedupeKey: `wp_submit:${planId}:${nowStr.slice(0, 16)}`,
+            payload: { planId, weekNumber: planWeek, subject, classGroup, mentorId }
+          });
+        } else {
+          await dispatchSystemNotification(db, {
+            roles: ["admin"],
+            collegeId: null,
+            title: `Weekly Plan Approval Needed (No SME)`,
+            message: `${mentorLabel} submitted Week ${planWeek} for ${subject} (${classGroup}). No SME is mapped to this subject group.`,
+            link: `/admin/weekly_plans`,
+            type: "approval",
+            action: "weekly_plan_needs_admin",
+            dedupeKey: `wp_admin:${planId}:${nowStr.slice(0, 16)}`,
+            payload: { planId, weekNumber: planWeek, subject, classGroup, mentorId, noSme: true }
+          });
+        }
+      } catch (notifErr: any) {
+        console.warn("POST /api/weekly-plan notification skipped:", notifErr?.message || notifErr);
+      }
+    }
 
     return NextResponse.json({
       success: true,

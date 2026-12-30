@@ -259,7 +259,7 @@ export const KamsTab: React.FC<KamsTabProps> = ({
           ) : isLoading && kamList.length === 0 ? (
             <TableRow>
               <TableCell colSpan={7} className="h-32 text-center">
-                <div className="flex flex-col items-center gap-2 text-gray-400">
+                <div className="flex flex-col items-center gap-2 text-slate-400">
                   <Loader2 className="h-7 w-7 animate-spin text-amber-500" />
                   <p className="text-sm font-semibold">Loading Key Account Managers…</p>
                 </div>
@@ -268,9 +268,9 @@ export const KamsTab: React.FC<KamsTabProps> = ({
           ) : kamList.length === 0 ? (
             <TableRow>
               <TableCell colSpan={7} className="h-32 text-center">
-                <div className="flex flex-col items-center gap-2 text-gray-400">
+                <div className="flex flex-col items-center gap-2 text-slate-400">
                   <Briefcase className="h-8 w-8" />
-                  <p className="text-sm font-semibold">No Key Account Managers found. Click "Add KAM" to create one.</p>
+                  <p className="text-sm font-semibold">No KAMs found. Tap "Add KAM" to create.</p>
                 </div>
               </TableCell>
             </TableRow>
@@ -281,7 +281,7 @@ export const KamsTab: React.FC<KamsTabProps> = ({
               const kamSlots = slots.filter((s) => kamMentors.some((m) => m.id === s.mentorId));
               return (
                 <TableRow key={kam.id}>
-                  <TableCell className="font-bold text-gray-950">
+                  <TableCell className="font-bold text-slate-950">
                     <div className="flex items-center gap-2">
                       <div className="h-7 w-7 rounded-full bg-amber-50 border border-amber-200 text-amber-500 flex items-center justify-center font-extrabold text-[10px]">
                         {(kam.name || "")
@@ -293,8 +293,8 @@ export const KamsTab: React.FC<KamsTabProps> = ({
                       {kam.name || "—"}
                     </div>
                   </TableCell>
-                  <TableCell className="hidden md:table-cell text-gray-500">{kam.email}</TableCell>
-                  <TableCell className="hidden lg:table-cell text-gray-800">{kam.title}</TableCell>
+                  <TableCell className="hidden md:table-cell text-slate-500">{kam.email}</TableCell>
+                  <TableCell className="hidden lg:table-cell text-slate-800">{kam.title}</TableCell>
                   <TableCell className="hidden sm:table-cell">
                     <div className="flex flex-wrap gap-1">
                       {kamColleges.map((c) => (
@@ -303,11 +303,11 @@ export const KamsTab: React.FC<KamsTabProps> = ({
                         </Badge>
                       ))}
                       {kamColleges.length === 0 && (
-                        <span className="text-[10px] text-gray-400 italic">None assigned</span>
+                        <span className="text-[10px] text-slate-400 italic">None assigned</span>
                       )}
                     </div>
                   </TableCell>
-                  <TableCell className="hidden lg:table-cell text-center font-bold text-gray-800">
+                  <TableCell className="hidden lg:table-cell text-center font-bold text-slate-800">
                     {kamMentors.length}
                   </TableCell>
                   <TableCell className="hidden xl:table-cell text-center font-extrabold text-amber-500">
@@ -347,8 +347,8 @@ export const KamsTab: React.FC<KamsTabProps> = ({
         {/* Donut: Mentors Overview */}
         <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-gray-900">Mentors Overview</h3>
-            <span className="text-[10px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-500 font-semibold">
+            <h3 className="text-sm font-bold text-slate-900">Mentors Overview</h3>
+            <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 font-semibold">
               This Month
             </span>
           </div>
@@ -411,22 +411,22 @@ export const KamsTab: React.FC<KamsTabProps> = ({
                   <div className="space-y-1.5 text-[11px]">
                     <div className="flex items-center gap-2">
                       <span className="h-2.5 w-2.5 rounded-full bg-amber-500 shrink-0" />
-                      <span className="text-gray-600">Active</span>
-                      <span className="ml-auto font-bold text-gray-900">
+                      <span className="text-slate-600">Active</span>
+                      <span className="ml-auto font-bold text-slate-900">
                         {activeCount} ({total > 0 ? (activePct * 100).toFixed(1) : "0.0"}%)
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
                       <span className="h-2.5 w-2.5 rounded-full bg-amber-400 shrink-0" />
-                      <span className="text-gray-600">On Leave</span>
-                      <span className="ml-auto font-bold text-gray-900">
+                      <span className="text-slate-600">On Leave</span>
+                      <span className="ml-auto font-bold text-slate-900">
                         {Math.max(0, onLeaveCount)} ({total > 0 ? (leavePct * 100).toFixed(1) : "0.0"}%)
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
                       <span className="h-2.5 w-2.5 rounded-full bg-rose-400 shrink-0" />
-                      <span className="text-gray-600">Inactive</span>
-                      <span className="ml-auto font-bold text-gray-900">
+                      <span className="text-slate-600">Inactive</span>
+                      <span className="ml-auto font-bold text-slate-900">
                         {inactiveCount} ({total > 0 ? (inactivePct * 100).toFixed(1) : "0.0"}%)
                       </span>
                     </div>
@@ -440,7 +440,7 @@ export const KamsTab: React.FC<KamsTabProps> = ({
         {/* Scheduled Slots by Day */}
         <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-gray-900">Scheduled Slots by Day</h3>
+            <h3 className="text-sm font-bold text-slate-900">Scheduled Slots by Day</h3>
             <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 font-semibold">
               {slots.length} Total Slots
             </span>
@@ -457,15 +457,15 @@ export const KamsTab: React.FC<KamsTabProps> = ({
                   const heightPct = Math.round((count / maxCount) * 100);
                   return (
                     <div key={day} className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end">
-                      <span className="text-[9px] font-bold text-gray-600">{count}</span>
-                      <div className="w-full bg-gray-100 rounded-t h-[55px] flex items-end overflow-hidden">
+                      <span className="text-[9px] font-bold text-slate-600">{count}</span>
+                      <div className="w-full bg-slate-100 rounded-t h-[55px] flex items-end overflow-hidden">
                         <div
                           className="w-full bg-amber-500 rounded-t transition-all duration-300"
                           style={{ height: `${Math.max(4, heightPct)}%` }}
                           title={`${dayFull[idx]}: ${count} slots`}
                         />
                       </div>
-                      <span className="text-[9px] text-gray-400 font-medium">{day}</span>
+                      <span className="text-[9px] text-slate-400 font-medium">{day}</span>
                     </div>
                   );
                 })}
@@ -476,10 +476,10 @@ export const KamsTab: React.FC<KamsTabProps> = ({
 
         {/* System Activity feed */}
         <div className="bg-white border border-slate-100 rounded-2xl p-4 shadow-card space-y-3">
-          <h3 className="text-sm font-bold text-gray-900">System Activity</h3>
+          <h3 className="text-sm font-bold text-slate-900">System Activity</h3>
           <div className="space-y-3">
             {auditLogs.length === 0 ? (
-              <p className="text-[10px] text-gray-400 italic">No recent activity.</p>
+              <p className="text-[10px] text-slate-400 italic">No recent activity.</p>
             ) : (
               auditLogs.slice(0, 4).map((log, i) => {
                 const isBooking = log.type === "booking";
@@ -511,12 +511,12 @@ export const KamsTab: React.FC<KamsTabProps> = ({
                       <IconComp className="h-3.5 w-3.5" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="text-[11px] font-bold text-gray-900 leading-tight capitalize">
+                      <p className="text-[11px] font-bold text-slate-900 leading-tight capitalize">
                         {(log.type || "activity").replace(/_/g, " ")}
                       </p>
-                      <p className="text-[10px] text-gray-400 truncate">{log.description?.slice(0, 80) || "—"}</p>
+                      <p className="text-[10px] text-slate-400 truncate">{log.description?.slice(0, 80) || "—"}</p>
                     </div>
-                    <span className="text-[9px] text-gray-400 whitespace-nowrap shrink-0">{timeAgo}</span>
+                    <span className="text-[9px] text-slate-400 whitespace-nowrap shrink-0">{timeAgo}</span>
                   </div>
                 );
               })
@@ -536,8 +536,8 @@ export const KamsTab: React.FC<KamsTabProps> = ({
           overlayClassName="bg-slate-950/60 backdrop-blur-sm p-4"
           panelClassName="max-w-md overflow-hidden animate-slideUp p-0 space-y-0 max-h-[90vh]"
         >
-          <div className="flex justify-between items-center p-6 border-b border-gray-100 bg-gray-50">
-            <h3 className="font-extrabold text-gray-900 text-sm flex items-center gap-1.5">
+          <div className="flex justify-between items-center p-6 border-b border-slate-100 bg-slate-50">
+            <h3 className="font-extrabold text-slate-900 text-sm flex items-center gap-1.5">
               <Briefcase className="h-5 w-5 text-amber-500" />
               {editingKam ? "Edit Key Account Manager" : "Add Key Account Manager"}
             </h3>
@@ -546,7 +546,7 @@ export const KamsTab: React.FC<KamsTabProps> = ({
               size="icon"
               aria-label="Close KAM dialog"
               onClick={() => setShowModal(false)}
-              className="h-auto w-auto p-1 hover:bg-gray-200 rounded-lg transition-colors cursor-pointer text-gray-500 hover:text-gray-800"
+              className="h-auto w-auto p-1 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer text-slate-500 hover:text-slate-800"
             >
               <X className="h-4 w-4" />
             </Button>
@@ -564,7 +564,7 @@ export const KamsTab: React.FC<KamsTabProps> = ({
             )}
 
             <div className="space-y-1">
-              <label className="text-[10px] text-gray-400 uppercase tracking-wider block">KAM ID</label>
+              <label className="text-[10px] text-slate-400 uppercase tracking-wider block">KAM ID</label>
               <Input
                 aria-label="KAM ID"
                 type="text"
@@ -573,12 +573,12 @@ export const KamsTab: React.FC<KamsTabProps> = ({
                 disabled={editingKam}
                 value={form.id}
                 onChange={(e) => setForm({ ...form, id: e.target.value })}
-                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 disabled:bg-gray-100 disabled:text-gray-400"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 disabled:bg-slate-100 disabled:text-slate-400"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="text-[10px] text-gray-400 uppercase tracking-wider block">Full Name</label>
+              <label className="text-[10px] text-slate-400 uppercase tracking-wider block">Full Name</label>
               <Input
                 aria-label="Full Name"
                 type="text"
@@ -586,12 +586,12 @@ export const KamsTab: React.FC<KamsTabProps> = ({
                 placeholder="e.g. Ramesh Dev"
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
-                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="text-[10px] text-gray-400 uppercase tracking-wider block">Email Address</label>
+              <label className="text-[10px] text-slate-400 uppercase tracking-wider block">Email Address</label>
               <Input
                 aria-label="Email Address"
                 type="email"
@@ -599,28 +599,28 @@ export const KamsTab: React.FC<KamsTabProps> = ({
                 placeholder="e.g. ramesh.kam@faceprep.in"
                 value={form.email}
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
-                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="text-[10px] text-gray-400 uppercase tracking-wider block">Title / Position</label>
+              <label className="text-[10px] text-slate-400 uppercase tracking-wider block">Title / Position</label>
               <Input
                 aria-label="Title / Position"
                 type="text"
                 placeholder="e.g. Key Account Manager"
                 value={form.title}
                 onChange={(e) => setForm({ ...form, title: e.target.value })}
-                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
               />
             </div>
 
-            <div className="flex justify-end gap-2 pt-4 border-t border-gray-100">
+            <div className="flex justify-end gap-2 pt-4 border-t border-slate-100">
               <Button
                 variant="ghost"
                 type="button"
                 onClick={() => setShowModal(false)}
-                className="h-auto px-4 py-2 hover:bg-gray-100 text-gray-500 rounded-xl transition-all font-bold cursor-pointer"
+                className="h-auto px-4 py-2 hover:bg-slate-100 text-slate-500 rounded-xl transition-all font-bold cursor-pointer"
               >
                 Cancel
               </Button>

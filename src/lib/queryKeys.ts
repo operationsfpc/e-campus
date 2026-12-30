@@ -7,6 +7,8 @@ export const qk = {
   notificationsFull: (userId: string) => ["notifications", userId, "full"] as const,
   myFeedback: (userId: string) => ["feedback", "mine", userId] as const,
   skillTracker: (collegeId: string, mentorId?: string) => ["skill-tracker", collegeId, mentorId || "all"] as const,
+  skillAssessments: (collegeId: string, dept?: string, sem?: string, section?: string, subject?: string) =>
+    ["skill-assessments", collegeId, dept || "all", sem || "all", section || "all", subject || "all"] as const,
   skillReport: (collegeId: string, month: string, year: string) =>
     ["skill-development", collegeId, month, year] as const,
   placement: (college: string, passingYear: string, degree: string) =>

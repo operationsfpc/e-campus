@@ -196,7 +196,7 @@ export function Combobox({
         <label
           id={labelId}
           htmlFor={triggerId}
-          className="text-[10px] text-slate-500 dark:text-slate-400 font-extrabold uppercase tracking-wider block"
+          className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block"
         >
           {label}
         </label>
@@ -224,15 +224,15 @@ export function Combobox({
           }
         }}
         className={cn(
-          "w-full flex items-center justify-between px-3.5 py-2 min-h-[36px] bg-white dark:bg-[var(--surface-well)] shadow-2xs border border-slate-200/90 dark:border-slate-800 rounded-2xl text-xs font-bold text-slate-800 dark:text-slate-200 transition-all cursor-pointer outline-none",
-          "hover:border-slate-300 dark:hover:border-slate-700 focus-visible:ring-2 focus-visible:ring-amber-500/20 focus-visible:border-amber-500",
-          open && "bg-white dark:bg-[var(--surface-1)] border-amber-500 ring-2 ring-amber-500/20",
+          "w-full flex items-center justify-between px-3.5 py-2 min-h-[36px] bg-white shadow-2xs border border-slate-200/90 rounded-2xl text-xs font-bold text-slate-800 transition-all cursor-pointer outline-none",
+          "hover:border-slate-300 focus-visible:ring-2 focus-visible:ring-amber-500/20 focus-visible:border-amber-500",
+          open && "bg-white border-amber-500 ring-2 ring-amber-500/20",
           disabled && "opacity-50 cursor-not-allowed"
         )}
       >
         <span className="truncate pr-2 flex items-center gap-2">
           {selectedOption?.icon && <span className="shrink-0">{selectedOption.icon}</span>}
-          <span className={selectedOption ? "font-bold text-slate-800 dark:text-slate-100" : "text-slate-400 font-normal"}>
+          <span className={selectedOption ? "font-bold text-slate-800" : "text-slate-400 font-normal"}>
             {selectedOption ? selectedOption.label : isLoading ? loadingMessage : placeholder}
           </span>
         </span>
@@ -242,7 +242,7 @@ export function Combobox({
           <ChevronDown
             strokeWidth={2.4}
             className={cn(
-              "w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0 transition-transform duration-200",
+              "w-3.5 h-3.5 text-slate-500 shrink-0 transition-transform duration-200",
               open && "rotate-180 text-amber-500"
             )}
             aria-hidden="true"
@@ -257,10 +257,10 @@ export function Combobox({
           aria-labelledby={label ? labelId : undefined}
           aria-label={label ? undefined : accessibleName}
           tabIndex={-1}
-          className="absolute left-0 top-full mt-1.5 w-full min-w-[220px] bg-white dark:bg-[var(--surface-well)] border border-slate-100 dark:border-slate-800 rounded-2xl shadow-xl z-[200] overflow-hidden p-1.5 animate-scaleUp"
+          className="absolute left-0 top-full mt-1.5 w-full min-w-[220px] bg-white border border-slate-100 rounded-2xl shadow-xl z-[200] overflow-hidden p-1.5 animate-scaleUp"
         >
           {searchable && availableOptions.length > 5 && (
-            <div className="p-2 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-black/20">
+            <div className="p-2 border-b border-slate-100 bg-slate-50/70">
               <div className="relative">
                 <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
                 <input
@@ -276,7 +276,7 @@ export function Combobox({
                     setActiveIndex(0);
                   }}
                   placeholder={searchPlaceholder}
-                  className="w-full pl-8 pr-2.5 py-1 text-xs bg-white dark:bg-[var(--surface-1)] border border-slate-200 dark:border-slate-800 rounded-lg outline-none font-medium text-slate-800 dark:text-slate-100 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
+                  className="w-full pl-8 pr-2.5 py-1 text-xs bg-white border border-slate-200 rounded-lg outline-none font-medium text-slate-800 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
                 />
               </div>
             </div>
@@ -288,13 +288,13 @@ export function Combobox({
                 {loadingMessage}
               </div>
             ) : error ? (
-              <div role="alert" className="p-3 text-center text-xs text-rose-600 dark:text-rose-400 font-medium">
+              <div role="alert" className="p-3 text-center text-xs text-rose-600 font-medium">
                 <p>{error}</p>
                 {onRetry && (
                   <button
                     type="button"
                     onClick={onRetry}
-                    className="mt-2 min-h-11 px-3 rounded-lg font-bold text-amber-700 dark:text-amber-400 hover:bg-amber-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+                    className="mt-2 min-h-11 px-3 rounded-lg font-bold text-amber-700 hover:bg-amber-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
                   >
                     Try again
                   </button>
@@ -302,7 +302,7 @@ export function Combobox({
               </div>
             ) : filteredOptions.length === 0 ? (
               <div role="status" className="p-3 text-center text-xs text-slate-400 font-medium">
-                {availableOptions.length === 0 ? emptyMessage : "No matching options found"}
+                {availableOptions.length === 0 ? emptyMessage : "No matching options"}
               </div>
             ) : (
               filteredOptions.map((opt, index) => {
@@ -320,11 +320,11 @@ export function Combobox({
                     className={cn(
                       "w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs text-left transition-colors cursor-pointer",
                       isSelected
-                        ? "bg-amber-500/15 text-amber-800 dark:text-amber-400 font-black"
-                        : "text-slate-700 dark:text-slate-200 hover:bg-slate-100/70 dark:hover:bg-slate-800/60 font-semibold",
+                        ? "bg-amber-500/15 text-amber-800 font-black"
+                        : "text-slate-700 hover:bg-slate-100/70 font-semibold",
                       // Keyboard highlight is a ring, not the brand tint, so "current value" and
                       // "where Enter lands" stay visually distinct.
-                      isActive && "bg-slate-100 dark:bg-slate-800 ring-1 ring-inset ring-amber-500/50"
+                      isActive && "bg-slate-100 ring-1 ring-inset ring-amber-500/50"
                     )}
                   >
                     <div className="truncate pr-2 flex-1 min-w-0">
@@ -333,13 +333,13 @@ export function Combobox({
                         <span>{opt.label}</span>
                       </div>
                       {opt.subtext && (
-                        <div className="text-[10px] text-slate-400 dark:text-slate-500 font-normal truncate mt-0.5">
+                        <div className="text-[10px] text-slate-400 font-normal truncate mt-0.5">
                           {opt.subtext}
                         </div>
                       )}
                     </div>
                     {isSelected && (
-                      <Check className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400 stroke-[3] shrink-0 ml-1.5" aria-hidden="true" />
+                      <Check className="w-3.5 h-3.5 text-amber-500 stroke-[3] shrink-0 ml-1.5" aria-hidden="true" />
                     )}
                   </button>
                 );

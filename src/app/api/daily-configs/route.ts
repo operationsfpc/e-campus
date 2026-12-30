@@ -5,11 +5,18 @@ export const revalidate = 0;
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { requireAuth } from "@/lib/authGuard";
+import { ensureMigration } from "@/lib/migrations";
 import { generateId } from "@/lib/id";
 import { getInstitutionDateStr, parseLocalDate, shiftDateStr } from "@/lib/localDate";
 import { notifyRealtimeEvent } from "@/lib/realtimeServer";
 import { dispatchSystemNotification } from "@/lib/notifications";
-import { getWeekBoundaries, autoFillWeekFromAnchor, cascadeRealignCycle } from "@/lib/dailyConfigForm";
+import {
+  getWeekBoundaries,
+  autoFillWeekFromAnchor,
+  cascadeRealignCycle,
+  parseDayOrderSettings,
+  type DayOrderSettings
+} from "@/lib/dailyConfigForm";
 import crypto from "crypto";
 
 const noCacheHeaders = {
@@ -38,16 +45,36 @@ function chunkBy<T>(items: T[], size: number): T[][] {
  * then written for the whole chunk; callers that have no department opinion leave
  * it at 7 so an existing department survives an auto-fill / cascade rewrite.
  */
+async function getCollegeDayOrderConfig(db: any, collegeId: string): Promise<{ workingDaysCount: number; settings: DayOrderSettings }> {
+  await ensureMigration("colleges_day_order_settings");
+  const collegeRow = await db.get("SELECT working_days, day_order_settings FROM colleges WHERE id = ?", [collegeId]).catch(() => null);
+  const workingDaysCount = (collegeRow && Number(collegeRow.working_days) === 6) ? 6 : 5;
+  const settings = parseDayOrderSettings(collegeRow?.day_order_settings);
+  return { workingDaysCount, settings };
+}
+
+function parseBoolParam(raw: unknown, fallback: boolean): boolean {
+  if (raw === undefined || raw === null) return fallback;
+  return raw === true || raw === "true" || raw === 1 || raw === "1";
+}
+
 async function bulkUpsertDailyConfigs(db: any, rows: any[][]) {
+  await ensureMigration("campus_daily_configs_is_holiday_column");
   for (const chunk of chunkBy(rows, CONFIG_CHUNK)) {
     const withDepartment = chunk[0]?.length >= 8;
     const values = chunk
-      .map(() => (withDepartment ? "(?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)" : "(?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)"))
+      .map(() => (withDepartment ? "(?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)" : "(?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)"))
       .join(", ");
     const departmentUpdate = withDepartment ? "department = EXCLUDED.department," : "";
-    const params = chunk.flat();
+    // Inject is_holiday immediately after day_type (row[3]) so both columns never drift.
+    const params = chunk.flatMap((row) => {
+      const isHoliday = row[3] === "holiday" ? 1 : 0;
+      return withDepartment
+        ? [row[0], row[1], row[2], row[3], row[4], row[5], row[6], isHoliday, row[7]]
+        : [row[0], row[1], row[2], row[3], row[4], row[5], row[6], isHoliday];
+    });
     await db.run(
-      `INSERT INTO campus_daily_configs (id, college_id, dateStr, day_type, day_order, session_mode, notes${withDepartment ? ", department" : ""}, updated_at)
+      `INSERT INTO campus_daily_configs (id, college_id, dateStr, day_type, day_order, session_mode, notes, is_holiday${withDepartment ? ", department" : ""}, updated_at)
        VALUES ${values}
        ON CONFLICT (id) DO UPDATE SET
          college_id = EXCLUDED.college_id,
@@ -56,6 +83,7 @@ async function bulkUpsertDailyConfigs(db: any, rows: any[][]) {
          day_order = EXCLUDED.day_order,
          session_mode = EXCLUDED.session_mode,
          notes = EXCLUDED.notes,
+         is_holiday = EXCLUDED.is_holiday,
          ${departmentUpdate}
          updated_at = CURRENT_TIMESTAMP`,
       params
@@ -65,15 +93,24 @@ async function bulkUpsertDailyConfigs(db: any, rows: any[][]) {
 
 async function handleAutoAdaptNextWeek(db: any, body: any) {
   const { college_id, reference_date } = body;
-  const skip_sundays = body.skip_sundays === true || body.skip_sundays === "true" || body.skip_sundays === undefined;
 
   if (!college_id) {
     return NextResponse.json({ success: false, message: "college_id is required" }, { status: 400, headers: noCacheHeaders });
   }
 
-  // Look up campus working days (5-day vs 6-day campus)
-  const collegeRow = await db.get("SELECT working_days FROM colleges WHERE id = ?", [college_id]);
-  const workingDaysCount = (collegeRow && Number(collegeRow.working_days) === 6) ? 6 : 5;
+  // Look up campus working days + saved Day Order settings
+  const { workingDaysCount, settings } = await getCollegeDayOrderConfig(db, college_id);
+  const autoAdvanceAllowed = parseBoolParam(body.auto_advance, settings.auto_advance);
+  if (!autoAdvanceAllowed) {
+    return NextResponse.json(
+      {
+        success: false,
+        message: "Auto-advance sequence is turned off. Enable Auto-advance sequence or configure next week's dates manually."
+      },
+      { status: 400, headers: noCacheHeaders }
+    );
+  }
+  const skip_sundays = parseBoolParam(body.skip_sundays, settings.skip_sundays);
   const dayOrders = Array.from({ length: workingDaysCount }, (_, idx) => `Day ${idx + 1}`);
 
   // Reference week boundaries in institution timezone
@@ -147,8 +184,8 @@ async function handleAutoAdaptNextWeek(db: any, body: any) {
     const sessionMode = "Offline";
     let notesVal = "";
 
-    // Weekend rules: Sunday is always holiday; Saturday is holiday on 5-day campus (or fewer)
-    const isWeekendToSkip = isSunday || (workingDaysCount <= 5 && isSaturday);
+    // Respect the Skip Sundays preference (Sunday always skipped when enabled; Saturday on 5-day campus too)
+    const isWeekendToSkip = skip_sundays && (isSunday || (workingDaysCount <= 5 && isSaturday));
     const institutionalHoliday = holidayMap.get(nextDateStr);
 
     if (isWeekendToSkip || institutionalHoliday) {
@@ -217,8 +254,18 @@ async function handleAutoFillCurrentWeek(db: any, body: any) {
     return NextResponse.json({ success: false, message: "college_id is required" }, { status: 400, headers: noCacheHeaders });
   }
 
-  const collegeRow = await db.get("SELECT working_days FROM colleges WHERE id = ?", [college_id]);
-  const workingDaysCount = (collegeRow && Number(collegeRow.working_days) === 6) ? 6 : 5;
+  const { workingDaysCount, settings } = await getCollegeDayOrderConfig(db, college_id);
+  const autoAdvanceAllowed = parseBoolParam(body.auto_advance, settings.auto_advance);
+  if (!autoAdvanceAllowed) {
+    return NextResponse.json(
+      {
+        success: false,
+        message: "Auto-advance sequence is turned off. Enable Auto-advance sequence or configure dates manually."
+      },
+      { status: 400, headers: noCacheHeaders }
+    );
+  }
+  const skip_sundays = parseBoolParam(body.skip_sundays, settings.skip_sundays);
 
   const refDateStr = anchor_date || reference_date || getInstitutionDateStr();
   const weekInfo = getWeekBoundaries(refDateStr);
@@ -260,7 +307,8 @@ async function handleAutoFillCurrentWeek(db: any, body: any) {
     workingDaysCount,
     priorConfig?.day_order || null,
     holidayMap,
-    explicitAnchor
+    explicitAnchor,
+    skip_sundays
   );
 
   const configRows: any[][] = [];
@@ -323,8 +371,8 @@ async function handleCascadeRealign(db: any, body: any) {
     return NextResponse.json({ success: false, message: "college_id and dateStr are required" }, { status: 400 });
   }
 
-  const collegeRow = await db.get("SELECT working_days FROM colleges WHERE id = ?", [college_id]);
-  const workingDaysCount = (collegeRow && Number(collegeRow.working_days) === 6) ? 6 : 5;
+  const { workingDaysCount, settings } = await getCollegeDayOrderConfig(db, college_id);
+  const skip_sundays = parseBoolParam(body.skip_sundays, settings.skip_sundays);
 
   const weekInfo = getWeekBoundaries(dateStr);
   const weekDates = weekInfo.weekDates.filter(d => d >= dateStr);
@@ -354,7 +402,8 @@ async function handleCascadeRealign(db: any, body: any) {
     ],
     workingDaysCount,
     weekDates,
-    priorWorkingRow?.day_order || null
+    priorWorkingRow?.day_order || null,
+    skip_sundays
   );
 
   const cascadeRows: any[][] = [];
@@ -447,7 +496,16 @@ export async function GET(request: Request) {
 
     const configs = await db.all(query, ...params);
 
-    return NextResponse.json({ success: true, configs }, { headers: noCacheHeaders });
+    let day_order_settings: DayOrderSettings | undefined;
+    if (collegeId && collegeId !== "all") {
+      const cfg = await getCollegeDayOrderConfig(db, collegeId);
+      day_order_settings = cfg.settings;
+    }
+
+    return NextResponse.json(
+      { success: true, configs, ...(day_order_settings ? { day_order_settings } : {}) },
+      { headers: noCacheHeaders }
+    );
   } catch (error: any) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500, headers: noCacheHeaders });
   }
@@ -465,6 +523,34 @@ export async function POST(request: Request) {
     const db = await getDb();
     const body = await request.json();
     const { college_id, dateStr, startDate, endDate, day_type, day_order, notes, session_mode, auto_advance, action } = body;
+
+    // Handle persisting per-college Day Order checkbox preferences
+    if (action === "update_day_order_settings") {
+      if (!college_id) {
+        return NextResponse.json({ success: false, message: "college_id is required" }, { status: 400, headers: noCacheHeaders });
+      }
+      await ensureMigration("colleges_day_order_settings");
+      const current = await getCollegeDayOrderConfig(db, college_id);
+      const nextSettings: DayOrderSettings = {
+        auto_advance: parseBoolParam(body.auto_advance, current.settings.auto_advance),
+        skip_sundays: parseBoolParam(body.skip_sundays, current.settings.skip_sundays),
+        cascade_subsequent: parseBoolParam(body.cascade_subsequent, current.settings.cascade_subsequent)
+      };
+      await db.run(
+        "UPDATE colleges SET day_order_settings = ? WHERE id = ?",
+        [JSON.stringify(nextSettings), college_id]
+      );
+      notifyRealtimeEvent({
+        domain: "daily_configs",
+        action: "updated",
+        collegeId: college_id || undefined,
+        payload: { day_order_settings: nextSettings }
+      });
+      return NextResponse.json(
+        { success: true, message: "Day order settings saved.", day_order_settings: nextSettings },
+        { headers: noCacheHeaders }
+      );
+    }
 
     // Handle auto-adapt next week action
     if (action === "auto_adapt_next_week") {
@@ -498,9 +584,8 @@ export async function POST(request: Request) {
       ? body.department.trim()
       : null;
 
-    // Look up campus working days (5-day vs 6-day campus)
-    const collegeRow = await db.get("SELECT working_days FROM colleges WHERE id = ?", [college_id]);
-    const workingDaysCount = (collegeRow && Number(collegeRow.working_days) === 6) ? 6 : 5;
+    // Look up campus working days + persisted Day Order preferences
+    const { workingDaysCount, settings: savedSettings } = await getCollegeDayOrderConfig(db, college_id);
     const dayOrders = Array.from({ length: workingDaysCount }, (_, idx) => `Day ${idx + 1}`);
 
     // Build array of dates to process
@@ -538,6 +623,25 @@ export async function POST(request: Request) {
     const configRows: any[][] = [];
     const dayPlans: { dStr: string; dayType: string; dayOrder: string }[] = [];
 
+    const isExplicitSingleDay = datesToProcess.length === 1;
+    const shouldSkipSundays = isExplicitSingleDay
+      ? parseBoolParam(body.skip_sundays, false)
+      : parseBoolParam(body.skip_sundays, savedSettings.skip_sundays);
+    const shouldAutoAdvance = parseBoolParam(auto_advance, savedSettings.auto_advance);
+
+    // Protect official campus holidays during multi-day range saves so they match preview.
+    const rangeHolidayMap = new Map<string, string>();
+    if (!isExplicitSingleDay && datesToProcess.length > 0) {
+      const holPlaceholders = datesToProcess.map(() => "?").join(",");
+      const holRows = await db
+        .all(
+          `SELECT date, title FROM holidays WHERE (college_id = ? OR college_id IS NULL OR college_id = '') AND date IN (${holPlaceholders})`,
+          [college_id, ...datesToProcess]
+        )
+        .catch(() => []);
+      holRows.forEach((h: any) => rangeHolidayMap.set(String(h.date), h.title || "Holiday"));
+    }
+
     for (let i = 0; i < datesToProcess.length; i++) {
       const dStr = datesToProcess[i];
       const id = `${college_id}_${dStr}`;
@@ -547,20 +651,17 @@ export async function POST(request: Request) {
 
       let currentDayType = day_type;
       let currentDayOrder = effectiveDayOrder;
-
-      // Handle weekend skipping (Sunday always; Saturday if 5-day campus and skipping weekends)
-      // When explicitly configuring a single date as "working" (e.g. Sunday Schedule override),
-      // do NOT auto-convert it to holiday unless skip_sundays is explicitly true!
-      const isExplicitSingleDay = datesToProcess.length === 1;
-      const shouldSkipSundays = isExplicitSingleDay
-        ? (body.skip_sundays === true || body.skip_sundays === "true")
-        : (body.skip_sundays === true || body.skip_sundays === "true" || body.skip_sundays === undefined);
-      const shouldAutoAdvance = auto_advance !== false && auto_advance !== "false" && auto_advance !== 0;
+      let currentNotesVal = notesVal;
 
       const isWeekendToSkip = (shouldSkipSundays && isSunday) ||
         (workingDaysCount === 5 && shouldSkipSundays && isSaturday);
+      const institutionalHoliday = !isExplicitSingleDay ? rangeHolidayMap.get(dStr) : undefined;
 
-      if (effectiveDayOrder === "None" || effectiveDayOrder === "none") {
+      if (institutionalHoliday) {
+        currentDayType = "holiday";
+        currentDayOrder = "None";
+        currentNotesVal = currentNotesVal || institutionalHoliday;
+      } else if (effectiveDayOrder === "None" || effectiveDayOrder === "none") {
         // If explicitly set to None, force None for all dates in range without cycling
         currentDayOrder = "None";
       } else if (day_type === "holiday" || isWeekendToSkip) {
@@ -581,16 +682,37 @@ export async function POST(request: Request) {
         dayOrderCounter++;
       }
 
-      configRows.push([id, college_id, dStr, currentDayType, currentDayOrder, sessionModeVal, notesVal, departmentVal]);
+      configRows.push([id, college_id, dStr, currentDayType, currentDayOrder, sessionModeVal, currentNotesVal, departmentVal]);
       dayPlans.push({ dStr, dayType: currentDayType, dayOrder: currentDayOrder });
     }
 
-    // Cascade sequence adaptation to subsequent days in the cycle if requested
-    const shouldCascade = (body.cascade_subsequent === true || body.cascade_subsequent === "true" || body.action === "save_and_cascade") && datesToProcess.length === 1;
+    // Cascade sequence adaptation to subsequent days in the cycle if requested.
+    // Supports single-day saves AND range saves (anchored on the last saved date).
+    // When editing a single existing record without changing day_type or day_order,
+    // skip cascading so note/mode/department edits never disturb future weeks.
+    let shouldCascade =
+      body.action === "save_and_cascade" ||
+      parseBoolParam(body.cascade_subsequent, savedSettings.cascade_subsequent);
+    if (shouldCascade && !shouldAutoAdvance && body.action !== "save_and_cascade") {
+      shouldCascade = false;
+    }
+    if (shouldCascade && isExplicitSingleDay && body.action !== "save_and_cascade") {
+      const existingSingle = await db
+        .get("SELECT day_type, day_order FROM campus_daily_configs WHERE college_id = ? AND dateStr = ?", [college_id, datesToProcess[0]])
+        .catch(() => null);
+      if (
+        existingSingle &&
+        existingSingle.day_type === day_type &&
+        String(existingSingle.day_order || "None") === String(effectiveDayOrder || "None")
+      ) {
+        shouldCascade = false;
+      }
+    }
     let cascadedCount = 0;
 
-    if (shouldCascade) {
-      const targetDate = datesToProcess[0];
+    if (shouldCascade && dayPlans.length > 0) {
+      const anchorPlan = dayPlans[dayPlans.length - 1];
+      const targetDate = anchorPlan.dStr;
       // Multi-week cascade: carry the Day Order sequence forward across 14 subsequent days
       const subsequentDates: string[] = [];
       let curShift = parseLocalDate(targetDate);
@@ -614,16 +736,17 @@ export async function POST(request: Request) {
 
         const cascaded = cascadeRealignCycle(
           targetDate,
-          day_type,
-          effectiveDayOrder,
+          anchorPlan.dayType,
+          anchorPlan.dayOrder,
           [
             ...subsequentConfigs,
-            { dateStr: targetDate, day_type, day_order: effectiveDayOrder },
+            { dateStr: targetDate, day_type: anchorPlan.dayType, day_order: anchorPlan.dayOrder },
             ...(priorWorkingRow ? [{ dateStr: "0000-00-00", day_type: "working", day_order: priorWorkingRow.day_order }] : [])
           ],
           workingDaysCount,
           [targetDate, ...subsequentDates],
-          priorWorkingRow?.day_order || null
+          priorWorkingRow?.day_order || null,
+          shouldSkipSundays
         );
 
         for (const item of cascaded) {

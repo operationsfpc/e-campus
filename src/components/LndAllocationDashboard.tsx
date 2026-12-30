@@ -632,7 +632,7 @@ export function LndAllocationDashboard() {
 
   const handleTriggerGenerate = () => {
     if (!selectedCollegeId) {
-      toast("Please select a college first", "error");
+      toast("Select a college first", "error");
       return;
     }
 
@@ -668,7 +668,7 @@ export function LndAllocationDashboard() {
     });
 
     if (targetSlots.length === 0) {
-      toast("No free timetable slots found to auto-assign SMEs.", "warning");
+      toast("No free slots for SMEs.", "warning");
       return;
     }
 
@@ -958,21 +958,21 @@ export function LndAllocationDashboard() {
     (demoReallocations?.filter((r: any) => r.status === "pending").length || 0);
 
   return (
-    <div className="flex-1 flex flex-col md:flex-row bg-warm-canvas text-slate-800 dark:text-slate-200 font-sans h-full overflow-hidden">
+    <div className="flex-1 flex flex-col md:flex-row bg-warm-canvas text-slate-800 font-sans min-h-full">
 
       {/* FLOATING COLLAPSIBLE LEFT SIDEBAR NAVIGATION */}
-      <aside className={`hidden md:flex shrink-0 flex-col justify-between sticky top-6 z-30 floating-sidebar transition-all duration-300 ${isCollapsed ? "w-20 p-3" : "w-64 p-5"}`}>
-        <div className="flex flex-col flex-1 overflow-visible">
+      <aside className={`hidden md:flex shrink-0 flex-col justify-between sticky top-[5.5rem] z-30 floating-sidebar transition-all duration-300 ${isCollapsed ? "w-20 p-3" : "w-64 p-5"}`}>
+        <div className={`flex flex-col flex-1 min-h-0 ${isCollapsed ? "overflow-visible" : "overflow-y-auto"}`}>
 
           {/* Sidebar Header Toggle */}
-          <div className="flex items-center justify-between pb-4 border-b border-slate-200/70 dark:border-slate-800">
+          <div className="flex items-center justify-between pb-4 border-b border-slate-200/70">
             {!isCollapsed && (
               <div className="flex items-center gap-2.5">
-                <div className="p-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-amber-500">
+                <div className="p-1.5 rounded-lg bg-slate-100 text-amber-500">
                   <Compass className="h-4.5 w-4.5" />
                 </div>
                 <div>
-                  <span className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white block leading-tight">
+                  <span className="text-xs font-black uppercase tracking-wider text-slate-900 block leading-tight">
                     Learning &amp; Dev
                   </span>
                   <span className="text-[9.5px] font-bold text-slate-400 block">L&amp;D Portal</span>
@@ -985,7 +985,7 @@ export function LndAllocationDashboard() {
                 if (typeof window !== "undefined") localStorage.setItem("fp_sidebar_collapsed", String(next));
                 return next;
               })}
-              className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 transition-colors mx-auto cursor-pointer"
+              className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 transition-colors mx-auto cursor-pointer"
               title={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
             >
               <ChevronRight className={`h-4 w-4 transition-transform duration-200 ${isCollapsed ? "" : "rotate-180"}`} />
@@ -1027,7 +1027,7 @@ export function LndAllocationDashboard() {
         </div>
 
         {/* Bottom Section: Report Issue / Feedback */}
-        <div className="shrink-0 border-t border-slate-200/70 dark:border-slate-800 pt-3">
+        <div className="shrink-0 border-t border-slate-200/70 pt-3">
           <button
             type="button"
             onClick={() => {
@@ -1035,7 +1035,7 @@ export function LndAllocationDashboard() {
                 window.dispatchEvent(new CustomEvent("open-feedback-modal"));
               }
             }}
-            className={`w-full flex items-center rounded-xl text-xs font-bold transition-all cursor-pointer text-slate-600 hover:text-slate-900 hover:bg-zinc-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-white/5 border border-slate-200/60 dark:border-slate-800/80 ${
+            className={`w-full flex items-center rounded-xl text-xs font-bold transition-all cursor-pointer text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200/60 ${
               isCollapsed ? "justify-center p-3" : "gap-3 px-3.5 py-3"
             }`}
             title="Report Issue / Feedback"
@@ -1066,7 +1066,7 @@ export function LndAllocationDashboard() {
                 onClick={() => setActiveTab(tab.id)}
                 aria-current={isActive ? "page" : undefined}
                 className={`relative flex flex-1 flex-col items-center justify-center gap-0.5 min-h-[3.5rem] rounded-xl transition-colors cursor-pointer ${
-                  isActive ? "text-zinc-950 dark:text-white" : "text-slate-400"
+                  isActive ? "text-slate-950" : "text-slate-400"
                 }`}
               >
                 <span className="relative">
@@ -1095,7 +1095,7 @@ export function LndAllocationDashboard() {
               title="L&D Console"
               icon={Sparkles}
               meta={
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
                   <Users className="h-3 w-3" aria-hidden="true" />
                   {smes.length} evaluators · {demoSessions.length} scheduled sessions
                 </span>
@@ -1211,17 +1211,17 @@ export function LndAllocationDashboard() {
             {gridDisplayMode === "master" ? (
               <div className="space-y-6">
                 {activeGridSmes.length === 0 && (
-                  <div className="p-8 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/70 dark:bg-[var(--surface-1)]/70 text-center space-y-3">
-                    <div className="mx-auto h-10 w-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
+                  <div className="p-8 rounded-xl border border-dashed border-slate-300 bg-white/70 text-center space-y-3">
+                    <div className="mx-auto h-10 w-10 rounded-xl bg-slate-100 flex items-center justify-center">
                       <Users className="h-5 w-5 text-slate-400" aria-hidden="true" />
                     </div>
-                    <p className="text-xs font-black text-slate-700 dark:text-slate-200 uppercase tracking-wider">
+                    <p className="text-xs font-black text-slate-700 uppercase tracking-wider">
                       No evaluator matches these filters
                     </p>
-                    <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+                    <p className="text-[11px] font-semibold text-slate-500 max-w-md mx-auto">
                       {selectedCollegeId !== "all"
-                        ? `No SME serves the departments posted to ${currentCollege?.name || "this campus"}.`
-                        : "No SME is registered for the selected department group."}
+                        ? `No SME serves this campus's departments.`
+                        : "No SME registered for this group."}
                     </p>
                     <Button
                       variant="outline"
@@ -1289,16 +1289,16 @@ export function LndAllocationDashboard() {
             )}
 
             {/*REAL-TIME FACULTY WEEKLY L&D HOURS & QUOTA MONITOR (WEB UI) */}
-            <div className="bg-white/90 dark:bg-[var(--surface-1)]/90 border border-slate-100 dark:border-slate-800/80 rounded-2xl p-5 shadow-card space-y-4 backdrop-blur-md">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800/80 pb-3">
+            <div className="bg-white/90 border border-slate-100 rounded-2xl p-5 shadow-card space-y-4 backdrop-blur-md">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
                 <div className="flex items-center gap-2.5">
-                  <div className="p-2 rounded-xl bg-amber-50 dark:bg-zinc-900/40 text-amber-500 dark:text-amber-400">
+                  <div className="p-2 rounded-xl bg-amber-50 text-amber-500">
                     <Sparkles className="h-4.5 w-4.5" />
                   </div>
                   <div>
-                    <h3 className="text-xs font-black uppercase text-slate-800 dark:text-white tracking-wider flex items-center gap-2">
+                    <h3 className="text-xs font-black uppercase text-slate-800 tracking-wider flex items-center gap-2">
                       Mentor Weekly Quota
-                      <span className="px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+                      <span className="px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-emerald-100 text-emerald-800">
                         Week {selectedWeek} · {weekRangeLabel}
                       </span>
                     </h3>
@@ -1307,12 +1307,12 @@ export function LndAllocationDashboard() {
 
                 <div className="flex items-center gap-2 shrink-0 flex-wrap">
                   {allocProgress.total - allocProgress.satisfied > 0 && (
-                    <span className="px-2 py-0.5 rounded-full text-[9.5px] font-black uppercase bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                    <span className="px-2 py-0.5 rounded-full text-[9.5px] font-black uppercase bg-amber-100 text-amber-800 border border-amber-200">
                       {allocProgress.total - allocProgress.satisfied} pending quota
                     </span>
                   )}
                   {mentorQuotaSearch.trim() && (
-                    <span className="px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700 max-w-[220px] truncate">
+                    <span className="px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-slate-100 text-slate-600 border border-slate-200 max-w-[220px] truncate">
                       Search: {mentorQuotaSearch.trim()}
                     </span>
                   )}
@@ -1321,7 +1321,7 @@ export function LndAllocationDashboard() {
                     onClick={() => setQuotaOpen(open => !open)}
                     aria-expanded={quotaOpen}
                     aria-controls="lnd-quota-panel"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-[10px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 hover:border-slate-900/50 dark:hover:border-amber-500/50 transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-[10px] font-black uppercase tracking-wider text-slate-600 hover:border-slate-900/50 transition-colors cursor-pointer"
                   >
                     {quotaOpen ? "Hide" : "Show"} {displayedQuotaMentors.length} faculty
                     <ChevronDown className={`h-3.5 w-3.5 transition-transform ${quotaOpen ? "rotate-180" : ""}`} aria-hidden="true" />
@@ -1344,7 +1344,7 @@ export function LndAllocationDashboard() {
                       onChange={(e) => setMentorQuotaSearch(e.target.value)}
                       placeholder="Search faculty, dept or campus..."
                       aria-describedby="lnd-quota-count"
-                      className="h-8 py-1.5 pl-8 pr-3 text-xs font-medium bg-slate-50 dark:bg-slate-800/60"
+                      className="h-8 py-1.5 pl-8 pr-3 text-xs font-medium bg-slate-50"
                     />
                   </div>
 
@@ -1355,7 +1355,6 @@ export function LndAllocationDashboard() {
               {/* Real-time Table */}
               <TableSurface
                 stickyHeader
-                containerClassName="max-h-[300px]"
                 tableClassName="text-left text-xs"
                 footer={
                   <Pagination
@@ -1369,7 +1368,7 @@ export function LndAllocationDashboard() {
                   />
                 }
               >
-                  <thead className="bg-slate-50 dark:bg-slate-900/80 text-[10px] font-black uppercase text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+                  <thead className="bg-slate-50 text-[10px] font-black uppercase text-slate-500 border-b border-slate-200">
                     <tr>
                       <th className="p-3">Faculty / Mentor</th>
                       <th className="p-3">Campus & Dept</th>
@@ -1380,26 +1379,26 @@ export function LndAllocationDashboard() {
                       <th className="p-3 text-center">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 font-medium">
+                  <tbody className="divide-y divide-slate-100 font-medium">
                     {quotaPagination.pageItems.length > 0 ? (
                       quotaPagination.pageItems.map(({ mentor, group, collegeName, customTarget, scheduledCount, remainingCount, isSatisfied, isOver }) => {
                         const pct = Math.min(100, Math.round((scheduledCount / Math.max(1, customTarget)) * 100));
                         return (
-                          <tr key={mentor.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors">
-                            <td className="p-3 font-bold text-slate-900 dark:text-white">
+                          <tr key={mentor.id} className="hover:bg-slate-50/60 transition-colors">
+                            <td className="p-3 font-bold text-slate-900">
                               {mentor.name}
                             </td>
-                            <td className="p-3 text-slate-500 dark:text-slate-400 text-[11px]">
+                            <td className="p-3 text-slate-500 text-[11px]">
                               <span>{collegeName}</span>
-                              <span className="mx-1 text-slate-300 dark:text-slate-600">•</span>
-                              <span className="text-slate-600 dark:text-slate-300 font-semibold">{group}</span>
+                              <span className="mx-1 text-slate-300">•</span>
+                              <span className="text-slate-600 font-semibold">{group}</span>
                             </td>
-                            <td className="p-3 text-center font-bold text-slate-700 dark:text-slate-300">
+                            <td className="p-3 text-center font-bold text-slate-700">
                               <div className="inline-flex items-center gap-1.5">
                                 <button
                                   type="button"
                                   onClick={() => handleSetMentorTarget(mentor.id, prev => Math.max(0, prev - 1))}
-                                  className="w-4 h-4 rounded bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center font-black hover:bg-slate-300 text-[10px]"
+                                  className="w-4 h-4 rounded bg-slate-200 text-slate-600 flex items-center justify-center font-black hover:bg-slate-300 text-[10px]"
                                   title="Decrease quota"
                                 >
                                   -
@@ -1408,22 +1407,22 @@ export function LndAllocationDashboard() {
                                 <button
                                   type="button"
                                   onClick={() => handleSetMentorTarget(mentor.id, prev => prev + 1)}
-                                  className="w-4 h-4 rounded bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center font-black hover:bg-slate-300 text-[10px]"
+                                  className="w-4 h-4 rounded bg-slate-200 text-slate-600 flex items-center justify-center font-black hover:bg-slate-300 text-[10px]"
                                   title="Increase quota"
                                 >
                                   +
                                 </button>
                               </div>
                             </td>
-                            <td className="p-3 text-center font-extrabold text-amber-500 dark:text-amber-400">
+                            <td className="p-3 text-center font-extrabold text-amber-500">
                               {scheduledCount} hr{scheduledCount !== 1 ? "s" : ""}
                             </td>
-                            <td className="p-3 text-center font-bold text-slate-600 dark:text-slate-400">
+                            <td className="p-3 text-center font-bold text-slate-600">
                               {remainingCount} hr{remainingCount !== 1 ? "s" : ""}
                             </td>
                             <td className="p-3 min-w-[120px]">
                               <div className="space-y-1">
-                                <div className="h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                                <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
                                   <div
                                     className={`h-full rounded-full transition-all ${
                                       isSatisfied ? "bg-emerald-500" : "bg-amber-500"
@@ -1454,8 +1453,8 @@ export function LndAllocationDashboard() {
                       <tr>
                         <td colSpan={7} className="p-6 text-center text-slate-400 text-xs font-semibold">
                           {mentorQuotaSearch.trim()
-                            ? <>No faculty found matching &ldquo;{mentorQuotaSearch}&rdquo;</>
-                            : "No faculty in the current campus / department scope."}
+                            ? <>No faculty matching &ldquo;{mentorQuotaSearch}&rdquo;</>
+                            : "No faculty in scope."}
                         </td>
                       </tr>
                     )}

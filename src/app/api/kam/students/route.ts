@@ -63,7 +63,7 @@ export async function GET(request: Request) {
 
     // Fast indexed student query
     const studentQuery = `
-      SELECT st.id, st.name, st.roll_number, st.register_number, st.email, st.phone,
+      SELECT st.id, st.name, st.roll_number, st.register_number, st.can_id, st.email, st.phone,
              st.department, st.classGroup, st.college_id, st.status, c.name as college_name,
              st.hire_score, st.efset_score, st.father_name, st.mother_name, st.parent_phone,
              st.aadhar_number, st.pan_number, st.tenth_mark, st.eleventh_mark, st.twelfth_mark,
@@ -182,6 +182,7 @@ export async function GET(request: Request) {
         name: st.name,
         rollNumber: st.roll_number || st.id,
         registerNumber: st.register_number || st.roll_number || st.id,
+        canId: st.can_id || "",
         email: st.email || "",
         phone: st.phone || "",
         department: st.department || "General",

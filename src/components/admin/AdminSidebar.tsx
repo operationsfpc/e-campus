@@ -163,19 +163,17 @@ export function AdminSidebar({
         onClick={() => handleNavigate(item.id)}
         onMouseEnter={() => prefetchRoleTab(queryClient, "admin", item.id, {})}
         onFocus={() => prefetchRoleTab(queryClient, "admin", item.id, {})}
-        className={`relative w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-left transition-colors cursor-pointer ${
+        className={`sidebar-nav-btn group relative w-full flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-left cursor-pointer ${
           isActive
             ? "sidebar-active-item"
-            : `hover:bg-slate-100/80 hover:text-slate-900 dark:hover:bg-white/10 dark:hover:text-white ${
+            : `hover:bg-slate-100/80 hover:text-slate-900 ${
                 primary ? "font-semibold text-slate-700" : "font-medium text-slate-600"
               }`
         }`}
       >
-        <Icon
-          className={`h-4 w-4 shrink-0 ${
-            isActive ? "text-amber-400" : primary ? "text-slate-500" : "text-slate-400"
-          }`}
-        />
+        <span className="sidebar-icon-chip h-7 w-7 shrink-0">
+          <Icon className="sidebar-nav-icon h-4 w-4 shrink-0" />
+        </span>
         <span className="truncate text-[13px] leading-5">{item.label}</span>
       </button>
     );
@@ -199,10 +197,12 @@ export function AdminSidebar({
               type="button"
               aria-expanded={isOpen}
               onClick={() => setOpenGroup(prev => (prev === group.title ? null : group.title))}
-              className="w-full flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-slate-500 hover:text-slate-800 hover:bg-slate-50 transition-colors cursor-pointer"
+              className="sidebar-nav-btn group w-full flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-50 cursor-pointer"
             >
-              <span className="flex items-center gap-2.5 min-w-0">
-                <GroupIcon className="h-4 w-4 shrink-0" />
+              <span className="flex items-center gap-2 min-w-0">
+                <span className="sidebar-icon-chip h-6 w-6 shrink-0">
+                  <GroupIcon className="sidebar-nav-icon h-4 w-4 shrink-0" />
+                </span>
                 <span className="text-[10.5px] font-black uppercase tracking-wider truncate">
                   {group.title}
                 </span>
@@ -284,7 +284,7 @@ export function AdminSidebar({
                   aria-label={group.title}
                   className="rounded-xl border border-slate-200 bg-white shadow-card-lg p-2 space-y-0.5"
                 >
-                  <div className="px-2 py-1.5 text-[10.5px] font-black uppercase tracking-wider text-zinc-900 border-b border-slate-100 mb-1">
+                  <div className="px-2 py-1.5 text-[10.5px] font-black uppercase tracking-wider text-slate-900 border-b border-slate-100 mb-1">
                     {group.title}
                   </div>
                   {group.items.map(item => renderItem(item))}
@@ -301,7 +301,7 @@ export function AdminSidebar({
     <>
       <aside
         ref={asideRef}
-        className={`hidden md:flex shrink-0 flex-col self-stretch min-h-0 my-5 z-30 rounded-2xl border border-slate-100 bg-white/95 backdrop-blur-md shadow-card ${
+        className={`hidden md:flex shrink-0 flex-col md:sticky md:top-[5.5rem] md:h-[calc(100dvh-7rem)] md:self-start min-h-0 my-5 z-30 rounded-2xl border border-slate-100 bg-white/95 backdrop-blur-md shadow-card ${
           collapsed ? "w-20 p-2" : "w-64 p-3.5"
         }`}
         aria-label="Admin workspace navigation"
@@ -335,9 +335,9 @@ export function AdminSidebar({
         {!collapsed && (
           <div
             onClick={() => typeof window !== "undefined" && window.dispatchEvent(new CustomEvent("open-feedback-modal"))}
-            className="relative overflow-hidden rounded-xl bg-zinc-50 p-3 border border-zinc-200/80 my-2 shrink-0 cursor-pointer hover:bg-zinc-100/90 transition-colors group"
+            className="relative overflow-hidden rounded-xl bg-slate-50 p-3 border border-slate-200/80 my-2 shrink-0 cursor-pointer hover:bg-slate-100/90 transition-colors group"
           >
-            <div className="text-[11px] font-bold text-zinc-900">Need Help?</div>
+            <div className="text-[11px] font-bold text-slate-900">Need Help?</div>
             <button
               type="button"
               onClick={(e) => {

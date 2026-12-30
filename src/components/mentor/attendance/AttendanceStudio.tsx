@@ -4,10 +4,14 @@
 // MentorDashboard and is passed in as props. Tighten these types when the
 // attendance state moves into its own hook (planned consolidation).
 import React from "react";
+import { Card } from "@/components/ui/card";
+import { LoadingButton } from "@/components/ui/LoadingButton";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { useApp } from "@/context/AppContext";
 import { useToast } from "@/context/ToastContext";
-import { chart } from "@/lib/chartPalette";
-import { formatTimeLabel } from "@/lib/utils";
+import { formatTimeLabel, resolveSubjectKindBadge } from "@/lib/utils";
+import { SubjectKindBadgePill } from "@/components/ui/subject-kind-badge";
 import { isAnyPendingCmRequest, isLateAttendanceRequest } from "@/lib/requestStatus";
 import { Pagination } from "@/components/ui/Pagination";
 import { Dialog } from "@/components/ui/dialog";
@@ -154,9 +158,8 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
   setSwapSubmitting,
   setTargetStaffId,
 }) => {
-  const { requests, approvedHandovers, currentMentor, weekDates, requestHandover, students, studentAttendance, markAttendance, refreshData, refreshAttendance, saveAcademicTrackerEntry, attendanceLockEnabled } = useApp();
+  const { requests, approvedHandovers, currentMentor, weekDates, requestHandover, students, studentAttendance, markAttendance, refreshData, refreshAttendance, saveAcademicTrackerEntry, attendanceLockEnabled, subjectsList } = useApp();
   const { toast, confirm: showConfirm } = useToast();
-  void chart;
   if (!currentMentor) return null;
   return (
     <>
@@ -208,9 +211,9 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
               <div className="flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
                 <div>
                   <h2 className="text-base font-black text-slate-900">Student Attendance</h2>
-                  <p className="text-[11px] text-slate-400 font-medium mt-0.5">
+                  <p className="text-xs text-slate-500 font-medium mt-0.5">
                     {filtered.length} session{filtered.length !== 1 ? "s" : ""} · {monthAvg}% avg · {monthPresent}P / {monthAbsent}A
-                    {attCalendarClassFilter !== "all" && <span className="ml-1 text-amber-600">· {attCalendarClassFilter}</span>}
+                    {attCalendarClassFilter !== "all" && <span className="ml-1 text-amber-700">· {attCalendarClassFilter}</span>}
                   </p>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
@@ -218,7 +221,7 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
                   <select aria-label="Class filter"
                     value={attCalendarClassFilter}
                     onChange={e => setAttCalendarClassFilter(e.target.value)}
-                    className="text-[11px] font-bold px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 focus:outline-none focus:border-amber-500 cursor-pointer shadow-xs"
+                    className="text-xs font-bold px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 focus:outline-none focus:border-amber-500 cursor-pointer shadow-xs"
                   >
                     <option value="all">All Classes</option>
                     {allClassGroups.map(cg => (
@@ -234,13 +237,13 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
                 const todayClasses = todayDateObj ? getAgendaClassesForDay(todayDateObj.day) : [];
                 if (todayClasses.length === 0) return null;
                 return (
-                  <div className="bg-white border border-slate-100 rounded-2xl p-4 shadow-card space-y-3">
+                  <Card className="bg-white border border-slate-100 rounded-2xl p-4 shadow-card space-y-3">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <CalendarCheck2 className="h-4 w-4 text-amber-500" />
+                        <CalendarCheck2 className="h-4 w-4 text-amber-600" />
                         <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider">Today&apos;s Classes</h3>
                       </div>
-                      <span className="text-[10px] font-bold text-slate-400">{todayDateObj?.formatted || todayStr}</span>
+                      <span className="text-xs font-bold text-slate-500">{todayDateObj?.formatted || todayStr}</span>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                       {todayClasses.map((item, idx) => {
@@ -258,42 +261,41 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
                           <div key={`${slot.id}-${idx}`} className="p-3 rounded-xl border border-slate-100 bg-slate-50/50 flex items-center justify-between gap-2.5">
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-1.5 mb-0.5">
-                                <span className="text-[9px] font-black px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 uppercase truncate max-w-[90px]">{cgShort}</span>
-                                <span className="text-[10px] font-semibold text-slate-400 truncate">{formatTimeLabel(slot.time)}</span>
+                                <Badge variant="warning" className="text-xs font-black px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 uppercase truncate max-w-[90px]">{cgShort}</Badge>
+                                <span className="text-xs font-semibold text-slate-500 truncate">{formatTimeLabel(slot.time)}</span>
                               </div>
-                              <p className="text-xs font-bold text-slate-800 truncate">{getCanonicalSubjectName(slot.course)}</p>
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                <p className="text-xs font-bold text-slate-800 truncate">{getCanonicalSubjectName(slot.course)}</p>
+                                <SubjectKindBadgePill kind={resolveSubjectKindBadge(slot.course, slot, subjectsList)} />
+                              </div>
                             </div>
                             <div className="shrink-0">
                               {hasAtt ? (
                                 <button
                                   type="button"
                                   onClick={() => todayDateObj && handleCellClick(todayDateObj.day, todayStr, todayDateObj.formatted, slot.time)}
-                                  className="px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold flex items-center gap-1 cursor-pointer hover:bg-emerald-100 transition-colors"
+                                  className="px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold flex items-center gap-1 cursor-pointer hover:bg-emerald-100 transition-colors"
                                 >
                                   <CheckCircle className="h-3 w-3" />
                                   Marked
                                 </button>
                               ) : isFuture ? (
-                                <span className="px-2 py-1 rounded-lg bg-sky-50 text-sky-700 border border-sky-200 text-[10px] font-bold inline-block">
-                                  Upcoming
-                                </span>
+                                <Badge variant="warning" className="px-2 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold inline-block">Upcoming</Badge>
                               ) : pendingLateCamReq ? (
-                                <span className="px-2 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold inline-block">
-                                  Campus Manager (CM) Pending
-                                </span>
+                                <Badge variant="warning" className="px-2 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold inline-block">Waiting on CM</Badge>
                               ) : isDeadlineExpired ? (
                                 <button
                                   type="button"
                                   onClick={() => todayDateObj && handleCellClick(todayDateObj.day, todayStr, todayDateObj.formatted, slot.time)}
-                                  className="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold cursor-pointer hover:bg-rose-100 transition-colors"
+                                  className="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer hover:bg-rose-100 transition-colors"
                                 >
-                                  Request CM (Campus Manager)
+                                  Request approval
                                 </button>
                               ) : (
                                 <button
                                   type="button"
                                   onClick={() => todayDateObj && handleCellClick(todayDateObj.day, todayStr, todayDateObj.formatted, slot.time)}
-                                  className="px-2.5 py-1.5 rounded-lg bg-zinc-900 text-white text-[10px] font-bold cursor-pointer hover:bg-zinc-800 transition-colors shadow-xs"
+                                  className="px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold cursor-pointer hover:bg-slate-800 transition-colors shadow-xs"
                                 >
                                   Mark Attendance
                                 </button>
@@ -303,7 +305,7 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
                         );
                       })}
                     </div>
-                  </div>
+                  </Card>
                 );
               })()}
 
@@ -312,7 +314,7 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
                 <button
                   type="button"
                   onClick={() => setAttCalendarMonth("")}
-                  className={`px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap transition-all cursor-pointer border ${!attCalendarMonth ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-500 border-slate-200 hover:border-slate-400"}`}
+                  className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition cursor-pointer border ${!attCalendarMonth ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-500 border-slate-200 hover:border-slate-400"}`}
                 >
                   All Time
                 </button>
@@ -324,7 +326,7 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
                       key={m}
                       type="button"
                       onClick={() => setAttCalendarMonth(isActive ? "" : m)}
-                      className={`px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap transition-all cursor-pointer border ${isActive ? "bg-zinc-900 text-white border-amber-500" : "bg-white text-slate-500 border-slate-200 hover:border-amber-300 hover:text-amber-600"}`}
+                      className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition cursor-pointer border ${isActive ? "bg-slate-900 text-white border-amber-500" : "bg-white text-slate-500 border-slate-200 hover:border-amber-300 hover:text-amber-700"}`}
                     >
                       {label}
                     </button>
@@ -334,13 +336,13 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
 
               {/* Empty state */}
               {sortedDates.length === 0 && (
-                <div className="bg-white border border-slate-100 rounded-2xl p-12 flex flex-col items-center gap-3 text-center shadow-card">
+                <Card className="bg-white border border-slate-100 rounded-2xl p-12 flex flex-col items-center gap-3 text-center shadow-card">
                   <div className="h-14 w-14 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-center">
                     <ClipboardList className="h-6 w-6 text-slate-300" />
                   </div>
                   <p className="text-sm font-bold text-slate-500">No attendance sessions found</p>
-                  <p className="text-xs text-slate-400">Mark attendance from the timetable to see data here.</p>
-                </div>
+                  <p className="text-xs text-slate-500">Mark attendance from the timetable to see data here.</p>
+                </Card>
               )}
 
               {/* Daily timeline feed */}
@@ -360,25 +362,25 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
                       {/* Date section header */}
                       <div className="flex items-center gap-3 mb-2.5">
                         <div className={`shrink-0 flex flex-col items-center justify-center w-10 h-10 rounded-xl border font-black text-sm leading-none
-                          ${isToday ? "bg-zinc-900 text-white border-amber-500" : "bg-white text-slate-800 border-slate-200 shadow-xs"}`}>
+                          ${isToday ? "bg-slate-900 text-white border-amber-500" : "bg-white text-slate-800 border-slate-200 shadow-xs"}`}>
                           <span className="text-base">{dateObj.getDate()}</span>
-                          <span className={`text-[8px] uppercase font-black tracking-wider ${isToday ? "text-amber-400" : "text-slate-400"}`}>
+                          <span className={`text-xs uppercase font-black tracking-wider ${isToday ? "text-amber-400" : "text-slate-500"}`}>
                             {dateObj.toLocaleString("default", { month: "short" })}
                           </span>
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="text-xs font-black text-slate-800">{dayLabel}</span>
-                            {isToday && <span className="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[9px] font-black">Today</span>}
-                            <span className="text-[10px] text-slate-400 font-semibold">{dateLabel}</span>
+                            {isToday && <span className="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700 text-xs font-black">Today</span>}
+                            <span className="text-xs text-slate-500 font-semibold">{dateLabel}</span>
                           </div>
-                          <div className="flex items-center gap-3 mt-0.5 text-[10px] font-bold">
-                            <span className="text-emerald-600">{dayPresent} present</span>
-                            <span className="text-rose-500">{dayAbsent} absent</span>
-                            <span className={`font-black ${dayPct >= 75 ? "text-emerald-700" : "text-rose-600"}`}>{dayPct}% avg</span>
+                          <div className="flex items-center gap-3 mt-0.5 text-xs font-bold">
+                            <span className="text-emerald-700">{dayPresent} present</span>
+                            <span className="text-rose-600">{dayAbsent} absent</span>
+                            <span className={`font-black ${dayPct >= 75 ? "text-emerald-700" : "text-rose-700"}`}>{dayPct}% avg</span>
                           </div>
                         </div>
-                        <span className="shrink-0 text-[10px] text-slate-400 font-bold">
+                        <span className="shrink-0 text-xs text-slate-500 font-bold">
                           {sessions.length} period{sessions.length !== 1 ? "s" : ""}
                         </span>
                       </div>
@@ -389,8 +391,6 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
                         const pct = session.percent;
                         const isGood = pct >= 75;
                         const { name: deptName, sem } = getShortClassGroup(session.slot.classGroup);
-                        const circumference = 2 * Math.PI * 16; // r=16
-                        const dashOffset = circumference - (pct / 100) * circumference;
 
                         return (
                           <div
@@ -423,67 +423,56 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
                               setIsAttendanceStudioOpen(true);
                               setModalTab("attendance");
                             }}
-                            className={`group relative bg-white border rounded-2xl p-4 cursor-pointer transition-all hover:shadow-card-lg hover:-translate-y-0.5 shadow-card
+                            className={`group relative flex flex-col bg-white border rounded-2xl p-4 cursor-pointer transition hover:shadow-card-lg hover:-translate-y-0.5 shadow-card
                                 ${isGood ? "border-emerald-200 hover:border-emerald-400" : "border-rose-200 hover:border-rose-400"}`}
                           >
-                            {/* Top row: subject + status dot */}
-                            <div className="flex items-start justify-between gap-2 mb-3">
+                            {/* Top row: subject + attendance rate */}
+                            <div className="flex items-start justify-between gap-3">
                               <div className="min-w-0 flex-1">
-                                <p className="text-xs font-black text-slate-900 truncate leading-tight" title={session.slot.course}>
-                                  {session.slot.course}
-                                </p>
-                                <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-                                  <span className="px-1.5 py-0.5 rounded-md bg-amber-50 text-amber-800 text-[9px] font-black border border-amber-200 truncate max-w-[80px]" title={deptName}>
+                                <div className="flex items-center gap-1.5 min-w-0">
+                                  <p className="text-sm font-extrabold text-slate-900 truncate leading-tight" title={session.slot.course}>
+                                    {session.slot.course}
+                                  </p>
+                                  <SubjectKindBadgePill kind={resolveSubjectKindBadge(session.slot.course, session.slot, subjectsList)} />
+                                </div>
+                                <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
+                                  <Badge variant="warning" className="px-1.5 py-0.5 rounded-md bg-amber-50 text-amber-800 text-xs font-bold border border-amber-200 truncate max-w-[90px]" title={deptName}>
                                     {deptName}
-                                  </span>
+                                  </Badge>
                                   {sem && (
-                                    <span className="px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[9px] font-black border border-emerald-100">
+                                    <Badge variant="success" className="px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-100">
                                       {sem}
-                                    </span>
+                                    </Badge>
                                   )}
                                 </div>
                               </div>
 
-                              {/* SVG circular progress ring */}
-                              <div className="shrink-0 relative w-11 h-11">
-                                <svg className="w-11 h-11 -rotate-90" viewBox="0 0 40 40">
-                                  <circle cx="20" cy="20" r="16" fill="none" stroke={isGood ? "#d1fae5" : chart.redSoft} strokeWidth="4" />
-                                  <circle
-                                    cx="20" cy="20" r="16" fill="none"
-                                    stroke={isGood ? chart.emerald : chart.rose}
-                                    strokeWidth="4"
-                                    strokeDasharray={circumference}
-                                    strokeDashoffset={dashOffset}
-                                    strokeLinecap="round"
-                                  />
-                                </svg>
-                                <span className={`absolute inset-0 flex items-center justify-center text-[10px] font-black ${isGood ? "text-emerald-700" : "text-rose-600"}`}>
-                                  {pct}%
-                                </span>
-                              </div>
+                              <span className={`shrink-0 inline-flex items-center rounded-lg px-2 py-1 text-sm font-black tabular-nums ${isGood ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"}`}>
+                                {pct}%
+                              </span>
                             </div>
 
-                            {/* Present/Absent split bar */}
-                            <div className="mb-2.5">
+                            {/* Present/Absent split with real counts */}
+                            <div className="mt-4">
                               <div className="flex h-1.5 rounded-full overflow-hidden bg-slate-100">
-                                <div className="bg-emerald-400 transition-all" style={{ width: `${pct}%` }} />
+                                <div className="bg-emerald-500 transition-all" style={{ width: `${pct}%` }} />
                                 <div className="bg-rose-400 transition-all" style={{ width: `${100 - pct}%` }} />
                               </div>
-                              <div className="flex justify-between mt-1 text-[9.5px] font-bold">
-                                <span className="text-emerald-600">{session.presentCount} present</span>
-                                <span className="text-rose-500">{session.absentCount} absent</span>
+                              <div className="flex justify-between mt-1.5 text-xs font-bold tabular-nums">
+                                <span className="text-emerald-700">{session.presentCount} present</span>
+                                <span className="text-rose-600">{session.absentCount} absent</span>
                               </div>
                             </div>
 
                             {/* Bottom row: time + room + edit button */}
-                            <div className="flex items-center justify-between pt-2.5 border-t border-slate-100">
-                              <div className="flex items-center gap-2 text-[10px] text-slate-500 font-semibold">
-                                <Clock className="h-3 w-3 shrink-0" />
+                            <div className="mt-3 flex items-center justify-between gap-2 pt-3 border-t border-slate-100">
+                              <div className="flex min-w-0 items-center gap-2 text-xs text-slate-500 font-semibold">
+                                <Clock className="h-3.5 w-3.5 shrink-0" />
                                 <span className="truncate">{session.slot.time}</span>
                                 {session.slot.location && (
                                   <>
                                     <span className="text-slate-300">·</span>
-                                    <MapPin className="h-3 w-3 shrink-0" />
+                                    <MapPin className="h-3.5 w-3.5 shrink-0" />
                                     <span className="truncate">{session.slot.location}</span>
                                   </>
                                 )}
@@ -522,7 +511,7 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
                                     handleCellClick(weekday, dateStr, dateFormatted, session.slot!.time);
                                   }
                                 }}
-                                className="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 font-bold text-[10px] transition-all opacity-0 group-hover:opacity-100 flex items-center gap-1"
+                                className="shrink-0 inline-flex items-center gap-0.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 font-bold text-xs px-2.5 py-1 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
                               >
                                 <span>Edit</span>
                                 <ChevronRight className="h-3 w-3" />
@@ -586,18 +575,18 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
               onOpenChange={(next) => { if (!next) setIsModalOpen(false); }}
               ariaLabel="Period action"
               overlayClassName="bg-slate-950/60 backdrop-blur-sm p-4"
-              panelClassName="max-w-md bg-white rounded-2xl border-slate-200 p-5 space-y-0 flex flex-col overflow-hidden max-h-[90vh]"
+              panelClassName="max-w-md bg-white rounded-2xl border border-slate-200 shadow-card p-6 space-y-0 flex flex-col overflow-hidden max-h-[90vh]"
             >
               {/* Header */}
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-3.5">
+              <div className="flex items-start justify-between gap-3 pb-4 mb-4 border-b border-slate-100">
                 <div>
-                  <h3 className="text-base font-bold text-slate-900 leading-tight">Period Action</h3>
-                  <p className="text-xs text-slate-500 font-medium">Select action for this period</p>
+                  <h3 className="text-base font-extrabold tracking-tight text-slate-900 leading-tight">Period Action</h3>
+                  <p className="text-xs text-slate-500 font-medium mt-0.5">Select action for this period</p>
                 </div>
                 <button
                   onClick={() => setIsModalOpen(false)}
                   aria-label="Close period action"
-                  className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+                  className="p-1.5 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -606,22 +595,25 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
               {/* Class Info Box - Minimal & Clean */}
               <div className="p-3.5 bg-slate-50 border border-slate-100 rounded-xl mb-4 space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-bold text-slate-900 truncate">{selectedCell.slot.course}</span>
-                  <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-200/80 text-slate-700 shrink-0">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="text-sm font-extrabold text-slate-900 truncate">{selectedCell.slot.course}</span>
+                    <SubjectKindBadgePill kind={resolveSubjectKindBadge(selectedCell.slot.course, selectedCell.slot, subjectsList)} />
+                  </div>
+                  <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-slate-200/80 text-slate-700 shrink-0">
                     {deptShort || "Class"}
                   </span>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 font-medium">
-                  {yearStr && <span className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-700 text-[10px] font-semibold">{yearStr}</span>}
-                  {sem && <span className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-700 text-[10px] font-semibold">{sem}</span>}
-                  <span className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-700 text-[10px] font-semibold">{shiftLabel}</span>
-                  <span>•</span>
+                  {yearStr && <Badge variant="outline" className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-700 text-xs font-semibold">{yearStr}</Badge>}
+                  {sem && <Badge variant="outline" className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-700 text-xs font-semibold">{sem}</Badge>}
+                  <Badge variant="outline" className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-700 text-xs font-semibold">{shiftLabel}</Badge>
+                  <span className="text-slate-300">·</span>
                   <span>{selectedCell.dateFormatted}</span>
-                  <span>•</span>
+                  <span className="text-slate-300">·</span>
                   <span>{formatTimeLabel(selectedCell.time)}</span>
                   {selectedCell.slot.location && (
                     <>
-                      <span>•</span>
+                      <span className="text-slate-300">·</span>
                       <span className="truncate max-w-[120px]">{selectedCell.slot.location}</span>
                     </>
                   )}
@@ -633,19 +625,19 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
                 <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-900 space-y-2 mb-3">
                   <div className="flex items-center justify-between gap-2 border-b border-emerald-200/80 pb-1.5">
                     <div className="flex items-center gap-1.5 font-bold text-slate-900 text-xs">
-                      <CheckCircle className="h-4 w-4 text-emerald-600 shrink-0" />
+                      <CheckCircle className="h-4 w-4 text-emerald-700 shrink-0" />
                       <span>Attendance Unlocked by CM</span>
                     </div>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-800 border border-emerald-300">
+                    <Badge variant="success" className="px-2 py-0.5 rounded-full text-xs font-black uppercase tracking-wider bg-emerald-100 text-emerald-800 border border-emerald-300">
                       Approved
-                    </span>
+                    </Badge>
                   </div>
-                  <p className="text-slate-600 text-[11.5px]">
+                  <p className="text-slate-600 text-xs">
                     Campus Manager has approved your late attendance request. Direct marking is now enabled for this period.
                   </p>
                   {cellLateReq?.reason && (
                     <div className="p-2 bg-white/90 rounded-lg border border-emerald-200 text-left text-xs text-slate-700">
-                      <span className="font-bold text-slate-500 text-[10px] block uppercase tracking-wider mb-0.5">Approved Reason</span>
+                      <span className="font-bold text-slate-500 text-xs block uppercase tracking-wider mb-0.5">Approved Reason</span>
                       "{cellLateReq.reason.replace(/^Late Attendance Edit Request:\s*/i, "")}"
                     </div>
                   )}
@@ -656,28 +648,28 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
                 <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 space-y-3 mb-2">
                   <div className="flex items-center justify-between gap-2 border-b border-amber-200/80 pb-2">
                     <div className="flex items-center gap-2">
-                      <Clock className="h-5 w-5 text-amber-600 animate-pulse shrink-0" />
+                      <Clock className="h-5 w-5 text-amber-700 animate-pulse shrink-0" />
                       <span className="font-bold text-slate-900 text-sm">Period Ended — Attendance Locked</span>
                     </div>
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black tracking-wider uppercase bg-amber-100 text-amber-800 border border-amber-300">
-                      Pending Campus Manager (CM)
-                    </span>
+                    <Badge variant="warning" className="px-2.5 py-0.5 rounded-full text-xs font-black tracking-wider uppercase bg-amber-100 text-amber-800 border border-amber-300">
+                      Pending CM
+                    </Badge>
                   </div>
 
                   <p className="text-slate-600 text-xs">
                     {windowCheck.message || "This period ended. Direct marking is closed."}
                   </p>
 
-                  <div className="p-3 bg-white/90 rounded-xl border border-amber-200 space-y-2 text-left">
-                    <div className="flex items-center justify-between text-[11px] text-slate-500 border-b border-slate-100 pb-1.5">
+                  <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-3 space-y-2 text-left">
+                    <div className="flex items-center justify-between text-xs text-slate-500 border-b border-amber-200/60 pb-1.5">
                       <span className="font-bold text-slate-700">Live Request Status:</span>
-                      <span className="inline-flex items-center gap-1 font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
+                      <Badge variant="warning" className="inline-flex items-center gap-1 font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
                         <Clock className="w-3 h-3 animate-pulse" /> Awaiting CM Approval
-                      </span>
+                      </Badge>
                     </div>
 
                     {cellLateReq?.timestamp && (
-                      <div className="text-[11px] text-slate-500">
+                      <div className="text-xs text-slate-500">
                         <span className="font-medium text-slate-700">Submitted at:</span>{" "}
                         {new Date(cellLateReq.timestamp).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })} at {new Date(cellLateReq.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                       </div>
@@ -685,14 +677,14 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
 
                     {cellLateReq?.reason && (
                       <div className="text-xs text-slate-700">
-                        <span className="font-bold text-slate-500 text-[10px] block uppercase tracking-wider mb-0.5">Submitted Reason</span>
+                        <span className="font-bold text-slate-500 text-xs block uppercase tracking-wider mb-0.5">Submitted Reason</span>
                         "{cellLateReq.reason.replace(/^Late Attendance Edit Request:\s*/i, "")}"
                       </div>
                     )}
                   </div>
 
                   <div className="flex items-center justify-between gap-2 pt-1">
-                    <span className="text-[10.5px] text-amber-800 font-medium italic">
+                    <span className="text-xs text-amber-800 font-medium italic">
                       Marking unlocks immediately once approved. Duplicate requests are blocked.
                     </span>
                     <button
@@ -711,12 +703,12 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
                 <div className="p-4 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-900 space-y-3 mb-2">
                   <div className="flex items-center justify-between gap-2 border-b border-rose-200/80 pb-2">
                     <div className="flex items-center gap-2">
-                      <AlertTriangle className="h-5 w-5 text-rose-600 shrink-0" />
+                      <AlertTriangle className="h-5 w-5 text-rose-700 shrink-0" />
                       <span className="font-bold text-slate-900 text-sm">Request Rejected by CM</span>
                     </div>
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black tracking-wider uppercase bg-rose-100 text-rose-800 border border-rose-300">
+                    <Badge variant="destructive" className="px-2.5 py-0.5 rounded-full text-xs font-black tracking-wider uppercase bg-rose-100 text-rose-800 border border-rose-300">
                       Declined
-                    </span>
+                    </Badge>
                   </div>
 
                   <p className="text-slate-600 text-xs">
@@ -725,7 +717,7 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
 
                   {cellLateReq?.headerReason && (
                     <div className="p-2.5 bg-white/90 rounded-lg border border-rose-200 text-left text-xs text-slate-700">
-                      <span className="font-bold text-slate-500 text-[10px] block uppercase tracking-wider mb-0.5">CM Feedback / Note</span>
+                      <span className="font-bold text-slate-500 text-xs block uppercase tracking-wider mb-0.5">CM Feedback / Note</span>
                       "{cellLateReq.headerReason}"
                     </div>
                   )}
@@ -738,14 +730,14 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
                       setCamRequestReason("");
                       setFormError("");
                     }}
-                    className="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition-all shadow-sm cursor-pointer flex items-center justify-center gap-1.5"
+                    className="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition shadow-sm cursor-pointer flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-1"
                   >
                     <Send className="w-3.5 h-3.5" /> Re-request CM Approval with Updated Reason
                   </button>
                 </div>
               ) : isLocked ? (
                 <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl text-center text-xs text-amber-900 space-y-3 mb-2">
-                  <Lock className="h-6 w-6 mx-auto text-amber-600" />
+                  <Lock className="h-6 w-6 mx-auto text-amber-700" />
                   <div>
                     <p className="font-bold text-sm text-slate-900">Period Ended — Attendance Locked</p>
                     <p className="text-slate-500 mt-1">{windowCheck.message}</p>
@@ -758,9 +750,9 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
                       setCamRequestReason("");
                       setFormError("");
                     }}
-                    className="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition-all shadow-sm cursor-pointer flex items-center justify-center gap-1.5"
+                    className="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition shadow-sm cursor-pointer flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-1"
                   >
-                    <Send className="w-3.5 h-3.5" /> Request CM (Campus Manager) Approval to Mark Attendance
+                    <Send className="w-3.5 h-3.5" /> Request CM approval
                   </button>
                 </div>
               ) : selectedCell.type === "own" && approvedReq ? (
@@ -773,8 +765,8 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
                 <>
                   {/* Future-period note: marking stays locked, but handover is still allowed */}
                   {isFuture && (
-                    <div className="p-4 bg-sky-50 border border-sky-200 rounded-xl text-center text-xs text-sky-900 space-y-2 mb-2">
-                      <Clock className="h-6 w-6 mx-auto text-sky-600" />
+                    <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl text-center text-xs text-amber-900 space-y-2 mb-2">
+                      <Clock className="h-6 w-6 mx-auto text-amber-700" />
                       <div>
                         <p className="font-bold text-sm text-slate-900">Class Has Not Started Yet</p>
                         <p className="text-slate-500 mt-1">
@@ -796,7 +788,7 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
                       setAttendanceSearchTerm("");
                       setIsAttendanceStudioOpen(true);
                     }}
-                    className={`w-full text-left p-3.5 rounded-xl border transition-all shadow-2xs group flex items-start gap-3 ${isFuture
+                    className={`w-full text-left p-3.5 rounded-xl border transition shadow-2xs group flex items-start gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-1 ${isFuture
                         ? "bg-slate-50 border-slate-200 opacity-60 cursor-not-allowed"
                         : "border-slate-200 bg-white hover:border-slate-400 hover:bg-slate-50 cursor-pointer"
                       }`}
@@ -810,19 +802,19 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
                         <span className="font-bold text-sm text-slate-900">
                           Mark Attendance
                         </span>
-                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+                        <Badge variant="secondary" className="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
                           {classStudents.length} Students
-                        </span>
+                        </Badge>
                       </div>
                       <p className="text-xs text-slate-500 font-normal leading-relaxed">
                         Open student roster to mark, edit, or verify attendance.
                       </p>
                       {alreadyMarked ? (
-                        <div className="text-[11px] font-medium text-emerald-700 mt-2 flex items-center gap-1">
+                        <div className="text-xs font-medium text-emerald-700 mt-2 flex items-center gap-1">
                           <Check className="w-3.5 h-3.5" /> Marked: {prevPresent} Present, {prevAbsent} Absent
                         </div>
                       ) : (
-                        <div className="text-[11px] font-medium text-slate-400 mt-2">
+                        <div className="text-xs font-medium text-slate-500 mt-2">
                           Not marked yet
                         </div>
                       )}
@@ -833,7 +825,7 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
                   <button
                     type="button"
                     onClick={() => setModalTab("handover")}
-                    className="w-full text-left p-3.5 rounded-xl border border-slate-100 bg-white hover:border-slate-400 hover:bg-slate-50 transition-all shadow-2xs cursor-pointer group flex items-start gap-3"
+                    className="w-full text-left p-3.5 rounded-xl border border-slate-100 bg-white hover:border-slate-400 hover:bg-slate-50 transition shadow-2xs cursor-pointer group flex items-start gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-1"
                   >
                     <div className="p-2 rounded-lg bg-slate-100 text-slate-700 group-hover:bg-slate-900 group-hover:text-white transition-colors shrink-0 mt-0.5">
                       <Send className="w-5 h-5" />
@@ -843,9 +835,9 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
                         <span className="font-bold text-sm text-slate-900">
                           Request Handover
                         </span>
-                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+                        <Badge variant="secondary" className="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
                           Substitution
-                        </span>
+                        </Badge>
                       </div>
                       <p className="text-xs text-slate-500 font-normal leading-relaxed">
                         Delegate this period to a peer faculty mentor in your department.
@@ -856,7 +848,7 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
               </>
               ) : (
                 /* Handover Submission Form */
-                <form onSubmit={submitAction} className="flex-1 flex flex-col min-h-0 space-y-3 overflow-y-auto overscroll-contain">
+                <form onSubmit={submitAction} className="flex-1 flex flex-col min-h-0 space-y-3 overflow-y-auto overscroll-auto">
                   <div className="flex items-center justify-between">
                     <button
                       type="button"
@@ -869,7 +861,7 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
                   </div>
 
                   {formError && (
-                    <div className="p-2.5 bg-red-50 border border-red-200 rounded-lg text-xs text-red-600 flex items-start gap-1.5" role="alert">
+                    <div className="p-2.5 bg-rose-50 border border-rose-200 rounded-lg text-xs text-rose-700 flex items-start gap-1.5" role="alert">
                       <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                       <span>{formError} <span className="font-semibold">Check the fields above, fix anything missing, then try again.</span></span>
                     </div>
@@ -899,7 +891,7 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
                       placeholder="e.g. Attending conference / Medical leave..."
                       value={reasonText}
                       onChange={(e) => setReasonText(e.target.value)}
-                      className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-xl p-2.5 text-xs text-slate-800 focus:outline-none focus:border-slate-900"
+                      className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white rounded-xl p-2.5 text-xs text-slate-800 focus:outline-none focus:border-slate-900"
                       aria-label="Reason for Handover"
                     />
                   </div>
@@ -912,23 +904,10 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
                     >
                       Cancel
                     </button>
-                    <button
-                      type="submit"
-                      disabled={swapSubmitting}
-                      className="flex-1 bg-slate-900 hover:bg-slate-800 text-white font-bold py-2 rounded-xl text-xs shadow-sm transition-all cursor-pointer flex items-center justify-center gap-1.5"
-                    >
-                      {swapSubmitting ? (
-                        <>
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                          <span>Submitting...</span>
-                        </>
-                      ) : (
-                        <>
-                          <Send className="w-3.5 h-3.5" />
-                          <span>Submit Request</span>
-                        </>
-                      )}
-                    </button>
+                    <LoadingButton type="submit" isLoading={swapSubmitting} loadingText="Submitting..." variant="brand" className="flex-1 bg-slate-900 hover:bg-slate-800 text-white font-bold py-2 rounded-xl text-xs shadow-sm transition flex items-center justify-center gap-1.5 h-auto border-0">
+                      <Send className="w-3.5 h-3.5" />
+                      <span>Submit Request</span>
+                    </LoadingButton>
                   </div>
                 </form>
               )}
@@ -1016,7 +995,7 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
 
           const handleSaveAttendance = async () => {
             if (hasSessionAttendance) {
-              setFormError("Attendance has already been submitted for this period and is locked. Contact the Campus Manager (CM) if a correction is required.");
+              setFormError("Attendance has already been submitted for this period and is locked. Contact CM if a correction is required.");
               return;
             }
             if (isRegularOwnSession && !weeklyPlansLoaded) {
@@ -1053,7 +1032,7 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
 
             const proceed = await showConfirm({
               title: "Submit attendance? This locks the record",
-              message: `Submit attendance for ${selectedCell.slot!.course} on ${selectedCell.dateStr}? ${presentCount} present, ${absentCount} absent, ${odCount} on duty. Once submitted the record locks, and corrections need Campus Manager (CM) approval.`,
+              message: `Submit attendance for ${selectedCell.slot!.course} on ${selectedCell.dateStr}? ${presentCount} present, ${absentCount} absent, ${odCount} on duty. Once submitted the record locks, and corrections need CM approval.`,
               confirmLabel: "Submit attendance",
             });
             if (!proceed) return;
@@ -1145,256 +1124,231 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
             }
           };
 
+          const saveDisabled =
+            isSubmittingAttendance ||
+            attendanceIsReadOnly ||
+            !hasVerifiedWeeklyPlan ||
+            (isRegularOwnSession && !weeklyPlansLoaded) ||
+            !isDayConfigSet ||
+            (isDayConfigSet && dayConfigDetails?.day_type === "holiday");
+          const saveDisabledTitle = hasSessionAttendance
+            ? "Attendance has already been submitted for this period"
+            : !hasVerifiedWeeklyPlan
+              ? "A matching SME-verified weekly plan is required"
+              : !isDayConfigSet
+                ? "CM must configure day order for this date first"
+                : dayConfigDetails?.day_type === "holiday"
+                  ? "Attendance cannot be marked on a holiday"
+                  : undefined;
+
+          const showPlanVerification = Boolean(matchedPlannedTask && selectedCell.type !== "covering");
+          const isHoliday = Boolean(isDayConfigSet && dayConfigDetails && dayConfigDetails.day_type === "holiday");
+          const dayOrderLabel =
+            isDayConfigSet && dayConfigDetails && dayConfigDetails.day_type !== "holiday"
+              ? dayConfigDetails.day_order && dayConfigDetails.day_order !== "None"
+                ? dayConfigDetails.day_order
+                : "No Order"
+              : null;
+          const dayTypeLabel =
+            isDayConfigSet && dayConfigDetails && dayConfigDetails.day_type !== "holiday"
+              ? dayConfigDetails.day_type === "exam_day"
+                ? "Exam Day"
+                : dayConfigDetails.day_type === "event"
+                  ? "Campus Event"
+                  : "Working Day"
+              : null;
+          const sessionModeLabel =
+            isDayConfigSet && dayConfigDetails && dayConfigDetails.day_type !== "holiday"
+              ? dayConfigDetails.session_mode || "Offline"
+              : null;
+
+          const normalizedQuery = (attendanceSearchTerm || "").toLowerCase().trim();
+          const displayedStudents = normalizedQuery
+            ? classStudents.filter((s) => {
+                const reg = String((s as any).register_number || "").toLowerCase();
+                const roll = String((s as any).roll_number || "").toLowerCase();
+                const matchesSearch =
+                  s.name.toLowerCase().includes(normalizedQuery) ||
+                  String(s.id || "").toLowerCase().includes(normalizedQuery) ||
+                  reg.includes(normalizedQuery) ||
+                  roll.includes(normalizedQuery);
+                if (!matchesSearch) return false;
+                const stStatus = localAttendance[s.id] || "present";
+                return attendanceFilterStatus === "all" || stStatus === attendanceFilterStatus;
+              })
+            : filteredStudents;
+
+          const planSelectTone =
+            planVerificationChoice === "not_conducted"
+              ? "bg-rose-50 border-rose-300 text-rose-800 focus:border-rose-500"
+              : planVerificationChoice === "with_changes"
+                ? "bg-amber-50 border-amber-300 text-amber-900 focus:border-amber-500"
+                : planVerificationChoice === "as_planned"
+                  ? "bg-emerald-50 border-emerald-300 text-emerald-800 focus:border-emerald-500"
+                  : "bg-white border-amber-300 text-slate-800 focus:border-amber-500";
+
           return (
             <Dialog
               open={true}
               onOpenChange={(next) => { if (!next) setIsAttendanceStudioOpen(false); }}
               ariaLabel={`Attendance — ${selectedCell.slot.course}`}
-              overlayClassName="bg-slate-950/60 backdrop-blur-sm p-2 sm:p-4 overflow-y-auto"
-              panelClassName="max-w-5xl h-[90vh] max-h-[90vh] bg-white rounded-2xl border-slate-200 p-0 space-y-0 flex flex-col overflow-hidden"
+              overlayClassName="bg-slate-950/60 backdrop-blur-sm p-3 sm:p-4"
+              panelClassName="max-w-5xl h-[90vh] max-h-[90vh] bg-white rounded-2xl border border-slate-200 shadow-card p-0 space-y-0 flex flex-col overflow-hidden"
             >
 
               {/* Full-modal saving overlay — blocks UI during re-render after attendance submit */}
               {isSubmittingAttendance && (
                 <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-white/80 backdrop-blur-xs rounded-2xl gap-3">
-                  <Loader2 className="w-8 h-8 animate-spin text-amber-600" />
+                  <Loader2 className="w-8 h-8 animate-spin text-amber-700" />
                   <p className="text-sm font-bold text-slate-700">Saving attendance records…</p>
-                  <p className="text-xs text-slate-400">Please wait, updating {classStudents.length} students</p>
+                  <p className="text-xs text-slate-500">Please wait, updating {classStudents.length} students</p>
                 </div>
               )}
-              <div className="px-5 py-3.5 bg-white border-b border-slate-200 flex items-center justify-between shrink-0">
-                <div className="flex items-center gap-3">
-                  <div>
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="text-base font-bold text-slate-900 leading-tight">
-                        Attendance — {selectedCell.slot.course}
-                      </h3>
-                          {(isPastDay || hasSessionAttendance) && (
-                        <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-amber-100 text-amber-700 border border-amber-200 uppercase tracking-wider">
-                            {hasSessionAttendance ? "Submitted · Locked" : "View Only"}
-                        </span>
-                      )}
-                      {!isPastDay && hasCMApproval && (
-                        <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-700 border border-emerald-200 uppercase tracking-wider">
-                          CM Approved
-                        </span>
-                      )}
-                      {!attendanceLockEnabled && (
-                        <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 border border-emerald-300 uppercase tracking-wider flex items-center gap-1">
-                          <Unlock className="w-3 h-3" /> Lock Disabled by Admin
-                        </span>
-                      )}
-                      <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200">
-                        {deptShort || "Class"}
-                      </span>
-                      {yearStr && <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-50 text-slate-600 border border-slate-200">{yearStr}</span>}
-                      {sem && <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-50 text-slate-600 border border-slate-200">{sem}</span>}
-                    </div>
-                    <p className="text-xs text-slate-500 font-medium mt-0.5 flex items-center gap-2">
-                      <span>{selectedCell.dateFormatted}</span>
-                      <span>•</span>
-                      <span>{formatTimeLabel(selectedCell.time)}</span>
-                      {selectedCell.slot.location && (
-                        <>
-                          <span>•</span>
-                          <span>{selectedCell.slot.location}</span>
-                        </>
-                      )}
-                    </p>
+
+              {/* ── Header: Title & Compact Metadata (Left) · Weekly Plan Dropdown + Save + Close (Right) ── */}
+              <div className="px-4 sm:px-5 py-3.5 bg-white border-b border-slate-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 shrink-0">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="text-base font-extrabold tracking-tight text-slate-900 leading-tight truncate">
+                      Attendance — {selectedCell.slot.course}
+                    </h3>
+                    <SubjectKindBadgePill kind={resolveSubjectKindBadge(selectedCell.slot.course, selectedCell.slot, subjectsList)} className="text-xs font-black" />
+                    {(isPastDay || hasSessionAttendance) && (
+                      <Badge variant="warning" className="text-xs font-bold px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 border border-amber-200 uppercase tracking-wider">
+                        {hasSessionAttendance ? "Submitted · Locked" : "View Only"}
+                      </Badge>
+                    )}
+                    {!isPastDay && hasCMApproval && (
+                      <Badge variant="success" className="text-xs font-bold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 border border-emerald-200 uppercase tracking-wider">
+                        CM Approved
+                      </Badge>
+                    )}
+                    {!attendanceLockEnabled && (
+                      <Badge variant="success" className="text-xs font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 inline-flex items-center gap-1" title="Attendance Marking Lock is currently disabled by Administrator. Retroactive and past period marking is open.">
+                        <Unlock className="w-3 h-3" /> Lock Off
+                      </Badge>
+                    )}
                   </div>
+                  <p className="text-xs text-slate-500 font-medium mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                    <span className="font-semibold text-slate-700">{deptShort || "Class"}</span>
+                    {yearStr && (
+                      <>
+                        <span className="text-slate-300">·</span>
+                        <span>{yearStr}</span>
+                      </>
+                    )}
+                    {sem && (
+                      <>
+                        <span className="text-slate-300">·</span>
+                        <span>{sem}</span>
+                      </>
+                    )}
+                    <span className="text-slate-300">·</span>
+                    <span>{selectedCell.dateFormatted}</span>
+                    <span className="text-slate-300">·</span>
+                    <span className="font-mono tabular-nums">{formatTimeLabel(selectedCell.time)}</span>
+                    {selectedCell.slot.location && (
+                      <>
+                        <span className="text-slate-300">·</span>
+                        <span>{selectedCell.slot.location}</span>
+                      </>
+                    )}
+                    {dayOrderLabel && (
+                      <>
+                        <span className="text-slate-300">·</span>
+                        <span className="font-semibold text-amber-800">{dayOrderLabel}</span>
+                      </>
+                    )}
+                    {dayTypeLabel && (
+                      <>
+                        <span className="text-slate-300">·</span>
+                        <span className="text-emerald-700 font-medium">{dayTypeLabel}</span>
+                      </>
+                    )}
+                    {sessionModeLabel && (
+                      <>
+                        <span className="text-slate-300">·</span>
+                        <span>{sessionModeLabel}</span>
+                      </>
+                    )}
+                    {dayConfigDetails?.notes && !isHoliday && (
+                      <>
+                        <span className="text-slate-300">·</span>
+                        <span className="truncate max-w-[180px]" title={dayConfigDetails.notes}>{dayConfigDetails.notes}</span>
+                      </>
+                    )}
+                  </p>
                 </div>
-                <button
-                  onClick={() => setIsAttendanceStudioOpen(false)}
-                  aria-label="Close attendance studio"
-                  className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
+
+                {/* Top-Right Actions: Weekly Plan Verification Dropdown + Close */}
+                <div className="flex items-center gap-2 shrink-0 flex-wrap sm:flex-nowrap justify-end">
+                  {showPlanVerification && (
+                    <div className="flex items-center gap-1.5 flex-1 sm:flex-initial min-w-0">
+                      <label htmlFor="weekly-plan-verification-select" className="sr-only">
+                        Weekly Plan Verification
+                      </label>
+                      <select
+                        id="weekly-plan-verification-select"
+                        aria-label="Weekly Plan Verification"
+                        value={planVerificationChoice || ""}
+                        disabled={attendanceIsReadOnly}
+                        onChange={(e) => setPlanVerificationChoice(e.target.value as "" | "as_planned" | "with_changes" | "not_conducted")}
+                        title={`Weekly Plan Verification — Week ${matchedPlannedTask.plan.week_number}`}
+                        className={`h-9 min-w-[172px] sm:min-w-[184px] flex-1 sm:flex-initial rounded-lg border px-2.5 pr-7 text-xs font-bold transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 disabled:opacity-50 disabled:cursor-not-allowed ${planSelectTone}`}
+                      >
+                        <option value="">Plan status…</option>
+                        <option value="as_planned">As Planned</option>
+                        <option value="with_changes">With Changes</option>
+                        <option value="not_conducted">Not Conducted</option>
+                      </select>
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => setIsAttendanceStudioOpen(false)}
+                    aria-label="Close attendance studio"
+                    className="h-9 w-9 inline-flex items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
 
-              {/* Lock Disabled by Admin Banner */}
-              {!attendanceLockEnabled && (
-                <div className="px-5 py-2 bg-emerald-50 border-b border-emerald-200 flex items-center gap-2 shrink-0 text-emerald-800 text-xs font-semibold">
-                  <Unlock className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                  <span>Attendance Marking Lock is currently disabled by Administrator. Retroactive and past period marking is open.</span>
-                </div>
-              )}
-
-              {/* Day Config Status Banner */}
-              {!isDayConfigSet && (
-                <div className="px-5 py-2.5 bg-amber-50 border-b border-amber-200 flex items-start gap-2.5 shrink-0">
-                  <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                  <div className="flex-1 min-w-0 flex items-start gap-3 flex-wrap">
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs font-bold text-amber-800">Day Order Not Configured</p>
-                      <p className="text-[11px] text-amber-700 font-medium mt-0.5">
-                        The CM has not set a day order or day type for <span className="font-bold">{selectedCell.dateFormatted}</span>. Attendance cannot be saved until the CM configures this date in the Daily Schedule.
-                      </p>
-                    </div>
-                    {(() => {
-                      const isRemindCooldown = Boolean(selectedCell?.dateStr && lastRemindedCmAt[selectedCell.dateStr] && (Date.now() - (lastRemindedCmAt[selectedCell.dateStr] || 0) < 60000));
-                      return (
-                        <button
-                          type="button"
-                          onClick={() => handleRemindCm(selectedCell.dateStr, selectedCell.dateFormatted)}
-                          disabled={isRemindingCm || isRemindCooldown}
-                          className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-extrabold shadow-xs transition-all disabled:cursor-not-allowed ${
-                            isRemindCooldown
-                              ? "bg-emerald-600/90 text-white border border-emerald-700/40 cursor-default opacity-90"
-                              : "bg-amber-600 hover:bg-amber-700 active:bg-amber-800 text-white border border-amber-700/40 disabled:opacity-60"
-                          }`}
-                        >
-                          {isRemindingCm ? (
-                            <>
-                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                              Reminding…
-                            </>
-                          ) : isRemindCooldown ? (
-                            <>
-                              <Check className="w-3.5 h-3.5 text-emerald-100" />
-                              Reminded
-                            </>
-                          ) : (
-                            <>
-                              <BellRing className="w-3.5 h-3.5" />
-                              Remind CM
-                            </>
-                          )}
-                        </button>
-                      );
-                    })()}
-                  </div>
-                </div>
-              )}
-
-              {/* Weekly Plan Status Banner */}
-              {isRegularOwnSession && !hasVerifiedWeeklyPlan && (
-                <div className="px-5 py-2.5 bg-amber-50 border-b border-amber-200 flex items-start gap-2.5 shrink-0">
-                  <CalendarRange className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                  <div className="flex-1 min-w-0 flex items-center justify-between gap-3 flex-wrap">
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs font-bold text-amber-900">SME-Verified Weekly Teaching Plan Required</p>
-                      <p className="text-[11px] text-amber-700 font-medium mt-0.5">
-                        Attendance submission requires an approved Weekly Teaching Plan matching this subject and class. Author or check your plan to proceed.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsAttendanceStudioOpen(false);
-                        setIsModalOpen(false);
-                        setActiveTab("weekly_plan");
-                      }}
-                      className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-extrabold bg-amber-600 hover:bg-amber-700 text-white shadow-xs transition-all cursor-pointer"
-                    >
-                      <CalendarRange className="w-3.5 h-3.5" />
-                      <span>Open Weekly Teaching Plan</span>
-                      <ArrowRight className="w-3 h-3" />
-                    </button>
-                  </div>
-                </div>
-              )}
-              {isDayConfigSet && dayConfigDetails && dayConfigDetails.day_type === "holiday" && (
-                <div className="px-5 py-2.5 bg-rose-50 border-b border-rose-200 flex items-start gap-2.5 shrink-0">
-                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs font-bold text-rose-800">Holiday — Attendance Blocked</p>
-                    <p className="text-[11px] text-rose-700 font-medium mt-0.5">
-                      This date is marked as a <span className="font-bold">Holiday</span> by the CM. Attendance cannot be recorded.
-                      {dayConfigDetails.notes ? <span> Note: {dayConfigDetails.notes}</span> : null}
-                    </p>
-                  </div>
-                </div>
-              )}
-              {isDayConfigSet && dayConfigDetails && dayConfigDetails.day_type !== "holiday" && (
-                <div className="px-5 py-2 bg-amber-50 border-b border-amber-200 flex items-center gap-2 shrink-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 border border-amber-200 uppercase tracking-wider">
-                      {dayConfigDetails.day_order && dayConfigDetails.day_order !== "None" ? dayConfigDetails.day_order : "No Order"}
+              {/* ── Slim Weekly Plan Context Strip (replaces tall emerald banner) ── */}
+              {showPlanVerification && (
+                <div className="px-4 sm:px-5 py-2 bg-emerald-50/60 border-b border-emerald-100 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
+                    <CalendarRange className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                    <span className="font-mono tabular-nums text-xs font-bold text-emerald-800 bg-emerald-100 border border-emerald-200 px-1.5 py-0.5 rounded shrink-0">
+                      W{matchedPlannedTask.plan.week_number}
                     </span>
-                    <span className={`text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider border ${dayConfigDetails.day_type === "event" ? "bg-amber-50 text-amber-700 border-amber-200" :
-                        dayConfigDetails.day_type === "exam_day" ? "bg-amber-50 text-amber-800 border-amber-200" :
-                          "bg-emerald-50 text-emerald-700 border-emerald-200"
-                      }`}>
-                      {dayConfigDetails.day_type === "exam_day" ? "Exam Day" : dayConfigDetails.day_type === "event" ? "Campus Event" : "Working Day"}
-                    </span>
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 uppercase tracking-wider">
-                      {dayConfigDetails.session_mode || "Offline"}
-                    </span>
-                    {dayConfigDetails.notes ? (
-                      <span className="text-[11px] text-slate-500 font-medium truncate max-w-[220px]" title={dayConfigDetails.notes}>
-                        {dayConfigDetails.notes}
+                    {matchedPlannedTask.plan.unit ? (
+                      <span className="text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded shrink-0 uppercase tracking-wide">
+                        {matchedPlannedTask.plan.unit}
                       </span>
                     ) : null}
-                  </div>
-                </div>
-              )}
-
-              {/* A matching verified plan is required before marking regular own classes. */}
-              {isRegularOwnSession && !matchedPlannedTask && (
-                <div className="px-5 py-2.5 bg-amber-50 border-b border-amber-200 flex items-start gap-2.5 shrink-0">
-                  <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                  <div className="text-xs text-amber-900">
-                    <p className="font-bold">{weeklyPlansLoaded ? "Attendance is locked until the weekly plan is SME-verified." : "Checking for an SME-verified weekly plan…"}</p>
-                    {weeklyPlansLoaded && <p className="text-[11px] mt-0.5">A verified plan must match this subject, class, date, and period.</p>}
-                  </div>
-                </div>
-              )}
-              {hasSessionAttendance && (
-                <div className="px-5 py-2.5 bg-slate-100 border-b border-slate-200 flex items-start gap-2.5 shrink-0">
-                  <Lock className="w-4 h-4 text-slate-600 shrink-0 mt-0.5" />
-                  <p className="text-xs text-slate-700"><strong>Attendance submitted and locked.</strong> Contact the Campus Manager (CM) if a correction is required.</p>
-                </div>
-              )}
-              {/* ── Weekly Plan Verification Panel ── */}
-              {matchedPlannedTask && selectedCell.type !== "covering" && (
-                <div className="px-5 py-2.5 bg-emerald-50/60 border-b border-emerald-100 flex items-start gap-2.5 shrink-0">
-                  <CalendarRange className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <p className="text-xs font-bold text-emerald-900">Weekly Plan Verification — Week {matchedPlannedTask.plan.week_number}</p>
-                      <span className="text-[9px] font-black px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200 uppercase tracking-wider">
-                        Verified Plan
-                      </span>
-                      {matchedPlannedTask.plan.unit ? (
-                        <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 uppercase tracking-wider">
-                          {matchedPlannedTask.plan.unit}
-                        </span>
+                    <p
+                      className="text-xs font-semibold text-emerald-900 truncate min-w-0"
+                      title={`${String(matchedPlannedTask.task.topic)}${matchedPlannedTask.task.objectives ? ` — ${String(matchedPlannedTask.task.objectives)}` : ""}`}
+                    >
+                      {String(matchedPlannedTask.task.topic)}
+                      {matchedPlannedTask.task.objectives ? (
+                        <span className="text-emerald-700/80 font-medium"> — {String(matchedPlannedTask.task.objectives)}</span>
                       ) : null}
-                    </div>
-                    <p className="text-[11px] text-emerald-800 font-semibold mt-0.5 leading-relaxed">
-                      Planned: {String(matchedPlannedTask.task.topic)}
-                      {matchedPlannedTask.task.objectives ? <span className="text-emerald-700/80 font-medium"> — {String(matchedPlannedTask.task.objectives)}</span> : null}
                     </p>
-                    <div className="flex items-center gap-1.5 flex-wrap mt-1.5">
-                      {([
-                        ["as_planned", "Conducted as Planned"],
-                        ["with_changes", "Conducted with Changes"],
-                        ["not_conducted", "Not Conducted"]
-                      ] as const).map(([val, label]) => (
-                        <button
-                          key={val}
-                          type="button"
-                          disabled={attendanceIsReadOnly}
-                          onClick={() => setPlanVerificationChoice(val)}
-                          className={`px-2.5 py-1 rounded-lg text-[10.5px] font-bold transition-all cursor-pointer border disabled:opacity-50 disabled:cursor-not-allowed ${planVerificationChoice === val
-                              ? val === "not_conducted"
-                                ? "bg-rose-600 border-rose-600 text-white shadow-xs"
-                                : "bg-emerald-600 border-emerald-600 text-white shadow-xs"
-                              : "bg-white border-emerald-200 text-emerald-800 hover:bg-emerald-100"
-                            }`}
-                        >
-                          {label}
-                        </button>
-                      ))}
-                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
                     {planVerificationChoice === "with_changes" && (
                       <input
                         type="text"
+                        aria-label="Actual topic conducted"
                         value={planActualTopic}
+                        disabled={attendanceIsReadOnly}
                         onChange={(e) => setPlanActualTopic(e.target.value)}
                         placeholder="Actual topic conducted…"
-                        className="mt-1.5 w-full max-w-md px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-white text-[11px] font-semibold text-slate-800 focus:outline-none focus:border-emerald-500"
+                        className="flex-1 sm:flex-initial sm:w-64 h-8 px-2.5 rounded-lg border border-amber-300 bg-white text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-amber-500 disabled:opacity-60"
                       />
                     )}
                     {planVerificationChoice !== "not_conducted" && matchedPlannedTask.task.materialUrl ? (
@@ -1402,74 +1356,148 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
                         href={String(matchedPlannedTask.task.materialUrl)}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 mt-1 text-[10.5px] font-bold text-emerald-700 underline hover:text-emerald-900"
+                        className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 hover:text-emerald-900 underline shrink-0 whitespace-nowrap"
                       >
-                        Planned Material <ExternalLink className="w-3 h-3" />
+                        Material <ExternalLink className="w-3 h-3" />
                       </a>
                     ) : null}
                   </div>
                 </div>
               )}
-              {!matchedPlannedTask && weeklyPlansLoaded && selectedCell.type !== "covering" && !isPastDay && !hasSessionAttendance && (
-                <div className="px-5 py-1.5 bg-slate-50/60 border-b border-slate-100 flex items-center gap-2 shrink-0">
-                  <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">No approved Weekly Plan match for this period</span>
-                </div>
-              )}
 
-              {/* Minimal Top Toolbar: Clean Segmented Filter & Search */}
-              <div className="px-5 py-2.5 bg-slate-50/70 border-b border-slate-200 flex flex-col md:flex-row items-center justify-between gap-3 shrink-0">
-                {/* Segmented Filter Pills */}
-                <div className="flex items-center bg-slate-200/60 p-1 rounded-xl border border-slate-200">
+              {/* ── Actionable Alert Strip (only when an action button is needed) ── */}
+              {!isHoliday && !isDayConfigSet ? (
+                <div className="px-4 sm:px-5 py-2.5 bg-amber-50 border-b border-amber-200 flex items-center justify-between gap-3 flex-wrap shrink-0">
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
+                    <AlertCircle className="w-4 h-4 text-amber-700 shrink-0" />
+                    <p className="text-xs text-amber-800 font-medium">
+                      <span className="font-bold">Day Order Not Configured</span> for {selectedCell.dateFormatted}. Attendance cannot be saved until the CM sets the day schedule.
+                    </p>
+                  </div>
+                  {(() => {
+                    const isRemindCooldown = Boolean(selectedCell?.dateStr && lastRemindedCmAt[selectedCell.dateStr] && (Date.now() - (lastRemindedCmAt[selectedCell.dateStr] || 0) < 60000));
+                    return (
+                      <button
+                        type="button"
+                        onClick={() => handleRemindCm(selectedCell.dateStr, selectedCell.dateFormatted)}
+                        disabled={isRemindingCm || isRemindCooldown}
+                        className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition disabled:cursor-not-allowed cursor-pointer ${
+                          isRemindCooldown
+                            ? "bg-emerald-600 text-white opacity-90"
+                            : "bg-amber-600 hover:bg-amber-700 text-white disabled:opacity-60"
+                        }`}
+                      >
+                        {isRemindingCm ? (
+                          <>
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            Reminding…
+                          </>
+                        ) : isRemindCooldown ? (
+                          <>
+                            <Check className="w-3.5 h-3.5" />
+                            Reminded
+                          </>
+                        ) : (
+                          <>
+                            <BellRing className="w-3.5 h-3.5" />
+                            Remind CM
+                          </>
+                        )}
+                      </button>
+                    );
+                  })()}
+                </div>
+              ) : !isHoliday && isRegularOwnSession && !hasVerifiedWeeklyPlan ? (
+                <div className="px-4 sm:px-5 py-2.5 bg-amber-50 border-b border-amber-200 flex items-center justify-between gap-3 flex-wrap shrink-0">
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
+                    <CalendarRange className="w-4 h-4 text-amber-700 shrink-0" />
+                    <p className="text-xs text-amber-900 font-medium">
+                      <span className="font-bold">
+                        {weeklyPlansLoaded ? "SME-Verified Weekly Plan Required." : "Checking for an SME-verified weekly plan…"}
+                      </span>
+                      {weeklyPlansLoaded ? " A verified plan must match this subject, class, date, and period." : ""}
+                    </p>
+                  </div>
                   <button
                     type="button"
-                    onClick={() => setAttendanceFilterStatus("all")}
-                    className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${attendanceFilterStatus === "all" ? "bg-white text-slate-900 shadow-xs font-bold" : "text-slate-600 hover:text-slate-900"
-                      }`}
+                    onClick={() => {
+                      setIsAttendanceStudioOpen(false);
+                      setIsModalOpen(false);
+                      setActiveTab("weekly_plan");
+                    }}
+                    className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white transition cursor-pointer"
                   >
-                    All ({classStudents.length})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setAttendanceFilterStatus("present")}
-                    className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${attendanceFilterStatus === "present" ? "bg-white text-slate-900 shadow-xs font-bold" : "text-slate-600 hover:text-slate-900"
-                      }`}
-                  >
-                    Present ({presentCount})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setAttendanceFilterStatus("absent")}
-                    className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${attendanceFilterStatus === "absent" ? "bg-white text-slate-900 shadow-xs font-bold" : "text-slate-600 hover:text-slate-900"
-                      }`}
-                  >
-                    Absent ({absentCount})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setAttendanceFilterStatus("od")}
-                    className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${attendanceFilterStatus === "od" ? "bg-white text-slate-900 shadow-xs font-bold" : "text-slate-600 hover:text-slate-900"
-                      }`}
-                  >
-                    OD ({odCount})
+                    <CalendarRange className="w-3.5 h-3.5" />
+                    <span>Open Weekly Plan</span>
+                    <ArrowRight className="w-3 h-3" />
                   </button>
                 </div>
+              ) : null}
 
-                {/* Search & Actions */}
-                <div className="flex items-center gap-2 w-full md:w-auto">
-                  <div className="relative flex-1 md:w-56">
-                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" />
+              {/* ── Combined Status & Roster Toolbar (no empty banner strip) ── */}
+              <div className={`px-4 sm:px-5 py-2.5 border-b flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 shrink-0 ${
+                isHoliday
+                  ? "bg-rose-50/70 border-rose-200"
+                  : hasSessionAttendance
+                    ? "bg-slate-100/80 border-slate-200"
+                    : "bg-slate-50/70 border-slate-200"
+              }`}>
+                <div className="flex items-center gap-2.5 flex-wrap min-w-0 flex-1">
+                  {isHoliday ? (
+                    <div className="flex items-center gap-2 min-w-0 text-xs text-rose-800 font-medium">
+                      <AlertCircle className="w-4 h-4 text-rose-700 shrink-0" />
+                      <span>
+                        <strong className="font-bold">Holiday — Attendance Blocked.</strong> Marked as Holiday by CM.
+                        {dayConfigDetails?.notes ? <span> Note: {dayConfigDetails.notes}</span> : null}
+                      </span>
+                    </div>
+                  ) : hasSessionAttendance ? (
+                    <div className="flex items-center gap-2 min-w-0 text-xs text-slate-700">
+                      <Lock className="w-3.5 h-3.5 text-slate-600 shrink-0" />
+                      <span>
+                        <strong className="font-bold text-slate-800">Attendance submitted and locked.</strong> Contact CM if a correction is required.
+                      </span>
+                    </div>
+                  ) : !matchedPlannedTask && weeklyPlansLoaded && selectedCell.type !== "covering" && !isPastDay ? (
+                    <span className="text-xs font-medium text-slate-500">
+                      No approved Weekly Plan match for this period
+                    </span>
+                  ) : null}
+                </div>
+
+                <div className="flex items-center gap-2 w-full lg:w-auto flex-wrap sm:flex-nowrap shrink-0">
+                  <div className="shrink-0">
+                    <label htmlFor="attendance-status-filter" className="sr-only">
+                      Filter students by attendance status
+                    </label>
+                    <select
+                      id="attendance-status-filter"
+                      aria-label="Filter students by attendance status"
+                      value={attendanceFilterStatus}
+                      onChange={(e) => setAttendanceFilterStatus(e.target.value as "all" | "present" | "absent" | "od")}
+                      className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 pr-7 text-xs font-semibold tabular-nums text-slate-800 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 hover:border-slate-300 transition"
+                    >
+                      <option value="all">All ({classStudents.length})</option>
+                      <option value="present">Present ({presentCount})</option>
+                      <option value="absent">Absent ({absentCount})</option>
+                      <option value="od">OD ({odCount})</option>
+                    </select>
+                  </div>
+
+                  <div className="relative flex-1 sm:w-56 md:w-60 min-w-[160px]">
+                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       type="text"
                       placeholder="Search student or roll..."
                       value={attendanceSearchTerm}
                       onChange={(e) => setAttendanceSearchTerm(e.target.value)}
-                      className="w-full bg-white border border-slate-200 rounded-lg pl-8 pr-7 py-1 text-xs text-slate-800 focus:outline-none focus:border-slate-400 font-semibold"
+                      className="w-full h-8 bg-white border border-slate-200 rounded-lg pl-8 pr-7 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-slate-400 font-medium"
                     />
                     {attendanceSearchTerm && (
                       <button
                         type="button"
                         onClick={() => setAttendanceSearchTerm("")}
-                        className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 rounded cursor-pointer"
+                        className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-0.5 rounded cursor-pointer"
                         title="Clear search"
                         aria-label="Clear search"
                       >
@@ -1482,21 +1510,21 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
                       <button
                         type="button"
                         onClick={() => handleMarkAll("present")}
-                        className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs transition-colors cursor-pointer whitespace-nowrap shadow-2xs"
+                        className="h-8 px-2.5 rounded-lg bg-white hover:bg-emerald-50 text-emerald-700 border border-slate-200 hover:border-emerald-200 font-semibold text-xs transition-colors cursor-pointer whitespace-nowrap"
                       >
                         All Present
                       </button>
                       <button
                         type="button"
                         onClick={() => handleMarkAll("absent")}
-                        className="px-2.5 py-1 rounded-lg bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 font-semibold text-xs transition-colors cursor-pointer whitespace-nowrap"
+                        className="h-8 px-2.5 rounded-lg bg-white hover:bg-rose-50 text-rose-700 border border-slate-200 hover:border-rose-200 font-semibold text-xs transition-colors cursor-pointer whitespace-nowrap"
                       >
                         All Absent
                       </button>
                       <button
                         type="button"
                         onClick={() => setLocalAttendance(originalAttendance)}
-                        className="px-2 py-1 text-slate-500 hover:text-slate-800 font-semibold text-xs cursor-pointer"
+                        className="h-8 px-2 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-200/60 font-semibold text-xs transition-colors cursor-pointer whitespace-nowrap"
                       >
                         Reset
                       </button>
@@ -1506,22 +1534,44 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
               </div>
 
               {formError && (
-                <div className="p-3 mx-4 mt-3 bg-red-50 border border-red-200 rounded-xl flex items-start gap-2 text-xs text-red-600 shrink-0" role="alert">
+                <div className="p-3 mx-4 mt-3 bg-rose-50 border border-rose-200 rounded-xl flex items-start gap-2 text-xs text-rose-700 shrink-0" role="alert">
                   <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
                   <span>{formError} <span className="font-semibold">Check the fields above, fix anything missing, then try again.</span></span>
                 </div>
               )}
 
-              {/* Roster Cards Grid - Clean Neutral Cards */}
-              <div className="flex-1 overflow-y-auto p-4 bg-slate-50/40">
-                {filteredStudents.length === 0 ? (
-                  <div className="py-16 text-center text-slate-400 text-xs font-medium">
-                    No students match your search or filter.
+              {/* ── Roster Cards Grid ── */}
+              <div className="flex-1 min-h-0 overflow-y-auto p-4 bg-slate-50/40">
+                {classStudents.length === 0 ? (
+                  <div className="py-16 text-center space-y-1">
+                    <p className="text-sm font-semibold text-slate-700">No students enrolled in this class yet</p>
+                    <p className="text-xs text-slate-500">Once students are assigned to {deptShort || "this class"}, they will appear here for attendance marking.</p>
+                  </div>
+                ) : displayedStudents.length === 0 ? (
+                  <div className="py-16 text-center space-y-2.5">
+                    <p className="text-xs font-semibold text-slate-600">No students match your search or filter.</p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAttendanceSearchTerm("");
+                        setAttendanceFilterStatus("all");
+                      }}
+                      className="inline-flex items-center px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer transition-colors"
+                    >
+                      Clear filters
+                    </button>
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                    {filteredStudents.map((st, idx) => {
+                    {displayedStudents.map((st, idx) => {
                       const status = localAttendance[st.id] || "present";
+                      const studentCode = (st as any).register_number || (st as any).roll_number || st.id;
+                      const rowTint =
+                        status === "absent"
+                          ? "bg-rose-50/70 border-rose-200 hover:border-rose-300"
+                          : status === "od"
+                            ? "bg-amber-50/70 border-amber-200 hover:border-amber-300"
+                            : "bg-white border-slate-200 hover:border-slate-300";
                       return (
                         <div
                           key={st.id}
@@ -1529,8 +1579,8 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
                           tabIndex={attendanceIsReadOnly ? undefined : 0}
                           aria-disabled={attendanceIsReadOnly || undefined}
                           aria-label={attendanceIsReadOnly
-                            ? `${st.name} (${st.id}) — marked ${status}, attendance is locked`
-                            : `${st.name} (${st.id}) — marked ${status}. Press Enter or Space to change status.`}
+                            ? `${st.name} (${studentCode}) — marked ${status}, attendance is locked`
+                            : `${st.name} (${studentCode}) — marked ${status}. Press Enter or Space to change status.`}
                           onKeyDown={(e) => {
                             // Inner Present/Absent/OD buttons keep their own Space/Enter handling.
                             if (e.target !== e.currentTarget) return;
@@ -1540,27 +1590,27 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
                             }
                           }}
                           onClick={() => handleToggleStudent(st.id)}
-                          className={`px-3.5 py-2.5 rounded-xl border border-slate-200 hover:border-slate-300 bg-white transition-all flex items-center justify-between gap-3 select-none shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-1 ${attendanceIsReadOnly ? "cursor-not-allowed opacity-80" : "cursor-pointer"}`}
+                          className={`px-3.5 py-2.5 rounded-xl border transition flex items-center justify-between gap-3 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-1 ${rowTint} ${attendanceIsReadOnly ? "cursor-not-allowed opacity-80" : "cursor-pointer"}`}
                         >
                           <div className="flex items-center gap-3 min-w-0">
-                            <span className="w-6 h-6 rounded-md bg-slate-100 text-slate-600 font-mono text-[10px] font-bold flex items-center justify-center shrink-0">
+                            <span className="w-6 h-6 rounded-md bg-slate-100 text-slate-600 font-mono tabular-nums text-xs font-bold flex items-center justify-center shrink-0">
                               {idx + 1}
                             </span>
                             <div className="min-w-0">
-                              <p className="font-semibold text-xs text-slate-900 truncate">{st.name}</p>
-                              <p className="font-mono tabular-nums text-xs font-bold text-slate-600 mt-0.5">{st.id}</p>
+                              <p className="text-sm font-bold text-slate-900 leading-tight truncate">{st.name}</p>
+                              <p className="font-mono tabular-nums text-xs font-medium text-slate-500 mt-0.5 truncate">{studentCode}</p>
                             </div>
                           </div>
 
-                          {/* 3 Status Switcher Pill */}
-                          <div className="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200/70 shrink-0" onClick={(e) => e.stopPropagation()}>
+                          {/* 3-State Status Switcher Pill */}
+                          <div className="flex items-center bg-slate-100/90 p-0.5 rounded-lg border border-slate-200/70 shrink-0" onClick={(e) => e.stopPropagation()}>
                             <button
                               type="button"
                               disabled={attendanceIsReadOnly}
                               onClick={() => setStudentStatus(st.id, "present")}
-                              className={`px-3.5 py-2 sm:px-2.5 sm:py-1 min-h-[44px] sm:min-h-[32px] rounded-md text-xs transition-all cursor-pointer ${status === "present"
-                                ? "bg-emerald-600 text-white font-bold shadow-xs"
-                                : "text-slate-500 hover:text-slate-900 font-medium"
+                              className={`px-3 py-2 sm:px-2.5 sm:py-1 min-h-[44px] sm:min-h-[30px] rounded-md text-xs transition cursor-pointer ${status === "present"
+                                ? "bg-emerald-600 text-white font-bold"
+                                : "text-slate-600 hover:text-slate-900 font-medium"
                                 }`}
                             >
                               Present
@@ -1569,9 +1619,9 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
                               type="button"
                               disabled={attendanceIsReadOnly}
                               onClick={() => setStudentStatus(st.id, "absent")}
-                              className={`px-3.5 py-2 sm:px-2.5 sm:py-1 min-h-[44px] sm:min-h-[32px] rounded-md text-xs transition-all cursor-pointer ${status === "absent"
-                                ? "bg-rose-600 text-white font-bold shadow-xs"
-                                : "text-slate-500 hover:text-rose-700 font-medium"
+                              className={`px-3 py-2 sm:px-2.5 sm:py-1 min-h-[44px] sm:min-h-[30px] rounded-md text-xs transition cursor-pointer ${status === "absent"
+                                ? "bg-rose-600 text-white font-bold"
+                                : "text-slate-600 hover:text-rose-700 font-medium"
                                 }`}
                             >
                               Absent
@@ -1580,9 +1630,9 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
                               type="button"
                               disabled={attendanceIsReadOnly}
                               onClick={() => setStudentStatus(st.id, "od")}
-                              className={`px-3.5 py-2 sm:px-2.5 sm:py-1 min-h-[44px] sm:min-h-[32px] rounded-md text-xs transition-all cursor-pointer ${status === "od"
-                                ? "bg-amber-600 text-white font-bold shadow-xs"
-                                : "text-slate-500 hover:text-amber-700 font-medium"
+                              className={`px-3 py-2 sm:px-2.5 sm:py-1 min-h-[44px] sm:min-h-[30px] rounded-md text-xs transition cursor-pointer ${status === "od"
+                                ? "bg-amber-600 text-white font-bold"
+                                : "text-slate-600 hover:text-amber-700 font-medium"
                                 }`}
                             >
                               OD
@@ -1595,46 +1645,55 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
                 )}
               </div>
 
-              {/* Studio Bottom Footer */}
-              <div className="px-3.5 sm:px-5 py-3.5 bg-white border-t border-slate-200 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 shrink-0">
+              {/* ── Studio Bottom Footer ── */}
+              <div className="px-4 sm:px-5 py-3 bg-white border-t border-slate-200 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 shrink-0">
                 <button
                   type="button"
                   onClick={() => {
                     setIsAttendanceStudioOpen(false);
                     setIsModalOpen(true);
                   }}
-                  className="px-3.5 py-2 min-h-[40px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition-colors cursor-pointer flex items-center gap-1"
+                  className="px-3 py-2 min-h-[40px] rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition-colors cursor-pointer inline-flex items-center gap-1"
                 >
                   <ChevronLeft className="w-4 h-4" /> Back to Options
                 </button>
+
+                <p className="hidden md:flex items-center gap-2 text-xs font-semibold tabular-nums text-slate-600">
+                  <span className="text-emerald-700">{presentCount} Present</span>
+                  <span className="text-slate-300">·</span>
+                  <span className="text-rose-700">{absentCount} Absent</span>
+                  <span className="text-slate-300">·</span>
+                  <span className="text-amber-700">{odCount} OD</span>
+                </p>
 
                 <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
                   <button
                     type="button"
                     onClick={() => setIsAttendanceStudioOpen(false)}
-                    className="px-4 py-2 min-h-[40px] rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-xs transition-colors cursor-pointer"
+                    className="px-3.5 py-2 min-h-[40px] rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-xs transition-colors cursor-pointer"
                   >
                     Cancel
                   </button>
-                  <button
+                  <Button
                     type="button"
+                    variant="brand"
+                    className="px-4 py-2 min-h-[40px] rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition inline-flex items-center justify-center gap-1.5 disabled:opacity-60 disabled:cursor-not-allowed flex-1 sm:flex-initial border-0 tabular-nums"
                     onClick={handleSaveAttendance}
-                    disabled={isSubmittingAttendance || attendanceIsReadOnly || !hasVerifiedWeeklyPlan || (isRegularOwnSession && !weeklyPlansLoaded) || !isDayConfigSet || (isDayConfigSet && dayConfigDetails?.day_type === "holiday")}
-                    className="px-5 py-2 min-h-[44px] rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-sm transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed flex-1 sm:flex-initial"
-                    title={hasSessionAttendance ? "Attendance has already been submitted for this period" : !hasVerifiedWeeklyPlan ? "A matching SME-verified weekly plan is required" : !isDayConfigSet ? "CM must configure day order for this date first" : (dayConfigDetails?.day_type === "holiday" ? "Attendance cannot be marked on a holiday" : undefined)}
+                    disabled={saveDisabled}
+                    title={saveDisabledTitle}
                   >
                     {isSubmittingAttendance ? (
                       <>
-                        <Loader2 className="w-4 h-4 animate-spin text-white" />
-                        <span>Saving Attendance...</span>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin text-white" />
+                        <span>Saving Attendance…</span>
                       </>
                     ) : (
                       <>
-                        <Check className="w-4 h-4" />
-                        <span>Save &amp; Submit Attendance ({classStudents.length} Students)</span>
+                        <Check className="w-3.5 h-3.5" />
+                        <span>Save &amp; Submit Attendance ({classStudents.length})</span>
                       </>
                     )}
-                  </button>
+                  </Button>
                 </div>
               </div>
             </Dialog>
@@ -1706,17 +1765,17 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
               }}
               ariaLabel="Request edit permission for locked attendance"
               overlayClassName="bg-slate-950/60 backdrop-blur-sm p-4"
-              panelClassName="max-w-lg bg-white rounded-2xl border-slate-200 p-6 space-y-0 flex flex-col overflow-hidden max-h-[90vh]"
+              panelClassName="max-w-lg bg-white rounded-2xl border border-slate-200 shadow-card p-6 space-y-0 flex flex-col overflow-hidden max-h-[90vh]"
             >
               {/* Header */}
               <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-4">
                 <div>
-                  <h3 className="text-lg font-bold text-slate-900 leading-tight flex items-center gap-2">
-                    <AlertCircle className="w-5 h-5 text-amber-600" />
+                  <h3 className="text-base font-extrabold tracking-tight text-slate-900 leading-tight flex items-center gap-2">
+                    <AlertCircle className="w-5 h-5 text-amber-700 shrink-0" />
                     Request Edit Permission
                   </h3>
                   <p className="text-xs text-slate-500 font-medium mt-1">
-                    This attendance record is locked. Request Campus Manager (CM) approval to edit.
+                    This attendance record is locked. Request CM approval to edit.
                   </p>
                 </div>
                 <button
@@ -1726,7 +1785,7 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
                     setFormError("");
                   }}
                   aria-label="Close edit permission request"
-                  className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+                  className="p-1.5 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -1735,8 +1794,11 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
               {/* Session Details Card */}
               <div className="p-4 bg-slate-50 border border-slate-100 rounded-xl mb-4 space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-bold text-slate-900 truncate">{selectedCell.slot.course}</span>
-                  <span className="text-[11px] font-semibold px-2 py-1 rounded-md bg-amber-100 text-amber-700 shrink-0">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="text-sm font-bold text-slate-900 truncate">{selectedCell.slot.course}</span>
+                    <SubjectKindBadgePill kind={resolveSubjectKindBadge(selectedCell.slot.course, selectedCell.slot, subjectsList)} />
+                  </div>
+                  <span className="text-xs font-semibold px-2 py-1 rounded-md bg-amber-100 text-amber-700 shrink-0">
                     {deptShort || "Class"}
                   </span>
                 </div>
@@ -1764,21 +1826,21 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
 
               {/* Info Banner */}
               <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl mb-4 flex items-start gap-2">
-                <AlertCircle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+                <AlertCircle className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" />
                 <div className="text-xs text-amber-900">
                   <p className="font-bold mb-1">Attendance window has expired</p>
                   <p className="text-amber-700">
-                    This session is past the standard edit window. Your request will be sent to the Campus Manager (CM) for approval.
+                    This session is past the standard edit window. Your request will be sent to CM for approval.
                   </p>
                 </div>
               </div>
 
               {isCellAlreadyPending && (
                 <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-2 text-xs text-amber-900 mb-4">
-                  <Clock className="h-4 w-4 text-amber-600 shrink-0 mt-0.5 animate-pulse" />
+                  <Clock className="h-4 w-4 text-amber-700 shrink-0 mt-0.5 animate-pulse" />
                   <div>
                     <p className="font-bold">Request Already Submitted</p>
-                    <p className="text-amber-800 text-[11px] mt-0.5">
+                    <p className="text-amber-800 text-xs mt-0.5">
                       A request for this period is already awaiting Campus Manager review. Repeated or duplicate requests are not permitted.
                     </p>
                   </div>
@@ -1786,17 +1848,17 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
               )}
 
               {formError && (
-                <div className="p-3 bg-red-50 border border-red-200 rounded-xl flex items-start gap-2 text-xs text-red-600 mb-4" role="alert">
+                <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl flex items-start gap-2 text-xs text-rose-700 mb-4" role="alert">
                   <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
                   <span>{formError} <span className="font-semibold">Check the fields above, fix anything missing, then try again.</span></span>
                 </div>
               )}
 
               {/* Form */}
-              <form onSubmit={handleSubmitCamRequest} className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain">
+              <form onSubmit={handleSubmitCamRequest} className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-auto">
                 <div className="space-y-2">
                   <label className="text-xs font-bold text-slate-700 block">
-                    Reason for Edit Request <span className="text-red-500">*</span>
+                    Reason for Edit Request <span className="text-rose-600">*</span>
                   </label>
                   <textarea
                     rows={4}
@@ -1804,11 +1866,11 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
                     value={camRequestReason}
                     onChange={(e) => setCamRequestReason(e.target.value)}
                     disabled={isCellAlreadyPending}
-                    className="w-full bg-white border border-slate-200 rounded-xl p-3 text-xs text-slate-800 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 focus:ring-2 focus:ring-amber-200 disabled:opacity-60 disabled:bg-slate-50"
+                    className="w-full bg-white border border-slate-200 rounded-xl p-3 text-xs text-slate-800 focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/15 disabled:opacity-60 disabled:bg-slate-50 disabled:cursor-not-allowed"
                     required
                     aria-label="Reason for Edit Request"
                   />
-                  <p className="text-[11px] text-slate-400 font-medium">
+                  <p className="text-xs text-slate-500 font-medium">
                     Provide a clear justification for why this attendance record needs to be modified after the deadline.
                   </p>
                 </div>
@@ -1826,23 +1888,10 @@ export const AttendanceStudio: React.FC<AttendanceStudioProps> = ({
                   >
                     Cancel
                   </button>
-                  <button
-                    type="submit"
-                    disabled={swapSubmitting || isCellAlreadyPending || !camRequestReason.trim()}
-                    className="flex-1 bg-zinc-900 hover:bg-zinc-800 text-white border border-white/10 font-bold py-2.5 rounded-xl text-xs shadow-sm transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    {swapSubmitting ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        <span>Submitting...</span>
-                      </>
-                    ) : (
-                      <>
-                        <Send className="w-4 h-4" />
-                        <span>Submit Request to CM</span>
-                      </>
-                    )}
-                  </button>
+                  <LoadingButton type="submit" isLoading={swapSubmitting} loadingText="Submitting..." variant="brand" className="flex-1 bg-slate-900 hover:bg-slate-800 text-white border border-white/10 font-bold py-2.5 rounded-xl text-xs shadow-sm transition flex items-center justify-center gap-2 h-auto" disabled={isCellAlreadyPending || !camRequestReason.trim()}>
+                    <Send className="w-4 h-4" />
+                    <span>Submit Request to CM</span>
+                  </LoadingButton>
                 </div>
               </form>
             </Dialog>

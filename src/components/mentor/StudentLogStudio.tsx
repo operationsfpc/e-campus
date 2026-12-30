@@ -1,6 +1,11 @@
 "use client";
 
 import React, { useState, useMemo, useEffect } from "react";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import {
   Award,
   BookOpen,
@@ -177,7 +182,7 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
     e.preventDefault();
     const errors: Record<string, string> = {};
     if (!selectedStudent) {
-      errors.student = "Select a student from the list on the left first — pick a name, or use the 360° Directory to choose one.";
+      errors.student = "Select a student from the list on the left first — pick a name, or open All students to choose one.";
     }
     if (!logTitle.trim()) {
       errors.title = "Give this log a short title (for example: Unit 3 assessment, hackathon win, or repeated absence).";
@@ -274,19 +279,19 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
       {viewMode === "directory" ? (
         <div className="space-y-6 animate-in fade-in duration-200">
           {/* Top Header Card */}
-          <div className="bg-gradient-to-r from-slate-900 via-zinc-900 to-amber-950 text-white p-6 rounded-3xl shadow-xl flex flex-wrap items-center justify-between gap-4 border border-amber-500/20">
+          <Card className="bg-white border border-slate-100 p-6 rounded-2xl shadow-card flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
-              <div className="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0 shadow-inner">
+              <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-700 shrink-0">
                 <Users className="w-6 h-6" />
               </div>
               <div>
                 <div className="flex items-center gap-2.5 flex-wrap">
-                  <h2 className="text-xl font-black tracking-tight">Student 360° Directory & Profile Hub</h2>
-                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 font-mono">
+                  <h2 className="text-xl font-semibold tracking-tight text-slate-900">Students</h2>
+                  <Badge variant="warning" className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 font-mono">
                     {filteredStudents.length} Students
-                  </span>
+                  </Badge>
                 </div>
-                <p className="text-xs text-slate-300 font-medium mt-1">
+                <p className="text-xs text-slate-500 font-medium mt-1">
                   Full student roster, academic tracking, exam marks, achievements, and multi-role observation logs.
                 </p>
               </div>
@@ -296,16 +301,16 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
               <button
                 type="button"
                 onClick={() => setViewMode("studio")}
-                className="px-4 py-2.5 rounded-xl text-xs font-black bg-amber-500 hover:bg-amber-400 text-slate-950 flex items-center gap-2 shadow-md transition-all hover:scale-102 cursor-pointer"
+                className="px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white flex items-center gap-2 shadow-card transition cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
-                <span>Log Observation (Open Studio)</span>
+                <span>Add observation</span>
               </button>
-              <div className="bg-white/10 backdrop-blur-md px-3.5 py-1.5 rounded-xl border border-white/10 text-xs font-bold">
-                <span className="text-amber-300 font-black">{recentLogs.length}</span> Total Logs Recorded
+              <div className="bg-slate-50 px-3.5 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700">
+                <span className="text-amber-700 font-black">{recentLogs.length}</span> Total Logs Recorded
               </div>
             </div>
-          </div>
+          </Card>
 
           {/* Filter & Search Bar */}
           <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
@@ -331,12 +336,12 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
 
             {/* Live Search */}
             <div className="relative flex-1 max-w-md w-full">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
               <input
                 type="text"
                 id="student-log-directory-search"
                 aria-label="Search students"
-                placeholder="Search student by name, roll no, reg no, dept, email..."
+                placeholder="Search students"
                 value={studentSearch}
                 onChange={(e) => setStudentSearch(e.target.value)}
                 className="w-full pl-10 pr-9 h-10 border border-slate-200 rounded-xl text-xs font-medium bg-slate-50 focus:bg-white outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
@@ -345,7 +350,7 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
                 <button
                   type="button"
                   onClick={() => setStudentSearch("")}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-600"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -355,10 +360,10 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
 
           {/* Student Grid Roster */}
           {filteredStudents.length === 0 ? (
-            <div className="bg-white rounded-3xl p-12 border border-slate-200 text-center text-slate-400 space-y-3 shadow-2xs">
+            <div className="bg-white rounded-3xl p-12 border border-slate-200 text-center text-slate-500 space-y-3 shadow-2xs">
               <Users className="w-12 h-12 mx-auto text-slate-300" />
               <p className="text-sm font-bold text-slate-700">No students found matching your search</p>
-              <p className="text-xs text-slate-400">Try adjusting your batch filter or search query.</p>
+              <p className="text-xs text-slate-500">Try adjusting your batch filter or search query.</p>
               {studentSearch && (
                 <button
                   type="button"
@@ -380,7 +385,7 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
                 return (
                   <div
                     key={st.id}
-                    className="bg-white rounded-2xl border border-slate-200/90 hover:border-amber-400/80 p-5 shadow-2xs hover:shadow-md transition-all flex flex-col justify-between gap-4 group"
+                    className="bg-white rounded-2xl border border-slate-200/90 hover:border-amber-400/80 p-5 shadow-2xs hover:shadow-md transition flex flex-col justify-between gap-4 group"
                   >
                     <div>
                       {/* Top Row: Avatar & Basic Details */}
@@ -392,34 +397,34 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
                             className="w-12 h-12 rounded-2xl object-cover border border-amber-500/20 shadow-xs shrink-0"
                           />
                         ) : (
-                          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500 to-amber-700 text-white flex items-center justify-center font-black text-lg shadow-xs shrink-0">
-                            {(st.name || "S").charAt(0).toUpperCase()}
-                          </div>
+                          <Avatar className="w-12 h-12 rounded-2xl shadow-xs shrink-0 [&_span]:rounded-2xl [&_span]:bg-gradient-to-br [&_span]:from-amber-500 [&_span]:to-amber-700 [&_span]:text-lg [&_span]:font-black">
+                            <AvatarFallback>{(st.name || "S").charAt(0).toUpperCase()}</AvatarFallback>
+                          </Avatar>
                         )}
                         <div className="min-w-0 flex-1">
-                          <h3 className="text-sm font-black text-slate-900 truncate group-hover:text-amber-700 transition-colors">
+                          <h3 className="text-sm font-black text-slate-900 truncate group-hover:text-amber-700 transition-colors" title={st.name}>
                             {st.name}
                           </h3>
-                          <span className="inline-block px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-slate-100 text-slate-700 border border-slate-200 mt-1">
+                          <Badge variant="secondary" className="inline-block px-2 py-0.5 rounded-md text-xs font-mono font-bold bg-slate-100 text-slate-700 border border-slate-200 mt-1">
                             {regNo}
-                          </span>
-                          <p className="text-[11px] text-slate-500 font-medium mt-1 truncate">
+                          </Badge>
+                          <p className="text-xs text-slate-500 font-medium mt-1 truncate" title={`${dept} · ${classGrp} · ${sem}`}>
                             {dept} · {classGrp} · {sem}
                           </p>
                         </div>
                       </div>
 
                       {/* Contacts & Tags */}
-                      <div className="mt-3 pt-3 border-t border-slate-100 flex flex-wrap gap-2 text-[11px] text-slate-500">
+                      <div className="mt-3 pt-3 border-t border-slate-100 flex flex-wrap gap-2 text-xs text-slate-500">
                         {st.email && (
-                          <span className="flex items-center gap-1 truncate max-w-full text-[11px] text-slate-600">
-                            <Mail className="w-3 h-3 text-slate-400 shrink-0" />
+                          <span className="flex items-center gap-1 truncate max-w-full text-xs text-slate-600">
+                            <Mail className="w-3 h-3 text-slate-500 shrink-0" />
                             <span className="truncate">{st.email}</span>
                           </span>
                         )}
                         {st.phone && (
-                          <span className="flex items-center gap-1 text-[11px] text-slate-600">
-                            <Phone className="w-3 h-3 text-slate-400 shrink-0" />
+                          <span className="flex items-center gap-1 text-xs text-slate-600">
+                            <Phone className="w-3 h-3 text-slate-500 shrink-0" />
                             <span>{st.phone}</span>
                           </span>
                         )}
@@ -434,11 +439,11 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
                           setSelectedStudentId(st.id);
                           setIsStudentDirectoryOpen(true);
                         }}
-                        className="w-full py-2 px-3 rounded-xl text-xs font-bold bg-slate-100 hover:bg-amber-100 text-slate-800 hover:text-amber-900 border border-slate-200 flex items-center justify-center gap-1.5 transition-all cursor-pointer"
-                        title="View Full 360° Profile Hub"
+                        className="w-full py-2 px-3 rounded-xl text-xs font-bold bg-slate-100 hover:bg-amber-100 text-slate-800 hover:text-amber-900 border border-slate-200 flex items-center justify-center gap-1.5 transition cursor-pointer"
+                        title="View profile"
                       >
-                        <Eye className="w-3.5 h-3.5 text-amber-600" />
-                        <span>360° Profile</span>
+                        <Eye className="w-3.5 h-3.5 text-amber-700" />
+                        <span>Profile</span>
                       </button>
 
                       <button
@@ -450,11 +455,11 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
                           }
                           setViewMode("studio");
                         }}
-                        className="w-full py-2 px-3 rounded-xl text-xs font-bold bg-slate-900 hover:bg-black text-white flex items-center justify-center gap-1.5 shadow-xs transition-all hover:scale-101 cursor-pointer"
-                        title="Open studio to log observation for this student"
+                        className="w-full py-2 px-3 rounded-xl text-xs font-bold bg-slate-900 hover:bg-black text-white flex items-center justify-center gap-1.5 shadow-xs transition hover:scale-101 cursor-pointer"
+                        title="Add observation for this student"
                       >
                         <Plus className="w-3.5 h-3.5 text-amber-400" />
-                        <span>Log Observation</span>
+                        <span>Add observation</span>
                       </button>
                     </div>
                   </div>
@@ -466,23 +471,23 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
       ) : (
         <div className="space-y-6 animate-in fade-in duration-200">
           {/* Top Header Card */}
-          <div className="bg-gradient-to-r from-slate-900 via-zinc-900 to-amber-950 text-white p-6 rounded-3xl shadow-xl flex flex-wrap items-center justify-between gap-4 border border-amber-500/20">
+          <Card className="bg-white border border-slate-100 p-6 rounded-2xl shadow-card flex flex-wrap items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2.5 flex-wrap">
                 <button
                   type="button"
                   onClick={() => setViewMode("directory")}
-                  className="px-3 py-1.5 rounded-xl text-xs font-black bg-white hover:bg-slate-100 text-slate-900 flex items-center gap-1.5 shadow-sm transition-all hover:scale-102 cursor-pointer mr-1"
+                  className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-900 flex items-center gap-1.5 border border-slate-200 transition cursor-pointer mr-1"
                 >
                   <ArrowLeft className="w-3.5 h-3.5 text-slate-900" />
                   <span>Back to Directory</span>
                 </button>
                 <div className="flex items-center gap-2">
-                  <GraduationCap className="h-6 w-6 text-amber-400" />
-                  <h2 className="text-xl font-black tracking-tight">Student Log Studio</h2>
+                  <GraduationCap className="h-6 w-6 text-amber-700" />
+                  <h2 className="text-xl font-semibold tracking-tight text-slate-900">Student log</h2>
                 </div>
               </div>
-              <p className="text-xs text-slate-300 font-medium mt-1">
+              <p className="text-xs text-slate-500 font-medium mt-1">
                 Log student achievements, assessment marks, placement readiness, or complaints for your course batches.
               </p>
             </div>
@@ -490,19 +495,19 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
               <button
                 type="button"
                 onClick={() => setIsStudentDirectoryOpen(true)}
-                className="px-4 py-2 rounded-xl text-xs font-black bg-amber-500 hover:bg-amber-400 text-slate-950 flex items-center gap-2 shadow-md transition-all hover:scale-102 cursor-pointer"
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white flex items-center gap-2 shadow-card transition cursor-pointer"
               >
                 <Users className="w-4 h-4" />
-                <span>View All Students (360° Directory)</span>
-                <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-slate-950 text-amber-300 font-mono">
+                <span>All students</span>
+                <span className="px-1.5 py-0.2 rounded-full text-xs bg-white/15 text-white font-mono">
                   {students.length}
                 </span>
               </button>
-              <div className="bg-white/10 backdrop-blur-md px-3.5 py-1.5 rounded-xl border border-white/10 text-xs font-bold">
-                <span className="text-amber-300 font-black">{recentLogs.length}</span> Total Logs Recorded
+              <div className="bg-slate-50 px-3.5 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700">
+                <span className="text-amber-700 font-black">{recentLogs.length}</span> Total Logs Recorded
               </div>
             </div>
-          </div>
+          </Card>
 
           {/* Main Grid: Left Selector, Right Multi-Tab Studio */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -534,7 +539,7 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
                 2. Select Course Student
               </label>
               <div className="relative mb-2">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-500" />
                 <input
                   type="text"
                   id="student-log-student-search"
@@ -547,7 +552,7 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
 
               <div className="max-h-64 overflow-y-auto divide-y divide-slate-100 border border-slate-100 rounded-xl">
                 {filteredStudents.length === 0 ? (
-                  <div className="p-4 text-center text-xs text-slate-400">No students found</div>
+                  <div className="p-4 text-center text-xs text-slate-500">No students found</div>
                 ) : (
                   filteredStudents.map((st) => {
                     const isSelected = st.id === selectedStudentId;
@@ -562,12 +567,12 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
                       >
                         <div className="min-w-0 pr-2">
                           <p className="text-xs font-extrabold text-slate-900 truncate">{st.name}</p>
-                          <span className="text-[10px] text-slate-500 font-bold block truncate">
+                          <span className="text-xs text-slate-500 font-bold block truncate">
                             {st.register_number || st.registerNumber || st.roll_number || "No Reg No"} •{" "}
                             {st.classGroup || st.classgroup || "Batch"}
                           </span>
                         </div>
-                        {isSelected && <CheckCircle2 className="h-4 w-4 text-amber-600 shrink-0" />}
+                        {isSelected && <CheckCircle2 className="h-4 w-4 text-amber-700 shrink-0" />}
                       </button>
                     );
                   })
@@ -577,15 +582,15 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
 
             {selectedStudent && (
               <div className="p-3 bg-amber-50/60 border border-amber-200 rounded-xl space-y-1 mt-2">
-                <p className="text-[10px] uppercase font-black text-amber-800 tracking-wider">Active Student</p>
+                <p className="text-xs uppercase font-semibold text-amber-800 tracking-wider">Selected student</p>
                 <p className="text-xs font-black text-slate-900">{selectedStudent.name}</p>
-                <p className="text-[10px] font-bold text-slate-600">
+                <p className="text-xs font-bold text-slate-600">
                   {selectedStudent.department || "Dept"} • {selectedStudent.email || "No Email"}
                 </p>
               </div>
             )}
             {fieldErrors.student && (
-              <p role="alert" className="text-[11px] font-semibold text-rose-600">{fieldErrors.student}</p>
+              <p role="alert" className="text-xs font-semibold text-rose-700">{fieldErrors.student}</p>
             )}
           </div>
         </div>
@@ -607,7 +612,7 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
                     key={tab.id}
                     type="button"
                     onClick={() => setActiveCategory(tab.id as LogCategory)}
-                    className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                    className={`px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
                       isActive
                         ? "bg-slate-900 text-white shadow-sm ring-1 ring-slate-800 font-black"
                         : "bg-slate-100 text-slate-600 hover:bg-slate-200/80"
@@ -622,7 +627,7 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label htmlFor="student-log-title" className="text-xs font-bold text-slate-700 block mb-1">
-                  Title / Subject of Record <span className="text-rose-500">*</span>
+                  Title / Subject of Record <span className="text-rose-600">*</span>
                 </label>
                 <input
                   id="student-log-title"
@@ -644,7 +649,7 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
                   className="w-full h-10 px-3 border border-slate-200 rounded-xl text-xs font-medium outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
                 />
                 {fieldErrors.title && (
-                  <p id="student-log-title-error" role="alert" className="mt-1 text-[11px] font-semibold text-rose-600">{fieldErrors.title}</p>
+                  <p id="student-log-title-error" role="alert" className="mt-1 text-xs font-semibold text-rose-700">{fieldErrors.title}</p>
                 )}
               </div>
 
@@ -702,7 +707,7 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
                       onChange={(e) => { setMarksObtained(e.target.value === "" ? "" : Number(e.target.value)); clearFieldError("marksObtained"); }}
                       className="w-full h-10 px-3 border border-slate-200 rounded-xl text-xs font-bold"
                     />
-                    {fieldErrors.marksObtained && <p role="alert" className="mt-1 text-[11px] font-semibold text-rose-600">{fieldErrors.marksObtained}</p>}
+                    {fieldErrors.marksObtained && <p role="alert" className="mt-1 text-xs font-semibold text-rose-700">{fieldErrors.marksObtained}</p>}
                   </div>
                   <div>
                     <label htmlFor="student-log-max-marks" className="text-xs font-bold text-slate-700 block mb-1">Maximum Marks</label>
@@ -714,7 +719,7 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
                       onChange={(e) => { setMaxMarks(e.target.value === "" ? "" : Number(e.target.value)); clearFieldError("maxMarks"); }}
                       className="w-full h-10 px-3 border border-slate-200 rounded-xl text-xs font-bold"
                     />
-                    {fieldErrors.maxMarks && <p role="alert" className="mt-1 text-[11px] font-semibold text-rose-600">{fieldErrors.maxMarks}</p>}
+                    {fieldErrors.maxMarks && <p role="alert" className="mt-1 text-xs font-semibold text-rose-700">{fieldErrors.maxMarks}</p>}
                   </div>
                   <div>
                     <label htmlFor="student-log-viva" className="text-xs font-bold text-slate-700 block mb-1">Viva Performance (1-5)</label>
@@ -759,7 +764,7 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
                       onChange={(e) => { setLeetcodeCount(e.target.value === "" ? "" : Number(e.target.value)); clearFieldError("leetcodeCount"); }}
                       className="w-full h-10 px-3 border border-slate-200 rounded-xl text-xs font-bold"
                     />
-                    {fieldErrors.leetcodeCount && <p role="alert" className="mt-1 text-[11px] font-semibold text-rose-600">{fieldErrors.leetcodeCount}</p>}
+                    {fieldErrors.leetcodeCount && <p role="alert" className="mt-1 text-xs font-semibold text-rose-700">{fieldErrors.leetcodeCount}</p>}
                   </div>
                   <div>
                     <label htmlFor="student-log-portfolio" className="text-xs font-bold text-slate-700 block mb-1">Portfolio / GitHub Link</label>
@@ -786,8 +791,8 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
                       className="w-full h-10 px-3 border border-slate-200 rounded-xl text-xs font-bold bg-white"
                     >
                       <option value="Frequent Absenteeism">Frequent Absenteeism / Late Punch</option>
-                      <option value="Behavioral Issue">Classroom Indiscipline / Behavioral Issue</option>
-                      <option value="Incomplete Assignments">Incomplete Lab Assignments / No Submissions</option>
+                      <option value="Behavioral Issue">Behavioral Issue</option>
+                      <option value="Incomplete Assignments">Incomplete Assignments</option>
                       <option value="Academic Warning">Academic Slow Pace / Fails Assessments</option>
                       <option value="Proxy Attendance Attempt">Proxy Attendance Observed</option>
                     </select>
@@ -801,7 +806,7 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
                       className="w-full h-10 px-3 border border-slate-200 rounded-xl text-xs font-bold bg-white"
                     >
                       <option value="low">Low - Warning Notice</option>
-                      <option value="medium">Medium - Requires CM (Campus Manager) Attention</option>
+                      <option value="medium">Medium - Needs CM Attention</option>
                       <option value="high">High - Critical Escalation</option>
                     </select>
                   </div>
@@ -813,7 +818,7 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
                 <textarea
                   id="student-log-details"
                   rows={3}
-                  placeholder="Provide detailed observation, marks feedback, or context for the Campus Manager (CM)..."
+                  placeholder="Provide detailed observation, marks feedback, or context for CM..."
                   value={logDetails}
                   onChange={(e) => setLogDetails(e.target.value)}
                   className="w-full p-3 border border-slate-200 rounded-xl text-xs font-medium outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
@@ -821,14 +826,19 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
               </div>
 
               <div className="flex items-center justify-end gap-3 pt-2">
-                <button
-                  type="submit"
-                  disabled={isSubmitting || !selectedStudent}
-                  className="px-5 py-2.5 bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white font-extrabold rounded-xl text-xs shadow-md transition-all cursor-pointer flex items-center gap-2"
-                >
+                <Button type="submit" variant="warning" className="px-5 py-2.5 bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white font-extrabold rounded-xl text-xs shadow-md transition flex items-center gap-2 h-auto"
+                  disabled={isSubmitting || !selectedStudent}>
                   <Plus className="h-4 w-4" />
-                  {isSubmitting ? "Recording Log..." : `Record ${activeCategory.toUpperCase()} Log`}
-                </button>
+                  {isSubmitting
+                    ? "Recording..."
+                    : activeCategory === "achievement"
+                    ? "Record achievement"
+                    : activeCategory === "marks"
+                    ? "Record marks"
+                    : activeCategory === "placement"
+                    ? "Record placement readiness"
+                    : "Record concern"}
+                </Button>
               </div>
             </form>
           </div>
@@ -839,7 +849,7 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
       <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-sm space-y-4">
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <div className="flex items-center gap-2">
-            <Clock className="h-4 w-4 text-slate-400" />
+            <Clock className="h-4 w-4 text-slate-500" />
             <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider">
               Recent Logs Recorded for Course Students
             </h3>
@@ -848,71 +858,67 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
         </div>
 
         {recentLogs.length === 0 ? (
-          <div className="p-8 text-center text-xs text-slate-400">
+          <div className="p-8 text-center text-xs text-slate-500">
             No logs recorded yet. Use the form above to log achievements, viva marks, or complaints.
           </div>
         ) : (
-          <div className="max-h-[min(55dvh,520px)] overflow-auto overscroll-contain scroll-touch">
-            <table className="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr className="bg-slate-50 border-b border-slate-100 text-[11px] font-black uppercase text-slate-500">
-                  <th className="p-3">Category</th>
-                  <th className="p-3">Student</th>
-                  <th className="p-3">Title & Summary</th>
-                  <th className="p-3">Date</th>
-                  <th className="p-3 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
+          <Table containerClassName="min-w-0" className="min-w-[640px] text-left text-xs">
+              <TableHeader>
+                <TableRow className="bg-slate-50 border-b border-slate-100 text-xs font-black uppercase text-slate-500 hover:bg-slate-50">
+                  <TableHead className="p-3 text-slate-500 font-black">Category</TableHead>
+                  <TableHead className="p-3 text-slate-500 font-black">Student</TableHead>
+                  <TableHead className="p-3 text-slate-500 font-black">Title & Summary</TableHead>
+                  <TableHead className="p-3 text-slate-500 font-black">Date</TableHead>
+                  <TableHead className="p-3 text-right text-slate-500 font-black">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {recentLogs.map((log) => {
                   const isComplaint = log.category === "complaint";
                   const isAch = log.category === "achievement";
                   return (
-                    <tr key={log.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="p-3">
-                        <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-black uppercase border ${
+                    <TableRow key={log.id} className="hover:bg-slate-50/80">
+                      <TableCell className="p-3">
+                        <Badge variant="destructive" className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-black uppercase border ${
                             isComplaint
                               ? "bg-rose-50 text-rose-800 border-rose-200"
                               : isAch
                               ? "bg-amber-50 text-amber-800 border-amber-200"
-                              : "bg-blue-50 text-blue-800 border-blue-200"
-                          }`}
-                        >
+                              : "bg-slate-50 text-slate-800 border-slate-200"
+                          }`}>
                           {log.category}
-                        </span>
-                      </td>
-                      <td className="p-3 font-extrabold text-slate-900">
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="p-3 font-extrabold text-slate-900">
                         {log.student_name}
-                        <span className="text-[10px] text-slate-400 font-medium block">
+                        <span className="text-xs text-slate-500 font-medium block">
                           {log.student_reg_no || "No Reg"} • {log.class_group}
                         </span>
-                      </td>
-                      <td className="p-3 max-w-xs">
+                      </TableCell>
+                      <TableCell className="p-3 max-w-xs">
                         <p className="font-extrabold text-slate-800">{log.title}</p>
                         {log.details && (
-                          <p className="text-[11px] text-slate-500 truncate mt-0.5">{log.details}</p>
+                          <p className="text-xs text-slate-500 truncate mt-0.5">{log.details}</p>
                         )}
-                      </td>
-                      <td className="p-3 font-mono text-[11px] text-slate-500">
+                      </TableCell>
+                      <TableCell className="p-3 font-mono text-xs text-slate-500">
                         {log.created_at ? log.created_at.slice(0, 10) : "Today"}
-                      </td>
-                      <td className="p-3 text-right">
+                      </TableCell>
+                      <TableCell className="p-3 text-right">
                         <button
                           type="button"
                           onClick={() => handleDeleteLog(log.id)}
-                          className="p-1 hover:bg-rose-50 text-slate-400 hover:text-rose-600 rounded-lg transition-colors cursor-pointer"
+                          className="p-1 hover:bg-rose-50 text-slate-500 hover:text-rose-700 rounded-lg transition-colors cursor-pointer"
                           title="Remove Log"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   );
                 })}
-              </tbody>
-            </table>
-          </div>
+              </TableBody>
+            </Table>
         )}
       </div>
     </div>

@@ -127,6 +127,7 @@ export interface Student {
   college_id?: string;
   register_number?: string;
   roll_number?: string;
+  can_id?: string;
   hire_score?: string;
   efset_score?: string;
   mother_name?: string;
@@ -1162,6 +1163,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const refreshRequests = useCallback(async () => {
     const sessionUser = sessionUserRef.current;
     if (!sessionUser || sessionUser.mustChangePassword) return;
+    // GET /api/requests only serves handover requests to staff roles; students use /api/requests/leave.
+    // Calling it for other roles produces a guaranteed 403 on every focus/realtime refresh.
+    const role = normalizeRoleValue(sessionUser.role || currentRole || "");
+    if (!["mentor", "cm", "kam", "admin", "sme", "L and D"].includes(role)) return;
     try {
       const data = await apiFetch("/api/requests");
       if (sessionUserRef.current === sessionUser && data?.success && Array.isArray(data.requests)) {
@@ -1170,7 +1175,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } catch (e) {
       console.warn("Error refreshing requests:", e);
     }
-  }, []);
+  }, [currentRole]);
 
   // ── On-demand reloads for heavy slices (tracker / academic) ──
   // These are excluded from the initial /api/data bundle on background refreshes

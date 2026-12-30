@@ -120,7 +120,7 @@ export default function SemesterDateSettings({ collegeId, collegeName, defaultAc
         <label className="space-y-1 lg:col-span-2">
           <span className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Course</span>
           <select aria-label="Course" value={courseId} onChange={e => setCourseId(e.target.value)} disabled={loading || courses.length === 0} className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800">
-            {courses.length === 0 && <option value="">No courses found</option>}
+            {courses.length === 0 && <option value="">No courses</option>}
             {courses.map(course => <option key={course.id} value={course.id}>{course.name}</option>)}
           </select>
         </label>
@@ -153,7 +153,7 @@ export default function SemesterDateSettings({ collegeId, collegeName, defaultAc
       </form>
 
       {configs.length > 0 && (
-        <div className="max-h-[min(55dvh,520px)] overflow-auto overscroll-contain scroll-touch rounded-xl border border-slate-100">
+        <div className="overflow-x-auto rounded-xl border border-slate-100">
           <table className="w-full min-w-[680px] text-left text-xs">
             <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-2">Course</th><th className="px-3 py-2">Semester</th><th className="px-3 py-2">Academic Year</th><th className="px-3 py-2">Start</th><th className="px-3 py-2">End</th><th className="px-3 py-2">Edit</th></tr></thead>
             <tbody className="divide-y divide-slate-100">
@@ -162,7 +162,7 @@ export default function SemesterDateSettings({ collegeId, collegeName, defaultAc
           </table>
         </div>
       )}
-      {configs.length === 0 && !loading && !error && <p className="text-[11px] font-medium text-slate-400">No semester dates configured yet for this campus.</p>}
+      {configs.length === 0 && !loading && !error && <p className="text-[11px] font-medium text-slate-400">No semester dates set.</p>}
     </section>
   );
 }

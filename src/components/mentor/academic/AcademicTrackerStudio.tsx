@@ -1,12 +1,18 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback, useDeferredValue } from "react";
+import { LoadingButton } from "@/components/ui/LoadingButton";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
 import { useApp, Mentor, Slot, Holiday } from "@/context/AppContext";
 import { useToast } from "@/context/ToastContext";
 import { getLocalDateStr, getInstitutionDateStr, getInstitutionDateStrOffset } from "@/lib/localDate";
 import { ALL_SEMESTERS, getSemestersForCourse, getCurrentSemesterForCourse, getCurrentTermSemesterForYear } from "@/lib/semesters";
-import { formatSemesterLabel, formatTimeLabel, getAvailableSectionsForCourse, getDeptFromClassGroup, isAcademicSubject, isCohortMatching, isSameSemester, isSkillSubject, isSubjectNameMatch, matchCanonicalCourse, parseCohort, resolveRecordSection, resolveStudentYearNumber, toSemesterNumber } from "@/lib/utils";
+import { formatSemesterLabel, formatTimeLabel, getAvailableSectionsForCourse, getDeptFromClassGroup, isAcademicSubject, isCohortMatching, isSameSemester, isSkillSubject, isSubjectNameMatch, matchCanonicalCourse, parseCohort, resolveRecordSection, resolveStudentYearNumber, toSemesterNumber, resolveSubjectKindBadge } from "@/lib/utils";
+import { SubjectKindBadgePill } from "@/components/ui/subject-kind-badge";
 import { Pagination } from "@/components/ui/Pagination";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Dialog } from "@/components/ui/dialog";
 import { isActiveStudentStatus } from "@/lib/studentStatus";
 import { CourseInfoButton } from "../../CourseInfoModal";
@@ -487,36 +493,36 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
             return (
               <div className="space-y-6 font-sans">
                 {/* ── Sub-Tabs Switcher ── */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white border border-slate-100 rounded-2xl p-4 shadow-card">
+                <Card className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white border border-slate-100 rounded-2xl p-4 shadow-card">
                   <div className="flex items-center gap-2 p-1.5 bg-slate-100 rounded-xl border border-slate-200/80 w-fit">
                     <button
                       type="button"
                       onClick={() => setAcadActiveSubTab("ledger")}
-                      className={`px-4 py-2 rounded-lg text-xs font-black transition-all cursor-pointer flex items-center gap-2 ${acadActiveSubTab === "ledger"
+                      className={`px-4 py-2 rounded-lg text-xs font-black transition cursor-pointer flex items-center gap-2 ${acadActiveSubTab === "ledger"
                           ? "bg-white text-slate-900 shadow-xs"
                           : "text-slate-500 hover:text-slate-800"
                         }`}
                     >
-                      <BookOpen className="h-4 w-4 text-amber-600" />
-                      <span>Lesson Conduction Ledger</span>
+                      <BookOpen className="h-4 w-4 text-amber-700" />
+                      <span>Ledger</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => setAcadActiveSubTab("weekly")}
-                      className={`px-4 py-2 rounded-lg text-xs font-black transition-all cursor-pointer flex items-center gap-2 ${acadActiveSubTab === "weekly"
-                          ? "bg-white text-amber-600 shadow-xs"
+                      className={`px-4 py-2 rounded-lg text-xs font-black transition cursor-pointer flex items-center gap-2 ${acadActiveSubTab === "weekly"
+                          ? "bg-white text-amber-700 shadow-xs"
                           : "text-slate-500 hover:text-slate-800"
                         }`}
                     >
-                      <Layers className="h-4 w-4 text-amber-600" />
-                      <span>Weekly Academic Tasks & Marks (Quiz / Assessment / Assignment)</span>
+                      <Layers className="h-4 w-4 text-amber-700" />
+                      <span>Weekly</span>
                     </button>
                   </div>
 
-                  <div className="text-[11px] font-bold text-slate-400">
-                    {acadActiveSubTab === "ledger" ? "Authoritative Syllabus Conduction Feed" : "Weekly Evaluations & Marks Ledger"}
+                  <div className="text-xs font-bold text-slate-500">
+                    {acadActiveSubTab === "ledger" ? "Ledger Feed" : "Weekly Marks"}
                   </div>
-                </div>
+                </Card>
 
                 {/* ────────────────────────────────────────────────────────────────────────── */}
                 {/* SUB-VIEW 1: LESSON CONDUCTION LEDGER                                      */}
@@ -524,71 +530,59 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                 {acadActiveSubTab === "ledger" && (
                   <div className="space-y-6 animate-fadeIn">
                     {/* Header Banner */}
-                    <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <Card className="rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                       <div>
-                        <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-amber-600 mb-1">
+                        <div className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-amber-700 mb-1">
                           <BookOpen className="w-3.5 h-3.5" />
-                          <span>Academic Curriculum &amp; Syllabus Coverage</span>
+                          <span>Syllabus Coverage</span>
                         </div>
-                        <h2 className="text-base font-black text-slate-900">Academic Period &amp; Lesson Conduction Tracker</h2>
-                        <p className="text-xs text-slate-500 font-medium mt-0.5">
-                          Record date-wise teaching logs, syllabus unit progression, topics covered, and lecture delivery notes for your theory and practical subjects.
-                        </p>
+                        <h2 className="text-base font-semibold text-slate-900">Academic Tracker</h2>
                       </div>
 
                       <div className="flex items-center gap-2.5 flex-wrap shrink-0">
-                        <button
-                          type="button"
-                          onClick={exportMentorAcademicLogs}
-                          disabled={filteredLogs.length === 0}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold transition-all cursor-pointer shadow-2xs disabled:opacity-40 disabled:cursor-not-allowed"
-                        >
-                          <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
+                        <Button type="button" variant="ghost" className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold transition shadow-2xs disabled:opacity-40 disabled:cursor-not-allowed h-auto" onClick={exportMentorAcademicLogs} disabled={filteredLogs.length === 0}>
+                          <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700" />
                           <span>Export (.xlsx)</span>
-                        </button>
+                        </Button>
 
-                        <button
-                          type="button"
-                          onClick={openNewLogModal}
-                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-zinc-900 text-white text-xs font-extrabold transition-all cursor-pointer shadow-xs"
-                        >
+                        <Button type="button" variant="brand" className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-900 text-white text-xs font-extrabold transition shadow-xs h-auto border-0" onClick={openNewLogModal}>
                           <Plus className="w-4 h-4" />
                           <span>Log Teaching Period</span>
-                        </button>
+                        </Button>
                       </div>
-                    </div>
+                    </Card>
 
                     {/* 4 Summary KPI Boxes */}
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-                      <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-card space-y-1">
-                        <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Total Periods Logged</span>
+                      <Card className="bg-white p-4 rounded-2xl border border-slate-100 shadow-card space-y-1">
+                        <span className="text-xs text-slate-500 font-bold uppercase tracking-wider block">Periods Logged</span>
                         <div className="text-xl font-black text-slate-900">{totalPeriodsCount}</div>
-                        <span className="text-[9px] text-slate-400 font-semibold block">{subjectPeriodsCount} in active view</span>
-                      </div>
+                        <span className="text-xs text-slate-500 font-semibold block">{subjectPeriodsCount} in active view</span>
+                      </Card>
 
-                      <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-card space-y-1">
-                        <span className="text-[10px] text-amber-600 font-bold uppercase tracking-wider block">Units in Progress</span>
-                        <div className="text-xl font-black text-zinc-900">{uniqueUnitsCovered} Units</div>
-                        <span className="text-[9px] text-amber-500/80 font-semibold block">Syllabus progression</span>
-                      </div>
+                      <Card className="bg-white p-4 rounded-2xl border border-slate-100 shadow-card space-y-1">
+                        <span className="text-xs text-amber-700 font-bold uppercase tracking-wider block">Units</span>
+                        <div className="text-xl font-black text-slate-900">{uniqueUnitsCovered} Units</div>
+                        <span className="text-xs text-amber-700 font-semibold block">Syllabus progression</span>
+                      </Card>
 
-                      <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-card space-y-1">
-                        <span className="text-[10px] text-emerald-600 font-bold uppercase tracking-wider block">Academic Courses</span>
+                      <Card className="bg-white p-4 rounded-2xl border border-slate-100 shadow-card space-y-1">
+                        <span className="text-xs text-emerald-700 font-bold uppercase tracking-wider block">Subjects</span>
                         <div className="text-xl font-black text-emerald-900">{availableAcadSubjects.length} Subjects</div>
-                        <span className="text-[9px] text-emerald-600/80 font-semibold block">{uniqueSubjectsCovered} with logged classes</span>
-                      </div>
+                        <span className="text-xs text-emerald-700/80 font-semibold block">{uniqueSubjectsCovered} with logged classes</span>
+                      </Card>
 
-                      <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-card space-y-1">
-                        <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider block">Latest Conduction Date</span>
+                      <Card className="bg-white p-4 rounded-2xl border border-slate-100 shadow-card space-y-1">
+                        <span className="text-xs text-slate-500 font-bold uppercase tracking-wider block">Last Log</span>
                         <div className="text-sm font-black text-slate-900 truncate mt-1">{latestLogDate}</div>
-                        <span className="text-[9px] text-slate-400 font-semibold block">Authoritative date log</span>
-                      </div>
+                        <span className="text-xs text-slate-500 font-semibold block">Authoritative date log</span>
+                      </Card>
                     </div>
 
                     {/* Subject Selector Bar */}
-                    <div className="bg-white border border-slate-100 rounded-2xl p-4 shadow-card space-y-3">
+                    <Card className="rounded-2xl p-4 space-y-3">
                       <div className="flex items-center justify-between flex-wrap gap-2">
-                        <span className="text-[10px] text-slate-400 font-black uppercase tracking-wider">Select Academic Subject to Filter</span>
+                        <span className="text-xs text-slate-500 font-black uppercase tracking-wider">Filter by Subject</span>
                         <span className="text-xs font-bold text-slate-500 inline-flex items-center gap-1.5">
                           <span>{currentMentor.name} • {currentMentor.mentor_group || "Faculty"}</span>
                           {currentMentor.mentor_group && (
@@ -600,12 +594,12 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                         <button
                           type="button"
                           onClick={() => setAcadTrackerSubject("")}
-                          className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border ${!acadTrackerSubject
+                          className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer border ${!acadTrackerSubject
                               ? "bg-slate-900 border-slate-900 text-white shadow-xs"
                               : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
                             }`}
                         >
-                          All My Subjects ({availableAcadSubjects.length})
+                          Subjects ({availableAcadSubjects.length})
                         </button>
                         {availableAcadSubjects.map(subName => {
                           const isSelected = acadTrackerSubject.toLowerCase().trim() === subName.toLowerCase().trim();
@@ -615,15 +609,16 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                               key={subName}
                               type="button"
                               onClick={() => setAcadTrackerSubject(subName)}
-                              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 border ${isSelected
-                                  ? "bg-zinc-900 border-amber-500 text-amber-400 shadow-xs font-bold"
+                              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-2 border ${isSelected
+                                  ? "bg-slate-900 border-amber-500 text-amber-400 shadow-xs font-bold"
                                   : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
                                 }`}
                             >
-                              <BookOpen className={`w-3.5 h-3.5 ${isSelected ? "text-white" : "text-slate-400"}`} />
+                              <BookOpen className={`w-3.5 h-3.5 ${isSelected ? "text-white" : "text-slate-500"}`} />
                               <span>{subName}</span>
+                              <SubjectKindBadgePill kind={resolveSubjectKindBadge(subName, null, subjectsList)} />
                               {count > 0 && (
-                                <span className={`px-1.5 py-0.2 rounded text-[9px] font-bold ${isSelected ? "bg-white/20 text-white" : "bg-slate-200 text-slate-700"
+                                <span className={`px-1.5 py-0.2 rounded text-xs font-bold ${isSelected ? "bg-white/20 text-white" : "bg-slate-200 text-slate-700"
                                   }`}>
                                   {count}
                                 </span>
@@ -632,14 +627,14 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                           );
                         })}
                       </div>
-                    </div>
+                    </Card>
 
                     {/* Filter Controls Bar */}
-                    <div className="bg-white border border-slate-100 rounded-2xl p-4 shadow-card flex flex-wrap items-center justify-between gap-3">
+                    <Card className="rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
                       <div className="flex items-center gap-2 flex-wrap flex-1 min-w-[280px]">
                         {/* Search Input */}
                         <div className="relative flex-1 min-w-[200px]">
-                          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                          <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
                           <input
                             type="text"
                             placeholder="Search topics, unit or notes..."
@@ -651,7 +646,7 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                             <button
                               type="button"
                               onClick={() => setAcadTrackerSearch("")}
-                              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 rounded-full hover:bg-slate-100 cursor-pointer"
+                              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-600 p-0.5 rounded-full hover:bg-slate-100 cursor-pointer"
                               title="Clear search"
                             >
                               <X className="h-3.5 w-3.5" />
@@ -663,7 +658,7 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                         <select aria-label="Unit filter"
                           value={acadTrackerUnitFilter}
                           onChange={e => setAcadTrackerUnitFilter(e.target.value)}
-                          className="px-3 py-1.5 bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[var(--surface-1)] rounded-2xl text-xs font-bold text-slate-700 outline-none cursor-pointer"
+                          className="px-3 py-1.5 bg-sunken border border-slate-200 inset-shadow-well focus:bg-white rounded-2xl text-xs font-bold text-slate-700 outline-none cursor-pointer"
                         >
                           <option value="all">All Units</option>
                           <option value="Unit 1">Unit 1</option>
@@ -704,35 +699,31 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                             setAcadTrackerStartDate("");
                             setAcadTrackerEndDate("");
                           }}
-                          className="px-2.5 py-1 text-xs text-rose-600 font-bold hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                          className="px-2.5 py-1 text-xs text-rose-700 font-bold hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
                         >
                           Clear Filters
                         </button>
                       )}
-                    </div>
+                    </Card>
 
-                    {/* Date-wise Period Conduction Feed */}
+                    {/* Period Feed */}
                     <div className="space-y-4">
                       {filteredLogs.length === 0 ? (
-                        <div className="bg-white border border-slate-100 rounded-2xl p-12 text-center space-y-3 shadow-card">
-                          <div className="h-12 w-12 rounded-2xl bg-zinc-100 border border-zinc-200 flex items-center justify-center text-amber-500 mx-auto">
+                        <Card className="rounded-2xl p-12 text-center space-y-3">
+                          <div className="h-12 w-12 rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-center text-amber-600 mx-auto">
                             <BookOpen className="w-6 h-6" />
                           </div>
-                          <h3 className="text-sm font-bold text-slate-800">No academic periods logged yet</h3>
-                          <p className="text-xs text-slate-400 max-w-md mx-auto">
+                          <h3 className="text-sm font-bold text-slate-800">No periods logged yet</h3>
+                          <p className="text-xs text-slate-500 max-w-md mx-auto">
                             {acadTrackerSearch || acadTrackerUnitFilter !== "all"
-                              ? "No period records match your filter criteria."
-                              : "Click 'Log Teaching Period' to record the date, period, unit, topic, and delivery notes for your classes."}
+                              ? "No records match your filter."
+                              : "Click 'Log Period' to record your classes."}
                           </p>
-                          <button
-                            type="button"
-                            onClick={openNewLogModal}
-                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white border border-white/10 text-xs font-bold transition-all shadow-xs cursor-pointer"
-                          >
+                          <Button type="button" variant="brand" className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white border border-white/10 text-xs font-bold transition shadow-xs h-auto" onClick={openNewLogModal}>
                             <Plus className="w-4 h-4" />
-                            <span>Log Your First Period</span>
-                          </button>
-                        </div>
+                            <span>Log Period</span>
+                          </Button>
+                        </Card>
                       ) : (
                         filteredLogs.map(log => {
                           const dateObj = new Date(log.date + "T00:00:00");
@@ -743,25 +734,34 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                           return (
                             <div
                               key={log.id}
-                              className={`bg-white border rounded-xl p-5 shadow-2xs hover:shadow-card transition-all space-y-3 ${isNotDelivered ? "border-rose-200/80 bg-rose-50/10" : "border-slate-200"
+                              className={`bg-white border rounded-xl p-5 shadow-2xs hover:shadow-card transition space-y-3 ${isNotDelivered ? "border-rose-200/80 bg-rose-50/10" : "border-slate-200"
                                 }`}
                             >
                               {/* Card Header */}
                               <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-slate-100">
                                 <div className="space-y-1">
                                   <div className="flex items-center gap-2 flex-wrap">
-                                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-amber-50 text-amber-800 border border-amber-200">
+                                    <Badge variant="warning" className="px-2.5 py-0.5 rounded-full text-xs font-black uppercase bg-amber-50 text-amber-800 border border-amber-200">
                                       {log.unit || "Unit 1"}
-                                    </span>
-                                    <span className={`px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase border ${isNotDelivered
+                                    </Badge>
+                                    <Badge variant="destructive" className={`px-2.5 py-0.5 rounded-full text-xs font-black uppercase border ${isNotDelivered
                                         ? "bg-rose-100 text-rose-800 border-rose-200"
                                         : "bg-emerald-50 text-emerald-700 border-emerald-200"
                                       }`}>
                                       {isNotDelivered ? "Not Delivered" : "Delivered"}
-                                    </span>
+                                    </Badge>
                                   </div>
-                                  <h3 className="text-sm font-black text-slate-900 tracking-tight flex items-center gap-2 mt-1">
+                                  <h3 className="text-sm font-black text-slate-900 tracking-tight flex items-center gap-2 mt-1 flex-wrap">
                                     <span>{log.subject}</span>
+                                    {(() => {
+                                      const cohort = parseCohort(log.class_group || "");
+                                      const kind = resolveSubjectKindBadge(
+                                        log.subject,
+                                        { department: cohort.courseName, semester: cohort.semester ? `Semester ${cohort.semester}` : "" },
+                                        subjectsList
+                                      );
+                                      return <SubjectKindBadgePill kind={kind} />;
+                                    })()}
                                     <span className="text-slate-300">•</span>
                                     <span className="text-xs font-bold text-slate-500">{log.class_group}</span>
                                   </h3>
@@ -770,13 +770,13 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                                 <div className="flex items-center gap-2">
                                   <div className="text-right pr-2">
                                     <div className="text-xs font-black text-slate-800">{formattedDate}</div>
-                                    <div className="text-[10px] text-slate-400 font-semibold">{dayName}</div>
+                                    <div className="text-xs text-slate-500 font-semibold">{dayName}</div>
                                   </div>
 
                                   <button
                                     type="button"
                                     onClick={() => openEditLogModal(log)}
-                                    className="px-2 py-1 rounded-lg text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 transition-colors cursor-pointer flex items-center gap-1 text-[10.5px] font-bold"
+                                    className="px-2 py-1 rounded-lg text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 transition-colors cursor-pointer flex items-center gap-1 text-xs font-bold"
                                     title="Request Period Log Correction from Campus Manager"
                                   >
                                     <Edit2 className="w-3 h-3" />
@@ -787,7 +787,7 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
 
                               {/* Topic Covered Body */}
                               <div className="space-y-1.5">
-                                <span className="text-[10px] text-slate-400 font-extrabold uppercase tracking-wider block">Topic Covered</span>
+                                <span className="text-xs text-slate-500 font-extrabold uppercase tracking-wider block">Topic</span>
                                 <p className="text-xs font-bold text-slate-800 leading-relaxed bg-slate-50/80 border border-slate-100 p-3 rounded-xl">
                                   {log.topic}
                                 </p>
@@ -796,7 +796,7 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                               {/* Delivery Comments / Remarks */}
                               {log.comments && (
                                 <div className="space-y-1">
-                                  <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider block">Delivery Remarks &amp; Practice Assigned</span>
+                                  <span className="text-xs text-slate-500 font-bold uppercase tracking-wider block">Remarks</span>
                                   <p className="text-xs font-medium text-slate-600 italic bg-amber-50/30 border border-amber-100 p-2.5 rounded-lg">
                                     &ldquo;{log.comments}&rdquo;
                                   </p>
@@ -1227,12 +1227,12 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                   return (
                     <div className="space-y-6 font-sans animate-fadeIn">
                       {/* Interactive 4-Dropdown Filter Bar */}
-                      <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card">
+                      <Card className="rounded-2xl p-5">
                         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                           <div className={`grid grid-cols-1 sm:grid-cols-2 ${acadSectionOptions.length > 0 ? "lg:grid-cols-5" : "lg:grid-cols-4"} gap-3 flex-1`}>
                             {/* 1. Department */}
                             <div className="space-y-1">
-                              <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Department</label>
+                              <label className="text-xs text-slate-500 font-extrabold uppercase tracking-wider block">Department</label>
                               <select
                                 value={activeWeeklyDept}
                                 onChange={(e) => {
@@ -1250,7 +1250,7 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
 
                             {/* 2. Semester */}
                             <div className="space-y-1">
-                              <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Semester</label>
+                              <label className="text-xs text-slate-500 font-extrabold uppercase tracking-wider block">Semester</label>
                               <select
                                 value={activeWeeklySem}
                                 onChange={(e) => {
@@ -1268,7 +1268,7 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                             {/* 2b. Section (when course+semester has sections) */}
                             {acadSectionOptions.length > 0 && (
                               <div className="space-y-1">
-                                <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Section</label>
+                                <label className="text-xs text-slate-500 font-extrabold uppercase tracking-wider block">Section</label>
                                 <select
                                   value={activeWeeklySec}
                                   onChange={(e) => setAcadWeeklySection(e.target.value)}
@@ -1283,7 +1283,7 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
 
                             {/* 3. Subject */}
                             <div className="space-y-1">
-                              <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Academic Course</label>
+                              <label className="text-xs text-slate-500 font-extrabold uppercase tracking-wider block">Academic Course</label>
                               <select
                                 value={activeWeeklySubj}
                                 onChange={(e) => setAcadWeeklySubject(e.target.value)}
@@ -1300,7 +1300,7 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
 
                             {/* 4. Week */}
                             <div className="space-y-1">
-                              <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Target Week</label>
+                              <label className="text-xs text-slate-500 font-extrabold uppercase tracking-wider block">Target Week</label>
                               <select
                                 value={acadWeeklyWeek}
                                 onChange={(e) => {
@@ -1318,32 +1318,27 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
 
                           {/* Excel Export Action Button */}
                           <div className="flex items-center gap-2 shrink-0 pt-2 lg:pt-0">
-                            <button
-                              type="button"
-                              onClick={exportFullAcademicLedger}
-                              disabled={cohortStudents.length === 0}
-                              className="px-4 py-2.5 rounded-xl text-xs font-bold border border-slate-200 hover:bg-slate-50 text-slate-700 flex items-center justify-center gap-2 cursor-pointer transition-all disabled:opacity-50 disabled:cursor-not-allowed bg-white shadow-xs"
-                            >
+                            <Button type="button" variant="outline" className="px-4 py-2.5 rounded-xl text-xs font-bold border border-slate-200 hover:bg-slate-50 text-slate-700 flex items-center justify-center gap-2 transition disabled:opacity-50 disabled:cursor-not-allowed bg-white shadow-xs h-auto" onClick={exportFullAcademicLedger} disabled={cohortStudents.length === 0}>
                               <Download className="h-4 w-4 text-slate-500" />
-                              <span>Export Full Ledger (.xlsx)</span>
-                            </button>
+                              <span>Export Ledger (.xlsx)</span>
+                            </Button>
                           </div>
                         </div>
-                      </div>
+                      </Card>
 
                       {/* Task Assignment Box */}
-                      <div className="bg-gradient-to-r from-amber-500/5 via-teal-500/5 to-transparent border border-amber-200 rounded-xl p-5 shadow-xs space-y-3 font-sans">
+                      <div className="bg-gradient-to-r from-amber-500/5 via-emerald-500/5 to-transparent border border-amber-200 rounded-xl p-5 shadow-xs space-y-3 font-sans">
                         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-200/50 pb-3">
                           <div className="flex items-center gap-2.5">
-                            <div className="p-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-600">
+                            <div className="p-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-700">
                               <Layers className="h-4 w-4" />
                             </div>
                             <div>
                               <h3 className="text-xs font-black text-slate-800 uppercase tracking-widest flex items-center gap-2">
-                                Week {acadWeeklyWeek} Academic Task &amp; Evaluation Setup
-                                <span className="px-2 py-0.5 bg-amber-100 text-amber-800 rounded-md text-[9px] font-extrabold tracking-wide border border-amber-200">
-                                  3-COMPONENT EVALUATION (QUIZ + ASSESSMENT + ASSIGNMENT)
-                                </span>
+                                Week {acadWeeklyWeek} Task
+                                <Badge variant="warning" className="px-2 py-0.5 bg-amber-100 text-amber-800 rounded-md text-xs font-extrabold tracking-wide border border-amber-200">
+                                  Quiz + Assessment + Assignment
+                                </Badge>
                               </h3>
                             </div>
                           </div>
@@ -1364,9 +1359,9 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                                     setAcadAssignmentUrl(currentWeeklyTask.assignment_topic && currentWeeklyTask.assignment_topic !== "Enabled" ? currentWeeklyTask.assignment_topic : "");
                                     setIsEditingAcadTask(true);
                                   }}
-                                  className="px-3.5 py-1.5 rounded-xl text-xs font-bold border border-slate-200 hover:bg-slate-50 text-slate-700 bg-white shadow-xs flex items-center gap-1.5 cursor-pointer transition-all shrink-0"
+                                  className="px-3.5 py-1.5 rounded-xl text-xs font-bold border border-slate-200 hover:bg-slate-50 text-slate-700 bg-white shadow-xs flex items-center gap-1.5 cursor-pointer transition shrink-0"
                                 >
-                                  <Edit2 className="h-3.5 w-3.5 text-amber-600" />
+                                  <Edit2 className="h-3.5 w-3.5 text-amber-700" />
                                   <span>Edit Guidelines</span>
                                 </button>
 
@@ -1393,9 +1388,9 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                                       setDeletingAcadWeeklyTask(false);
                                     }
                                   }}
-                                  className="px-3.5 py-1.5 rounded-xl text-xs font-bold border border-rose-200 hover:bg-rose-50 text-rose-600 bg-white shadow-xs flex items-center gap-1.5 cursor-pointer transition-all shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+                                  className="px-3.5 py-1.5 rounded-xl text-xs font-bold border border-rose-200 hover:bg-rose-50 text-rose-700 bg-white shadow-xs flex items-center gap-1.5 cursor-pointer transition shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
-                                  <Trash2 className="h-3.5 w-3.5 text-rose-600" />
+                                  <Trash2 className="h-3.5 w-3.5 text-rose-700" />
                                   <span>Delete Task</span>
                                 </button>
                               </>
@@ -1413,7 +1408,7 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                                   setAcadAssignmentUrl("");
                                   setIsEditingAcadTask(true);
                                 }}
-                                className="px-4 py-2 rounded-xl text-xs font-bold bg-zinc-900 hover:bg-zinc-800 text-white border border-white/10 shadow-sm flex items-center gap-1.5 cursor-pointer transition-all shrink-0"
+                                className="px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white border border-white/10 shadow-sm flex items-center gap-1.5 cursor-pointer transition shrink-0"
                               >
                                 <Plus className="h-3.5 w-3.5" />
                                 <span>Assign Week {acadWeeklyWeek} Task</span>
@@ -1426,11 +1421,11 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                           <div className="bg-white border border-slate-100 p-4 rounded-xl flex flex-col md:flex-row justify-between md:items-center gap-4 shadow-card">
                             <div className="space-y-2">
                               <div className="flex flex-wrap items-center gap-2">
-                                <span className="px-2 py-0.5 bg-amber-50 text-amber-800 text-[10px] font-extrabold font-mono rounded border border-amber-200">
+                                <Badge variant="warning" className="px-2 py-0.5 bg-amber-50 text-amber-800 text-xs font-extrabold font-mono rounded border border-amber-200">
                                   Week {acadWeeklyWeek}
-                                </span>
-                                <span className="px-2 py-0.5 bg-slate-50 text-slate-700 text-[10px] font-bold rounded border border-slate-200 flex items-center gap-1">
-                                  <Calendar className="h-3 w-3 text-amber-600" />
+                                </Badge>
+                                <span className="px-2 py-0.5 bg-slate-50 text-slate-700 text-xs font-bold rounded border border-slate-200 flex items-center gap-1">
+                                  <Calendar className="h-3 w-3 text-amber-700" />
                                   <span>Task Date: {currentWeeklyTask.task_date || currentWeeklyTask.created_at?.slice(0, 10) || "Today"}</span>
                                 </span>
                                 <div className="text-sm font-extrabold text-slate-900 leading-snug">
@@ -1438,7 +1433,7 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                                 </div>
                               </div>
 
-                              <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-600">
+                              <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
                                 {currentWeeklyTask.quiz_topic && (
                                   <span className="bg-amber-50 text-amber-800 px-2.5 py-1 rounded-lg border border-amber-200 font-bold inline-flex items-center gap-1.5">
                                     <span>Quiz (0–10)</span>
@@ -1447,7 +1442,7 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                                         href={currentWeeklyTask.quiz_topic}
                                         target="_blank"
                                         rel="noreferrer"
-                                        className="text-amber-900 hover:underline inline-flex items-center gap-0.5 text-[10px] bg-amber-100/80 px-1.5 py-0.2 rounded"
+                                        className="text-amber-900 hover:underline inline-flex items-center gap-0.5 text-xs bg-amber-100/80 px-1.5 py-0.2 rounded"
                                       >
                                         <span>Open Link</span>
                                         <ArrowUpRight className="w-2.5 h-2.5" />
@@ -1463,7 +1458,7 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                                         href={currentWeeklyTask.assessment_topic}
                                         target="_blank"
                                         rel="noreferrer"
-                                        className="text-zinc-900 hover:underline inline-flex items-center gap-0.5 text-[10px] bg-amber-50/80 px-1.5 py-0.2 rounded"
+                                        className="text-slate-900 hover:underline inline-flex items-center gap-0.5 text-xs bg-amber-50/80 px-1.5 py-0.2 rounded"
                                       >
                                         <span>Open Link</span>
                                         <ArrowUpRight className="w-2.5 h-2.5" />
@@ -1479,7 +1474,7 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                                         href={currentWeeklyTask.assignment_topic}
                                         target="_blank"
                                         rel="noreferrer"
-                                        className="text-emerald-900 hover:underline inline-flex items-center gap-0.5 text-[10px] bg-emerald-100/80 px-1.5 py-0.2 rounded"
+                                        className="text-emerald-900 hover:underline inline-flex items-center gap-0.5 text-xs bg-emerald-100/80 px-1.5 py-0.2 rounded"
                                       >
                                         <span>Open Link</span>
                                         <ArrowUpRight className="w-2.5 h-2.5" />
@@ -1494,15 +1489,15 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                                   href={currentWeeklyTask.task_pdf_url}
                                   target="_blank"
                                   rel="noreferrer"
-                                  className="inline-flex items-center gap-1.5 text-[10.5px] font-bold text-amber-600 bg-amber-50 border border-amber-200 px-3 py-1 rounded-lg hover:bg-amber-100 transition-colors"
+                                  className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 px-3 py-1 rounded-lg hover:bg-amber-100 transition-colors"
                                 >
-                                  <FileText className="h-3.5 w-3.5 text-amber-600" />
+                                  <FileText className="h-3.5 w-3.5 text-amber-700" />
                                   <span>View Reference Material</span>
                                 </a>
                               )}
                             </div>
 
-                            <div className="text-right text-[10px] text-slate-400 font-semibold">
+                            <div className="text-right text-xs text-slate-500 font-semibold">
                               Updated: {new Date(currentWeeklyTask.updated_at || currentWeeklyTask.created_at || Date.now()).toLocaleDateString()}
                             </div>
                           </div>
@@ -1521,7 +1516,7 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                                 setAcadAssignmentUrl("");
                                 setIsEditingAcadTask(true);
                               }}
-                              className="px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white border border-white/10 text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-sm transition-all"
+                              className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white border border-white/10 text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-sm transition"
                             >
                               <Plus className="h-3.5 w-3.5" />
                               <span>Assign Week {acadWeeklyWeek} Task Guidelines</span>
@@ -1530,21 +1525,21 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                         )}
                       </div>
 
-                      {/* Student Submissions & 3-Component Evaluation Table */}
-                      <div className="bg-white border border-slate-100 rounded-2xl p-6 shadow-card space-y-5">
+                      {/* Marks Table */}
+                      <Card className="rounded-2xl p-6 space-y-5">
                         {/* Top Action Bar */}
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
                           <div className="flex items-center gap-2.5">
-                            <div className="p-2 rounded-xl bg-zinc-900 text-white">
+                            <div className="p-2 rounded-xl bg-slate-900 text-white">
                               <ClipboardList className="h-4 w-4" />
                             </div>
                             <div>
-                              <h3 className="text-xs font-black text-slate-800 uppercase tracking-widest">
-                                Student Marks &amp; Evaluation Ledger (Week {acadWeeklyWeek})
-                              </h3>
-                              <span className="text-[10px] text-slate-400 font-semibold">
-                                Primary Key: <strong className="text-amber-600">Student Email</strong> • Marks: Quiz (10) + Assessment (10) + Assignment (10)
-                              </span>
+                                <h3 className="text-xs font-black text-slate-800 uppercase tracking-widest">
+                                  Student Marks (Week {acadWeeklyWeek})
+                                </h3>
+                                <span className="text-xs text-slate-500 font-semibold">
+                                  Primary Key: <strong className="text-amber-700">Student Email</strong> • Marks: Quiz + Assessment + Assignment
+                                </span>
                             </div>
                           </div>
                         </div>
@@ -1572,34 +1567,33 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                             </select>
                           </div>
 
-                          <div className="text-[10px] text-slate-400 font-extrabold uppercase tracking-wider">
+                          <div className="text-xs text-slate-500 font-extrabold uppercase tracking-wider">
                             Showing {paginatedWeeklyStudents.length} of {filteredWeeklyStudents.length} Filtered ({cohortStudents.length} Total Enrolled)
                           </div>
                         </div>
 
                         {/* Marks Matrix Table */}
-                        <div className="overflow-x-auto rounded-xl border border-slate-200 shadow-xs bg-white scroll-touch">
-                          <table className="w-full border-collapse text-left text-xs font-semibold min-w-[1050px]">
-                            <thead>
-                              <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-extrabold uppercase text-[9.5px] whitespace-nowrap">
-                                <th className="p-3.5 w-12 text-center border-r border-slate-100">#</th>
-                                <th className="p-3.5 border-r border-slate-100 min-w-[200px]">Student (Email ID &amp; Name)</th>
-                                <th className="p-3.5 border-r border-slate-100 w-[120px] text-center">Attendance</th>
-                                <th className="p-3.5 border-r border-slate-100 w-[110px] text-center bg-amber-50/40 text-amber-900">Quiz (0-10)</th>
-                                <th className="p-3.5 border-r border-slate-100 w-[110px] text-center bg-amber-50/40 text-zinc-900">Assessment (0-10)</th>
-                                <th className="p-3.5 border-r border-slate-100 w-[110px] text-center bg-emerald-50/40 text-emerald-900">Assignment (0-10)</th>
-                                <th className="p-3.5 border-r border-slate-100 w-[120px] text-center bg-amber-50/40 text-zinc-900">Total (30)</th>
-                                <th className="p-3.5 border-r border-slate-100 min-w-[200px]">Remarks / Feedback</th>
-                                <th className="p-3.5 w-[90px] text-center">Action</th>
-                              </tr>
-                            </thead>
-                            <tbody className="divide-y divide-slate-100 bg-white text-slate-700">
+                        <Table containerClassName="rounded-xl border border-slate-200 shadow-xs bg-white scroll-touch" className="font-semibold min-w-[1050px]">
+                            <TableHeader>
+                              <TableRow className="bg-slate-50 border-b border-slate-200 text-slate-500 font-extrabold uppercase text-xs whitespace-nowrap hover:bg-slate-50">
+                                <TableHead className="p-3.5 w-12 text-center border-r border-slate-100 h-auto text-xs tracking-normal font-extrabold text-slate-500">#</TableHead>
+                                <TableHead className="p-3.5 border-r border-slate-100 min-w-[200px] h-auto text-xs tracking-normal font-extrabold text-slate-500">Student (Email ID &amp; Name)</TableHead>
+                                <TableHead className="p-3.5 border-r border-slate-100 w-[120px] text-center h-auto text-xs tracking-normal font-extrabold text-slate-500">Attendance</TableHead>
+                                <TableHead className="p-3.5 border-r border-slate-100 w-[110px] text-center bg-amber-50/40 text-amber-900 h-auto text-xs tracking-normal font-extrabold text-slate-500">Quiz (0-10)</TableHead>
+                                <TableHead className="p-3.5 border-r border-slate-100 w-[110px] text-center bg-amber-50/40 text-slate-900 h-auto text-xs tracking-normal font-extrabold text-slate-500">Assessment (0-10)</TableHead>
+                                <TableHead className="p-3.5 border-r border-slate-100 w-[110px] text-center bg-emerald-50/40 text-emerald-900 h-auto text-xs tracking-normal font-extrabold text-slate-500">Assignment (0-10)</TableHead>
+                                <TableHead className="p-3.5 border-r border-slate-100 w-[120px] text-center bg-amber-50/40 text-slate-900 h-auto text-xs tracking-normal font-extrabold text-slate-500">Total (30)</TableHead>
+                                <TableHead className="p-3.5 border-r border-slate-100 min-w-[200px] h-auto text-xs tracking-normal font-extrabold text-slate-500">Remarks / Feedback</TableHead>
+                                <TableHead className="p-3.5 w-[90px] text-center h-auto text-xs tracking-normal font-extrabold text-slate-500">Action</TableHead>
+                              </TableRow>
+                            </TableHeader>
+                            <TableBody className="bg-white text-slate-700">
                               {paginatedWeeklyStudents.length === 0 ? (
-                                <tr>
-                                  <td colSpan={9} className="p-8 text-center text-xs text-slate-400 italic">
+                                <TableRow className="hover:bg-transparent">
+                                  <TableCell colSpan={9} className="p-8 text-center text-xs text-slate-500 italic">
                                     No student records found matching the current search criteria.
-                                  </td>
-                                </tr>
+                                  </TableCell>
+                                </TableRow>
                               ) : (
                                 paginatedWeeklyStudents.map((student, idx) => {
                                   const rowNum = acadWeeklyPageSize === -1 ? idx + 1 : (validPage - 1) * acadWeeklyPageSize + idx + 1;
@@ -1650,27 +1644,27 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                                   const fallbackMarks = { quiz: qm !== "" ? String(qm) : "", assessment: asm !== "" ? String(asm) : "", assignment: agm !== "" ? String(agm) : "", feedback: entry?.feedback || "" };
 
                                   return (
-                                    <tr key={`${student.email}_wk${acadWeeklyWeek}`} className="hover:bg-slate-50/60 transition-colors">
-                                      <td className="p-3 text-center font-bold text-slate-400 border-r border-slate-100">
+                                    <TableRow key={`${student.email}_wk${acadWeeklyWeek}`} className="hover:bg-slate-50/60 transition-colors">
+                                      <TableCell className="p-3 text-center font-bold text-slate-500 border-r border-slate-100">
                                         {rowNum}
-                                      </td>
-                                      <td className="p-3 border-r border-slate-100">
+                                      </TableCell>
+                                      <TableCell className="p-3 border-r border-slate-100">
                                         <div className="font-bold text-slate-900 leading-tight">{student.name}</div>
-                                        <div className="text-[10px] text-amber-600 font-mono font-bold mt-0.5 select-all">
+                                        <div className="text-xs text-amber-700 font-mono font-bold mt-0.5 select-all">
                                           {student.email}
                                         </div>
-                                        <div className="text-[9.5px] text-slate-400 font-mono">
+                                        <div className="text-xs text-slate-500 font-mono">
                                           ID: {student.id} {student.register_number ? `• Reg: ${student.register_number}` : ""}
                                         </div>
-                                      </td>
-                                      <td className="p-3 text-center border-r border-slate-100">
+                                      </TableCell>
+                                      <TableCell className="p-3 text-center border-r border-slate-100">
                                         {currentAttStatus === "—" ? (
                                           <span className="inline-flex items-center justify-center text-xs font-bold text-slate-300 select-none">
                                             —
                                           </span>
                                         ) : (
                                           <span
-                                            className={`inline-flex items-center gap-1 text-[10px] font-black uppercase px-2.5 py-1 rounded-lg border shadow-2xs ${currentAttStatus === "Absent"
+                                            className={`inline-flex items-center gap-1 text-xs font-black uppercase px-2.5 py-1 rounded-lg border shadow-2xs ${currentAttStatus === "Absent"
                                                 ? "bg-rose-50 text-rose-700 border-rose-200"
                                                 : currentAttStatus === "OD"
                                                   ? "bg-amber-50 text-amber-700 border-amber-200"
@@ -1685,9 +1679,9 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                                             <span>{currentAttStatus}</span>
                                           </span>
                                         )}
-                                      </td>
+                                      </TableCell>
                                       {/* Quiz Marks */}
-                                      <td className="p-3 text-center border-r border-slate-100 bg-amber-50/15">
+                                      <TableCell className="p-3 text-center border-r border-slate-100 bg-amber-50/15">
                                         <input
                                           type="number"
                                           min="0"
@@ -1708,9 +1702,9 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                                           className="w-16 text-center text-xs font-bold px-1.5 py-1.5 rounded-lg border border-amber-200 bg-white text-slate-900 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/30 shadow-2xs"
                                           aria-label="Quiz (0-10)"
                                         />
-                                      </td>
+                                      </TableCell>
                                       {/* Assessment Marks */}
-                                      <td className="p-3 text-center border-r border-slate-100 bg-amber-50/15">
+                                      <TableCell className="p-3 text-center border-r border-slate-100 bg-amber-50/15">
                                         <input
                                           type="number"
                                           min="0"
@@ -1731,9 +1725,9 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                                           className="w-16 text-center text-xs font-bold px-1.5 py-1.5 rounded-lg border border-amber-200 bg-white text-slate-900 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400/30 shadow-2xs"
                                           aria-label="Assessment (0-10)"
                                         />
-                                      </td>
+                                      </TableCell>
                                       {/* Assignment Marks */}
-                                      <td className="p-3 text-center border-r border-slate-100 bg-emerald-50/15">
+                                      <TableCell className="p-3 text-center border-r border-slate-100 bg-emerald-50/15">
                                         <input
                                           type="number"
                                           min="0"
@@ -1754,21 +1748,21 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                                           className="w-16 text-center text-xs font-bold px-1.5 py-1.5 rounded-lg border border-emerald-200 bg-white text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/30 shadow-2xs"
                                           aria-label="Assignment (0-10)"
                                         />
-                                      </td>
+                                      </TableCell>
                                       {/* Total Marks */}
-                                      <td className="p-3 text-center border-r border-slate-100 bg-amber-50/20">
+                                      <TableCell className="p-3 text-center border-r border-slate-100 bg-amber-50/20">
                                         {totalScore !== null ? (
                                           <div>
-                                            <span className="text-xs font-black text-zinc-900 block">
+                                            <span className="text-xs font-black text-slate-900 block">
                                               {totalScore} / 30
                                             </span>
                                           </div>
                                         ) : (
                                           <span className="text-slate-300 text-xs">—</span>
                                         )}
-                                      </td>
+                                      </TableCell>
                                       {/* Remarks */}
-                                      <td className="p-3 border-r border-slate-100">
+                                      <TableCell className="p-3 border-r border-slate-100">
                                         <input
                                           type="text"
                                           value={curFb}
@@ -1786,11 +1780,11 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                                           className="w-full text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 focus:bg-white focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 bg-white text-slate-800 shadow-2xs"
                                           aria-label="Remarks / Feedback"
                                         />
-                                      </td>
+                                      </TableCell>
                                       {/* Action Column */}
-                                      <td className="p-3 text-center">
+                                      <TableCell className="p-3 text-center">
                                         {status === "saved" || (entry && (entry.quiz_marks !== null || entry.assessment_marks !== null || entry.assignment_marks !== null || Boolean(entry.feedback?.trim())) && !acadMarksDraft[student.email]) ? (
-                                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-md border border-emerald-200">
+                                          <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-1 rounded-md border border-emerald-200">
                                             <CheckCircle className="w-3.5 h-3.5" />
                                             <span>Saved</span>
                                           </span>
@@ -1799,7 +1793,7 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                                             type="button"
                                             disabled={status === "saving" || !acadMarksDraft[student.email]}
                                             onClick={() => saveAcadMarkRow(student.email, student.id, student.classGroup || activeWeeklyClassGroup, activeWeeklySubj, acadWeeklyWeek, currentAttStatus, fallbackMarks)}
-                                            className="inline-flex items-center justify-center gap-1 h-8 px-3 rounded-lg text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed shadow-xs transition-all active:scale-95 cursor-pointer"
+                                            className="inline-flex items-center justify-center gap-1 h-8 px-3 rounded-lg text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed shadow-xs transition active:scale-95 cursor-pointer"
                                           >
                                             {status === "saving" ? (
                                               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1808,14 +1802,13 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                                             )}
                                           </button>
                                         )}
-                                      </td>
-                                    </tr>
+                                      </TableCell>
+                                    </TableRow>
                                   );
                                 })
                               )}
-                            </tbody>
-                          </table>
-                        </div>
+                              </TableBody>
+                            </Table>
 
                         {/* Pagination Controls */}
                         <div className="pt-3 border-t border-slate-100">
@@ -1831,7 +1824,7 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                             }}
                           />
                         </div>
-                      </div>
+                      </Card>
 
                       {/* Task Assignment Modal */}
                       {isEditingAcadTask && (
@@ -1840,20 +1833,20 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                           onOpenChange={(next) => { if (!next) setIsEditingAcadTask(false); }}
                           ariaLabel={`Assign week ${acadWeeklyWeek} academic tasks for ${activeWeeklySubj}`}
                           overlayClassName="bg-slate-950/60 backdrop-blur-sm p-4"
-                          panelClassName="max-w-lg rounded-2xl p-6 border-slate-200 space-y-4 max-h-[90vh]"
+                          panelClassName="max-w-lg rounded-2xl border border-slate-200 shadow-card p-6 space-y-4 max-h-[90vh]"
                         >
                           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                             <div className="flex items-center gap-2">
-                              <Layers className="h-5 w-5 text-amber-600" />
+                              <Layers className="h-5 w-5 text-amber-700" />
                               <h3 className="text-sm font-black text-slate-900">
-                                Assign Week {acadWeeklyWeek} Academic Tasks ({activeWeeklySubj})
+                                Week {acadWeeklyWeek} Task ({activeWeeklySubj})
                               </h3>
                             </div>
                             <button
                               type="button"
                               onClick={() => setIsEditingAcadTask(false)}
                               aria-label="Close academic task assignment"
-                              className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+                              className="p-1 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-100"
                             >
                               <X className="h-4 w-4" />
                             </button>
@@ -1891,23 +1884,23 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                           >
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                               <div className="sm:col-span-2 space-y-1">
-                                <label className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider block">
-                                  Overall Task Title / Topic / Weekly Overview <span className="text-rose-500">*</span>
+                                <label className="text-xs font-extrabold text-slate-500 uppercase tracking-wider block">
+                                  Task Title <span className="text-rose-600">*</span>
                                 </label>
                                 <input
                                   type="text"
                                   required
                                   value={acadTaskName}
                                   onChange={(e) => setAcadTaskName(e.target.value)}
-                                  placeholder="e.g. Unit 2: Sorting Algorithms & Hash Maps Evaluation"
+                                  placeholder="e.g. Unit 2: Sorting & Hash Maps"
                                   className="w-full px-3.5 py-2.5 text-xs font-semibold rounded-xl border border-slate-200 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 bg-white shadow-2xs"
-                                  aria-label="Overall Task Title / Topic / Weekly Overview"
+                                  aria-label="Task Title"
                                 />
                               </div>
 
                               <div className="space-y-1">
-                                <label className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider block">
-                                  Task / Session Date <span className="text-rose-500">*</span>
+                                <label className="text-xs font-extrabold text-slate-500 uppercase tracking-wider block">
+                                  Task / Session Date <span className="text-rose-600">*</span>
                                 </label>
                                 <input
                                   type="date"
@@ -1923,23 +1916,23 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                             {/* Active Evaluation Components Checkboxes & URLs */}
                             <div className="space-y-3 p-4 bg-slate-50/90 rounded-2xl border border-slate-100 shadow-2xs">
                               <div className="flex items-center justify-between">
-                                <label className="text-[10.5px] font-black text-slate-700 uppercase tracking-wider block">
-                                  Select Evaluation Components for Week {acadWeeklyWeek}
+                                <label className="text-xs font-black text-slate-700 uppercase tracking-wider block">
+                                  Evaluation Components for Week {acadWeeklyWeek}
                                 </label>
-                                <span className="text-[9.5px] font-bold text-slate-400">
+                                <span className="text-xs font-bold text-slate-500">
                                   Tick to activate &amp; paste link
                                 </span>
                               </div>
 
                               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                 {/* 1. Quiz */}
-                                <div className={`p-3 rounded-xl border transition-all ${acadIncludeQuiz ? "bg-amber-50/80 border-amber-200 ring-2 ring-amber-400/25 shadow-xs" : "bg-white border-slate-200 opacity-60"}`}>
-                                  <label className="flex items-center gap-2 cursor-pointer font-black text-xs text-zinc-950 select-none">
+                                <div className={`p-3 rounded-xl border transition ${acadIncludeQuiz ? "bg-amber-50/80 border-amber-200 ring-2 ring-amber-400/25 shadow-xs" : "bg-white border-slate-200 opacity-60"}`}>
+                                  <label className="flex items-center gap-2 cursor-pointer font-black text-xs text-slate-950 select-none">
                                     <input
                                       type="checkbox"
                                       checked={acadIncludeQuiz}
                                       onChange={(e) => setAcadIncludeQuiz(e.target.checked)}
-                                      className="h-4 w-4 rounded text-amber-600 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer accent-amber-500"
+                                      className="h-4 w-4 rounded text-amber-700 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer accent-amber-500"
                                     />
                                     <span>Quiz (0–10)</span>
                                   </label>
@@ -1950,15 +1943,15 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                                         value={acadQuizUrl}
                                         onChange={(e) => setAcadQuizUrl(e.target.value)}
                                         placeholder="Paste Quiz Link"
-                                        className="w-full px-2.5 py-1.5 text-[11px] font-semibold rounded-lg border border-amber-200 focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500/30 bg-white text-slate-900 shadow-2xs"
+                                        className="w-full px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-amber-200 focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500/30 bg-white text-slate-900 shadow-2xs"
                                       />
                                     </div>
                                   )}
                                 </div>
 
                                 {/* 2. Assessment */}
-                                <div className={`p-3 rounded-xl border transition-all ${acadIncludeAssessment ? "bg-amber-50/80 border-amber-200 ring-2 ring-amber-400/25 shadow-xs" : "bg-white border-slate-200 opacity-60"}`}>
-                                  <label className="flex items-center gap-2 cursor-pointer font-black text-xs text-zinc-900 select-none">
+                                <div className={`p-3 rounded-xl border transition ${acadIncludeAssessment ? "bg-amber-50/80 border-amber-200 ring-2 ring-amber-400/25 shadow-xs" : "bg-white border-slate-200 opacity-60"}`}>
+                                  <label className="flex items-center gap-2 cursor-pointer font-black text-xs text-slate-900 select-none">
                                     <input
                                       type="checkbox"
                                       checked={acadIncludeAssessment}
@@ -1974,20 +1967,20 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                                         value={acadAssessmentUrl}
                                         onChange={(e) => setAcadAssessmentUrl(e.target.value)}
                                         placeholder="Paste Test Link"
-                                        className="w-full px-2.5 py-1.5 text-[11px] font-semibold rounded-lg border border-amber-200 focus:outline-none focus:ring-2 focus:ring-amber-400/30 bg-white text-slate-900 shadow-2xs"
+                                        className="w-full px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-amber-200 focus:outline-none focus:ring-2 focus:ring-amber-400/30 bg-white text-slate-900 shadow-2xs"
                                       />
                                     </div>
                                   )}
                                 </div>
 
                                 {/* 3. Assignment */}
-                                <div className={`p-3 rounded-xl border transition-all ${acadIncludeAssignment ? "bg-emerald-50/80 border-emerald-300 ring-2 ring-emerald-500/25 shadow-xs" : "bg-white border-slate-200 opacity-60"}`}>
+                                <div className={`p-3 rounded-xl border transition ${acadIncludeAssignment ? "bg-emerald-50/80 border-emerald-300 ring-2 ring-emerald-500/25 shadow-xs" : "bg-white border-slate-200 opacity-60"}`}>
                                   <label className="flex items-center gap-2 cursor-pointer font-black text-xs text-emerald-950 select-none">
                                     <input
                                       type="checkbox"
                                       checked={acadIncludeAssignment}
                                       onChange={(e) => setAcadIncludeAssignment(e.target.checked)}
-                                      className="h-4 w-4 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer accent-emerald-600"
+                                      className="h-4 w-4 rounded text-emerald-700 focus:ring-emerald-500 cursor-pointer accent-emerald-600"
                                     />
                                     <span>Assignment (0–10)</span>
                                   </label>
@@ -1998,7 +1991,7 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                                         value={acadAssignmentUrl}
                                         onChange={(e) => setAcadAssignmentUrl(e.target.value)}
                                         placeholder="Paste Task Link"
-                                        className="w-full px-2.5 py-1.5 text-[11px] font-semibold rounded-lg border border-emerald-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 bg-white text-slate-900 shadow-2xs"
+                                        className="w-full px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-emerald-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 bg-white text-slate-900 shadow-2xs"
                                       />
                                     </div>
                                   )}
@@ -2014,12 +2007,9 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                               >
                                 Cancel
                               </button>
-                              <button
-                                type="submit"
-                                className="px-5 py-2 rounded-xl text-xs font-bold bg-zinc-900 hover:bg-zinc-800 text-white border border-white/10 shadow-sm cursor-pointer"
-                              >
+                              <Button type="submit" variant="brand" className="px-5 py-2 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white border border-white/10 shadow-sm h-auto">
                                 Save Guidelines
-                              </button>
+                              </Button>
                             </div>
                           </form>
                         </Dialog>
@@ -2044,11 +2034,11 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                       onOpenChange={(next) => { if (!next) setShowAcadLogModal(false); }}
                       ariaLabel={editingAcadEntry ? "Edit academic period log" : "Log teaching period"}
                       overlayClassName="bg-slate-950/60 backdrop-blur-sm p-4"
-                      panelClassName="max-w-lg rounded-2xl border-slate-200 p-6 space-y-4 max-h-[90vh] overflow-y-auto"
+                      panelClassName="max-w-lg rounded-2xl border border-slate-200 shadow-card p-6 space-y-4 max-h-[90vh] overflow-y-auto"
                     >
                       <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                         <div className="flex items-center gap-2.5">
-                          <div className="p-2 rounded-xl bg-amber-50 text-amber-600 border border-amber-200">
+                          <div className="p-2 rounded-xl bg-amber-50 text-amber-700 border border-amber-200">
                             <BookOpen className="w-5 h-5" />
                           </div>
                           <div>
@@ -2061,7 +2051,7 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                           type="button"
                           onClick={() => setShowAcadLogModal(false)}
                           aria-label="Close academic log form"
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                          className="p-1.5 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
                         >
                           <X className="w-5 h-5" />
                         </button>
@@ -2070,21 +2060,21 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                       {/* Day Order & Timetable Status Info Badge */}
                       {isHoliday ? (
                         <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 flex items-start gap-2.5 text-xs">
-                          <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                          <AlertCircle className="w-4 h-4 text-rose-700 shrink-0 mt-0.5" />
                           <div className="space-y-0.5">
                             <span className="font-extrabold text-rose-800">Holiday Declared</span>
-                            <p className="text-[11px] text-rose-700 font-medium">
+                            <p className="text-xs text-rose-700 font-medium">
                               Campus Manager has marked today as a Holiday. Period logging is disabled for today.
                             </p>
                           </div>
                         </div>
                       ) : !isConfigured ? (
                         <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 flex items-start gap-2.5 text-xs">
-                          <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                          <AlertCircle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
                           <div className="space-y-0.5">
                             <span className="font-extrabold text-amber-800">CM Day Order Not Set</span>
-                            <p className="text-[11px] text-amber-700 font-medium">
-                              The Campus Manager (CM) has not configured the Day Order for today. Period logging works strictly as per CM setting Day Order.
+                            <p className="text-xs text-amber-700 font-medium">
+                              CM has not configured the Day Order for today. Period logging works strictly as per CM setting Day Order.
                             </p>
                           </div>
                         </div>
@@ -2093,11 +2083,11 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                           <div className="space-y-0.5">
                             <div className="flex items-center gap-1.5">
                               <span className="font-extrabold text-slate-800">{dayName}</span>
-                              <span className="px-2 py-0.5 rounded-md bg-amber-100 text-amber-700 text-[10px] font-black uppercase">
+                              <span className="px-2 py-0.5 rounded-md bg-amber-100 text-amber-700 text-xs font-black uppercase">
                                 {dayOrder} ({mappedDay} Timetable)
                               </span>
                             </div>
-                            <span className="text-[10.5px] text-slate-500 font-medium block">
+                            <span className="text-xs text-slate-500 font-medium block">
                               {dateSlots.length > 0
                                 ? `${dateSlots.length} scheduled period${dateSlots.length !== 1 ? 's' : ''} assigned to you under CM ${dayOrder}`
                                 : `No scheduled periods assigned to you for today's CM ${dayOrder} (${mappedDay}) schedule`}
@@ -2105,9 +2095,9 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                           </div>
 
                           {dateSlots.length > 0 && (
-                            <span className="px-2 py-1 bg-emerald-50 text-emerald-700 font-black text-[9.5px] rounded-lg border border-emerald-200 uppercase shrink-0">
+                            <Badge variant="success" className="px-2 py-1 bg-emerald-50 text-emerald-700 font-black text-xs rounded-lg border border-emerald-200 uppercase shrink-0">
                               CM Day Order Active
-                            </span>
+                            </Badge>
                           )}
                         </div>
                       )}
@@ -2117,10 +2107,10 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <div className="space-y-1">
                             <div className="flex items-center justify-between">
-                              <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Conduction Date *</label>
-                              <span className="text-[9.5px] font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
+                              <label className="text-xs text-slate-500 font-extrabold uppercase tracking-wider block">Conduction Date *</label>
+                              <Badge variant="warning" className="text-xs font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
                                 Today Only
-                              </span>
+                              </Badge>
                             </div>
                             <input
                               type="date"
@@ -2133,13 +2123,13 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                               required
                               aria-label="Conduction Date"
                             />
-                            <p className="text-[10px] text-slate-400 font-medium">
+                            <p className="text-xs text-slate-500 font-medium">
                               Period logging is restricted to today only. Previous and future dates are locked.
                             </p>
                           </div>
 
                           <div className="space-y-1">
-                            <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Scheduled Period Slot *</label>
+                            <label className="text-xs text-slate-500 font-extrabold uppercase tracking-wider block">Scheduled Period Slot *</label>
                             <select
                               value={
                                 dateSlots.some(s => s.time === acadFormPeriodSlot)
@@ -2173,7 +2163,7 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                               )}
                             </select>
                             {isSelectedPeriodUpcoming && (
-                              <p className="text-[10.5px] text-amber-600 font-semibold flex items-center gap-1 mt-1">
+                              <p className="text-xs text-amber-700 font-semibold flex items-center gap-1 mt-1">
                                 <Clock className="w-3.5 h-3.5 shrink-0" />
                                 This period has not started yet. Future periods cannot be logged in advance.
                               </p>
@@ -2184,7 +2174,7 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                         {/* Class Group & Subject */}
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <div className="space-y-1">
-                            <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Class Group / Cohort *</label>
+                            <label className="text-xs text-slate-500 font-extrabold uppercase tracking-wider block">Class Group / Cohort *</label>
                             <select
                               value={acadFormClassGroup}
                               onChange={e => setAcadFormClassGroup(e.target.value)}
@@ -2201,7 +2191,7 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                           </div>
 
                           <div className="space-y-1">
-                            <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Academic Subject *</label>
+                            <label className="text-xs text-slate-500 font-extrabold uppercase tracking-wider block">Academic Subject *</label>
                             <select
                               value={acadFormSubject}
                               onChange={e => setAcadFormSubject(e.target.value)}
@@ -2220,7 +2210,7 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                         {/* Unit & Conduction Status */}
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <div className="space-y-1">
-                            <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Syllabus Unit *</label>
+                            <label className="text-xs text-slate-500 font-extrabold uppercase tracking-wider block">Syllabus Unit *</label>
                             <select
                               value={acadFormUnit}
                               onChange={e => setAcadFormUnit(e.target.value)}
@@ -2240,7 +2230,7 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                           </div>
 
                           <div className="space-y-1">
-                            <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Conduction Status *</label>
+                            <label className="text-xs text-slate-500 font-extrabold uppercase tracking-wider block">Conduction Status *</label>
                             <select
                               value={acadFormStatus}
                               onChange={e => setAcadFormStatus(e.target.value)}
@@ -2257,7 +2247,7 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
 
                         {/* Topic Covered */}
                         <div className="space-y-1">
-                          <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Topic Covered During Class *</label>
+                          <label className="text-xs text-slate-500 font-extrabold uppercase tracking-wider block">Topic Covered During Class *</label>
                           <input
                             type="text"
                             placeholder="e.g. Introduction to Binary Search Trees & Node Insertion"
@@ -2272,7 +2262,7 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
 
                         {/* Comments / Practice Assigned */}
                         <div className="space-y-1">
-                          <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Delivery Comments & Homework Remarks</label>
+                          <label className="text-xs text-slate-500 font-extrabold uppercase tracking-wider block">Delivery Comments & Homework Remarks</label>
                           <textarea
                             rows={3}
                             placeholder="e.g. Completed textbook derivation, assigned 3 practice problems from chapter 4 for next class."
@@ -2293,10 +2283,8 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                             Cancel
                           </button>
 
-                          <button
-                            type="submit"
-                            disabled={isSavingAcadEntry || isFormBlocked}
-                            className="px-5 py-2 rounded-xl text-xs font-extrabold text-white bg-slate-900 hover:btn-gradient transition-all cursor-pointer flex items-center gap-2 shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
+                          <Button type="submit" variant="brand" className="px-5 py-2 rounded-xl text-xs font-extrabold text-white bg-slate-900 hover:btn-gradient transition flex items-center gap-2 shadow-xs disabled:opacity-50 disabled:cursor-not-allowed h-auto border-0" disabled={isSavingAcadEntry || isFormBlocked}
+                            
                             title={
                               isHoliday
                                 ? "Disabled: Today is declared a holiday"
@@ -2307,27 +2295,26 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                                     : isSelectedPeriodUpcoming
                                       ? "Disabled: Future periods cannot be logged in advance"
                                       : undefined
-                            }
-                          >
+                            }>
                             {isSavingAcadEntry && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                             <span>{editingAcadEntry ? "Update Log" : "Save Teaching Period"}</span>
-                          </button>
+                          </Button>
                         </div>
                       </form>
                     </Dialog>
                   );
                 })()}
 
-                {/* Modal: Request Log Correction from Campus Manager (CM) */}
+                {/* Modal: Request Log Correction from CM */}
                 {showAcadEditRequestModal && targetAcadEditLog && (
                   <Dialog
                     open={showAcadEditRequestModal && !!targetAcadEditLog}
                     onOpenChange={(next) => { if (!next) setShowAcadEditRequestModal(false); }}
                     ariaLabel="Request log correction from Campus Manager"
                     overlayClassName="bg-slate-950/60 backdrop-blur-sm p-4"
-                    panelClassName="max-w-lg rounded-2xl border-slate-200 p-0 space-y-0 overflow-hidden flex flex-col max-h-[90vh]"
+                    panelClassName="max-w-lg rounded-2xl border border-slate-200 shadow-card p-6 space-y-0 overflow-hidden flex flex-col max-h-[90vh]"
                   >
-                    <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent">
+                    <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-amber-50">
                       <div className="flex items-center gap-3">
                         <div className="h-10 w-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
                           <ShieldAlert className="w-5 h-5" />
@@ -2341,29 +2328,29 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                         type="button"
                         onClick={() => setShowAcadEditRequestModal(false)}
                         aria-label="Close log correction request"
-                        className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
+                        className="text-slate-500 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
                       >
                         <X className="w-4 h-4" />
                       </button>
                     </div>
 
-                    <form onSubmit={handleSubmitAcadEditRequest} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 space-y-4">
+                    <form onSubmit={handleSubmitAcadEditRequest} className="min-h-0 flex-1 overflow-y-auto overscroll-auto p-5 space-y-4">
                       <div className="bg-slate-50 border border-slate-100 rounded-xl p-3.5 space-y-2 text-xs">
                         <div className="flex items-center justify-between">
-                          <span className="text-[10px] uppercase font-black tracking-wider text-slate-400">Current Log Record</span>
-                          <span className="px-2 py-0.5 rounded-md bg-slate-200 text-slate-700 text-[10px] font-bold">
+                          <span className="text-xs uppercase font-black tracking-wider text-slate-500">Current Log Record</span>
+                          <span className="px-2 py-0.5 rounded-md bg-slate-200 text-slate-700 text-xs font-bold">
                             {targetAcadEditLog.date} • {targetAcadEditLog.period_slot}
                           </span>
                         </div>
-                        <div className="font-bold text-slate-800">{targetAcadEditLog.subject} <span className="text-slate-400 font-normal">({targetAcadEditLog.class_group})</span></div>
-                        <div className="text-slate-600 text-[11px]"><strong className="text-slate-700">Topic:</strong> {targetAcadEditLog.topic}</div>
+                        <div className="font-bold text-slate-800">{targetAcadEditLog.subject} <span className="text-slate-500 font-normal">({targetAcadEditLog.class_group})</span></div>
+                        <div className="text-slate-600 text-xs"><strong className="text-slate-700">Topic:</strong> {targetAcadEditLog.topic}</div>
                         {targetAcadEditLog.comments && (
-                          <div className="text-slate-500 text-[11px] italic"><strong className="text-slate-700 not-italic">Remarks:</strong> {targetAcadEditLog.comments}</div>
+                          <div className="text-slate-500 text-xs italic"><strong className="text-slate-700 not-italic">Remarks:</strong> {targetAcadEditLog.comments}</div>
                         )}
                       </div>
 
                       <div className="space-y-1">
-                        <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Proposed Corrected Topic</label>
+                        <label className="text-xs text-slate-500 font-extrabold uppercase tracking-wider block">Proposed Corrected Topic</label>
                         <input
                           type="text"
                           value={acadEditProposedTopic}
@@ -2375,7 +2362,7 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                       </div>
 
                       <div className="space-y-1">
-                        <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Proposed Corrected Remarks / Notes</label>
+                        <label className="text-xs text-slate-500 font-extrabold uppercase tracking-wider block">Proposed Corrected Remarks / Notes</label>
                         <textarea
                           rows={2}
                           value={acadEditProposedComments}
@@ -2387,7 +2374,7 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                       </div>
 
                       <div className="space-y-1">
-                        <label className="text-[10px] text-slate-700 font-extrabold uppercase tracking-wider block">Reason for Correction / Justification for CM *</label>
+                        <label className="text-xs text-slate-700 font-extrabold uppercase tracking-wider block">Reason for Correction *</label>
                         <textarea
                           rows={3}
                           required
@@ -2395,7 +2382,7 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                           onChange={e => setAcadEditReason(e.target.value)}
                           placeholder="Explain why this past period log needs correction (e.g. Typo in topic name, swapped unit coverage, etc.)"
                           className="w-full p-2.5 border border-amber-300 rounded-xl text-xs font-medium focus:ring-2 focus:ring-amber-500 outline-none resize-none bg-amber-50/30"
-                          aria-label="Reason for Correction / Justification for CM"
+                          aria-label="Reason for Correction"
                         />
                       </div>
 
@@ -2407,14 +2394,9 @@ export const AcademicTrackerStudio: React.FC<AcademicTrackerStudioProps> = ({
                         >
                           Cancel
                         </button>
-                        <button
-                          type="submit"
-                          disabled={isSubmittingAcadEditReq || !acadEditReason.trim()}
-                          className="px-5 py-2 rounded-xl text-xs font-extrabold text-white bg-amber-600 hover:bg-amber-700 transition-all cursor-pointer flex items-center gap-2 shadow-xs disabled:opacity-50"
-                        >
-                          {isSubmittingAcadEditReq && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                        <LoadingButton type="submit" isLoading={isSubmittingAcadEditReq} variant="warning" className="px-5 py-2 rounded-xl text-xs font-extrabold text-white bg-amber-600 hover:bg-amber-700 transition flex items-center gap-2 shadow-xs disabled:opacity-50 h-auto" disabled={isSubmittingAcadEditReq || !acadEditReason.trim()}>
                           <span>Submit Request to CM</span>
-                        </button>
+                        </LoadingButton>
                       </div>
                     </form>
                   </Dialog>

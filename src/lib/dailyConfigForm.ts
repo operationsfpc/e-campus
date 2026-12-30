@@ -1,5 +1,39 @@
 /** Pure helpers behind the CM "Daily Day Order & Schedule Configurator" form. */
 
+export interface DayOrderSettings {
+  auto_advance: boolean;
+  skip_sundays: boolean;
+  cascade_subsequent: boolean;
+}
+
+export const DEFAULT_DAY_ORDER_SETTINGS: DayOrderSettings = {
+  auto_advance: true,
+  skip_sundays: true,
+  cascade_subsequent: true
+};
+
+export function parseDayOrderSettings(raw?: unknown): DayOrderSettings {
+  if (!raw) return { ...DEFAULT_DAY_ORDER_SETTINGS };
+  let obj: any = raw;
+  if (typeof raw === "string") {
+    try {
+      obj = JSON.parse(raw);
+    } catch {
+      return { ...DEFAULT_DAY_ORDER_SETTINGS };
+    }
+  }
+  if (!obj || typeof obj !== "object") return { ...DEFAULT_DAY_ORDER_SETTINGS };
+  const toBool = (v: unknown, fallback: boolean) =>
+    v === undefined || v === null
+      ? fallback
+      : v === true || v === "true" || v === 1 || v === "1";
+  return {
+    auto_advance: toBool(obj.auto_advance, DEFAULT_DAY_ORDER_SETTINGS.auto_advance),
+    skip_sundays: toBool(obj.skip_sundays, DEFAULT_DAY_ORDER_SETTINGS.skip_sundays),
+    cascade_subsequent: toBool(obj.cascade_subsequent, DEFAULT_DAY_ORDER_SETTINGS.cascade_subsequent)
+  };
+}
+
 export const CANONICAL_DAY_TYPES = ["working", "holiday", "event", "exam_day"] as const;
 
 /** Rows written before this vocabulary settled down still carry these. */
@@ -214,7 +248,8 @@ export function autoFillWeekFromAnchor(
   workingDayCount: number = 5,
   priorLastDayOrder?: string | null,
   holidayMap?: Map<string, string> | Record<string, string>,
-  explicitAnchor?: ExplicitAnchor | null
+  explicitAnchor?: ExplicitAnchor | null,
+  skipSundays: boolean = true
 ): WeekDayPlan[] {
   const count = workingDayCount === 6 ? 6 : 5;
   const existingMap = new Map<string, any>();
@@ -268,7 +303,7 @@ export function autoFillWeekFromAnchor(
     const dayOfWeek = new Date(y, m - 1, d).getDay();
     const isSunday = dayOfWeek === 0;
     const isSaturday = dayOfWeek === 6;
-    const isWeekend = isSunday || (count === 5 && isSaturday);
+    const isWeekend = skipSundays && (isSunday || (count === 5 && isSaturday));
     const holidayTitle = getHolidayTitle(dStr);
     const isHoliday = existing ? existing.day_type === "holiday" : (isWeekend || Boolean(holidayTitle));
     return { dStr, existing, isHoliday, isSunday, isSaturday, isWeekend, holidayTitle };
@@ -363,7 +398,8 @@ export function cascadeRealignCycle(
   configsList: any[] = [],
   workingDayCount: number = 5,
   scopeDates?: string[],
-  priorLastWorkingDayOrder?: string | null
+  priorLastWorkingDayOrder?: string | null,
+  skipSundays: boolean = true
 ): { dateStr: string; dayType: string; dayOrder: string; modified: boolean }[] {
   const count = workingDayCount === 6 ? 6 : 5;
   
@@ -413,7 +449,7 @@ export function cascadeRealignCycle(
     const dayOfWeek = new Date(y, m - 1, d).getDay();
     const isSunday = dayOfWeek === 0;
     const isSaturday = dayOfWeek === 6;
-    const isWeekend = isSunday || (count === 5 && isSaturday);
+    const isWeekend = skipSundays && (isSunday || (count === 5 && isSaturday));
     const isHoliday = existing ? existing.day_type === "holiday" : isWeekend;
 
     if (isHoliday) {
@@ -425,10 +461,15 @@ export function cascadeRealignCycle(
       });
     } else {
       const assignedOrder = `Day ${nextDayOrderNum}`;
-      const wasModified = !existing || existing.day_order !== assignedOrder || existing.day_type !== "working";
+      // Preserve existing Campus Event / Exam Day types when cascading day orders forward.
+      const preservedDayType =
+        existing && (existing.day_type === "event" || existing.day_type === "exam_day")
+          ? existing.day_type
+          : "working";
+      const wasModified = !existing || existing.day_order !== assignedOrder || existing.day_type !== preservedDayType;
       result.push({
         dateStr: dStr,
-        dayType: "working",
+        dayType: preservedDayType,
         dayOrder: assignedOrder,
         modified: wasModified
       });

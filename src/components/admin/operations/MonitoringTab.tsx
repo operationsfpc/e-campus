@@ -221,7 +221,7 @@ export const MonitoringTab: React.FC<MonitoringTabProps> = ({
       {/* Stat cards */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3.5">
         {[
-          { label: "Students Tracked", value: attStats.total, cls: "text-zinc-900 dark:text-zinc-100" },
+          { label: "Students Tracked", value: attStats.total, cls: "text-slate-900" },
           { label: "Average %", value: `${attStats.avg}%`, cls: "text-amber-500" },
           { label: "On Track (≥75%)", value: attStats.onTrack, cls: "text-emerald-600" },
           { label: "At Risk (65–74%)", value: attStats.atRisk, cls: "text-amber-600" },
@@ -397,7 +397,6 @@ export const MonitoringTab: React.FC<MonitoringTabProps> = ({
         </div>
       ) : (
         <TableSurface
-          containerClassName="max-h-[62vh] overflow-y-auto"
           stickyHeader
           footer={
             <Pagination
@@ -451,7 +450,7 @@ export const MonitoringTab: React.FC<MonitoringTabProps> = ({
           <TableBody>
             {pagination.pageItems.map((row, idx) => (
               <TableRow key={row.student.id}>
-                <TableCell className="text-gray-400 font-bold">{pagination.startIndex + idx + 1}</TableCell>
+                <TableCell className="text-slate-400 font-bold">{pagination.startIndex + idx + 1}</TableCell>
                 <TableCell className="font-bold whitespace-nowrap">
                   {row.student.roll_number || row.student.register_number || "—"}
                 </TableCell>
@@ -460,7 +459,7 @@ export const MonitoringTab: React.FC<MonitoringTabProps> = ({
                     <div className="h-6 w-6 rounded-full btn-gradient flex items-center justify-center font-extrabold text-white text-[9px] shrink-0">
                       {row.student.name.charAt(0).toUpperCase()}
                     </div>
-                    <span className="font-bold text-gray-900 whitespace-nowrap">{row.student.name}</span>
+                    <span className="font-bold text-slate-900 whitespace-nowrap">{row.student.name}</span>
                   </div>
                 </TableCell>
                 <TableCell className="whitespace-nowrap">{row.campus}</TableCell>

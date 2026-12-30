@@ -96,7 +96,7 @@ export const HierarchyTab: React.FC<HierarchyTabProps> = ({
             ) : (
               <ChevronRight className="h-4 w-4 text-amber-500" />
             )}
-            <div className="h-8 w-8 rounded-full bg-zinc-900 text-white flex items-center justify-center font-black text-xs shadow-xs">
+            <div className="h-8 w-8 rounded-full bg-slate-900 text-white flex items-center justify-center font-black text-xs shadow-xs">
               SU
             </div>
             <div>
@@ -109,7 +109,7 @@ export const HierarchyTab: React.FC<HierarchyTabProps> = ({
 
           {/* Level 1: KAMs */}
           {expandedNodes["admin"] && (
-            <div className="pl-8 border-l border-dashed border-gray-300 ml-5 space-y-3 pt-2">
+            <div className="pl-8 border-l border-dashed border-slate-300 ml-5 space-y-3 pt-2">
               {kamQuery.isLoading && kamList.length === 0 ? (
                 <div className="flex items-center gap-2 p-3 bg-white border border-slate-100 rounded-2xl max-w-sm animate-pulse shadow-card">
                   <div className="h-6 w-6 rounded-full bg-slate-200" />
@@ -130,16 +130,16 @@ export const HierarchyTab: React.FC<HierarchyTabProps> = ({
                       className="flex items-center gap-2.5 p-3 bg-white border border-slate-100 rounded-2xl max-w-sm shadow-card cursor-pointer hover:border-amber-400 transition-all"
                     >
                       {expandedNodes[kamNodeId] ? (
-                        <ChevronDown className="h-3.5 w-3.5 text-gray-500" />
+                        <ChevronDown className="h-3.5 w-3.5 text-slate-500" />
                       ) : (
-                        <ChevronRight className="h-3.5 w-3.5 text-gray-500" />
+                        <ChevronRight className="h-3.5 w-3.5 text-slate-500" />
                       )}
                       <div className="h-6 w-6 rounded-full bg-amber-500 text-white flex items-center justify-center font-black">
                         KAM
                       </div>
                       <div>
-                        <div className="font-bold text-gray-900">{kam.name}</div>
-                        <div className="text-[9px] text-gray-400">
+                        <div className="font-bold text-slate-900">{kam.name}</div>
+                        <div className="text-[9px] text-slate-400">
                           {kam.title} • {kamColleges.length} Campus(es)
                         </div>
                       </div>
@@ -147,7 +147,7 @@ export const HierarchyTab: React.FC<HierarchyTabProps> = ({
 
                     {/* Level 2: Campuses & CAMs */}
                     {expandedNodes[kamNodeId] && (
-                      <div className="pl-6 border-l border-dashed border-gray-300 ml-4 space-y-3 pt-1">
+                      <div className="pl-6 border-l border-dashed border-slate-300 ml-4 space-y-3 pt-1">
                         {kamColleges.map((col) => {
                           const colNodeId = `col-${col.id}`;
                           const cam = camList.find((cm: any) => cm.college_id === col.id);
@@ -160,16 +160,16 @@ export const HierarchyTab: React.FC<HierarchyTabProps> = ({
                                 className="flex items-center gap-2.5 p-3 bg-white border border-slate-100 rounded-2xl max-w-xs shadow-card cursor-pointer hover:border-amber-400 transition-all"
                               >
                                 {expandedNodes[colNodeId] ? (
-                                  <ChevronDown className="h-3.5 w-3.5 text-gray-500" />
+                                  <ChevronDown className="h-3.5 w-3.5 text-slate-500" />
                                 ) : (
-                                  <ChevronRight className="h-3.5 w-3.5 text-gray-500" />
+                                  <ChevronRight className="h-3.5 w-3.5 text-slate-500" />
                                 )}
                                 <div className="h-6 w-6 rounded-full bg-teal-500 text-white flex items-center justify-center font-black">
                                   CM
                                 </div>
                                 <div>
-                                  <div className="font-extrabold text-gray-800 leading-tight">{col.name}</div>
-                                  <div className="text-[9px] text-gray-400 font-medium">
+                                  <div className="font-extrabold text-slate-800 leading-tight">{col.name}</div>
+                                  <div className="text-[9px] text-slate-400 font-medium">
                                     CM: {cam ? cam.name : "Unassigned"} ({colMentors.length} Faculty)
                                   </div>
                                 </div>
@@ -177,7 +177,7 @@ export const HierarchyTab: React.FC<HierarchyTabProps> = ({
 
                               {/* Level 3: Mentors */}
                               {expandedNodes[colNodeId] && (
-                                <div className="pl-6 border-l border-dashed border-gray-300 ml-4 space-y-2 pt-1">
+                                <div className="pl-6 border-l border-dashed border-slate-300 ml-4 space-y-2 pt-1">
                                   {colMentors.map((mentor) => (
                                     <div
                                       key={mentor.id}
@@ -187,17 +187,17 @@ export const HierarchyTab: React.FC<HierarchyTabProps> = ({
                                         {mentor.avatar}
                                       </div>
                                       <div className="min-w-0">
-                                        <div className="font-extrabold text-gray-800 truncate text-[10px] leading-tight">
+                                        <div className="font-extrabold text-slate-800 truncate text-[10px] leading-tight">
                                           {mentor.name}
                                         </div>
-                                        <div className="text-[8px] text-gray-500 font-bold uppercase tracking-wider mt-0.5 truncate">
+                                        <div className="text-[8px] text-slate-500 font-bold uppercase tracking-wider mt-0.5 truncate">
                                           {mentor.department}
                                         </div>
                                       </div>
                                     </div>
                                   ))}
                                   {colMentors.length === 0 && (
-                                    <span className="text-[9px] text-gray-400 italic pl-1">
+                                    <span className="text-[9px] text-slate-400 italic pl-1">
                                       No faculty mentors configured
                                     </span>
                                   )}

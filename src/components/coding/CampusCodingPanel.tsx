@@ -3,8 +3,7 @@
 import React, { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/apiFetch";
-import { AlertCircle, Code2, Eye, Loader2, RefreshCw, Search, Users } from "lucide-react";
-import { CodingQuestionDrawer } from "./CodingQuestionDrawer";
+import { AlertCircle, Code2, Loader2, RefreshCw, Search, Users } from "lucide-react";
 
 export interface CampusCodingPanelProps {
   collegeId: string;
@@ -15,11 +14,6 @@ export const CampusCodingPanel: React.FC<CampusCodingPanelProps> = ({ collegeId,
   const [audience, setAudience] = useState<"students" | "mentors">("students");
   const [search, setSearch] = useState("");
   const [classFilter, setClassFilter] = useState("all");
-  const [drawerTarget, setDrawerTarget] = useState<{
-    type: "student" | "mentor";
-    id: string;
-    name: string;
-  } | null>(null);
 
   const overviewQuery = useQuery({
     queryKey: ["coding-stats-overview", collegeId, collegeName || ""],
@@ -190,17 +184,16 @@ export const CampusCodingPanel: React.FC<CampusCodingPanelProps> = ({ collegeId,
             <span>Loading coding progress…</span>
           </div>
         ) : rows.length === 0 ? (
-          <div className="py-12 text-center text-xs text-slate-400 font-medium">No matching {audience} found.</div>
+          <div className="py-12 text-center text-xs text-slate-400 font-medium">No matching {audience}.</div>
         ) : (
-          <div className="overflow-x-auto max-h-[60vh]">
+          <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse min-w-[720px]">
               <thead className="sticky top-0 bg-slate-50 text-slate-500 uppercase text-[10px] font-black border-b border-slate-200">
                 <tr>
                   <th className="py-3 px-4">Name</th>
                   <th className="py-3 px-4">{audience === "students" ? "Class / Dept" : "Department"}</th>
-                  <th className="py-3 px-4 text-center">LeetCode (E/M/H)</th>
-                  <th className="py-3 px-4 text-center">HackerRank (Solved / Contests)</th>
-                  <th className="py-3 px-4 text-right">Questions</th>
+                  <th className="py-3 px-4 text-center">LeetCode</th>
+                  <th className="py-3 px-4 text-center">HackerRank</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -215,43 +208,21 @@ export const CampusCodingPanel: React.FC<CampusCodingPanelProps> = ({ collegeId,
                     </td>
                     <td className="py-3 px-4 text-center">
                       {r.leetcode ? (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 font-bold">
-                          <span>{r.leetcode.solvedTotal}</span>
-                          <span className="text-[10px] text-amber-700 font-mono">
-                            ({r.leetcode.solvedEasy}/{r.leetcode.solvedMedium}/{r.leetcode.solvedHard})
-                          </span>
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 font-bold text-[10.5px]">
+                          {r.leetcode.solvedTotal}
                         </span>
                       ) : (
-                        <span className="text-slate-300">—</span>
+                        <span className="text-slate-300 font-bold text-[10.5px]">—</span>
                       )}
                     </td>
                     <td className="py-3 px-4 text-center">
                       {r.hackerrank ? (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold">
-                          <span>{r.hackerrank.solved}</span>
-                          <span className="text-[10px] text-emerald-700 font-mono">
-                            / {r.hackerrank.contestsCount} contest{r.hackerrank.contestsCount === 1 ? "" : "s"}
-                          </span>
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold text-[10.5px]">
+                          {r.hackerrank.solved}
                         </span>
                       ) : (
-                        <span className="text-slate-300">—</span>
+                        <span className="text-slate-300 font-bold text-[10.5px]">—</span>
                       )}
-                    </td>
-                    <td className="py-3 px-4 text-right">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setDrawerTarget({
-                            type: audience === "students" ? "student" : "mentor",
-                            id: r.id,
-                            name: r.name,
-                          })
-                        }
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-bold hover:bg-slate-800 cursor-pointer"
-                      >
-                        <Eye className="h-3.5 w-3.5" />
-                        View Solved
-                      </button>
                     </td>
                   </tr>
                 ))}
@@ -260,17 +231,6 @@ export const CampusCodingPanel: React.FC<CampusCodingPanelProps> = ({ collegeId,
           </div>
         )}
       </div>
-
-      {drawerTarget && (
-        <CodingQuestionDrawer
-          open={Boolean(drawerTarget)}
-          onClose={() => setDrawerTarget(null)}
-          personType={drawerTarget.type}
-          personId={drawerTarget.id}
-          personName={drawerTarget.name}
-          collegeId={collegeId}
-        />
-      )}
     </div>
   );
 };

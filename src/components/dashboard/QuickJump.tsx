@@ -54,7 +54,7 @@ export function QuickJumpTrigger({
         onClick={onOpen}
         aria-label="Jump to a section (Ctrl or Command K)"
         title="Jump to a section (Ctrl/⌘K)"
-        className="mb-3 mx-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/60 text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer transition-colors"
+        className="mb-3 mx-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50/80 text-slate-500 hover:text-slate-900 cursor-pointer transition-colors"
       >
         <Search className="h-4 w-4" />
       </button>
@@ -65,11 +65,11 @@ export function QuickJumpTrigger({
       type="button"
       onClick={onOpen}
       aria-label="Jump to a section (Ctrl or Command K)"
-      className="mb-3 flex w-full shrink-0 items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/60 px-3 py-2 text-xs font-bold text-slate-500 dark:text-slate-300 hover:text-slate-900 hover:border-slate-300 dark:hover:text-white cursor-pointer transition-colors"
+      className="mb-3 flex w-full shrink-0 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2 text-xs font-bold text-slate-500 hover:text-slate-900 hover:border-slate-300 cursor-pointer transition-colors"
     >
       <Search className="h-3.5 w-3.5 shrink-0" />
       <span className="truncate">Jump to a section</span>
-      <kbd className="ml-auto shrink-0 rounded bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 px-1.5 py-0.5 text-[10px] font-black text-slate-500">
+      <kbd className="ml-auto shrink-0 rounded bg-white border border-slate-200/80 px-1.5 py-0.5 text-[10px] font-black text-slate-500">
         Ctrl K
       </kbd>
     </button>

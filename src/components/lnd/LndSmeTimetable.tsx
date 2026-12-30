@@ -32,17 +32,17 @@ export default function LndSmeTimetable({
   setEditSession
 }: LndSmeTimetableProps) {
   return (
-    <div className="bg-white/90 dark:bg-[var(--surface-1)]/90 border border-slate-100 dark:border-slate-800/80 rounded-2xl shadow-card overflow-hidden backdrop-blur-md">
+    <div className="bg-white/90 border border-slate-100 rounded-2xl shadow-card overflow-hidden backdrop-blur-md">
       {/* Evaluator Header */}
-      <div className="px-5 py-3 bg-gradient-to-r from-slate-50 to-white dark:from-slate-900/90 dark:to-[var(--surface-1)] border-b border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+      <div className="px-5 py-3 bg-gradient-to-r from-slate-50 to-white border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="h-8 w-8 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center font-black text-xs border border-rose-200/50 dark:border-rose-800/50">
+          <div className="h-8 w-8 rounded-lg bg-amber-500/10 text-amber-600 flex items-center justify-center font-black text-xs border border-rose-200/50">
             {sme.name?.charAt(0) || "S"}
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-xs font-black text-slate-800 dark:text-white uppercase tracking-wider">{sme.name}</span>
-              <span className="px-2 py-0.5 rounded-full text-[9px] font-black bg-rose-100 dark:bg-rose-950/40 text-amber-600 dark:text-amber-400">
+              <span className="text-xs font-black text-slate-800 uppercase tracking-wider">{sme.name}</span>
+              <span className="px-2 py-0.5 rounded-full text-[9px] font-black bg-rose-100 text-amber-600">
                 {sme.subject || "Evaluator"}
               </span>
             </div>
@@ -55,18 +55,18 @@ export default function LndSmeTimetable({
       </div>
 
       {/* Time Slot Availability Matrix Table */}
-      <div className="overflow-x-auto max-h-[70vh] no-scrollbar">
+      <div className="overflow-x-auto no-scrollbar">
         <table className="w-full table-fixed border-collapse text-center min-w-[950px]">
           <thead>
-            <tr className="bg-slate-50/95 dark:bg-slate-900/95 text-xs font-bold uppercase sticky top-0 z-20 border-b border-slate-200 dark:border-slate-800">
-              <th className="p-3.5 text-left text-[10px] font-black text-slate-400 uppercase tracking-wider w-[16%] sticky left-0 z-30 bg-slate-100/95 dark:bg-slate-950/95 border-r border-slate-200 dark:border-slate-800">
+            <tr className="bg-slate-50/95 text-xs font-bold uppercase sticky top-0 z-20 border-b border-slate-200">
+              <th className="p-3.5 text-left text-[10px] font-black text-slate-400 uppercase tracking-wider w-[16%] sticky left-0 z-30 bg-slate-100/95 border-r border-slate-200">
                 Time Slot
               </th>
               {currentWeekDates.map((date, idx) => {
                 const dayInfo = getEffectiveDayOrderInfo(date.dateStr, date.day, idx, selectedCollegeId !== "all" ? selectedCollegeId : undefined);
                 return (
-                  <th key={date.dateStr} className="p-3 text-[10.5px] font-black text-slate-700 dark:text-slate-300 border-l border-slate-100 dark:border-slate-800 w-[14%] text-center">
-                    <div className={`font-black text-[11px] tracking-tight ${dayInfo.isHoliday ? "text-rose-600 dark:text-rose-400" : "text-amber-600 dark:text-amber-400"}`}>
+                  <th key={date.dateStr} className="p-3 text-[10.5px] font-black text-slate-700 border-l border-slate-100 w-[14%] text-center">
+                    <div className={`font-black text-[11px] tracking-tight ${dayInfo.isHoliday ? "text-rose-600" : "text-amber-600"}`}>
                       {dayInfo.isHoliday ? "Holiday" : dayInfo.dayOrder}
                     </div>
                     <div className="text-[9px] text-slate-400 font-bold tracking-tight mt-0.5">{date.day.slice(0, 3)} ({date.formatted})</div>
@@ -75,10 +75,10 @@ export default function LndSmeTimetable({
               })}
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
+          <tbody className="divide-y divide-slate-100">
             {gridPeriodRows.map((slot) => (
-              <tr key={slot} className="hover:bg-slate-50/40 dark:hover:bg-slate-800/20 transition-colors">
-                <td className="sticky left-0 z-10 p-3.5 text-left font-mono text-[10.5px] font-black text-slate-700 dark:text-slate-300 bg-slate-50/95 dark:bg-slate-900/95 backdrop-blur-xs border-r border-slate-200 dark:border-slate-800 whitespace-nowrap">
+              <tr key={slot} className="hover:bg-slate-50/40 transition-colors">
+                <td className="sticky left-0 z-10 p-3.5 text-left font-mono text-[10.5px] font-black text-slate-700 bg-slate-50/95 backdrop-blur-xs border-r border-slate-200 whitespace-nowrap">
                   {slot}
                 </td>
                 {currentWeekDates.map((date, dayIdx) => {
@@ -88,9 +88,9 @@ export default function LndSmeTimetable({
                   // 1. Holiday check
                   if (dayInfo.isHoliday) {
                     return (
-                      <td key={date.dateStr} className="p-2 border-r border-slate-100 dark:border-slate-800 align-middle">
-                        <div className="p-2 rounded-lg bg-rose-50/40 dark:bg-rose-950/20 border border-rose-200/40 dark:border-rose-900/30 text-center">
-                          <span className="text-[9.5px] font-bold text-rose-700 dark:text-rose-300 uppercase tracking-tight block">
+                      <td key={date.dateStr} className="p-2 border-r border-slate-100 align-middle">
+                        <div className="p-2 rounded-lg bg-rose-50/40 border border-rose-200/40 text-center">
+                          <span className="text-[9.5px] font-bold text-rose-700 uppercase tracking-tight block">
                             Campus Holiday
                           </span>
                         </div>
@@ -101,9 +101,9 @@ export default function LndSmeTimetable({
                   // 2. Leave check
                   if (statusObj.status === "leave") {
                     return (
-                      <td key={date.dateStr} className="p-2 border-r border-slate-100 dark:border-slate-800 align-middle">
-                        <div className="p-2 rounded-lg bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200/60 dark:border-amber-800/40 text-center">
-                          <span className="text-[10px] font-bold text-amber-900 dark:text-amber-200 block">
+                      <td key={date.dateStr} className="p-2 border-r border-slate-100 align-middle">
+                        <div className="p-2 rounded-lg bg-amber-50/60 border border-amber-200/60 text-center">
+                          <span className="text-[10px] font-bold text-amber-900 block">
                             SME on Leave
                           </span>
                         </div>
@@ -121,8 +121,8 @@ export default function LndSmeTimetable({
                     const freeMentors = getFreeMentorsForSlotCached(sme.id, date.day, date.dateStr, slot, dayIdx);
 
                     return (
-                      <td key={date.dateStr} className="p-2 border-r border-slate-100 dark:border-slate-800 align-middle">
-                        <div className="space-y-1 p-1.5 rounded-lg bg-rose-50/80 dark:bg-rose-950/25 border border-rose-200/80 dark:border-rose-800/40 transition-all text-left shadow-2xs">
+                      <td key={date.dateStr} className="p-2 border-r border-slate-100 align-middle">
+                        <div className="space-y-1 p-1.5 rounded-lg bg-rose-50/80 border border-rose-200/80 transition-all text-left shadow-2xs">
                           <div className="flex items-center gap-1">
                             <select
                               value={assignedMid}
@@ -135,7 +135,7 @@ export default function LndSmeTimetable({
                                 }
                               }}
                               aria-label={`Allocated faculty: ${assignedMName}`}
-                              className="w-full text-[10.5px] font-bold bg-white dark:bg-slate-900 border border-rose-200/80 dark:border-rose-800/60 text-rose-950 dark:text-rose-100 rounded-md px-1.5 py-1 focus:outline-none focus:ring-1 focus:ring-rose-400 cursor-pointer transition-colors truncate"
+                              className="w-full text-[10.5px] font-bold bg-white border border-rose-200/80 text-rose-950 rounded-md px-1.5 py-1 focus:outline-none focus:ring-1 focus:ring-rose-400 cursor-pointer transition-colors truncate"
                             >
                               <option value={assignedMid}>
                                 {assignedMName} ({assignedCollege}) [Booked]
@@ -154,20 +154,20 @@ export default function LndSmeTimetable({
                               type="button"
                               onClick={() => handleQuickAllocateMentor(sme.id, "__CLEAR__", date.dateStr, slot, sess.id)}
                               title="Clear slot"
-                              className="p-1 rounded-md text-rose-400 hover:text-rose-600 hover:bg-rose-100/70 dark:hover:bg-rose-900/40 transition-colors shrink-0 cursor-pointer"
+                              className="p-1 rounded-md text-rose-400 hover:text-rose-600 hover:bg-rose-100/70 transition-colors shrink-0 cursor-pointer"
                             >
                               <X className="h-3.5 w-3.5" />
                             </button>
                           </div>
-                          <div className="flex items-center justify-between px-1 text-[8px] font-bold text-rose-700/90 dark:text-rose-300">
+                          <div className="flex items-center justify-between px-1 text-[8px] font-bold text-rose-700/90">
                             <span
                               onClick={() => setEditSession(sess)}
-                              title="Click to view full session details"
-                              className="bg-rose-100/90 dark:bg-rose-900/60 text-rose-800 dark:text-rose-200 px-1.5 py-0.5 rounded font-black tracking-tight uppercase cursor-pointer hover:bg-rose-200/80 transition-colors"
+                              title="Tap to view details"
+                              className="bg-rose-100/90 text-rose-800 px-1.5 py-0.5 rounded font-black tracking-tight uppercase cursor-pointer hover:bg-rose-200/80 transition-colors"
                             >
                               Booked
                             </span>
-                            <span className="text-[7.5px] text-rose-600/80 dark:text-rose-400 truncate max-w-[90px]">
+                            <span className="text-[7.5px] text-rose-600/80 truncate max-w-[90px]">
                               {assignedCollege}
                             </span>
                           </div>
@@ -179,12 +179,12 @@ export default function LndSmeTimetable({
                   // 4. Training / Workshop Time (Lite Pastel Lavender)
                   if (statusObj.status === "training") {
                     return (
-                      <td key={date.dateStr} className="p-2 border-r border-slate-100 dark:border-slate-800 align-middle">
-                        <div className="p-2 rounded-lg bg-amber-50/60 dark:bg-zinc-900/20 border border-amber-200/60 dark:border-zinc-800/40 text-center">
-                          <span className="text-[10px] font-bold text-zinc-900 dark:text-amber-400 block">
+                      <td key={date.dateStr} className="p-2 border-r border-slate-100 align-middle">
+                        <div className="p-2 rounded-lg bg-amber-50/60 border border-amber-200/60 text-center">
+                          <span className="text-[10px] font-bold text-slate-900 block">
                             Training Window
                           </span>
-                          <span className="text-[7.5px] font-medium text-amber-700/80 dark:text-amber-400/70 block mt-0.5 uppercase tracking-wide">
+                          <span className="text-[7.5px] font-medium text-amber-700/80 block mt-0.5 uppercase tracking-wide">
                             Workshop Time
                           </span>
                         </div>
@@ -195,9 +195,9 @@ export default function LndSmeTimetable({
                   // 5. Off-Duty Window (Lite Pastel Neutral Gray)
                   if (statusObj.status === "off_duty") {
                     return (
-                      <td key={date.dateStr} className="p-2 border-r border-slate-100 dark:border-slate-800 align-middle">
-                        <div className="p-2 rounded-lg bg-slate-50/50 dark:bg-slate-900/30 border border-slate-200/40 dark:border-slate-800/40 text-center">
-                          <span className="text-[9.5px] font-medium text-slate-400 dark:text-slate-500 block">
+                      <td key={date.dateStr} className="p-2 border-r border-slate-100 align-middle">
+                        <div className="p-2 rounded-lg bg-slate-50/50 border border-slate-200/40 text-center">
+                          <span className="text-[9.5px] font-medium text-slate-400 block">
                             Off-Duty
                           </span>
                         </div>
@@ -209,9 +209,9 @@ export default function LndSmeTimetable({
                   const freeMentors = getFreeMentorsForSlotCached(sme.id, date.day, date.dateStr, slot, dayIdx);
 
                   return (
-                    <td key={date.dateStr} className="p-2 border-r border-slate-100 dark:border-slate-800 align-middle">
+                    <td key={date.dateStr} className="p-2 border-r border-slate-100 align-middle">
                       {freeMentors.length > 0 ? (
-                        <div className="space-y-1 p-1.5 rounded-lg bg-mint-50/50 dark:bg-mint-950/20 border border-mint-200/70 dark:border-mint-800/50 transition-all text-left shadow-2xs">
+                        <div className="space-y-1 p-1.5 rounded-lg bg-mint-50/50 border border-mint-200/70 transition-all text-left shadow-2xs">
                           <select
                             value=""
                             onChange={(e) => {
@@ -220,7 +220,7 @@ export default function LndSmeTimetable({
                               }
                             }}
                             aria-label="Allocate faculty to free slot"
-                            className="w-full text-[10.5px] font-semibold bg-white dark:bg-slate-900 border border-mint-200/70 dark:border-mint-800/50 text-mint-900 dark:text-mint-200 rounded-md px-1.5 py-1 focus:outline-none focus:ring-1 focus:ring-mint-400 cursor-pointer transition-colors truncate"
+                            className="w-full text-[10.5px] font-semibold bg-white border border-mint-200/70 text-mint-900 rounded-md px-1.5 py-1 focus:outline-none focus:ring-1 focus:ring-mint-400 cursor-pointer transition-colors truncate"
                           >
                             <option value="" disabled>
                               -- Select Faculty ({freeMentors.length}) --
@@ -231,15 +231,15 @@ export default function LndSmeTimetable({
                               </option>
                             ))}
                           </select>
-                          <div className="flex items-center justify-between px-1 text-[8px] font-bold text-mint-600/90 dark:text-mint-400">
+                          <div className="flex items-center justify-between px-1 text-[8px] font-bold text-mint-600/90">
                             <span className="uppercase tracking-tight">Free Slot</span>
-                            <span className="bg-mint-100/70 dark:bg-mint-900/40 text-mint-800 dark:text-mint-300 px-1 py-0.5 rounded text-[7.5px] font-black">
+                            <span className="bg-mint-100/70 text-mint-800 px-1 py-0.5 rounded text-[7.5px] font-black">
                               {freeMentors.length} eligible
                             </span>
                           </div>
                         </div>
                       ) : (
-                        <div className="p-2 rounded-lg bg-slate-50/40 dark:bg-slate-900/20 border border-dashed border-slate-200/60 dark:border-slate-800/50 text-center">
+                        <div className="p-2 rounded-lg bg-slate-50/40 border border-dashed border-slate-200/60 text-center">
                           <span className="text-[9px] font-medium text-slate-400 block">
                             No eligible faculty
                           </span>

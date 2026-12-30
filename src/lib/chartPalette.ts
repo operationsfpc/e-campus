@@ -48,7 +48,7 @@ export const chart = {
   roseSoft: "#fecaca",   // red-200
   redSoft: "#fee2e2",    // red-100
   greenSoft: "#dcfce7",  // green-100
-  zinc200: "#e5e7eb",    // gray-200
+  zinc200: "#e5e7eb",    // slate-200
 
   /* External platform brand tints (must match the source platforms). */
   leetcode: "#ffa116",

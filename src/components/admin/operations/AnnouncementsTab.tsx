@@ -176,7 +176,7 @@ export const AnnouncementsTab: React.FC<AnnouncementsTabProps> = ({
       />
 
       {isLoading && announcements.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 py-16 text-gray-400">
+        <div className="flex flex-col items-center gap-2 py-16 text-slate-400">
           <Loader2 className="h-7 w-7 animate-spin text-amber-500" />
           <p className="text-sm font-semibold">Loading announcements…</p>
         </div>
@@ -197,7 +197,7 @@ export const AnnouncementsTab: React.FC<AnnouncementsTabProps> = ({
                 >
                   <div className="space-y-3">
                     <div className="flex justify-between items-start gap-4">
-                      <h3 className="text-sm font-bold text-gray-900 leading-snug">{ann.title}</h3>
+                      <h3 className="text-sm font-bold text-slate-900 leading-snug">{ann.title}</h3>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <ActionDropdownButton size="sm" title="Announcement Options" />
@@ -223,10 +223,10 @@ export const AnnouncementsTab: React.FC<AnnouncementsTabProps> = ({
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </div>
-                    <p className="text-xs text-gray-600 font-semibold leading-relaxed whitespace-pre-line">{ann.description}</p>
+                    <p className="text-xs text-slate-600 font-semibold leading-relaxed whitespace-pre-line">{ann.description}</p>
                   </div>
 
-                  <div className="mt-5 pt-4 border-t border-gray-100 flex flex-wrap justify-between items-center text-[10px] text-gray-500 gap-2">
+                  <div className="mt-5 pt-4 border-t border-slate-100 flex flex-wrap justify-between items-center text-[10px] text-slate-500 gap-2">
                     <div className="flex flex-wrap gap-1.5">
                       <span className="px-2 py-0.5 rounded bg-pink-50 border border-pink-100 text-pink-700 font-bold">
                         Role: {ann.target_role}
@@ -242,7 +242,7 @@ export const AnnouncementsTab: React.FC<AnnouncementsTabProps> = ({
             })}
           </div>
           <Pagination
-            className="rounded-xl border border-gray-200"
+            className="rounded-xl border border-slate-200"
             ariaLabel="Announcements pagination"
             currentPage={pagination.page}
             totalItems={announcements.length}

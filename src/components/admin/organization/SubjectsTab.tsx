@@ -413,13 +413,13 @@ export const SubjectsTab: React.FC = () => {
       />
 
       {/* Sub Tabs Selector */}
-      <div className="flex border-b border-gray-200 gap-6">
+      <div className="flex border-b border-slate-200 gap-6">
         <button
           onClick={() => setSubjectsSubTab("catalog")}
           className={`pb-2 px-1 text-xs font-black transition-all cursor-pointer ${
             subjectsSubTab === "catalog"
               ? "border-b-2 border-amber-500 text-amber-500"
-              : "text-gray-400 hover:text-gray-600"
+              : "text-slate-400 hover:text-slate-600"
           }`}
         >
           Subjects Catalog
@@ -429,7 +429,7 @@ export const SubjectsTab: React.FC = () => {
           className={`pb-2 px-1 text-xs font-black transition-all cursor-pointer ${
             subjectsSubTab === "groups"
               ? "border-b-2 border-amber-500 text-amber-500"
-              : "text-gray-400 hover:text-gray-600"
+              : "text-slate-400 hover:text-slate-600"
           }`}
         >
           Mentor Groups
@@ -528,7 +528,7 @@ export const SubjectsTab: React.FC = () => {
               {filteredSubjects.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={10} className="h-32 text-center">
-                    <div className="flex flex-col items-center gap-2 text-gray-400">
+                    <div className="flex flex-col items-center gap-2 text-slate-400">
                       <GraduationCap className="h-8 w-8" />
                       <p className="text-sm font-semibold">No subjects found matching the selected criteria.</p>
                     </div>
@@ -579,21 +579,21 @@ export const SubjectsTab: React.FC = () => {
 
                   return (
                     <TableRow key={sub.id}>
-                      <TableCell className="font-mono text-[10px] text-gray-400">{sub.id}</TableCell>
-                      <TableCell className="font-bold text-gray-900">{sub.name}</TableCell>
-                      <TableCell className="text-gray-600">{campusName}</TableCell>
-                      <TableCell className="text-gray-600">{sub.department}</TableCell>
+                      <TableCell className="font-mono text-[10px] text-slate-400">{sub.id}</TableCell>
+                      <TableCell className="font-bold text-slate-900">{sub.name}</TableCell>
+                      <TableCell className="text-slate-600">{campusName}</TableCell>
+                      <TableCell className="text-slate-600">{sub.department}</TableCell>
                       <TableCell>
                         <Badge variant="default">{sub.mentor_group || "General"}</Badge>
                       </TableCell>
                       <TableCell>
-                        <span className="font-bold text-gray-800 block">{sub.year || "Year 1"}</span>
+                        <span className="font-bold text-slate-800 block">{sub.year || "Year 1"}</span>
                         <span className="text-[10px] text-amber-500 font-extrabold">{sub.semester}</span>
                       </TableCell>
                       <TableCell>
                         <Badge variant={typeVariant}>{typeLabel}</Badge>
                       </TableCell>
-                      <TableCell className="font-bold text-gray-800">{targetHours} hr(s)</TableCell>
+                      <TableCell className="font-bold text-slate-800">{targetHours} hr(s)</TableCell>
                       <TableCell>
                         <Badge variant={coverageVariant}>{coverageLabel}</Badge>
                       </TableCell>
@@ -669,7 +669,7 @@ export const SubjectsTab: React.FC = () => {
                   const leadSme = smes.find(s => s.id === g.lead_sme_id) || (g.lead_sme_name ? { name: g.lead_sme_name } : null);
                   return (
                     <TableRow key={g.id}>
-                      <TableCell className="font-mono text-[10px] text-gray-400">{g.id}</TableCell>
+                      <TableCell className="font-mono text-[10px] text-slate-400">{g.id}</TableCell>
                       <TableCell>
                         <Badge variant="secondary">{g.name}</Badge>
                       </TableCell>
@@ -680,10 +680,10 @@ export const SubjectsTab: React.FC = () => {
                             {leadSme.name}
                           </Badge>
                         ) : (
-                          <span className="text-[10px] text-gray-400 italic">Unassigned</span>
+                          <span className="text-[10px] text-slate-400 italic">Unassigned</span>
                         )}
                       </TableCell>
-                      <TableCell className="text-gray-600">{g.description || "—"}</TableCell>
+                      <TableCell className="text-slate-600">{g.description || "—"}</TableCell>
                       <TableCell className="text-center font-bold">{count}</TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end">

@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 export interface ProgressProps extends React.HTMLAttributes<HTMLDivElement> {
   value?: number;
   max?: number;
-  variant?: "default" | "success" | "warning" | "danger" | "brand";
+  variant?: "default" | "success" | "warning" | "danger" | "brand" | "gradient";
   size?: "xs" | "sm" | "md" | "lg";
   showLabel?: boolean;
   indeterminate?: boolean;
@@ -13,6 +13,7 @@ export interface ProgressProps extends React.HTMLAttributes<HTMLDivElement> {
 const variantMap: Record<NonNullable<ProgressProps["variant"]>, string> = {
   default: "bg-amber-500",
   brand: "bg-gradient-to-r from-amber-500 to-amber-500",
+gradient: "bg-gradient-to-r from-emerald-500 to-amber-500",
   success: "bg-emerald-500",
   warning: "bg-amber-500",
   danger: "bg-rose-500",
@@ -45,7 +46,7 @@ const Progress = React.forwardRef<HTMLDivElement, ProgressProps>(
       <div ref={ref} className={cn("w-full", className)} {...props}>
         <div
           className={cn(
-            "w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800",
+            "w-full overflow-hidden rounded-full bg-slate-100",
             sizeMap[size]
           )}
           role="progressbar"

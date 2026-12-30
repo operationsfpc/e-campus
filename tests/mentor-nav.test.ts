@@ -47,13 +47,17 @@ describe("Mentor navigation single-source model", () => {
 
   it("uses standardized canonical Mentor labels with no stale phrasing", () => {
     const labelById = new Map(allSidebarItems.map((item) => [item.id, item.label]));
+    expect(labelById.get("attendance")).toBe("Attendance");
+    expect(labelById.get("weekly_plan")).toBe("Weekly Plan");
     expect(labelById.get("academic_tracker")).toBe("Academic Tracker");
-    expect(labelById.get("materials")).toBe("Study Materials");
-    expect(labelById.get("tracker")).toBe("Skill Development Tracker");
+    expect(labelById.get("materials")).toBe("Materials");
+    expect(labelById.get("tracker")).toBe("Skill Tracker");
     expect(labelById.get("exams")).toBe("Exams & Marks");
     expect(labelById.get("interviews")).toBe("Interviews");
-    expect(labelById.get("my_skill_tracker")).toBe("My Skill Development");
-    expect(labelById.get("handovers")).toBe("Leaves & Handovers");
+    expect(labelById.get("my_skill_tracker")).toBe("My Skills");
+    expect(labelById.get("demo_evaluations")).toBe("Demos");
+    expect(labelById.get("handovers")).toBe("Leaves & Swaps");
+    expect(labelById.get("profile")).toBe("Profile");
 
     const staleLabels = [
       "Log Lessons Taught",
@@ -92,7 +96,7 @@ describe("Mentor navigation single-source model", () => {
     const navMatch = mentorDashboardSource.match(/<nav className=\{`sidebar-role-mentor[\s\S]*?<\/nav>/);
     expect(navMatch, "desktop mentor sidebar nav found").toBeTruthy();
     expect(navMatch![0]).not.toContain("text-amber-400");
-    expect(navMatch![0]).toContain("text-slate-400");
+    expect(navMatch![0]).toContain("text-slate-500");
     expect(navMatch![0]).not.toContain('"px-3"');
   });
 });

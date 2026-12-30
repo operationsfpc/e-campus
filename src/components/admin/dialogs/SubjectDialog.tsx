@@ -406,16 +406,16 @@ export const SubjectDialog: React.FC<SubjectDialogProps> = ({
         editingSubject ? "max-w-md" : "max-w-4xl"
       } p-0 space-y-0 max-h-[90vh]`}
     >
-      <div className="flex justify-between items-center px-6 py-4 border-b border-gray-100 bg-gray-50/80">
+      <div className="flex justify-between items-center px-6 py-4 border-b border-slate-100 bg-slate-50/80">
         <div className="flex items-center gap-3">
           <div className="p-2.5 rounded-xl bg-amber-50 text-amber-500 border border-amber-200">
             <GraduationCap className="h-5 w-5" />
           </div>
           <div>
-            <h3 className="font-extrabold text-gray-900 text-base">
+            <h3 className="font-extrabold text-slate-900 text-base">
               {editingSubject ? "Edit Subject" : "Add Subjects"}
             </h3>
-            <p className="text-xs text-gray-500 font-medium mt-0.5">
+            <p className="text-xs text-slate-500 font-medium mt-0.5">
               {editingSubject
                 ? "Update subject details."
                 : "Add course subjects to curriculum."}
@@ -425,7 +425,7 @@ export const SubjectDialog: React.FC<SubjectDialogProps> = ({
 
         <div className="flex items-center gap-2">
           {!editingSubject && (
-            <div className="bg-gray-200/80 p-0.5 rounded-xl flex items-center gap-0.5 text-xs font-bold">
+            <div className="bg-slate-200/80 p-0.5 rounded-xl flex items-center gap-0.5 text-xs font-bold">
               <button
                 type="button"
                 onClick={() => {
@@ -439,7 +439,7 @@ export const SubjectDialog: React.FC<SubjectDialogProps> = ({
                 className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
                   modalTab === "bulk"
                     ? "bg-white text-amber-500 shadow-xs font-black"
-                    : "text-gray-600 hover:text-gray-900"
+                    : "text-slate-600 hover:text-slate-900"
                 }`}
               >
                 <Grid className="h-3.5 w-3.5" />
@@ -454,7 +454,7 @@ export const SubjectDialog: React.FC<SubjectDialogProps> = ({
                 className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
                   modalTab === "single"
                     ? "bg-white text-amber-500 shadow-xs font-black"
-                    : "text-gray-600 hover:text-gray-900"
+                    : "text-slate-600 hover:text-slate-900"
                 }`}
               >
                 <Edit2 className="h-3.5 w-3.5" />
@@ -467,7 +467,7 @@ export const SubjectDialog: React.FC<SubjectDialogProps> = ({
             size="icon"
             aria-label="Close dialog"
             onClick={() => onOpenChange(false)}
-            className="h-auto w-auto p-2 hover:bg-gray-200 rounded-xl transition-colors cursor-pointer text-gray-400 hover:text-gray-700 ml-1"
+            className="h-auto w-auto p-2 hover:bg-slate-200 rounded-xl transition-colors cursor-pointer text-slate-400 hover:text-slate-700 ml-1"
           >
             <X className="h-5 w-5" />
           </Button>
@@ -485,17 +485,17 @@ export const SubjectDialog: React.FC<SubjectDialogProps> = ({
         {/* STRUCTURED BULK MODE */}
         {!editingSubject && modalTab === "bulk" && (
           <div className="space-y-4 flex-1 overflow-y-auto pr-1">
-            <div className="p-4 bg-gray-50/90 border border-gray-200 rounded-xl space-y-3 shrink-0">
+            <div className="p-4 bg-slate-50/90 border border-slate-200 rounded-xl space-y-3 shrink-0">
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
                 <div className="space-y-1">
-                  <label className="text-[10px] text-gray-500 uppercase tracking-wider block font-bold">Course / Department *</label>
+                  <label className="text-[10px] text-slate-500 uppercase tracking-wider block font-bold">Course / Department *</label>
                   <Select
                     aria-label="Course / Department"
                     required
                     disabled={lockDeptAndYear}
                     value={form.department}
                     onChange={e => onFormChange({ ...form, department: e.target.value })}
-                    className="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer text-gray-800 disabled:opacity-60"
+                    className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer text-slate-800 disabled:opacity-60"
                   >
                     <option value="">— Select Course —</option>
                     {courseOptions.map(name => (
@@ -507,13 +507,13 @@ export const SubjectDialog: React.FC<SubjectDialogProps> = ({
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[10px] text-gray-500 uppercase tracking-wider block font-bold">Target Campus *</label>
+                  <label className="text-[10px] text-slate-500 uppercase tracking-wider block font-bold">Target Campus *</label>
                   <Select
                     aria-label="Target Campus"
                     required
                     value={form.college_id}
                     onChange={e => handleCampusChange(e.target.value)}
-                    className="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer text-gray-800"
+                    className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer text-slate-800"
                   >
                     <option value="">— Select Campus —</option>
                     {colleges.map(c => (
@@ -525,7 +525,7 @@ export const SubjectDialog: React.FC<SubjectDialogProps> = ({
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[10px] text-gray-500 uppercase tracking-wider block font-bold">Academic Year *</label>
+                  <label className="text-[10px] text-slate-500 uppercase tracking-wider block font-bold">Academic Year *</label>
                   <Select
                     aria-label="Academic Year"
                     required
@@ -535,7 +535,7 @@ export const SubjectDialog: React.FC<SubjectDialogProps> = ({
                       const newYear = e.target.value;
                       onFormChange({ ...form, year: newYear, semester: semesterForYear(newYear, form.semester) });
                     }}
-                    className="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer text-gray-800 disabled:opacity-60"
+                    className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer text-slate-800 disabled:opacity-60"
                   >
                     {Array.from({ length: courseYears }, (_, i) => (
                       <option key={i + 1} value={`Year ${i + 1}`}>Year {i + 1}</option>
@@ -544,13 +544,13 @@ export const SubjectDialog: React.FC<SubjectDialogProps> = ({
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[10px] text-gray-500 uppercase tracking-wider block font-bold">Target Semester *</label>
+                  <label className="text-[10px] text-slate-500 uppercase tracking-wider block font-bold">Target Semester *</label>
                   <Select
                     aria-label="Target Semester"
                     required
                     value={form.semester}
                     onChange={e => onFormChange({ ...form, semester: e.target.value })}
-                    className="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer text-gray-800"
+                    className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer text-slate-800"
                   >
                     {semesterOptions.map(sem => (
                       <option key={sem} value={sem}>{sem}</option>
@@ -560,14 +560,14 @@ export const SubjectDialog: React.FC<SubjectDialogProps> = ({
               </div>
 
               <div className="space-y-1 pt-1">
-                <label className="text-[10px] text-gray-500 uppercase tracking-wider block font-bold">
+                <label className="text-[10px] text-slate-500 uppercase tracking-wider block font-bold">
                   Default Mentor Group (Inherited by all rows unless specified per row)
                 </label>
                 <Select
                   aria-label="Default Mentor Group"
                   value={form.mentor_group}
                   onChange={e => onFormChange({ ...form, mentor_group: e.target.value })}
-                  className="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer text-gray-800"
+                  className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer text-slate-800"
                 >
                   <option value="">— Select Default Mentor Group —</option>
                   {subjectGroups.map(sg => (
@@ -646,7 +646,7 @@ export const SubjectDialog: React.FC<SubjectDialogProps> = ({
             <div className="space-y-2">
               <div className="flex items-center justify-between px-0.5">
                 <div className="flex items-center gap-2">
-                  <span className="text-[11px] font-extrabold text-gray-700 uppercase tracking-wider">
+                  <span className="text-[11px] font-extrabold text-slate-700 uppercase tracking-wider">
                     Subject Rows
                   </span>
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-50 text-amber-700 border border-amber-200">
@@ -677,8 +677,8 @@ export const SubjectDialog: React.FC<SubjectDialogProps> = ({
               </div>
 
               {dynamicSubjects.length === 0 ? (
-                <div className="p-6 text-center bg-gray-50 border border-dashed border-gray-200 rounded-xl space-y-3">
-                  <p className="text-xs font-bold text-gray-500">No subjects added.</p>
+                <div className="p-6 text-center bg-slate-50 border border-dashed border-slate-200 rounded-xl space-y-3">
+                  <p className="text-xs font-bold text-slate-500">No subjects added.</p>
                   <div className="flex items-center justify-center gap-2 flex-wrap">
                     <button
                       type="button"
@@ -699,7 +699,7 @@ export const SubjectDialog: React.FC<SubjectDialogProps> = ({
                     <button
                       type="button"
                       onClick={handleAddRow}
-                      className="px-3.5 py-1.5 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 rounded-lg text-xs font-bold transition-all flex items-center gap-1 cursor-pointer"
+                      className="px-3.5 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-lg text-xs font-bold transition-all flex items-center gap-1 cursor-pointer"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       Add Row
@@ -713,18 +713,18 @@ export const SubjectDialog: React.FC<SubjectDialogProps> = ({
                       key={row.id}
                       className={`flex items-center gap-2 border p-2 rounded-xl transition-all ${
                         row.name.trim()
-                          ? "bg-gray-50 border-gray-200"
+                          ? "bg-slate-50 border-slate-200"
                           : "bg-amber-50/40 border-amber-200/80"
                       }`}
                     >
-                      <span className="text-[10px] font-mono text-gray-400 w-6 text-center">{idx + 1}</span>
+                      <span className="text-[10px] font-mono text-slate-400 w-6 text-center">{idx + 1}</span>
                       <Input
                         list={`subject-list-${row.id}`}
                         type="text"
                         placeholder="Subject Name (e.g. Data Structures)"
                         value={row.name}
                         onChange={e => handleUpdateRow(row.id, "name", e.target.value)}
-                        className="flex-1 min-w-[140px] bg-white border border-gray-200 rounded-lg px-3 py-1.5 text-xs font-bold focus:border-amber-500"
+                        className="flex-1 min-w-[140px] bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-xs font-bold focus:border-amber-500"
                       />
                       <datalist id={`subject-list-${row.id}`}>
                         {availableSubjectNames.map(name => (
@@ -735,7 +735,7 @@ export const SubjectDialog: React.FC<SubjectDialogProps> = ({
                         aria-label="Subject Type"
                         value={row.type}
                         onChange={e => handleUpdateRow(row.id, "type", e.target.value)}
-                        className="w-28 bg-white border border-gray-200 rounded-lg px-2.5 py-1.5 text-xs font-bold"
+                        className="w-28 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-bold"
                       >
                         <option value="SKILL">SKILL</option>
                         <option value="ACADEMIC">THEORY</option>
@@ -746,7 +746,7 @@ export const SubjectDialog: React.FC<SubjectDialogProps> = ({
                         aria-label="Mentor Group"
                         value={row.mentor_group ?? ""}
                         onChange={e => handleUpdateRow(row.id, "mentor_group", e.target.value)}
-                        className="w-36 bg-white border border-gray-200 rounded-lg px-2 py-1.5 text-xs font-bold text-gray-700"
+                        className="w-36 bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-xs font-bold text-slate-700"
                         title="Mentor Group"
                       >
                         <option value="">{form.mentor_group ? `Default (${form.mentor_group})` : "No Group"}</option>
@@ -766,16 +766,16 @@ export const SubjectDialog: React.FC<SubjectDialogProps> = ({
                           max={40}
                           value={row.weekly_hours}
                           onChange={e => handleUpdateRow(row.id, "weekly_hours", Number(e.target.value) || 4)}
-                          className="w-14 bg-white border border-gray-200 rounded-lg px-2 py-1.5 text-xs font-bold text-center"
+                          className="w-14 bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-xs font-bold text-center"
                         />
-                        <span className="text-[10px] text-gray-400 font-bold">hrs</span>
+                        <span className="text-[10px] text-slate-400 font-bold">hrs</span>
                       </div>
                       <Button
                         type="button"
                         variant="ghost"
                         size="icon"
                         onClick={() => handleRemoveRow(row.id)}
-                        className="text-gray-400 hover:text-rose-600 cursor-pointer"
+                        className="text-slate-400 hover:text-rose-600 cursor-pointer"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </Button>
@@ -791,7 +791,7 @@ export const SubjectDialog: React.FC<SubjectDialogProps> = ({
         {(editingSubject || modalTab === "single") && (
           <div className="space-y-3.5 overflow-y-auto pr-1">
             <div className="space-y-1">
-              <label className="text-[10px] text-gray-400 uppercase tracking-wider block">Subject Name *</label>
+              <label className="text-[10px] text-slate-400 uppercase tracking-wider block">Subject Name *</label>
               <Input
                 list="single-subject-list"
                 aria-label="Subject Name"
@@ -800,7 +800,7 @@ export const SubjectDialog: React.FC<SubjectDialogProps> = ({
                 placeholder="Subject Name (or select)"
                 value={form.name}
                 onChange={e => onFormChange({ ...form, name: e.target.value })}
-                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
               />
               <datalist id="single-subject-list">
                 {availableSubjectNames.map(name => (
@@ -811,14 +811,14 @@ export const SubjectDialog: React.FC<SubjectDialogProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div className="space-y-1">
-                <label className="text-[10px] text-gray-400 uppercase tracking-wider block">Course / Department *</label>
+                <label className="text-[10px] text-slate-400 uppercase tracking-wider block">Course / Department *</label>
                 <Select
                   aria-label="Course / Department"
                   required
                   disabled={lockDeptAndYear}
                   value={form.department}
                   onChange={e => onFormChange({ ...form, department: e.target.value })}
-                  className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer disabled:opacity-60"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer disabled:opacity-60"
                 >
                   <option value="">— Select Course —</option>
                   {courseOptions.map(name => (
@@ -830,13 +830,13 @@ export const SubjectDialog: React.FC<SubjectDialogProps> = ({
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] text-gray-400 uppercase tracking-wider block">Target Campus *</label>
+                <label className="text-[10px] text-slate-400 uppercase tracking-wider block">Target Campus *</label>
                 <Select
                   aria-label="Target Campus"
                   required
                   value={form.college_id}
                   onChange={e => handleCampusChange(e.target.value)}
-                  className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
                 >
                   <option value="">— Select Campus —</option>
                   {colleges.map(c => (
@@ -850,7 +850,7 @@ export const SubjectDialog: React.FC<SubjectDialogProps> = ({
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
               <div className="space-y-1">
-                <label className="text-[10px] text-gray-400 uppercase tracking-wider block">Academic Year *</label>
+                <label className="text-[10px] text-slate-400 uppercase tracking-wider block">Academic Year *</label>
                 <Select
                   aria-label="Academic Year"
                   required
@@ -860,7 +860,7 @@ export const SubjectDialog: React.FC<SubjectDialogProps> = ({
                     const newYear = e.target.value;
                     onFormChange({ ...form, year: newYear, semester: semesterForYear(newYear, form.semester) });
                   }}
-                  className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer disabled:opacity-60"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer disabled:opacity-60"
                 >
                   {Array.from({ length: courseYears }, (_, i) => (
                     <option key={i + 1} value={`Year ${i + 1}`}>Year {i + 1}</option>
@@ -869,13 +869,13 @@ export const SubjectDialog: React.FC<SubjectDialogProps> = ({
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] text-gray-400 uppercase tracking-wider block">Semester *</label>
+                <label className="text-[10px] text-slate-400 uppercase tracking-wider block">Semester *</label>
                 <Select
                   aria-label="Semester"
                   required
                   value={form.semester}
                   onChange={e => onFormChange({ ...form, semester: e.target.value })}
-                  className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
                 >
                   {semesterOptions.map(sem => (
                     <option key={sem} value={sem}>{sem}</option>
@@ -884,12 +884,12 @@ export const SubjectDialog: React.FC<SubjectDialogProps> = ({
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] text-gray-400 uppercase tracking-wider block">Subject Type *</label>
+                <label className="text-[10px] text-slate-400 uppercase tracking-wider block">Subject Type *</label>
                 <Select
                   aria-label="Subject Type"
                   value={form.type}
                   onChange={e => onFormChange({ ...form, type: e.target.value })}
-                  className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
                 >
                   <option value="SKILL">SKILL</option>
                   <option value="ACADEMIC">THEORY / ACADEMIC</option>
@@ -899,9 +899,9 @@ export const SubjectDialog: React.FC<SubjectDialogProps> = ({
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] text-gray-400 uppercase tracking-wider block">Weekly Hours *</label>
+                <label className="text-[10px] text-slate-400 uppercase tracking-wider block">Weekly Hours *</label>
                 <div className="relative">
-                  <Clock className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" />
+                  <Clock className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
                   <Input
                     aria-label="Weekly Hours"
                     type="number"
@@ -910,19 +910,19 @@ export const SubjectDialog: React.FC<SubjectDialogProps> = ({
                     required
                     value={form.weekly_hours}
                     onChange={e => onFormChange({ ...form, weekly_hours: Number(e.target.value) || 4 })}
-                    className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-8 pr-3 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
                   />
                 </div>
               </div>
             </div>
 
             <div className="space-y-1">
-              <label className="text-[10px] text-gray-400 uppercase tracking-wider block">Subject Group</label>
+              <label className="text-[10px] text-slate-400 uppercase tracking-wider block">Subject Group</label>
               <Select
                 aria-label="Subject Group"
                 value={form.mentor_group}
                 onChange={e => onFormChange({ ...form, mentor_group: e.target.value })}
-                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer text-gray-800"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer text-slate-800"
               >
                 <option value="">— Select Subject Group —</option>
                 {subjectGroups.map(sg => (
@@ -935,12 +935,12 @@ export const SubjectDialog: React.FC<SubjectDialogProps> = ({
           </div>
         )}
 
-        <div className="flex justify-end gap-2 pt-4 border-t border-gray-100 shrink-0">
+        <div className="flex justify-end gap-2 pt-4 border-t border-slate-100 shrink-0">
           <Button
             variant="ghost"
             type="button"
             onClick={() => onOpenChange(false)}
-            className="h-auto px-4 py-2 hover:bg-gray-100 text-gray-500 rounded-xl transition-all font-bold cursor-pointer"
+            className="h-auto px-4 py-2 hover:bg-slate-100 text-slate-500 rounded-xl transition-all font-bold cursor-pointer"
           >
             Cancel
           </Button>

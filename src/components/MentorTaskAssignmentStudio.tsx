@@ -1,6 +1,9 @@
-"use client";
+﻿"use client";
 
 import React, { useState, useMemo } from "react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ClipboardList,
@@ -229,15 +232,15 @@ export const MentorTaskAssignmentStudio: React.FC<MentorTaskAssignmentStudioProp
   const handleAssignTask = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedMentorId) {
-      toast("Please select a faculty mentor.", "warning");
+      toast("Select a faculty mentor.", "warning");
       return;
     }
     if (!selectedSubject) {
-      toast("Please select a skill subject.", "warning");
+      toast("Select a skill subject.", "warning");
       return;
     }
     if (!topicName.trim()) {
-      toast("Please enter a topic name for the task.", "warning");
+      toast("Enter a topic name.", "warning");
       return;
     }
 
@@ -407,9 +410,9 @@ export const MentorTaskAssignmentStudio: React.FC<MentorTaskAssignmentStudioProp
       setBulkRowErrors(result.rowErrors);
 
       if (result.totalDataRows === 0) {
-        toast("The template sheet has no task rows yet. Add rows in Sheet 1 starting at Row 2.", "warning");
+        toast("Template has no task rows. Add rows in Sheet 1 from Row 2.", "warning");
       } else if (result.rowErrors.length > 0) {
-        toast(`Found ${result.rowErrors.length} row error(s). Please fix them before importing.`, "warning");
+        toast(`Found ${result.rowErrors.length} row error(s). Fix before importing.`, "warning");
       } else {
         toast(`Validated ${result.validTasks.length} task(s) with 0 errors. Ready to import.`, "success");
       }
@@ -424,7 +427,7 @@ export const MentorTaskAssignmentStudio: React.FC<MentorTaskAssignmentStudioProp
   // Execute Bulk Import
   const handleExecuteBulkImport = async () => {
     if (bulkRowErrors.length > 0) {
-      toast("Please resolve all spreadsheet row errors before importing.", "warning");
+      toast("Resolve spreadsheet row errors before importing.", "warning");
       return;
     }
     if (parsedBulkTasks.length === 0) {
@@ -477,52 +480,41 @@ export const MentorTaskAssignmentStudio: React.FC<MentorTaskAssignmentStudioProp
   return (
     <div className="space-y-6 font-sans">
       {/* Top Banner Card */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl p-5 shadow-card">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
+      <Card className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4">
           <div className="flex items-center gap-3.5">
-            <div className="h-11 w-11 rounded-xl bg-zinc-900 text-amber-400 border border-white/10 shadow-xs flex items-center justify-center shrink-0">
+            <div className="h-11 w-11 rounded-xl bg-slate-900 text-amber-400 border border-white/10 shadow-xs flex items-center justify-center shrink-0">
               <ClipboardList className="h-6 w-6" />
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-base font-black text-slate-900 dark:text-white">
+                <h2 className="text-base font-black text-slate-900">
                   Mentor Skill Task Assignment
                 </h2>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-zinc-900 text-zinc-100 border border-zinc-800">
+                <Badge className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-slate-900 text-slate-100 border border-slate-800">
                   {role === "admin" ? "Admin Oversight" : "SME Task Studio"}
-                </span>
+                </Badge>
               </div>
             </div>
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
-            <button
-              type="button"
-              onClick={handleDownloadTemplate}
-              disabled={loading}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-950/60 disabled:opacity-50 transition-all cursor-pointer shadow-2xs hover:scale-102 active:scale-98"
-              title="Download Excel template for bulk task assignment"
-            >
-              <Download className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+            <Button type="button" variant="ghost" className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 disabled:opacity-50 transition shadow-2xs hover:scale-102 active:scale-98 h-auto" onClick={handleDownloadTemplate} disabled={loading} title="Download Excel template for bulk task assignment">
+              <Download className="h-4 w-4 text-emerald-700" />
               <span>Download Template (.xlsx)</span>
-            </button>
+            </Button>
             <button
               type="button"
               onClick={() => setBulkModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-slate-800 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200/90 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/60 transition-all cursor-pointer shadow-2xs hover:scale-102 active:scale-98"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-slate-800 bg-white border border-slate-200/90 hover:bg-slate-50 transition cursor-pointer shadow-2xs hover:scale-102 active:scale-98"
             >
-              <Upload className="h-4 w-4 text-amber-500" />
+              <Upload className="h-4 w-4 text-amber-600" />
               <span>Bulk Import Tasks</span>
             </button>
             {onClose && (
-              <button
-                type="button"
-                onClick={onClose}
-                className="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                title="Back to Skill Tracker"
-              >
+              <Button type="button" variant="brand" className="p-2 rounded-xl text-slate-500 hover:text-slate-600 hover:bg-slate-100 transition-colors h-auto border-0" onClick={onClose} title="Back to Skill Tracker">
                 <X className="h-5 w-5" />
-              </button>
+              </Button>
             )}
           </div>
         </div>
@@ -530,7 +522,7 @@ export const MentorTaskAssignmentStudio: React.FC<MentorTaskAssignmentStudioProp
         {/* Quick Filter Bar */}
         <div className="pt-4 flex items-center justify-between gap-4 flex-wrap">
           <div className="flex items-center gap-3">
-            <label className="text-[11px] font-black uppercase tracking-wider text-slate-400 flex items-center gap-1">
+            <label className="text-[11px] font-black uppercase tracking-wider text-slate-500 flex items-center gap-1">
               <Building2 className="h-3.5 w-3.5" />
               <span>Campus:</span>
             </label>
@@ -544,7 +536,7 @@ export const MentorTaskAssignmentStudio: React.FC<MentorTaskAssignmentStudioProp
                 setSelectedSubject("");
                 setSelectedSemester(`Semester ${getCurrentTermSemesterForYear(1)}`);
               }}
-              className="p-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-800 dark:text-slate-200 outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 cursor-pointer"
+              className="p-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 cursor-pointer"
             >
               <option value="all">All Campuses</option>
               {colleges.map(c => (
@@ -557,21 +549,21 @@ export const MentorTaskAssignmentStudio: React.FC<MentorTaskAssignmentStudioProp
             type="button"
             onClick={() => tasksQuery.refetch()}
             disabled={tasksQuery.isFetching}
-            className="inline-flex items-center gap-1 text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+            className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-600 cursor-pointer"
           >
             <RefreshCw className={`h-3 w-3 ${tasksQuery.isFetching ? "animate-spin" : ""}`} />
             <span>Refresh</span>
           </button>
         </div>
-      </div>
+      </Card>
 
       {/* Main Grid: Form on Left (or Top) and History Table */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Task Assignment Form */}
-        <div className="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl p-5 shadow-card space-y-4">
-          <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
-            <PlusCircle className="h-4 w-4 text-amber-500" />
-            <h3 className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">
+        <Card className="lg:col-span-5 bg-white border border-slate-100 rounded-2xl p-5 shadow-card space-y-4">
+          <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
+            <PlusCircle className="h-4 w-4 text-amber-600" />
+            <h3 className="text-xs font-black uppercase tracking-wider text-slate-900">
               Assign New Skill Task
             </h3>
           </div>
@@ -579,7 +571,7 @@ export const MentorTaskAssignmentStudio: React.FC<MentorTaskAssignmentStudioProp
           <form onSubmit={handleAssignTask} className="space-y-3.5">
             {/* Mentor Selector */}
             <div>
-              <label className="block text-[10px] font-black uppercase tracking-wider text-slate-400 mb-1">
+              <label className="block text-[11px] font-black uppercase tracking-wider text-slate-500 mb-1">
                 Faculty Mentor (Emp ID / Name) *
               </label>
               <select
@@ -597,7 +589,7 @@ export const MentorTaskAssignmentStudio: React.FC<MentorTaskAssignmentStudioProp
                   }
                 }}
                 required
-                className="w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 cursor-pointer"
+                className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 cursor-pointer"
               >
                 <option value="">-- Select Faculty Mentor --</option>
                 {mentors.map(m => (
@@ -609,19 +601,19 @@ export const MentorTaskAssignmentStudio: React.FC<MentorTaskAssignmentStudioProp
 
               {/* Matched Mentor Info Pill / Card */}
               {selectedMentor && (
-                <div className="mt-2 p-2.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60 text-[11px] space-y-1">
+                <div className="mt-2 p-2.5 rounded-xl bg-amber-50/70 border border-amber-200/80 text-[11px] space-y-1">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <div className="flex items-center gap-1.5 font-extrabold text-slate-900 dark:text-slate-100">
-                      <UserCheck className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+                    <div className="flex items-center gap-1.5 font-extrabold text-slate-900">
+                      <UserCheck className="h-3.5 w-3.5 text-amber-700 shrink-0" />
                       <span>{selectedMentor.name}</span>
                     </div>
-                    <span className="px-1.5 py-0.5 rounded-md font-mono font-black text-[10px] bg-white dark:bg-slate-900 text-amber-700 dark:text-amber-400 border border-amber-300 dark:border-amber-700">
+                    <Badge variant="outline" className="px-1.5 py-0.5 rounded-md font-mono font-black text-[11px] bg-white text-amber-700 border border-amber-300">
                       ID: {selectedMentor.id}
-                    </span>
+                    </Badge>
                   </div>
-                  <div className="flex items-center justify-between gap-2 text-[10px] text-slate-500 dark:text-slate-400 flex-wrap">
-                    <span>Email: <strong className="text-slate-700 dark:text-slate-300">{selectedMentor.email || "—"}</strong></span>
-                    <span>Campus: <strong className="text-slate-700 dark:text-slate-300">{selectedMentorCampus || colleges.find(c => c.id === selectedCollege)?.name || "All Campuses"}</strong></span>
+                  <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500 flex-wrap">
+                    <span>Email: <strong className="text-slate-700">{selectedMentor.email || "—"}</strong></span>
+                    <span>Campus: <strong className="text-slate-700">{selectedMentorCampus || colleges.find(c => c.id === selectedCollege)?.name || "All Campuses"}</strong></span>
                   </div>
                 </div>
               )}
@@ -629,7 +621,7 @@ export const MentorTaskAssignmentStudio: React.FC<MentorTaskAssignmentStudioProp
 
             {/* Subject Selector */}
             <div>
-              <label className="block text-[10px] font-black uppercase tracking-wider text-slate-400 mb-1">
+              <label className="block text-[11px] font-black uppercase tracking-wider text-slate-500 mb-1">
                 Skill Course Name *
               </label>
               <select
@@ -637,7 +629,7 @@ export const MentorTaskAssignmentStudio: React.FC<MentorTaskAssignmentStudioProp
                 value={selectedSubject}
                 onChange={e => { setSelectedSubject(e.target.value); applySubjectSemester(e.target.value); }}
                 required
-                className="w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 cursor-pointer"
+                className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 cursor-pointer"
               >
                 <option value="">-- Select Skill Course --</option>
                 {availableSubjects.map(s => (
@@ -651,14 +643,14 @@ export const MentorTaskAssignmentStudio: React.FC<MentorTaskAssignmentStudioProp
             {/* Semester & Task Number */}
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-[10px] font-black uppercase tracking-wider text-slate-400 mb-1">
+                <label className="block text-[11px] font-black uppercase tracking-wider text-slate-500 mb-1">
                   Semester
                 </label>
                 <select
                   aria-label="Semester"
                   value={selectedSemester}
                   onChange={e => setSelectedSemester(e.target.value)}
-                  className="w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 cursor-pointer"
+                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 cursor-pointer"
                 >
                   {Array.from({ length: 8 }, (_, i) => `Semester ${i + 1}`).map(sem => (
                     <option key={sem} value={sem}>{sem}</option>
@@ -667,14 +659,14 @@ export const MentorTaskAssignmentStudio: React.FC<MentorTaskAssignmentStudioProp
               </div>
 
               <div>
-                <label className="block text-[10px] font-black uppercase tracking-wider text-slate-400 mb-1">
+                <label className="block text-[11px] font-black uppercase tracking-wider text-slate-500 mb-1">
                   Task Number (Max 40) *
                 </label>
                 <select
                   aria-label="Task Number"
                   value={weekNumber}
                   onChange={e => setWeekNumber(parseInt(e.target.value, 10))}
-                  className="w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 cursor-pointer"
+                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 cursor-pointer"
                 >
                   {Array.from({ length: 40 }, (_, i) => i + 1).map(wk => (
                     <option key={wk} value={wk}>Task {wk}</option>
@@ -685,7 +677,7 @@ export const MentorTaskAssignmentStudio: React.FC<MentorTaskAssignmentStudioProp
 
             {/* Topic Name */}
             <div>
-              <label className="block text-[10px] font-black uppercase tracking-wider text-slate-400 mb-1">
+              <label className="block text-[11px] font-black uppercase tracking-wider text-slate-500 mb-1">
                 Task Title / Topic *
               </label>
               <input
@@ -694,13 +686,13 @@ export const MentorTaskAssignmentStudio: React.FC<MentorTaskAssignmentStudioProp
                 onChange={e => setTopicName(e.target.value)}
                 required
                 placeholder="e.g. Dynamic Programming - 0/1 Knapsack"
-                className="w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-900 dark:text-white placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500"
+                className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 placeholder:text-slate-500 outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500"
               />
             </div>
 
             {/* Deadline */}
             <div>
-              <label className="block text-[10px] font-black uppercase tracking-wider text-slate-400 mb-1">
+              <label className="block text-[11px] font-black uppercase tracking-wider text-slate-500 mb-1">
                 Deadline / Target Date *
               </label>
               <div className="relative">
@@ -709,14 +701,14 @@ export const MentorTaskAssignmentStudio: React.FC<MentorTaskAssignmentStudioProp
                   value={taskGivenDate}
                   onChange={e => setTaskGivenDate(e.target.value)}
                   required
-                  className="w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500"
+                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500"
                 />
               </div>
             </div>
 
             {/* Instructions / Objectives */}
             <div>
-              <label className="block text-[10px] font-black uppercase tracking-wider text-slate-400 mb-1">
+              <label className="block text-[11px] font-black uppercase tracking-wider text-slate-500 mb-1">
                 Instructions / Objectives
               </label>
               <textarea
@@ -724,13 +716,13 @@ export const MentorTaskAssignmentStudio: React.FC<MentorTaskAssignmentStudioProp
                 onChange={e => setTaskDescription(e.target.value)}
                 rows={2}
                 placeholder="Specific guidance, code exercises, or topics to prepare..."
-                className="w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-medium text-slate-900 dark:text-white placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 resize-none"
+                className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 placeholder:text-slate-500 outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 resize-none"
               />
             </div>
 
             {/* Reference URL / Guideline Link */}
             <div>
-              <label className="block text-[10px] font-black uppercase tracking-wider text-slate-400 mb-1">
+              <label className="block text-[11px] font-black uppercase tracking-wider text-slate-500 mb-1">
                 Reference Material (Link)
               </label>
               <input
@@ -738,16 +730,12 @@ export const MentorTaskAssignmentStudio: React.FC<MentorTaskAssignmentStudioProp
                 value={referenceUrl}
                 onChange={e => setReferenceUrl(e.target.value)}
                 placeholder="https://drive.google.com/... or syllabus doc link"
-                className="w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-medium text-slate-900 dark:text-white placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500"
+                className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 placeholder:text-slate-500 outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500"
               />
             </div>
 
             {/* Submit Button */}
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="w-full py-2.5 px-4 rounded-xl text-xs font-extrabold text-white btn-gradient disabled:opacity-50 transition-all cursor-pointer shadow-xs hover:scale-102 active:scale-98 flex items-center justify-center gap-2"
-            >
+            <Button type="submit" variant="brand" className="py-2.5 px-4 rounded-xl text-xs font-extrabold text-white btn-gradient disabled:opacity-50 transition shadow-xs hover:scale-102 active:scale-98 flex items-center justify-center gap-2 h-auto border-0" disabled={isSubmitting}>
               {isSubmitting ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin text-amber-400" />
@@ -759,45 +747,45 @@ export const MentorTaskAssignmentStudio: React.FC<MentorTaskAssignmentStudioProp
                   <span>Assign Task to Mentor</span>
                 </>
               )}
-            </button>
+            </Button>
           </form>
-        </div>
+        </Card>
 
         {/* Assigned Tasks Oversight & History */}
-        <div className="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl p-5 shadow-card space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
+        <Card className="lg:col-span-7 bg-white border border-slate-100 rounded-2xl p-5 shadow-card space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
             <div>
-              <h3 className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">
+              <h3 className="text-xs font-black uppercase tracking-wider text-slate-900">
                 Assigned Skill Tasks ({filteredHistory.length})
               </h3>
             </div>
 
             <div className="relative w-full sm:w-56">
-              <Search className="h-3.5 w-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <Search className="h-3.5 w-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={historySearch}
                 onChange={e => setHistorySearch(e.target.value)}
                 placeholder="Search mentor, topic..."
-                className="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-medium text-slate-800 dark:text-slate-200 outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500"
+                className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500"
               />
             </div>
           </div>
 
-          <div className="overflow-x-auto max-h-[520px] overflow-y-auto">
+          <div className="overflow-x-auto">
             {loading ? (
-              <div className="p-12 text-center text-slate-400 text-xs font-medium flex items-center justify-center gap-2">
+              <div className="p-12 text-center text-slate-500 text-xs font-medium flex items-center justify-center gap-2">
                 <Loader2 className="h-4 w-4 animate-spin" />
                 <span>Loading task records...</span>
               </div>
             ) : filteredHistory.length === 0 ? (
-              <div className="p-12 text-center text-slate-400 text-xs font-medium italic">
-                No skill tasks found matching your filter. Use the form on the left to assign the first task!
+              <div className="p-12 text-center text-slate-500 text-xs font-medium italic">
+                No tasks. Use the form on the left to assign one.
               </div>
             ) : (
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-slate-100 dark:border-slate-800 text-[10px] font-black uppercase tracking-wider text-slate-400">
+                  <tr className="border-b border-slate-100 text-[11px] font-black uppercase tracking-wider text-slate-500">
                     <th className="p-2.5 min-w-[90px]">Employee ID</th>
                     <th className="p-2.5 min-w-[130px]">Mentor Name</th>
                     <th className="p-2.5">Skill Course</th>
@@ -809,48 +797,48 @@ export const MentorTaskAssignmentStudio: React.FC<MentorTaskAssignmentStudioProp
                     <th className="p-2.5 text-center">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-medium">
+                <tbody className="divide-y divide-slate-100 font-medium">
                   {filteredHistory.map(task => (
-                    <tr key={task.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors">
+                    <tr key={task.id} className="hover:bg-slate-50/60 transition-colors">
                       <td className="p-2.5 whitespace-nowrap">
-                        <span className="px-2 py-0.5 rounded-md font-mono text-[10px] font-black bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                        <Badge variant="secondary" className="px-2 py-0.5 rounded-md font-mono text-[11px] font-black bg-slate-100 text-slate-700 border border-slate-200">
                           {task.mentor_id}
-                        </span>
+                        </Badge>
                       </td>
                       <td className="p-2.5">
-                        <div className="font-extrabold text-slate-900 dark:text-slate-100">{task.mentor_name}</div>
+                        <div className="font-extrabold text-slate-900">{task.mentor_name}</div>
                       </td>
                       <td className="p-2.5">
-                        <div className="font-bold text-slate-800 dark:text-slate-200">{task.subject}</div>
+                        <div className="font-bold text-slate-800">{task.subject}</div>
                       </td>
                       <td className="p-2.5 text-center">
-                        <span className="px-2 py-0.5 rounded-md text-[10px] font-black bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400 border border-amber-200 dark:border-amber-800">
+                        <Badge variant="warning" className="px-2 py-0.5 rounded-md text-[11px] font-black bg-amber-50 text-amber-700 border border-amber-200">
                           Task {task.week_number}
-                        </span>
+                        </Badge>
                       </td>
                       <td className="p-2.5 max-w-[200px]">
-                        <div className="font-bold text-slate-900 dark:text-slate-100 truncate" title={task.topic}>
+                        <div className="font-bold text-slate-900 truncate" title={task.topic}>
                           {task.topic}
                         </div>
                         {task.description && (
-                          <div className="text-[10px] text-slate-400 truncate" title={task.description}>
+                          <div className="text-[11px] text-slate-500 truncate" title={task.description}>
                             {task.description}
                           </div>
                         )}
                         {task.assigned_by && (
-                          <div className="text-[9px] text-slate-400">
+                          <div className="text-[11px] text-slate-500">
                             By {task.assigned_by}
                           </div>
                         )}
                       </td>
                       <td className="p-2.5 whitespace-nowrap">
-                        <div className="flex items-center gap-1 text-slate-600 dark:text-slate-300 font-bold text-[11px]">
-                          <Calendar className="h-3 w-3 text-slate-400" />
+                        <div className="flex items-center gap-1 text-slate-600 font-bold text-[11px]">
+                          <Calendar className="h-3 w-3 text-slate-500" />
                           <span>{task.deadline || task.task_given_date || "—"}</span>
                         </div>
                       </td>
                       <td className="p-2.5 whitespace-nowrap">
-                        <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                        <span className="text-[11px] font-bold text-slate-600">
                           {task.submission_date || (task.submission_link ? "Submitted" : "—")}
                         </span>
                       </td>
@@ -860,17 +848,17 @@ export const MentorTaskAssignmentStudio: React.FC<MentorTaskAssignmentStudioProp
                             href={task.submission_link}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200 hover:underline"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200 hover:underline"
                           >
                             <span>View Proof</span>
                             <ExternalLink className="h-2.5 w-2.5" />
                           </a>
                         ) : (
-                          <span className="text-slate-400 text-[10px] italic">Pending</span>
+                          <span className="text-slate-500 text-[11px] italic">Pending</span>
                         )}
                       </td>
                       <td className="p-2.5 text-center whitespace-nowrap">
-                        <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${
+                        <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase ${
                           task.status === "cleared"
                             ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                             : task.status === "not_cleared"
@@ -890,7 +878,7 @@ export const MentorTaskAssignmentStudio: React.FC<MentorTaskAssignmentStudioProp
               </table>
             )}
           </div>
-        </div>
+        </Card>
       </div>
 
       {/* Bulk Import Modal */}
@@ -900,19 +888,19 @@ export const MentorTaskAssignmentStudio: React.FC<MentorTaskAssignmentStudioProp
           onOpenChange={(open) => { if (!open) setBulkModalOpen(false); }}
           ariaLabel="Bulk Import Skill Tasks"
           overlayClassName="z-[200] p-4 bg-black/40 backdrop-blur-xs"
-          panelClassName="max-w-2xl max-h-[90vh] p-6 space-y-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"
+          panelClassName="max-w-2xl max-h-[90vh] p-6 space-y-5 rounded-2xl bg-white border border-slate-200"
         >
-          <div className="flex items-start justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+          <div className="flex items-start justify-between border-b border-slate-100 pb-3">
             <div>
-              <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
-                <Upload className="h-4 w-4 text-amber-500" />
+              <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
+                <Upload className="h-4 w-4 text-amber-600" />
                 <span>Bulk Import Mentor Skill Tasks</span>
               </h3>
             </div>
             <button
               type="button"
               onClick={() => setBulkModalOpen(false)}
-              className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+              className="text-slate-500 hover:text-slate-600 cursor-pointer"
             >
               <X className="h-5 w-5" />
             </button>
@@ -920,31 +908,26 @@ export const MentorTaskAssignmentStudio: React.FC<MentorTaskAssignmentStudioProp
 
           <div className="space-y-4 overflow-y-auto max-h-[68vh] pr-1">
             {/* Step 1: Download Template */}
-            <div className="p-3.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl flex items-center justify-between gap-3 flex-wrap">
+            <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-3 flex-wrap">
               <div>
-                <div className="text-xs font-bold text-slate-900 dark:text-white">Step 1: Download Bulk Import Template</div>
-                <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                <div className="text-xs font-bold text-slate-900">Step 1: Download Bulk Import Template</div>
+                <div className="text-[11px] text-slate-500">
                   Fill rows in Sheet 1 (`Task_Import_Template`). Copy IDs &amp; courses from `Mentors_And_Courses_Ref`.
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={handleDownloadTemplate}
-                disabled={loading}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-white dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-slate-700 border border-emerald-200 dark:border-emerald-800 transition-all cursor-pointer shadow-2xs shrink-0"
-              >
-                <Download className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+              <Button type="button" variant="brand" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-emerald-700 bg-white hover:bg-emerald-50 border border-emerald-200 transition shadow-2xs shrink-0 h-auto" onClick={handleDownloadTemplate} disabled={loading}>
+                <Download className="h-3.5 w-3.5 text-emerald-700" />
                 <span>Download Template (.xlsx)</span>
-              </button>
+              </Button>
             </div>
 
             {/* Step 2: Upload File */}
-            <div className="p-5 border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-2xl text-center space-y-2 hover:border-amber-400 transition-colors">
-              <FileSpreadsheet className="h-8 w-8 text-amber-500 mx-auto" />
-              <div className="text-xs font-bold text-slate-700 dark:text-slate-200">
-                {bulkFileName ? bulkFileName : "Step 2: Choose filled Excel (.xlsx) or CSV file"}
+            <div className="p-5 border-2 border-dashed border-slate-200 rounded-2xl text-center space-y-2 hover:border-amber-400 transition-colors">
+              <FileSpreadsheet className="h-8 w-8 text-amber-600 mx-auto" />
+              <div className="text-xs font-bold text-slate-700">
+                {bulkFileName ? bulkFileName : "Step 2: Choose Excel (.xlsx) or CSV"}
               </div>
-              <p className="text-[10px] text-slate-400">Accepted formats: .xlsx, .xls, .csv</p>
+              <p className="text-[11px] text-slate-500">Accepted formats: .xlsx, .xls, .csv</p>
               <div className="flex items-center justify-center gap-2 pt-1">
                 <label className="inline-block">
                   <input
@@ -953,27 +936,23 @@ export const MentorTaskAssignmentStudio: React.FC<MentorTaskAssignmentStudioProp
                     onChange={handleFileUpload}
                     className="hidden"
                   />
-                  <span className="px-3.5 py-1.5 btn-gradient text-white rounded-xl text-xs font-bold cursor-pointer transition-all shadow-xs inline-flex items-center gap-1.5">
+                  <span className="px-3.5 py-1.5 btn-gradient text-white rounded-xl text-xs font-bold cursor-pointer transition shadow-xs inline-flex items-center gap-1.5">
                     <Upload className="h-3.5 w-3.5 text-amber-400" />
                     <span>{bulkFileName ? "Replace Spreadsheet" : "Select Spreadsheet"}</span>
                   </span>
                 </label>
                 {bulkFileName && (
-                  <button
-                    type="button"
-                    onClick={resetBulkState}
-                    className="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer"
-                  >
+                  <Button type="button" variant="brand" className="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 h-auto border-0" onClick={resetBulkState}>
                     Clear
-                  </button>
+                  </Button>
                 )}
               </div>
             </div>
 
             {/* Validation Errors Box */}
             {bulkRowErrors.length > 0 && (
-              <div className="space-y-2 p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900">
-                <div className="text-xs font-extrabold text-rose-700 dark:text-rose-300 flex items-center justify-between gap-2">
+              <div className="space-y-2 p-3.5 rounded-xl bg-rose-50 border border-rose-200">
+                <div className="text-xs font-extrabold text-rose-700 flex items-center justify-between gap-2">
                   <span className="flex items-center gap-1.5">
                     <AlertCircle className="h-4 w-4 shrink-0" />
                     <span>{bulkRowErrors.length} row(s) have validation errors — fix these in your sheet to import safely</span>
@@ -983,17 +962,17 @@ export const MentorTaskAssignmentStudio: React.FC<MentorTaskAssignmentStudioProp
                   {bulkRowErrors.map((errItem) => (
                     <div
                       key={errItem.rowNumber}
-                      className="p-2 rounded-lg bg-white dark:bg-slate-900 border border-rose-100 dark:border-rose-900/60 text-[11px]"
+                      className="p-2 rounded-lg bg-white border border-rose-100 text-[11px]"
                     >
-                      <div className="font-extrabold text-rose-700 dark:text-rose-400">
+                      <div className="font-extrabold text-rose-700">
                         Row {errItem.rowNumber}
                         {(errItem.employeeId || errItem.mentorName) && (
-                          <span className="text-slate-600 dark:text-slate-300 font-semibold ml-1.5">
+                          <span className="text-slate-600 font-semibold ml-1.5">
                             ({[errItem.employeeId, errItem.mentorName].filter(Boolean).join(" - ")})
                           </span>
                         )}
                       </div>
-                      <ul className="list-disc list-inside text-rose-600 dark:text-rose-300 mt-0.5 space-y-0.5">
+                      <ul className="list-disc list-inside text-rose-700 mt-0.5 space-y-0.5">
                         {errItem.errors.map((msg, i) => (
                           <li key={i}>{msg}</li>
                         ))}
@@ -1007,35 +986,35 @@ export const MentorTaskAssignmentStudio: React.FC<MentorTaskAssignmentStudioProp
             {/* Parsed Valid Tasks Preview */}
             {parsedBulkTasks.length > 0 && (
               <div className="space-y-2">
-                <div className="text-xs font-extrabold text-emerald-700 dark:text-emerald-400 flex items-center justify-between gap-1">
+                <div className="text-xs font-extrabold text-emerald-700 flex items-center justify-between gap-1">
                   <span className="flex items-center gap-1">
                     <CheckCircle className="h-3.5 w-3.5" />
                     <span>{parsedBulkTasks.length} valid task(s) parsed {bulkTotalRows > 0 ? `(out of ${bulkTotalRows} row(s))` : ""}</span>
                   </span>
-                  <span className="text-[10px] text-slate-400">Schema validated</span>
+                  <span className="text-[11px] text-slate-500">Schema validated</span>
                 </div>
-                <div className="max-h-48 overflow-y-auto border border-slate-200 dark:border-slate-700 rounded-xl divide-y divide-slate-100 dark:divide-slate-800 text-[11px]">
+                <div className="max-h-48 overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100 text-[11px]">
                   {parsedBulkTasks.map((t, idx) => (
-                    <div key={idx} className="p-2 flex items-center justify-between gap-2 hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                    <div key={idx} className="p-2 flex items-center justify-between gap-2 hover:bg-slate-50">
                       <div className="min-w-[120px]">
-                        <span className="font-extrabold text-slate-900 dark:text-slate-100 block">{t.mentorName}</span>
-                        <span className="text-[9px] font-mono text-slate-400 block">
+                        <span className="font-extrabold text-slate-900 block">{t.mentorName}</span>
+                        <span className="text-[11px] font-mono text-slate-500 block">
                           Row {t.rowNumber} • {t.employeeId || t.mentorId}
                         </span>
                       </div>
                       <div className="min-w-[100px]">
-                        <span className="font-bold text-slate-700 dark:text-slate-300 block truncate max-w-[120px]">{t.subject}</span>
-                        <span className="text-[9px] text-amber-600 font-extrabold block">
+                        <span className="font-bold text-slate-700 block truncate max-w-[120px]">{t.subject}</span>
+                        <span className="text-[11px] text-amber-700 font-extrabold block">
                           Task {t.taskNumber} • {t.semester}
                         </span>
                       </div>
                       <div className="flex-1 truncate max-w-[170px]">
-                        <span className="font-bold text-slate-900 dark:text-slate-100 block truncate" title={t.topic}>{t.topic}</span>
-                        {t.instructions && <span className="text-[9px] text-slate-400 block truncate" title={t.instructions}>{t.instructions}</span>}
+                        <span className="font-bold text-slate-900 block truncate" title={t.topic}>{t.topic}</span>
+                        {t.instructions && <span className="text-[11px] text-slate-500 block truncate" title={t.instructions}>{t.instructions}</span>}
                       </div>
                       <div className="text-right whitespace-nowrap">
-                        <span className="text-[9px] font-bold text-slate-600 dark:text-slate-300 block">Due: {t.deadline}</span>
-                        {t.campus && <span className="text-[9px] text-slate-400 block truncate max-w-[85px]">{t.campus}</span>}
+                        <span className="text-[11px] font-bold text-slate-600 block">Due: {t.deadline}</span>
+                        {t.campus && <span className="text-[11px] text-slate-500 block truncate max-w-[85px]">{t.campus}</span>}
                       </div>
                     </div>
                   ))}
@@ -1044,11 +1023,11 @@ export const MentorTaskAssignmentStudio: React.FC<MentorTaskAssignmentStudioProp
             )}
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
             <button
               type="button"
               onClick={() => setBulkModalOpen(false)}
-              className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
+              className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer"
             >
               Cancel
             </button>
@@ -1056,7 +1035,7 @@ export const MentorTaskAssignmentStudio: React.FC<MentorTaskAssignmentStudioProp
               type="button"
               onClick={handleExecuteBulkImport}
               disabled={parsedBulkTasks.length === 0 || bulkRowErrors.length > 0 || isImporting}
-              className="px-4 py-2 rounded-xl text-xs font-extrabold text-white btn-gradient disabled:opacity-50 cursor-pointer transition-all shadow-xs flex items-center gap-1.5"
+              className="px-4 py-2 rounded-xl text-xs font-extrabold text-white btn-gradient disabled:opacity-50 cursor-pointer transition shadow-xs flex items-center gap-1.5"
             >
               {isImporting ? <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-400" /> : <Upload className="h-3.5 w-3.5 text-amber-400" />}
               <span>Import {parsedBulkTasks.length} Task{parsedBulkTasks.length === 1 ? "" : "s"}</span>
