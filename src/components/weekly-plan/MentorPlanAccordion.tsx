@@ -112,45 +112,47 @@ const PlanRow: React.FC<{
       key={plan.id}
       data-plan-id={plan.id}
       tabIndex={-1}
-      className={`border rounded-lg p-2.5 transition-colors ${
+      className={`flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border rounded-lg px-3 py-2 transition-colors ${
         isHighlighted
           ? "border-amber-400 ring-2 ring-amber-400/40 bg-amber-50/30"
-          : "border-slate-100 hover:border-slate-200"
+          : "border-slate-100 hover:border-slate-200 hover:bg-slate-50/40"
       }`}
     >
-      <div className="flex items-center justify-between gap-2 mb-1.5">
-        <div className="flex items-center gap-2 min-w-0">
-          <BookOpen className="h-3 w-3 text-amber-500 shrink-0" />
-          <span className="text-xs font-bold text-slate-800 truncate">{plan.subject}</span>
-          <span className="text-[10px] font-medium text-slate-400 truncate">· {plan.class_group}</span>
-          {showWeekLabel && (
-            <span className="text-[10px] font-mono font-semibold text-slate-500 bg-white px-1.5 py-0.5 rounded border border-slate-200 ml-2 shrink-0">
-              Week {plan.week_number} • {dateLabel}
-            </span>
-          )}
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <StatusBadge status={plan.status} />
-          {plan.verified_by && plan.status === "Verified" && (
-            <span className="text-[10px] text-slate-500">by {plan.verified_by}</span>
-          )}
-          {onViewPlan && (
-            <button
-              type="button"
-              onClick={() => onViewPlan(plan)}
-              className="px-2 py-0.5 rounded text-[10px] font-bold text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 cursor-pointer transition-colors"
-            >
-              View
-            </button>
-          )}
-        </div>
+      <div className="flex items-center gap-2 min-w-0 flex-1">
+        <BookOpen className="h-3 w-3 text-amber-500 shrink-0" />
+        <span className="text-xs font-bold text-slate-800 truncate">{plan.subject}</span>
+        <span className="hidden md:inline text-[10px] font-medium text-slate-400 truncate">· {plan.class_group}</span>
+        {showWeekLabel && (
+          <span className="text-[10px] font-mono font-semibold text-slate-600 bg-white px-1.5 py-0.5 rounded border border-slate-200 shrink-0">
+            Week {plan.week_number}{dateLabel !== "No dates" ? ` · ${dateLabel}` : ""}
+          </span>
+        )}
       </div>
-
-      <div className="flex items-center gap-3 text-[10px] font-semibold text-slate-500 flex-wrap">
-        <span>{filled}/{tasks.length} periods</span>
-        {plan.sme_remarks || plan.cam_feedback ? (
-          <span className="text-amber-600">feedback</span>
-        ) : null}
+      <div className="flex items-center gap-2 shrink-0">
+        <span className="text-[10px] font-semibold tabular-nums text-slate-500">
+          {filled}/{tasks.length} periods
+        </span>
+        {plan.verified_by && plan.status === "Verified" && (
+          <span className="hidden lg:inline text-[10px] text-slate-500">by {plan.verified_by}</span>
+        )}
+        {(plan.sme_remarks || plan.cam_feedback) && (
+          <span
+            className="text-[10px] font-bold text-amber-700"
+            title={plan.sme_remarks || plan.cam_feedback}
+          >
+            feedback
+          </span>
+        )}
+        <StatusBadge status={plan.status} />
+        {onViewPlan && (
+          <button
+            type="button"
+            onClick={() => onViewPlan(plan)}
+            className="px-2 py-0.5 rounded text-[10px] font-bold text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 cursor-pointer transition-colors"
+          >
+            View
+          </button>
+        )}
       </div>
     </div>
   );
@@ -405,11 +407,13 @@ const SingleMentorArchive: React.FC<{
 
 const DepartmentAccordion: React.FC<{
   group: DepartmentGroup;
+  expanded: boolean;
+  onToggle: () => void;
+  isMentorExpanded: (mentorKey: string) => boolean;
+  onToggleMentor: (mentorKey: string) => void;
   onViewPlan?: (plan: WeeklyPlanRecord) => void;
   highlightedPlanId?: string | null;
-}> = ({ group, onViewPlan, highlightedPlanId }) => {
-  const [expanded, setExpanded] = useState(true);
-
+}> = ({ group, expanded, onToggle, isMentorExpanded, onToggleMentor, onViewPlan, highlightedPlanId }) => {
   const totalPlans = group.plans.length;
   const statusCounts = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -421,42 +425,41 @@ const DepartmentAccordion: React.FC<{
 
   return (
     <div className="border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
-      {/* Department header — single accordion level */}
+      {/* Department header — clean light bar */}
       <button
         type="button"
-        onClick={() => setExpanded(e => !e)}
+        onClick={onToggle}
         aria-expanded={expanded}
-        className="w-full flex items-center justify-between px-5 py-3.5 bg-slate-900 text-white transition-colors cursor-pointer text-left"
+        className="w-full flex items-center justify-between gap-3 px-4 py-3 bg-slate-50/80 hover:bg-slate-100/70 border-b border-slate-100 transition-colors cursor-pointer text-left"
       >
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="h-8 w-8 rounded-lg bg-amber-500 flex items-center justify-center shrink-0">
-            {expanded ? <ChevronDown className="h-4 w-4 text-slate-900" /> : <ChevronRight className="h-4 w-4 text-slate-900" />}
-          </div>
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className="h-7 w-7 rounded-lg bg-white border border-slate-200 text-slate-600 flex items-center justify-center shrink-0">
+            {expanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+          </span>
           <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-black text-white truncate">{group.department}</span>
-              <span className="text-[10px] font-bold text-amber-200 uppercase tracking-wide shrink-0">
-                {group.mentors.length} mentor{group.mentors.length === 1 ? "" : "s"}
-              </span>
-            </div>
-            <div className="flex items-center gap-2 mt-0.5 text-[10px] font-semibold text-amber-100">
-              <span>{totalPlans} plan{totalPlans === 1 ? "" : "s"}</span>
-            </div>
+            <span className="block text-sm font-black text-slate-900 truncate">{group.department}</span>
+            <span className="block text-[10px] font-semibold text-slate-500">
+              {group.mentors.length} mentor{group.mentors.length === 1 ? "" : "s"} · {totalPlans} plan{totalPlans === 1 ? "" : "s"}
+            </span>
           </div>
         </div>
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
           {uniformStatus ? (
             <span
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black uppercase border border-amber-400/50 bg-amber-500/20 text-amber-100`}
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black uppercase border ${
+                (STATUS_TONES[uniformStatus] || STATUS_TONES.Draft).pill
+              }`}
             >
-              <span className={`h-1.5 w-1.5 rounded-full bg-amber-400`} aria-hidden="true" />
+              <span className={`h-1.5 w-1.5 rounded-full ${(STATUS_TONES[uniformStatus] || STATUS_TONES.Draft).dot}`} aria-hidden="true" />
               {uniformStatus === "Verified" ? "All verified" : `All ${uniformStatus.toLowerCase()}`}
             </span>
           ) : (
             statusEntries.map(([status, count]) => (
               <span
                 key={status}
-                className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase border border-amber-400/50 bg-amber-500/20 text-amber-100`}
+                className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase border ${
+                  (STATUS_TONES[status] || STATUS_TONES.Draft).pill
+                }`}
               >
                 {count} {status}
               </span>
@@ -467,41 +470,54 @@ const DepartmentAccordion: React.FC<{
 
       {/* Expanded — mentor sub-groups with flat plan lists */}
       {expanded && (
-        <div className="px-4 pb-4 pt-1 space-y-3 bg-slate-50">
+        <div className="px-3 pb-3 pt-2 space-y-2.5 bg-slate-50/50">
           {group.mentors.length === 0 ? (
             <div className="py-6 text-center text-xs font-medium text-slate-400 italic">
               No mentors with plans in this department.
             </div>
           ) : (
-            group.mentors.map((mg, mi) => {
+            group.mentors.map(mg => {
+              const mentorKey = `${group.department}::${mg.mentorId}`;
+              const mentorExpanded = isMentorExpanded(mentorKey);
               const mgTotal = mg.plans.length;
               const mgVerified = mg.plans.filter(p => p.status === "Verified").length;
               return (
-                <div key={mg.mentorId} className="border border-slate-200 rounded-xl overflow-hidden bg-white">
-                  <div className="flex items-center justify-between px-4 py-2.5 bg-slate-50/70 cursor-default text-left">
+                <div key={mentorKey} className="border border-slate-200 rounded-xl overflow-hidden bg-white">
+                  <button
+                    type="button"
+                    onClick={() => onToggleMentor(mentorKey)}
+                    aria-expanded={mentorExpanded}
+                    className="w-full flex items-center justify-between gap-3 px-3.5 py-2.5 bg-slate-50/60 hover:bg-slate-100/70 transition-colors cursor-pointer text-left"
+                  >
                     <div className="flex items-center gap-2 min-w-0">
-                      <BookOpen className="h-3 w-3 text-amber-500 shrink-0" />
+                      {mentorExpanded ? (
+                        <ChevronDown className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                      ) : (
+                        <ChevronRight className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                      )}
                       <div className="min-w-0">
-                        <span className="text-sm font-black text-slate-900 truncate">{mg.mentorName}</span>
-                        <span className="text-[10px] font-medium text-slate-500 truncate">{mg.department}</span>
+                        <span className="block text-sm font-bold text-slate-900 truncate">{mg.mentorName}</span>
+                        <span className="block text-[10px] font-medium text-slate-500 truncate">{mg.department}</span>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2 text-[10px] font-semibold text-slate-500">
+                    <div className="flex items-center gap-2 text-[10px] font-semibold text-slate-500 shrink-0">
                       <span>{mgTotal} plan{mgTotal === 1 ? "" : "s"}</span>
                       <span className="text-emerald-600">{mgVerified} verified</span>
                     </div>
-                  </div>
-                  <div className="px-4 pb-3 space-y-1.5">
-                    {mg.plans.map(plan => (
-                      <PlanRow
-                        key={plan.id}
-                        plan={plan}
-                        onViewPlan={onViewPlan}
-                        highlightedPlanId={highlightedPlanId}
-                        showWeekLabel
-                      />
-                    ))}
-                  </div>
+                  </button>
+                  {mentorExpanded && (
+                    <div className="px-3 pb-2.5 pt-1.5 space-y-1.5">
+                      {mg.plans.map(plan => (
+                        <PlanRow
+                          key={plan.id}
+                          plan={plan}
+                          onViewPlan={onViewPlan}
+                          highlightedPlanId={highlightedPlanId}
+                          showWeekLabel
+                        />
+                      ))}
+                    </div>
+                  )}
                 </div>
               );
             })
@@ -593,6 +609,44 @@ export const MentorPlanAccordion: React.FC<MentorPlanAccordionProps> = ({
     [mode, plans]
   );
 
+  const [collapsedDepartments, setCollapsedDepartments] = useState<Set<string>>(new Set());
+  const [collapsedMentors, setCollapsedMentors] = useState<Set<string>>(new Set());
+
+  const toggleCollapsed = (
+    setter: React.Dispatch<React.SetStateAction<Set<string>>>,
+    key: string
+  ) => {
+    setter(prev => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
+
+  // Keep a keyboard-highlighted plan visible even after Collapse all.
+  useEffect(() => {
+    if (mode !== "department" || !highlightedPlanId) return;
+    const group = deptGroups.find(g => g.plans.some(p => p.id === highlightedPlanId));
+    if (!group) return;
+    setCollapsedDepartments(prev => {
+      if (!prev.has(group.department)) return prev;
+      const next = new Set(prev);
+      next.delete(group.department);
+      return next;
+    });
+    const mentor = group.mentors.find(m => m.plans.some(p => p.id === highlightedPlanId));
+    if (mentor) {
+      const mentorKey = `${group.department}::${mentor.mentorId}`;
+      setCollapsedMentors(prev => {
+        if (!prev.has(mentorKey)) return prev;
+        const next = new Set(prev);
+        next.delete(mentorKey);
+        return next;
+      });
+    }
+  }, [highlightedPlanId, deptGroups, mode]);
+
   if (mode === "department") {
     if (deptGroups.length === 0) {
       return (
@@ -603,12 +657,48 @@ export const MentorPlanAccordion: React.FC<MentorPlanAccordionProps> = ({
       );
     }
 
+    const expandAll = () => {
+      setCollapsedDepartments(new Set());
+      setCollapsedMentors(new Set());
+    };
+    const collapseAll = () => {
+      setCollapsedDepartments(new Set(deptGroups.map(g => g.department)));
+      setCollapsedMentors(
+        new Set(deptGroups.flatMap(g => g.mentors.map(m => `${g.department}::${m.mentorId}`)))
+      );
+    };
+
     return (
       <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-[11px] font-medium text-slate-500">
+            {deptGroups.length} department{deptGroups.length === 1 ? "" : "s"} · {plans.length} plan{plans.length === 1 ? "" : "s"}
+          </span>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={expandAll}
+              className="px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 cursor-pointer transition-colors"
+            >
+              Expand all
+            </button>
+            <button
+              type="button"
+              onClick={collapseAll}
+              className="px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 cursor-pointer transition-colors"
+            >
+              Collapse all
+            </button>
+          </div>
+        </div>
         {deptGroups.map(group => (
           <DepartmentAccordion
             key={group.department}
             group={group}
+            expanded={!collapsedDepartments.has(group.department)}
+            onToggle={() => toggleCollapsed(setCollapsedDepartments, group.department)}
+            isMentorExpanded={(mentorKey) => !collapsedMentors.has(mentorKey)}
+            onToggleMentor={(mentorKey) => toggleCollapsed(setCollapsedMentors, mentorKey)}
             onViewPlan={onViewPlan}
             highlightedPlanId={highlightedPlanId}
           />

@@ -4649,14 +4649,6 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
         <div className="mt-4 space-y-3 border-t border-slate-100 pt-3">
           <div className="flex flex-col lg:flex-row lg:items-center gap-3">
             <PlanQueueTabs active={activeTab} counts={queueCounts} onChange={setActiveTab} neutral={!isSME} />
-            {/* Shortcut legend for every role (C-F20); SME keeps the fuller a/r keys. */}
-            <span className="inline-flex flex-wrap items-center gap-1 text-[11px] font-medium text-slate-500">
-              <kbd className="px-1 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono font-bold text-slate-600">j</kbd>/<kbd className="px-1 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono font-bold text-slate-600">k</kbd> move ·
-              <kbd className="px-1 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono font-bold text-slate-600">Enter</kbd> open
-              {isSME && (
-                <> · <kbd className="px-1 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono font-bold text-slate-600">a</kbd>/<kbd className="px-1 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono font-bold text-slate-600">r</kbd> open review</>
-              )}
-            </span>
 
             <div className="relative flex-1 min-w-[220px]">
               <Search className="h-3.5 w-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
@@ -4681,14 +4673,6 @@ export const WeeklyPlanViewer: React.FC<WeeklyPlanViewerProps> = ({
             </div>
           </div>
 
-        {isSME && (
-          <p className="text-[11px] leading-relaxed text-slate-600">
-            <span className="font-mono font-bold text-slate-800">WP-…</span> is the plan reference — click it to copy.{" "}
-            <span className="font-bold text-slate-800">Day 1, Day 2…</span> is this week&apos;s calendar order;{" "}
-            <span className="font-bold text-slate-800">“CAM order”</span> is the teaching-day order CAM set for that date.{" "}
-            Verified plans are locked.
-          </p>
-        )}
         {searchQuery.trim() && (
           <p role="status" className="text-[11px] font-semibold text-slate-600">
             {filteredPlans.length} matching in this tab · tab counts above are before search
