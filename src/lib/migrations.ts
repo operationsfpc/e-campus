@@ -1517,6 +1517,21 @@ const migrations: Migration[] = [
           .catch(() => {});
       }
     }
+  },
+  {
+    name: "colleges_pay_link",
+    run: async (db) => {
+      const isPg = (db as any).isPostgres;
+      if (isPg) {
+        await db
+          .exec(`ALTER TABLE colleges ADD COLUMN IF NOT EXISTS pay_link TEXT`)
+          .catch((err: any) => console.warn("[migrations] colleges.pay_link:", err?.message || err));
+      } else {
+        await db
+          .exec(`ALTER TABLE colleges ADD COLUMN pay_link TEXT`)
+          .catch(() => {});
+      }
+    }
   }
 ];
 

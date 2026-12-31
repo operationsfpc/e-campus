@@ -59,7 +59,8 @@ import {
   ExternalLink,
   LockKeyhole,
   Percent,
-  AlertTriangle
+  AlertTriangle,
+  Copy
 } from "lucide-react";
 import { formatTimeLabel, calculateShiftSchedule, resolveClassGroupDetailsFromState, parseDbDate, isCohortMatch, isCohortMatching, getDeptFromClassGroup, isSubjectNameMatch, evaluateDailyStudentAttendance, isExamDate, isSkillSubject, calculateWeekOffsetForDate, isSlotOverlappingExamWindow, parseTimeToMinutes, mapDayOrderToDayName, resolveRecordSection, normalizeClassGroup as normalizeClassGroupCanonical, toSemesterNumber } from "@/lib/utils";
 import { Pagination } from "@/components/ui/Pagination";
@@ -4835,6 +4836,19 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           );
 
           const { fees, payments, stats } = feeData;
+          const safePayUrl = (raw?: string | null): string => {
+            const v = String(raw ?? "").trim();
+            if (!v) return "";
+            try {
+              const u = new URL(v);
+              return u.protocol === "https:" || u.protocol === "http:" ? u.toString() : "";
+            } catch {
+              return "";
+            }
+          };
+          const campusPayLink = safePayUrl(feeData.collegePayLink);
+          const studentRegNo = String(feeData.student?.register_number || currentStudent?.register_number || "").trim();
+          const hasExternalPayLink = Boolean(campusPayLink) || fees.some((f: any) => Boolean(safePayUrl(f.pay_link)));
 
           return (
             <div className="space-y-5 font-sans">
@@ -4853,11 +4867,32 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               </div>
 
               <div className="bg-white border border-slate-100 rounded-2xl p-5 space-y-3 shadow-card">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-xs font-bold text-slate-600 uppercase tracking-wider">Fee Breakdown</h3>
-                  <button onClick={() => feeQuery.refetch()} className="p-1.5 rounded-xl border border-slate-200 text-slate-400 hover:text-amber-600 cursor-pointer transition-colors"><RefreshCw className="h-3 w-3" /></button>
+                  <div className="flex items-center gap-2">
+                    {hasExternalPayLink && studentRegNo && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard?.writeText(studentRegNo).then(
+                            () => toast("Registration number copied.", "success"),
+                            () => toast(`Reg No: ${studentRegNo}`, "info")
+                          );
+                        }}
+                        className="px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[10px] font-bold text-slate-700 flex items-center gap-1.5 cursor-pointer transition-colors"
+                        title="Copy registration number for online payment"
+                      >
+                        <span className="text-slate-400">Reg No:</span>
+                        <span className="font-mono text-slate-900">{studentRegNo}</span>
+                        <Copy className="h-3 w-3 text-slate-400" />
+                      </button>
+                    )}
+                    <button onClick={() => feeQuery.refetch()} className="p-1.5 rounded-xl border border-slate-200 text-slate-400 hover:text-amber-600 cursor-pointer transition-colors"><RefreshCw className="h-3 w-3" /></button>
+                  </div>
                 </div>
-                {fees.map((fee: any) => (
+                {fees.map((fee: any) => {
+                  const effectivePayLink = safePayUrl(fee.pay_link) || campusPayLink;
+                  return (
                   <div key={fee.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-xl border border-slate-100 bg-slate-50/50 gap-3">
                     <div className="space-y-0.5">
                       <h4 className="text-xs font-extrabold text-slate-800">{fee.term_name}</h4>
@@ -4874,14 +4909,14 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                       ) : (
                         <>
                           {fee.status === "partial" && <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold">Partial</span>}
-                          {fee.pay_link ? (
+                          {effectivePayLink ? (
                             <a
-                              href={fee.pay_link}
+                              href={effectivePayLink}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="py-2 px-4 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-[11px] font-extrabold shadow-xs transition-all cursor-pointer inline-block text-center"
+                              className="py-2 px-4 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-[11px] font-extrabold shadow-xs transition-all cursor-pointer inline-flex items-center gap-1.5 text-center"
                             >
-                              Pay Now
+                              Pay Now <ExternalLink className="h-3 w-3" />
                             </a>
                           ) : (
                             <button
@@ -4900,7 +4935,8 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                       )}
                     </div>
                   </div>
-                ))}
+                  );
+                })}
                 {fees.length === 0 && <p className="text-xs text-slate-400 text-center py-6">No fee records found.</p>}
               </div>
 

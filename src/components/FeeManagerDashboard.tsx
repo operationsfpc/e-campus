@@ -71,6 +71,7 @@ interface StudentRecord {
 interface CollegeRecord {
   id: string;
   name: string;
+  pay_link?: string | null;
 }
 
 interface CamRecord {
@@ -338,6 +339,11 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
   const [newStatus, setNewStatus] = useState<string>("unpaid");
   const [newProofLink, setNewProofLink] = useState<string>("");
   const editAdjustmentIntentRef = useRef<{ signature: string; key: string } | null>(null);
+
+  // Per-Campus Online Payment Link (Pay Now URL) State
+  const [editingPayLinkCollegeId, setEditingPayLinkCollegeId] = useState<string | null>(null);
+  const [payLinkDraft, setPayLinkDraft] = useState<string>("");
+  const [savingPayLinkCollegeId, setSavingPayLinkCollegeId] = useState<string | null>(null);
 
   // Excel Bulk Upload States
   const [showUploadModal, setShowUploadModal] = useState(false);
@@ -893,6 +899,44 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
       toastFe("Error deleting fee: " + err.message);
     } finally {
       setDeletingFeeId(null);
+    }
+  };
+
+  const handleSaveCollegePayLink = async (collegeId: string, overrideLink?: string) => {
+    if (savingPayLinkCollegeId) return;
+    const raw = (overrideLink !== undefined ? overrideLink : payLinkDraft).trim();
+    if (raw) {
+      try {
+        const parsed = new URL(raw);
+        if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+          toastFe("Payment link must start with https:// or http://.");
+          return;
+        }
+      } catch {
+        toastFe("Enter a valid payment URL starting with https:// or http://.");
+        return;
+      }
+    }
+    setSavingPayLinkCollegeId(collegeId);
+    try {
+      const res = await fetch("/api/fees/payment-link", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ collegeId, payLink: raw }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json?.success) {
+        toastFe(json?.message || "Failed to update payment link.");
+        return;
+      }
+      toastFe(json.message || (raw ? "Payment link saved." : "Payment link cleared."), "success");
+      setEditingPayLinkCollegeId(null);
+      setPayLinkDraft("");
+      await queryClient.invalidateQueries({ queryKey: ["fees", "summary"] });
+    } catch (err: any) {
+      toastFe(err?.message || "Network error saving payment link.");
+    } finally {
+      setSavingPayLinkCollegeId(null);
     }
   };
 
@@ -1597,12 +1641,96 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
                     </div>
 
                     {/* Glowing Accent Progress Bar */}
-                    <div className="px-6 pb-6 pt-0">
+                    <div className="px-6 pb-5 pt-0 space-y-4">
                       <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden p-0.5 border border-slate-200/50">
                         <div
                           className="bg-emerald-500 h-full rounded-full transition-all duration-500 shadow-sm"
                           style={{ width: `${Math.min(col.collectionRate, 100)}%` }}
                         />
+                      </div>
+
+                      {/* Campus Default Pay Now URL */}
+                      <div className="pt-3 border-t border-slate-100 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[10px] font-black uppercase tracking-wider text-slate-500">
+                            Student Pay Now Link
+                          </span>
+                          {!readOnly && editingPayLinkCollegeId !== col.id && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                setEditingPayLinkCollegeId(col.id);
+                                setPayLinkDraft(col.pay_link || "");
+                              }}
+                              className="h-7 px-2.5 text-[11px] font-bold"
+                            >
+                              {col.pay_link ? "Edit Link" : "Set Link"}
+                            </Button>
+                          )}
+                        </div>
+
+                        {editingPayLinkCollegeId === col.id && !readOnly ? (
+                          <div className="space-y-2">
+                            <Input
+                              value={payLinkDraft}
+                              onChange={(e) => setPayLinkDraft(e.target.value)}
+                              aria-label={`Payment link for ${col.name}`}
+                              placeholder="https://formbuilder.ccavenue.com/..."
+                              className="h-8 text-xs font-mono"
+                            />
+                            <div className="flex items-center justify-between gap-2">
+                              <div>
+                                {col.pay_link && (
+                                  <button
+                                    type="button"
+                                    disabled={savingPayLinkCollegeId === col.id}
+                                    onClick={() => handleSaveCollegePayLink(col.id, "")}
+                                    className="text-[11px] font-bold text-rose-600 hover:text-rose-700 cursor-pointer disabled:opacity-50"
+                                  >
+                                    Clear Link
+                                  </button>
+                                )}
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => {
+                                    setEditingPayLinkCollegeId(null);
+                                    setPayLinkDraft("");
+                                  }}
+                                  className="h-7 px-2.5 text-[11px]"
+                                >
+                                  Cancel
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  disabled={savingPayLinkCollegeId === col.id}
+                                  onClick={() => handleSaveCollegePayLink(col.id)}
+                                  className="h-7 px-3 text-[11px] bg-slate-900 hover:bg-slate-800 text-white"
+                                >
+                                  {savingPayLinkCollegeId === col.id ? "Saving…" : "Save"}
+                                </Button>
+                              </div>
+                            </div>
+                          </div>
+                        ) : col.pay_link ? (
+                          <a
+                            href={col.pay_link}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/80 text-[11px] font-mono text-slate-700 hover:bg-slate-100 transition-colors"
+                            title={col.pay_link}
+                          >
+                            <span className="truncate flex-1">{col.pay_link}</span>
+                            <ExternalLink className="h-3.5 w-3.5 shrink-0 text-slate-500" />
+                          </a>
+                        ) : (
+                          <p className="text-[11px] text-slate-400">
+                            Not configured — students see the built-in payment dialog.
+                          </p>
+                        )}
                       </div>
                     </div>
                   </Card>

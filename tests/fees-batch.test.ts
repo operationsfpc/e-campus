@@ -17,7 +17,7 @@ const h = vi.hoisted(() => {
   };
 
   const rowsFor = (sql: string): any[] => {
-    if (sql.includes("FROM students WHERE id = ?")) return state.student ? [state.student] : [];
+    if (sql.includes("FROM students WHERE id = ?") || sql.includes("FROM students s LEFT JOIN colleges")) return state.student ? [state.student] : [];
     if (sql.includes("FROM campus_managers")) return state.cam ? [state.cam] : [];
     if (sql.includes("FROM student_fees")) return state.fees;
     if (sql.includes("FROM fee_payments")) return state.payments;
@@ -129,7 +129,7 @@ describe("GET /api/fees (student)", () => {
   });
 
   it("still treats a failed profile slice as an error, not a missing student", async () => {
-    h.state.failOn = "FROM students WHERE id = ?";
+    h.state.failOn = "FROM students s LEFT JOIN colleges";
 
     const res = await get();
 

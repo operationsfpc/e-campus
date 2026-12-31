@@ -302,7 +302,7 @@ export async function GET(request: Request) {
       // on a transient database error.
       const failedStudentSlices: QueryFailure[] = [];
       const [studentRows, fees, payments] = await db.multiQuery([
-        { sql: "SELECT * FROM students WHERE id = ?", params: [studentId] },
+        { sql: "SELECT s.*, c.pay_link AS college_pay_link FROM students s LEFT JOIN colleges c ON c.id = s.college_id WHERE s.id = ?", params: [studentId] },
         { sql: `SELECT * FROM student_fees WHERE student_id = ? ${dateFilterFees} ORDER BY created_at DESC`, params: [studentId, ...dateParams] },
         { sql: `SELECT * FROM fee_payments WHERE student_id = ? ${dateFilterPayments} ORDER BY payment_date DESC`, params: [studentId, ...dateParams] }
       ], failedStudentSlices);
@@ -315,10 +315,20 @@ export async function GET(request: Request) {
 
       const totalFees = fees.reduce((s: number, f: any) => s + (Number(f.amount) || 0), 0);
       const totalPaid = fees.reduce((s: number, f: any) => s + (Number(f.paid_amount) || 0), 0);
+      const collegePayLink = typeof student.college_pay_link === "string" && student.college_pay_link.trim()
+        ? student.college_pay_link.trim()
+        : undefined;
 
       return NextResponse.json({
         success: true,
-        student: { id: student.id, name: student.name, email: student.email, classGroup: student.classGroup, department: student.department, batch_start_year: student.batch_start_year, batch_end_year: student.batch_end_year, semester: student.semester, year: student.year },
+        ...(collegePayLink ? { collegePayLink } : {}),
+        student: {
+          id: student.id, name: student.name, email: student.email,
+          ...(student.register_number ? { register_number: student.register_number } : {}),
+          classGroup: student.classGroup, department: student.department,
+          batch_start_year: student.batch_start_year, batch_end_year: student.batch_end_year,
+          semester: student.semester, year: student.year
+        },
         fees, payments,
         stats: {
           totalFees, totalPaid,

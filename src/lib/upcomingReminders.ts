@@ -318,14 +318,17 @@ export async function processAllUpcomingReminders(
   try {
     const fees = await db
       .all(
-        `SELECT * FROM student_fees
-         WHERE due_date IN (?, ?, ?)
-           AND LOWER(COALESCE(status, 'unpaid')) NOT IN ('paid', 'waived', 'cancelled')`,
+        `SELECT sf.*, NULLIF(TRIM(COALESCE(c.pay_link, '')), '') AS college_pay_link
+         FROM student_fees sf
+         LEFT JOIN colleges c ON c.id = sf.college_id
+         WHERE sf.due_date IN (?, ?, ?)
+           AND LOWER(COALESCE(sf.status, 'unpaid')) NOT IN ('paid', 'waived', 'cancelled')`,
         [todayStr, tomorrowStr, plus3DaysStr]
       )
       .catch(() => []);
 
     for (const fee of fees) {
+      const effectivePayLink = fee.pay_link || fee.college_pay_link || "";
       const win = fee.due_date === todayStr ? "0d" : fee.due_date === tomorrowStr ? "1d" : "3d";
       const whenLabel = win === "0d" ? "Today" : win === "1d" ? "Tomorrow" : `on ${fee.due_date}`;
       const pendingAmt = Math.max(0, Number(fee.amount || 0) - Number(fee.paid_amount || 0));
@@ -335,7 +338,7 @@ export async function processAllUpcomingReminders(
           userIds: [fee.student_id],
           title: `Fee Due ${whenLabel}: ${fee.term_name}`,
           message: `Reminder: ${fee.term_name} fee payment (₹${pendingAmt || fee.amount}) is due ${whenLabel}.`,
-          link: fee.pay_link || "/student/fees",
+          link: effectivePayLink || "/student/fees",
           type: "reminder",
           push: true,
           dedupeKey: `reminder:fee:${fee.id}:${win}`,
@@ -354,7 +357,7 @@ export async function processAllUpcomingReminders(
               { label: "Pending Amount", value: `₹${pendingAmt || fee.amount}`, highlight: true },
             ],
             ctaText: "View & Pay Fees →",
-            ctaUrl: fee.pay_link || `${BRAND.portalUrl}/student/fees`,
+            ctaUrl: effectivePayLink || `${BRAND.portalUrl}/student/fees`,
             badgeColor: "rose",
             context: `reminder:fee:${fee.id}:${win}`,
           });
