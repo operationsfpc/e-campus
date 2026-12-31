@@ -144,7 +144,11 @@ export async function GET(req: NextRequest) {
     }
 
     try {
-      const [lcRes, lcCompRes, hcRes, hcProgRes] = await Promise.all([
+      const mentorEmails = (localMentors as any[])
+        .map((m) => String(m.email || "").trim().toLowerCase())
+        .filter(Boolean);
+
+      const [lcRes, lcCompRes, hcRes, hcProgRes, lcMentorRes, hcMentorRes] = await Promise.all([
         extClient
           .query(
             `SELECT s.id, s.name, s.register_number, s.email, s.username, s.profile_url,
@@ -197,10 +201,68 @@ export async function GET(req: NextRequest) {
             [resolvedCollege]
           )
           .catch(() => ({ rows: [] })),
+        // Mentors are stored under "FACE Prep Campus" / "FACE Prep Campus Mentors" in obtuzeqstivzrcmtkzvp,
+        // not under the individual student college name — look them up by exact local mentor email.
+        mentorEmails.length > 0
+          ? extClient
+              .query(
+                `SELECT s.id, s.name, s.register_number, s.email, s.username, s.profile_url,
+                        s.ranking, s.solved_easy, s.solved_medium, s.solved_hard, s.solved_total, s.last_synced_at
+                 FROM lc_students s
+                 WHERE LOWER(TRIM(s.email)) = ANY($1::text[])`,
+                [mentorEmails]
+              )
+              .catch(() => ({ rows: [] }))
+          : Promise.resolve({ rows: [] }),
+        mentorEmails.length > 0
+          ? extClient
+              .query(
+                `SELECT id, name, email, register_no, hr_username, username_key
+                 FROM hc_students
+                 WHERE LOWER(TRIM(email)) = ANY($1::text[])`,
+                [mentorEmails]
+              )
+              .catch(() => ({ rows: [] }))
+          : Promise.resolve({ rows: [] }),
+      ]);
+
+      const mentorHcKeys = (hcMentorRes.rows as any[])
+        .map((r) => String(r.username_key || r.hr_username || "").trim().toLowerCase())
+        .filter(Boolean);
+      const mentorLcIds = (lcMentorRes.rows as any[]).map((r) => r.id).filter(Boolean);
+
+      const [hcMentorProgRes, lcMentorCompRes] = await Promise.all([
+        mentorHcKeys.length > 0
+          ? extClient
+              .query(
+                `SELECT LOWER(sp.username_key) AS username_key,
+                        COUNT(*) FILTER (WHERE sp.solved = true)::int AS solved_count,
+                        COUNT(*) FILTER (WHERE sp.attempted = true)::int AS attempted_count,
+                        COUNT(DISTINCT sp.slug)::int AS contests_count,
+                        COALESCE(SUM(sp.points) FILTER (WHERE sp.solved = true), 0)::float AS total_points,
+                        MAX(sp.last_synced_at) AS last_synced_at
+                 FROM hc_student_progress sp
+                 WHERE LOWER(sp.username_key) = ANY($1::text[])
+                 GROUP BY LOWER(sp.username_key)`,
+                [mentorHcKeys]
+              )
+              .catch(() => ({ rows: [] }))
+          : Promise.resolve({ rows: [] }),
+        mentorLcIds.length > 0
+          ? extClient
+              .query(
+                `SELECT student_id, COUNT(*)::int AS tracked_solved
+                 FROM lc_practice_completions
+                 WHERE student_id = ANY($1::bigint[])
+                 GROUP BY student_id`,
+                [mentorLcIds]
+              )
+              .catch(() => ({ rows: [] }))
+          : Promise.resolve({ rows: [] }),
       ]);
 
       const lcTrackedByStudentId = new Map<string, number>();
-      for (const r of lcCompRes.rows as any[]) {
+      for (const r of [...(lcCompRes.rows as any[]), ...(lcMentorCompRes.rows as any[])]) {
         lcTrackedByStudentId.set(String(r.student_id), Number(r.tracked_solved || 0));
       }
 
@@ -213,10 +275,16 @@ export async function GET(req: NextRequest) {
         if (r.email) lcByEmail.set(String(r.email).trim().toLowerCase(), entry);
         if (r.username) lcByUser.set(String(r.username).trim().toLowerCase(), entry);
       }
+      const lcMentorByEmail = new Map<string, any>();
+      for (const r of lcMentorRes.rows as any[]) {
+        const em = String(r.email || "").trim().toLowerCase();
+        if (em) lcMentorByEmail.set(em, { ...r, trackedSolved: lcTrackedByStudentId.get(String(r.id)) || 0 });
+      }
 
       const hcAggByKey = new Map<string, any>();
-      for (const r of hcProgRes.rows as any[]) {
-        hcAggByKey.set(String(r.username_key || "").trim().toLowerCase(), r);
+      for (const r of [...(hcProgRes.rows as any[]), ...(hcMentorProgRes.rows as any[])]) {
+        const k = String(r.username_key || "").trim().toLowerCase();
+        if (k) hcAggByKey.set(k, r);
       }
 
       const hcByReg = new Map<string, any>();
@@ -236,6 +304,22 @@ export async function GET(req: NextRequest) {
         if (r.register_no) hcByReg.set(cleanRegNo(r.register_no), entry);
         if (r.email) hcByEmail.set(String(r.email).trim().toLowerCase(), entry);
         if (uk) hcByUser.set(uk, entry);
+      }
+      const hcMentorByEmail = new Map<string, any>();
+      for (const r of hcMentorRes.rows as any[]) {
+        const em = String(r.email || "").trim().toLowerCase();
+        const uk = String(r.username_key || r.hr_username || "").trim().toLowerCase();
+        const agg = hcAggByKey.get(uk);
+        if (em) {
+          hcMentorByEmail.set(em, {
+            username: r.hr_username || "",
+            solved: Number(agg?.solved_count || 0),
+            attempted: Number(agg?.attempted_count || 0),
+            contestsCount: Number(agg?.contests_count || 0),
+            totalPoints: Number(agg?.total_points || 0),
+            lastSyncedAt: agg?.last_synced_at || null,
+          });
+        }
       }
 
       const studentsOut = (localStudents as any[]).map((s) => {
@@ -283,8 +367,8 @@ export async function GET(req: NextRequest) {
 
       const mentorsOut = (localMentors as any[]).map((m) => {
         const em = String(m.email || "").trim().toLowerCase();
-        const lc = em ? lcByEmail.get(em) || null : null;
-        const hr = em ? hcByEmail.get(em) || null : null;
+        const lc = em ? lcMentorByEmail.get(em) || lcByEmail.get(em) || null : null;
+        const hr = em ? hcMentorByEmail.get(em) || hcByEmail.get(em) || null : null;
         return {
           id: m.id,
           name: m.name,
