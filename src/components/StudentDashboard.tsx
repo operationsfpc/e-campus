@@ -576,6 +576,27 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   const codingStatsData = codingStatsQuery.data || null;
   const loadingCodingStats = codingStatsQuery.isFetching;
 
+  const [codingDetailTab, setCodingDetailTab] = useState<"leetcode" | "hackerrank">("leetcode");
+  const [codingDetailSearch, setCodingDetailSearch] = useState("");
+  const codingDetailsQuery = useQuery({
+    queryKey: ["student-coding-details", currentStudent?.id || "none", currentStudent?.college_id || ""],
+    enabled: !!currentStudent?.id && activeTab === "profile",
+    queryFn: async () => {
+      const params = new URLSearchParams({
+        scope: "detail",
+        personType: "student",
+        id: currentStudent!.id,
+      });
+      if (currentStudent!.college_id) params.set("collegeId", currentStudent!.college_id);
+      const clgObj = colleges?.find((c) => c.id === currentStudent!.college_id);
+      if (clgObj?.name) params.set("collegeName", clgObj.name);
+      return apiFetch<any>(`/api/coding-stats/details?${params.toString()}`);
+    },
+    staleTime: 2 * 60 * 1000,
+  });
+  const codingDetailsData = codingDetailsQuery.data || null;
+  const loadingCodingDetails = codingDetailsQuery.isFetching;
+
   useEffect(() => {
     if (currentStudent) {
       setEditName(currentStudent.name);
@@ -6481,12 +6502,49 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                   </div>
                 </div>
 
-                {loadingCodingStats ? (
+                {loadingCodingStats && loadingCodingDetails ? (
                   <div className="p-8 text-center text-xs font-bold text-slate-400 animate-pulse flex items-center justify-center gap-2">
                     <Loader2 className="h-4 w-4 animate-spin text-amber-500" />
                     <span>Syncing latest LeetCode &amp; HackerRank metrics...</span>
                   </div>
-                ) : (
+                ) : (codingDetailsData?.configured === false || codingStatsData?.configured === false) ? (
+                  <div className="p-6 rounded-xl border border-dashed border-amber-200 bg-amber-50/50 text-center space-y-1">
+                    <p className="text-xs font-bold text-amber-900">Coding analytics database is not configured on this server</p>
+                    <p className="text-xs text-amber-800/80">Ask Admin to set <code className="font-mono">HACKERRANK_LEETCODE_DB_URL</code> to display live LeetCode and HackerRank progress.</p>
+                  </div>
+                ) : (() => {
+                  const lcInfo = codingDetailsData?.leetcode?.found ? codingDetailsData.leetcode : codingStatsData?.leetcode;
+                  const hrDetail = codingDetailsData?.hackerrank;
+                  const hrSummary = codingStatsData?.hackerrank;
+                  const hrFound = Boolean(hrDetail?.found || hrSummary?.found);
+                  const hrSolved = Number(hrDetail?.totalSolved ?? hrSummary?.solved ?? 0);
+                  const hrAttempted = Number(hrDetail?.totalAttempted ?? hrSummary?.attempted ?? 0);
+                  const hrPoints = Number(
+                    hrSummary?.computedScore ??
+                      (Array.isArray(hrDetail?.contests)
+                        ? hrDetail.contests.reduce((acc: number, c: any) => acc + Number(c.points || 0), 0)
+                        : 0)
+                  );
+                  const hrContestsCount = Number(hrDetail?.contestsCount || 0);
+                  const hrUsername = hrDetail?.username || hrSummary?.username || null;
+                  const hrProfileUrl =
+                    hrDetail?.profileUrl ||
+                    hrSummary?.profileUrl ||
+                    contestData?.hackerrank?.contestUrl ||
+                    "https://www.hackerrank.com/contests";
+                  const lcProblems: any[] = Array.isArray(codingDetailsData?.leetcode?.problems) ? codingDetailsData.leetcode.problems : [];
+                  const lcMonthly: any[] = Array.isArray(codingDetailsData?.leetcode?.monthlyActivity) ? codingDetailsData.leetcode.monthlyActivity : [];
+                  const hrQuestions: any[] = Array.isArray(hrDetail?.questions) ? hrDetail.questions : [];
+                  const q = codingDetailSearch.trim().toLowerCase();
+                  const filteredLcProblems = lcProblems.filter((p) =>
+                    !q || `${p.title || ""} ${p.difficulty || ""} ${p.topic || ""} ${p.domain || ""}`.toLowerCase().includes(q)
+                  );
+                  const filteredHrQuestions = hrQuestions.filter((item) =>
+                    !q || `${item.question || ""} ${item.contestName || ""} ${item.topic || ""} ${item.category || ""}`.toLowerCase().includes(q)
+                  );
+
+                  return (
+                  <div className="space-y-5">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                     {/* LeetCode Card */}
                     <div className="p-5 rounded-2xl border border-amber-200/80 bg-gradient-to-br from-amber-50/40 via-white to-orange-50/30 shadow-xs space-y-4 relative overflow-hidden">
@@ -6497,27 +6555,27 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                           </div>
                           <div>
                             <h4 className="text-xs font-black text-slate-900 uppercase tracking-wider">LeetCode Progress</h4>
-                            <p className="text-[11px] text-slate-500 font-medium">
-                              {codingStatsData?.leetcode?.username ? `@${codingStatsData.leetcode.username}` : (currentStudent.leetcode_link ? "Linked Profile" : "Campus Algorithm Lab")}
+                            <p className="text-xs text-slate-500 font-medium">
+                              {lcInfo?.username ? `@${lcInfo.username}` : (currentStudent.leetcode_link ? "Linked Profile" : "Campus Algorithm Lab")}
                             </p>
                           </div>
                         </div>
 
-                        {codingStatsData?.leetcode?.ranking ? (
-                          <span className="px-2 py-0.5 rounded-full text-[9.5px] font-black bg-amber-100 text-amber-900 border border-amber-300 shadow-2xs">
-                            Rank #{codingStatsData.leetcode.ranking.toLocaleString()}
+                        {lcInfo?.ranking ? (
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300 tabular-nums">
+                            Rank #{Number(lcInfo.ranking).toLocaleString()}
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded-full text-[9.5px] font-black bg-slate-100 text-slate-600 border border-slate-200">
-                            {codingStatsData?.leetcode?.found ? "Active Solver" : "Unranked"}
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
+                            {lcInfo?.found ? "Active Solver" : "Unranked"}
                           </span>
                         )}
                       </div>
 
                       {/* Total Solved Hero Number */}
                       <div className="flex items-baseline gap-2">
-                        <span className="text-3xl font-black text-slate-900">
-                          {codingStatsData?.leetcode?.solvedTotal || 0}
+                        <span className="text-3xl font-black text-slate-900 tabular-nums">
+                          {lcInfo?.solvedTotal || 0}
                         </span>
                         <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
                           Problems Solved
@@ -6525,33 +6583,33 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                       </div>
 
                       {/* Solved Difficulty Distribution Pills */}
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      <div className="grid grid-cols-3 gap-2">
                         <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200/70 text-center">
-                          <span className="text-[9.5px] font-black uppercase text-emerald-700 tracking-wider block">Easy</span>
-                          <span className="text-sm font-black text-emerald-900">{codingStatsData?.leetcode?.solvedEasy || 0}</span>
+                          <span className="text-[11px] font-bold uppercase text-emerald-700 tracking-wider block">Easy</span>
+                          <span className="text-sm font-black text-emerald-900 tabular-nums">{lcInfo?.solvedEasy || 0}</span>
                         </div>
                         <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200/70 text-center">
-                          <span className="text-[9.5px] font-black uppercase text-amber-700 tracking-wider block">Medium</span>
-                          <span className="text-sm font-black text-amber-900">{codingStatsData?.leetcode?.solvedMedium || 0}</span>
+                          <span className="text-[11px] font-bold uppercase text-amber-700 tracking-wider block">Medium</span>
+                          <span className="text-sm font-black text-amber-900 tabular-nums">{lcInfo?.solvedMedium || 0}</span>
                         </div>
                         <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200/70 text-center">
-                          <span className="text-[9.5px] font-black uppercase text-rose-700 tracking-wider block">Hard</span>
-                          <span className="text-sm font-black text-rose-900">{codingStatsData?.leetcode?.solvedHard || 0}</span>
+                          <span className="text-[11px] font-bold uppercase text-rose-700 tracking-wider block">Hard</span>
+                          <span className="text-sm font-black text-rose-900 tabular-nums">{lcInfo?.solvedHard || 0}</span>
                         </div>
                       </div>
 
                       {/* Profile Action Link */}
-                      <div className="pt-2 border-t border-amber-100 flex items-center justify-between">
-                        <span className="text-[10px] text-slate-400 font-medium">
-                          {codingStatsData?.leetcode?.lastSyncedAt
-                            ? `Last Synced: ${new Date(codingStatsData.leetcode.lastSyncedAt).toLocaleDateString()}`
+                      <div className="pt-2 border-t border-amber-100 flex items-center justify-between gap-2">
+                        <span className="text-[11px] text-slate-500 font-medium">
+                          {lcInfo?.lastSyncedAt
+                            ? `Last synced: ${new Date(lcInfo.lastSyncedAt).toLocaleDateString()}`
                             : "Auto-synced with institutional records"}
                         </span>
                         <a
-                          href={codingStatsData?.leetcode?.profileUrl || contestData?.leetcode?.contestUrl || "https://leetcode.com"}
+                          href={lcInfo?.profileUrl || currentStudent.leetcode_link || contestData?.leetcode?.contestUrl || "https://leetcode.com"}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="px-3 py-1.5 rounded-lg hover:bg-amber-500 text-slate-950 text-xs font-black transition-all flex items-center gap-1 shadow-2xs"
+                          className="px-3 py-1.5 rounded-lg hover:bg-amber-500 text-slate-950 text-xs font-black transition-all flex items-center gap-1 shadow-2xs shrink-0"
                           style={{ backgroundColor: chart.leetcode }}
                         >
                           <span>Open Profile</span>
@@ -6568,20 +6626,22 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                             <HackerRankLogo className="h-6 w-6" />
                           </div>
                           <div>
-                            <h4 className="text-xs font-black text-slate-900 uppercase tracking-wider">HackerRank Contest Standing</h4>
-                            <p className="text-[11px] text-slate-500 font-medium truncate max-w-[180px]">
-                              {codingStatsData?.hackerrank?.contestName || "Campus Weekly Contest"}
+                            <h4 className="text-xs font-black text-slate-900 uppercase tracking-wider">HackerRank Progress</h4>
+                            <p className="text-xs text-slate-500 font-medium truncate max-w-[200px]">
+                              {hrContestsCount > 0
+                                ? `${hrContestsCount} Campus Contest${hrContestsCount === 1 ? "" : "s"}`
+                                : (hrSummary?.contestName || "Campus Weekly Contest")}
                             </p>
                           </div>
                         </div>
 
-                        {codingStatsData?.hackerrank?.rank ? (
-                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-900 border border-emerald-300 shadow-2xs">
-                            Rank #{codingStatsData.hackerrank.rank}
+                        {hrSummary?.rank ? (
+                          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-300 tabular-nums">
+                            Rank #{hrSummary.rank}
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded-full text-[9.5px] font-black bg-slate-100 text-slate-600 border border-slate-200">
-                            {codingStatsData?.hackerrank?.found ? "Participant" : "Active"}
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
+                            {hrFound ? "Active" : "Not synced"}
                           </span>
                         )}
                       </div>
@@ -6589,49 +6649,187 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                       {/* Contest Score / Solved Hero Numbers */}
                       <div className="grid grid-cols-2 gap-3">
                         <div className="bg-white/80 p-3 rounded-xl border border-emerald-100">
-                          <span className="text-[9.5px] font-black uppercase text-slate-400 tracking-wider block">Contest Score</span>
-                          <span className="text-2xl font-black text-slate-900">
-                            {codingStatsData?.hackerrank?.computedScore || 0}
+                          <span className="text-[11px] font-bold uppercase text-slate-500 tracking-wider block">Total Score</span>
+                          <span className="text-2xl font-black text-slate-900 tabular-nums">
+                            {Math.round(hrPoints)}
                           </span>
                         </div>
                         <div className="bg-white/80 p-3 rounded-xl border border-emerald-100">
-                          <span className="text-[9.5px] font-black uppercase text-slate-400 tracking-wider block">Questions Solved</span>
-                          <span className="text-2xl font-black text-emerald-700">
-                            {codingStatsData?.hackerrank?.solved || 0}
+                          <span className="text-[11px] font-bold uppercase text-slate-500 tracking-wider block">Questions Solved</span>
+                          <span className="text-2xl font-black text-emerald-700 tabular-nums">
+                            {hrSolved}
                             <span className="text-xs font-bold text-slate-400 ml-1">
-                              / {codingStatsData?.hackerrank?.totalQuestions || "—"}
+                              / {hrAttempted || hrSummary?.totalQuestions || "—"}
                             </span>
                           </span>
                         </div>
                       </div>
 
                       {/* Additional Metrics Strip */}
-                      <div className="flex items-center justify-between text-[11px] font-bold text-slate-600 bg-emerald-50/50 p-2.5 rounded-xl border border-emerald-100">
-                        <span>Attempted: <strong>{codingStatsData?.hackerrank?.attempted || 0} Tasks</strong></span>
-                        <span>User: <strong>{codingStatsData?.hackerrank?.username || "Verified"}</strong></span>
+                      <div className="flex items-center justify-between text-xs font-semibold text-slate-600 bg-emerald-50/50 p-2.5 rounded-xl border border-emerald-100 tabular-nums">
+                        <span>Attempted: <strong className="text-slate-900">{hrAttempted} Tasks</strong></span>
+                        <span className="truncate max-w-[180px]">User: <strong className="text-slate-900">{hrUsername || "Not linked"}</strong></span>
                       </div>
 
                       {/* Contest Action Link */}
-                      <div className="pt-2 border-t border-emerald-100 flex items-center justify-between">
-                        <span className="text-[10px] text-slate-400 font-medium">
-                          {codingStatsData?.hackerrank?.lastScrapedAt
-                            ? `Scraped: ${new Date(codingStatsData.hackerrank.lastScrapedAt).toLocaleDateString()}`
+                      <div className="pt-2 border-t border-emerald-100 flex items-center justify-between gap-2">
+                        <span className="text-[11px] text-slate-500 font-medium">
+                          {hrDetail?.lastSyncedAt || hrSummary?.lastScrapedAt
+                            ? `Last synced: ${new Date(hrDetail?.lastSyncedAt || hrSummary?.lastScrapedAt).toLocaleDateString()}`
                             : "College Leaderboard Sync"}
                         </span>
                         <a
-                          href={codingStatsData?.hackerrank?.profileUrl || contestData?.hackerrank?.contestUrl || "https://www.hackerrank.com/contests"}
+                          href={hrProfileUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="px-3 py-1.5 rounded-lg hover:bg-emerald-400 text-slate-950 text-xs font-black transition-all flex items-center gap-1 shadow-2xs"
+                          className="px-3 py-1.5 rounded-lg hover:bg-emerald-400 text-slate-950 text-xs font-black transition-all flex items-center gap-1 shadow-2xs shrink-0"
                           style={{ backgroundColor: chart.codeforces }}
                         >
-                          <span>Open Contest</span>
+                          <span>Open Profile</span>
                           <ExternalLink className="h-3 w-3" />
                         </a>
                       </div>
                     </div>
                   </div>
-                )}
+
+                  {/* Question-Level Solved Progress Breakdown */}
+                  <div className="border-t border-slate-100 pt-5 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200">
+                        <button
+                          type="button"
+                          onClick={() => setCodingDetailTab("leetcode")}
+                          className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+                            codingDetailTab === "leetcode"
+                              ? "bg-white text-slate-900 shadow-xs"
+                              : "text-slate-600 hover:text-slate-900"
+                          }`}
+                        >
+                          LeetCode Solved ({lcProblems.length})
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setCodingDetailTab("hackerrank")}
+                          className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+                            codingDetailTab === "hackerrank"
+                              ? "bg-white text-slate-900 shadow-xs"
+                              : "text-slate-600 hover:text-slate-900"
+                          }`}
+                        >
+                          HackerRank Questions ({hrQuestions.length})
+                        </button>
+                      </div>
+
+                      <div className="relative w-full sm:w-64">
+                        <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          type="text"
+                          value={codingDetailSearch}
+                          onChange={(e) => setCodingDetailSearch(e.target.value)}
+                          placeholder={codingDetailTab === "leetcode" ? "Search problem or topic..." : "Search question or contest..."}
+                          className="w-full pl-8 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg bg-white text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-amber-500"
+                        />
+                      </div>
+                    </div>
+
+                    {loadingCodingDetails ? (
+                      <div className="py-6 text-center text-xs font-semibold text-slate-500 flex items-center justify-center gap-2">
+                        <Loader2 className="h-4 w-4 animate-spin text-amber-500" />
+                        Loading solved questions...
+                      </div>
+                    ) : codingDetailTab === "leetcode" ? (
+                      <div className="space-y-3">
+                        {lcMonthly.length > 0 && (
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Monthly Activity:</span>
+                            {lcMonthly.slice(0, 6).map((m: any) => (
+                              <span key={m.ym} className="px-2 py-0.5 rounded-md bg-slate-50 border border-slate-200 text-[11px] font-semibold text-slate-700 tabular-nums">
+                                {m.ym}: <strong className="text-slate-900">{m.submissions}</strong>
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                        {filteredLcProblems.length === 0 ? (
+                          <p className="py-6 text-center text-xs text-slate-500 border border-dashed border-slate-200 rounded-xl bg-slate-50/40">
+                            {lcProblems.length === 0
+                              ? "No tracked LeetCode practice problems recorded yet."
+                              : "No LeetCode problems match your search."}
+                          </p>
+                        ) : (
+                          <div className="border border-slate-200 rounded-xl overflow-hidden divide-y divide-slate-100 max-h-80 overflow-y-auto">
+                            {filteredLcProblems.map((p: any) => {
+                              const diffCls =
+                                p.difficulty === "Easy"
+                                  ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                                  : p.difficulty === "Medium"
+                                    ? "bg-amber-50 text-amber-900 border-amber-200"
+                                    : p.difficulty === "Hard"
+                                      ? "bg-rose-50 text-rose-800 border-rose-200"
+                                      : "bg-slate-100 text-slate-700 border-slate-200";
+                              return (
+                                <div key={p.id} className="flex items-center justify-between gap-3 px-4 py-2.5 bg-white hover:bg-slate-50/70">
+                                  <div className="min-w-0 flex-1">
+                                    {p.url ? (
+                                      <a href={p.url} target="_blank" rel="noopener noreferrer" className="text-xs font-bold text-slate-900 hover:text-amber-700 hover:underline inline-flex items-center gap-1 truncate max-w-full">
+                                        <span className="truncate">{p.title}</span>
+                                        <ExternalLink className="h-3 w-3 shrink-0 text-slate-400" />
+                                      </a>
+                                    ) : (
+                                      <p className="text-xs font-bold text-slate-900 truncate">{p.title}</p>
+                                    )}
+                                    <p className="text-[11px] text-slate-500 truncate mt-0.5">
+                                      {[p.topic, p.domain, p.completedAt ? new Date(p.completedAt).toLocaleDateString() : null].filter(Boolean).join(" · ") || "LeetCode Problem"}
+                                    </p>
+                                  </div>
+                                  <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border shrink-0 ${diffCls}`}>
+                                    {p.difficulty || "Unknown"}
+                                  </span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    ) : filteredHrQuestions.length === 0 ? (
+                      <p className="py-6 text-center text-xs text-slate-500 border border-dashed border-slate-200 rounded-xl bg-slate-50/40">
+                        {hrQuestions.length === 0
+                          ? "No HackerRank contest questions recorded yet."
+                          : "No HackerRank questions match your search."}
+                      </p>
+                    ) : (
+                      <div className="border border-slate-200 rounded-xl overflow-hidden divide-y divide-slate-100 max-h-80 overflow-y-auto">
+                        {filteredHrQuestions.map((item: any, idx: number) => (
+                          <div key={`${item.contestSlug}-${item.question}-${idx}`} className="flex items-center justify-between gap-3 px-4 py-2.5 bg-white hover:bg-slate-50/70">
+                            <div className="min-w-0 flex-1">
+                              <p className="text-xs font-bold text-slate-900 truncate">{item.question}</p>
+                              <p className="text-[11px] text-slate-500 truncate mt-0.5 tabular-nums">
+                                {[
+                                  item.contestName,
+                                  item.topic || item.category || null,
+                                  `${Math.round(item.points)}/${Math.round(item.maxScore || item.points || 0)} pts`,
+                                  item.firstSolvedAt ? new Date(item.firstSolvedAt).toLocaleDateString() : null,
+                                ].filter(Boolean).join(" · ")}
+                              </p>
+                            </div>
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border shrink-0 ${
+                                item.solved
+                                  ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                                  : item.attempted
+                                    ? "bg-amber-50 text-amber-900 border-amber-200"
+                                    : "bg-slate-100 text-slate-600 border-slate-200"
+                              }`}
+                            >
+                              {item.solved ? "Solved" : item.attempted ? "Attempted" : "Pending"}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  </div>
+                  );
+                })()}
               </div>
 
               {/* Honors & Student Achievements Section */}

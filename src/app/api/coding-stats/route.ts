@@ -45,6 +45,7 @@ const COLLEGE_ALIAS_MAP: Record<string, string> = {
   sdnb: "SDNB",
   sdnbvcw: "SDNB",
   kamaraj: "Kamaraj",
+  kamraj: "Kamaraj",
   alliance: "Alliance",
   joy: "Joy University",
   joyuniversity: "Joy University",
@@ -95,18 +96,24 @@ function cleanRegNo(reg: string | null | undefined): string {
 
 function extractUsernameFromUrl(url: string | null | undefined): string {
   if (!url) return "";
+  const raw = url.trim();
+  if (!raw) return "";
   try {
-    const cleaned = url.trim().replace(/^https?:\/\//, "").replace(/\/$/, "");
+    const cleaned = raw.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
     const parts = cleaned.split("/").filter(Boolean);
     if (parts.length > 0) {
-      // e.g. leetcode.com/u/username or hackerrank.com/username or leetcode.com/username
-      if (parts[1] === "u" || parts[1] === "profile") {
-        return parts[2] || parts[1];
-      }
-      if (parts[0].includes("leetcode.com") || parts[0].includes("hackerrank.com")) {
+      if (parts[0].toLowerCase().includes("leetcode.com") || parts[0].toLowerCase().includes("hackerrank.com")) {
+        if (parts[1] === "u" || parts[1] === "profile") {
+          return parts[2] || "";
+        }
+        if (parts[1] === "problem-list" || parts[1] === "problems" || parts[1] === "contests") {
+          return "";
+        }
         return parts[1] || "";
       }
-      return parts[parts.length - 1];
+      if (!raw.includes("/") && !raw.includes(" ")) {
+        return raw.replace(/^@/, "");
+      }
     }
   } catch (_) {}
   return "";
@@ -180,6 +187,7 @@ export async function GET(req: NextRequest) {
       if (isBatchMode) {
         return NextResponse.json({
           success: true,
+          configured: false,
           collegeMatched: resolvedCollege,
           leetcodeByReg: {},
           leetcodeByEmail: {},
@@ -191,6 +199,7 @@ export async function GET(req: NextRequest) {
       }
       return NextResponse.json({
         success: true,
+        configured: false,
         collegeMatched: resolvedCollege,
         leetcode: { found: false, solvedTotal: 0, solvedEasy: 0, solvedMedium: 0, solvedHard: 0, ranking: null },
         hackerrank: { found: false, solved: 0, attempted: 0, computedScore: 0, rank: null }
@@ -407,18 +416,18 @@ export async function GET(req: NextRequest) {
       `;
 
       const hcQuery = `
-        SELECT id, name, college, department, email, register_no, hr_username
+        SELECT id, name, college, department, email, register_no, hr_username, username_key
         FROM hc_students
         WHERE 
           ($1 != '' AND LOWER(REPLACE(register_no, ' ', '')) = $1)
           OR ($2 != '' AND LOWER(TRIM(email)) = $2)
-          OR ($3 != '' AND LOWER(TRIM(hr_username)) = $3)
+          OR ($3 != '' AND (LOWER(TRIM(hr_username)) = $3 OR LOWER(TRIM(username_key)) = $3))
           OR ($4 != '' AND LOWER(TRIM(name)) = LOWER(TRIM($4)))
         ORDER BY 
           CASE 
             WHEN $1 != '' AND LOWER(REPLACE(register_no, ' ', '')) = $1 THEN 1
             WHEN $2 != '' AND LOWER(TRIM(email)) = $2 THEN 2
-            WHEN $3 != '' AND LOWER(TRIM(hr_username)) = $3 THEN 3
+            WHEN $3 != '' AND (LOWER(TRIM(hr_username)) = $3 OR LOWER(TRIM(username_key)) = $3) THEN 3
             ELSE 4
           END
         LIMIT 1;
@@ -514,7 +523,41 @@ export async function GET(req: NextRequest) {
         }
       }
 
-      // If no scrape leaderboard match, fallback to hc_students profile if found
+      // If no scrape leaderboard match (or 0 solved in latest 5 scrapes), aggregate from hc_student_progress
+      const resolvedHrKey = String(hcRow?.username_key || hcRow?.hr_username || hrUserExtracted || "").trim().toLowerCase();
+      if (resolvedHrKey && (!hrContestPerformance || (hrContestPerformance.solved === 0 && hrContestPerformance.attempted === 0))) {
+        const progRes = await client
+          .query(
+            `SELECT COUNT(*) FILTER (WHERE sp.solved = true)::int AS solved_count,
+                    COUNT(*) FILTER (WHERE sp.attempted = true)::int AS attempted_count,
+                    COUNT(DISTINCT sp.slug)::int AS contests_count,
+                    COALESCE(SUM(sp.points) FILTER (WHERE sp.solved = true), 0)::float AS total_points,
+                    MAX(sp.last_synced_at) AS last_synced_at
+             FROM hc_student_progress sp
+             WHERE LOWER(sp.username_key) = $1`,
+            [resolvedHrKey]
+          )
+          .catch(() => ({ rows: [] }));
+        const agg = progRes.rows[0];
+        if (agg && (Number(agg.solved_count) > 0 || Number(agg.attempted_count) > 0)) {
+          hrContestPerformance = {
+            contestName: hrContestPerformance?.contestName || `${Number(agg.contests_count || 1)} Campus Contest${Number(agg.contests_count) === 1 ? "" : "s"}`,
+            contestSlug: hrContestPerformance?.contestSlug || null,
+            rank: hrContestPerformance?.rank || null,
+            solved: Number(agg.solved_count || 0),
+            attempted: Number(agg.attempted_count || 0),
+            computedScore: Number(agg.total_points || 0),
+            totalQuestions: Number(agg.attempted_count || agg.solved_count || 0),
+            username: hcRow?.hr_username || hrUserExtracted || resolvedHrKey,
+            profileUrl: hcRow?.hr_username
+              ? `https://www.hackerrank.com/profile/${hcRow.hr_username}`
+              : (hackerrankUrl || null),
+            lastScrapedAt: agg.last_synced_at || hrContestPerformance?.lastScrapedAt || null,
+          };
+        }
+      }
+
+      // If still no match, fallback to hc_students profile if found
       if (!hrContestPerformance && hcRow) {
         hrContestPerformance = {
           contestName: "HackerRank Profile",

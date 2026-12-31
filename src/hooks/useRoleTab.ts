@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
  * One tab-routing implementation for every role workspace.
@@ -18,14 +18,19 @@ export function useRoleTab<T extends string>(
   normalize: (raw: any) => T
 ) {
   const [activeTab, setActiveTab] = useState<T>(routeTab);
-  const [lastRouteTab, setLastRouteTab] = useState<T>(routeTab);
+  const prevRouteTabRef = useRef<T>(routeTab);
 
-  // Adjust state during render when the URL segment changes (React's recommended
-  // pattern instead of a setState-in-effect cascade).
-  if (routeTab !== lastRouteTab) {
-    setLastRouteTab(routeTab);
-    setActiveTab(routeTab);
-  }
+  // Sync only when the Next.js route param itself changes (initial load,
+  // router.push, <Link>, or notification jump). Never compare against the tab
+  // set by handleTabChange / popstate, because window.history.pushState does
+  // not synchronously update useParams() and would snap activeTab right back
+  // to the previous tab while leaving the URL changed.
+  useEffect(() => {
+    if (routeTab !== prevRouteTabRef.current) {
+      prevRouteTabRef.current = routeTab;
+      setActiveTab(routeTab);
+    }
+  }, [routeTab]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -34,9 +39,7 @@ export function useRoleTab<T extends string>(
       const parts = window.location.pathname.split("/").filter(Boolean);
       if (!baseSegments.every((seg, i) => parts[i] === seg)) return;
       const rawTab = parts[baseSegments.length] || "";
-      const nextTab = normalize(rawTab);
-      setLastRouteTab(nextTab);
-      setActiveTab(nextTab);
+      setActiveTab(normalize(rawTab));
     };
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
@@ -49,13 +52,16 @@ export function useRoleTab<T extends string>(
       const cleanTab = queryIndex >= 0 ? rawTab.slice(0, queryIndex) : rawTab;
       const suffix = queryIndex >= 0 ? rawTab.slice(queryIndex) : "";
       const canonicalTab = normalize(cleanTab);
-      setLastRouteTab(canonicalTab);
       setActiveTab(canonicalTab);
       if (typeof window === "undefined") return;
       const targetUrl = `${basePath}/${canonicalTab}${suffix}`;
       const currentUrl = `${window.location.pathname}${window.location.search}`;
       if (currentUrl !== targetUrl) {
-        window.history.pushState({ tab: canonicalTab }, "", targetUrl);
+        const currentState =
+          window.history.state && typeof window.history.state === "object"
+            ? window.history.state
+            : {};
+        window.history.pushState({ ...currentState, tab: canonicalTab }, "", targetUrl);
       }
     },
     [basePath, normalize]
