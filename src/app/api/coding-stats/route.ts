@@ -534,7 +534,7 @@ export async function GET(req: NextRequest) {
                     COALESCE(SUM(sp.points) FILTER (WHERE sp.solved = true), 0)::float AS total_points,
                     MAX(sp.last_synced_at) AS last_synced_at
              FROM hc_student_progress sp
-             WHERE LOWER(sp.username_key) = $1`,
+             WHERE sp.username_key = $1`,
             [resolvedHrKey]
           )
           .catch(() => ({ rows: [] }));

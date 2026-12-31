@@ -242,8 +242,8 @@ export async function GET(req: NextRequest) {
                         COALESCE(SUM(sp.points) FILTER (WHERE sp.solved = true), 0)::float AS total_points,
                         MAX(sp.last_synced_at) AS last_synced_at
                  FROM hc_student_progress sp
-                 WHERE LOWER(sp.username_key) = ANY($1::text[])
-                 GROUP BY LOWER(sp.username_key)`,
+                 WHERE sp.username_key = ANY($1::text[])
+                 GROUP BY sp.username_key`,
                 [mentorHcKeys]
               )
               .catch(() => ({ rows: [] }))
@@ -576,7 +576,7 @@ export async function GET(req: NextRequest) {
                LEFT JOIN hc_contests c ON LOWER(c.slug) = LOWER(sp.slug)
                LEFT JOIN hc_topics t ON LOWER(t.slug) = LOWER(sp.slug) AND LOWER(t.question) = LOWER(sp.question)
                LEFT JOIN hc_question_categories qc ON LOWER(qc.slug) = LOWER(sp.slug) AND LOWER(qc.question) = LOWER(sp.question)
-               WHERE LOWER(sp.username_key) = $1
+               WHERE sp.username_key = $1
                ORDER BY sp.solved DESC, sp.first_solved_at DESC NULLS LAST, c.name, sp.question
                LIMIT 500`,
               [resolvedHrKey]

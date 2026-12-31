@@ -131,6 +131,49 @@ function pickDayAttendanceRecord(records: any[]): any | null {
   return records[0];
 }
 
+/** Inclusive ISO date list for an OD/leave request (capped so bad data cannot loop). */
+function expandDateRange(start: unknown, end: unknown): string[] {
+  const from = normalizeAttendanceDate(start);
+  if (!from) return [];
+  const to = normalizeAttendanceDate(end) || from;
+  const startMs = Date.parse(`${from}T00:00:00Z`);
+  const endMs = Date.parse(`${to}T00:00:00Z`);
+  if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs < startMs) return [from];
+  const out: string[] = [];
+  for (let ms = startMs; ms <= endMs && out.length < 62; ms += 86400000) {
+    out.push(new Date(ms).toISOString().slice(0, 10));
+  }
+  return out;
+}
+
+type OdDayState = "pending" | "approved";
+
+/** Maps each YYYY-MM-DD in an OD/leave range to its strongest state. */
+function buildOdDayMap(requests: any[]): Map<string, OdDayState> {
+  const map = new Map<string, OdDayState>();
+  for (const req of Array.isArray(requests) ? requests : []) {
+    const status = String(req?.status || "").trim().toLowerCase();
+    const state: OdDayState | null =
+      status === "approved" ? "approved"
+        : ["pending_mentor", "pending_cm", "pending"].includes(status) ? "pending"
+          : null;
+    if (!state) continue;
+    const start = req?.start_date ?? req?.startDate ?? req?.dateStr ?? req?.datestr;
+    const end = req?.end_date ?? req?.endDate ?? req?.dateStr ?? req?.datestr;
+    for (const dateStr of expandDateRange(start, end)) {
+      if (map.get(dateStr) === "approved") continue;
+      map.set(dateStr, state);
+    }
+  }
+  return map;
+}
+
+function isDayTypeTraining(config: any): boolean {
+  const t = normalizeDayType(config?.day_type);
+  return t === "training" || t === "workshop" || t === "seminar";
+}
+
+
 function matchesInterviewStudent(record: any, student: any, allowNameFallback: boolean = true): boolean {
   if (!record || !student) return false;
   const sid = String(student.id || "").trim();
@@ -622,6 +665,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
     },
   });
   const studentInterviews = studentInterviewsQuery.data || [];
+  const studentInterviewsList = studentInterviews;
 
   const studentAchievementsQuery = useQuery({
     queryKey: qk.studentAchievements(currentStudent?.id || "none"),
@@ -1106,6 +1150,19 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
     return statsObj;
   }, [myClassSlots, myAttendance, slots]);
 
+  // Student OD / leave requests (drives the calendar "Leave" colour before attendance is marked).
+  // Must stay above attendanceCalendarData, which reads studentOdRequests.
+  const studentOdQuery = useQuery({
+    queryKey: qk.studentOd(currentStudent?.id || "none"),
+    enabled: !!currentStudent?.id,
+    queryFn: async () => {
+      const data = await apiFetch<any>("/api/requests/leave");
+      return data?.success && Array.isArray(data.requests) ? (data.requests as any[]) : [];
+    },
+    staleTime: 60 * 1000,
+  });
+  const studentOdRequests = studentOdQuery.data || [];
+
   // Memoized Attendance Calendar Month view for Dashboard Class Attendance
   const attendanceCalendarData = useMemo(() => {
     const baseDate = new Date();
@@ -1138,6 +1195,18 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
       recordsByDate.set(ds, arr);
     });
 
+    const odDayMap = buildOdDayMap(studentOdRequests);
+
+    const interviewDayMap = new Map<string, string>();
+    (studentInterviewsList || []).forEach((inv: any) => {
+      if (!isInterviewRelevantToStudent(inv, currentStudent, coursesList, subjectsList)) return;
+      const ds = normalizeAttendanceDate(inv.target_date);
+      if (!ds) return;
+      if (!interviewDayMap.has(ds)) {
+        interviewDayMap.set(ds, String(inv.subject || "Mock Interview"));
+      }
+    });
+
     type PeriodRow = {
       key: string;
       time: string;
@@ -1153,7 +1222,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
       type: "pad" | "day";
       day?: number;
       dateStr?: string;
-      status?: "present" | "partial_absent" | "absent" | "od" | "unmarked_past" | "holiday" | "event" | "exam" | "unmarked";
+      status?: "present" | "partial_absent" | "absent" | "od" | "unmarked_past" | "holiday" | "event" | "exam" | "training" | "leave_pending" | "leave_approved" | "unmarked";
       dayConfig?: any;
       pCount?: number;
       aCount?: number;
@@ -1165,6 +1234,14 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
       isSunday?: boolean;
       isFuture?: boolean;
       isToday?: boolean;
+      isHolidayDay?: boolean;
+      isEventDay?: boolean;
+      isExamDay?: boolean;
+      isTrainingDay?: boolean;
+      isInterviewDay?: boolean;
+      interviewSubject?: string;
+      leaveState?: OdDayState;
+      holidayName?: string;
       periods?: PeriodRow[];
       key: string;
     };
@@ -1280,6 +1357,14 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
       const totalMarked = pCount + aCount + odCount + lateCount;
       const totalScheduled = periods.length;
 
+      const leaveState = odDayMap.get(dateStr);
+      const interviewSubject = interviewDayMap.get(dateStr);
+      const isInterviewDay = Boolean(interviewSubject);
+      const isTrainingDay = isDayTypeTraining(dayConfig);
+      const isHolidayFlag = !isSunday && isDayTypeHoliday(dayConfig);
+      const isEventFlag = isDayTypeEvent(dayConfig);
+      const isExamFlag = isDayTypeExam(dayConfig);
+
       let status: DayEntry["status"] = "unmarked";
 
       if (totalMarked > 0) {
@@ -1295,12 +1380,22 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           status = "present";
           monthPresentDays++;
         }
+      } else if (leaveState === "pending") {
+        status = "leave_pending";
       } else if (isHoliday) {
         status = isSunday ? "unmarked" : "holiday";
+      } else if (isTrainingDay) {
+        status = "training";
       } else if (isEvent) {
         status = "event";
       } else if (isExam) {
         status = "exam";
+      } else if (isInterviewDay) {
+        status = "event";
+      } else if (leaveState === "approved") {
+        status = "leave_approved";
+        monthPresentDays++;
+        monthTotalMarked++;
       } else if (!isFuture && totalScheduled > 0) {
         status = "unmarked_past";
         monthUnmarkedDays++;
@@ -1322,6 +1417,14 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         isSunday,
         isFuture,
         isToday,
+        isHolidayDay: isHolidayFlag,
+        isEventDay: isEventFlag,
+        isExamDay: isExamFlag,
+        isTrainingDay,
+        isInterviewDay,
+        interviewSubject,
+        leaveState: leaveState || (status === "od" ? "approved" : undefined),
+        holidayName: isHolidayFlag ? (dayConfig?.notes || "Holiday") : undefined,
         periods,
         key: dateStr
       });
@@ -1339,7 +1442,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
       monthTotalMarked,
       monthPercentage
     };
-  }, [attendanceMonthOffset, myAttendance, dailyConfigsList, myClassSlots, mentors, slots]);
+  }, [attendanceMonthOffset, myAttendance, dailyConfigsList, myClassSlots, mentors, slots, studentOdRequests, studentInterviewsList, currentStudent, coursesList, subjectsList]);
 
   // Cohort Weekly Tasks for Dashboard View
   const dashboardCohortTasks = useMemo(() => {
@@ -1851,7 +1954,6 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   };
 
   // Student Interview Hub reads the same cached query as the calendar widgets.
-  const studentInterviewsList = studentInterviews;
   const loadingStudentInterviews = studentInterviewsQuery.isFetching;
   const recentPendingSkillTasks = weeklyTasks.filter(task => {
     if (!matchesStudentTaskCohort(task.class_group)) return false;
@@ -2502,7 +2604,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                   <div className="grid grid-cols-7 gap-1.5">
                     {attendanceCalendarData.days.map((item) => {
                       if (item.type === "pad") {
-                        return <div key={item.key} className="h-11 w-full" />;
+                        return <div key={item.key} className="h-12 w-full" />;
                       }
 
                       const dayNum = item.day;
@@ -2516,153 +2618,75 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                       const unmarkedCount = item.unmarkedCount || 0;
                       const isSelected = selectedAttendanceDate === dateStr;
                       const openDay = () => setSelectedAttendanceDate(dateStr);
-                      const baseBtn = `h-11 rounded-xl flex flex-col items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 tabular-nums ${isSelected ? "ring-2 ring-slate-900" : ""}`;
+                      const baseBtn = `h-12 rounded-xl relative flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 tabular-nums ${isSelected ? "ring-2 ring-slate-900" : ""}`;
 
-                      if (status === "present") {
-                        const subLabel = unmarkedCount > 0 ? `${pCount}/${totalScheduled}` : `${pCount}/${totalMarked}`;
-                        return (
-                          <button
-                            key={item.key}
-                            type="button"
-                            onClick={openDay}
-                            aria-label={`${dateStr}: Present (${pCount} of ${totalScheduled || totalMarked} periods${unmarkedCount > 0 ? `, ${unmarkedCount} not marked` : ""})`}
-                            title={`${dateStr} — Present (${pCount}P${odCount ? ` · ${odCount}OD` : ""}${unmarkedCount ? ` · ${unmarkedCount} not marked` : ""}). Click for details.`}
-                            className={`${baseBtn} bg-emerald-50 border border-emerald-200 text-emerald-900 hover:bg-emerald-100/80`}
-                          >
-                            <span className="text-[11px] font-bold leading-none">{dayNum}</span>
-                            <span className="mt-0.5 inline-flex items-center gap-0.5 text-[10px] font-semibold text-emerald-700 leading-none">
-                              <Check className="h-2.5 w-2.5 stroke-[3]" />
-                              {subLabel}
-                            </span>
-                          </button>
-                        );
-                      }
+                      const tone =
+                        status === "present" ? "bg-emerald-50 border border-emerald-200 text-emerald-900 hover:bg-emerald-100/80"
+                          : status === "partial_absent" ? "bg-amber-50 border border-amber-300 text-amber-950 hover:bg-amber-100/80"
+                          : status === "absent" ? "bg-rose-50 border border-rose-200 text-rose-900 hover:bg-rose-100/80"
+                          : status === "od" ? "bg-teal-50 border border-teal-300 text-teal-900 hover:bg-teal-100/80"
+                          : status === "leave_approved" ? "bg-teal-50/70 border border-dashed border-teal-300 text-teal-800 hover:bg-teal-100/70"
+                          : status === "leave_pending" ? "bg-yellow-50 border border-dashed border-yellow-400 text-yellow-900 hover:bg-yellow-100/80"
+                          : status === "holiday" ? "bg-rose-50/70 border border-dashed border-rose-300 text-rose-700 hover:bg-rose-100/70"
+                          : status === "event" ? "bg-violet-50 border border-violet-200 text-violet-800 hover:bg-violet-100/80"
+                          : status === "exam" ? "bg-sky-50 border border-sky-200 text-sky-800 hover:bg-sky-100/80"
+                          : status === "training" ? "bg-indigo-50 border border-indigo-200 text-indigo-800 hover:bg-indigo-100/80"
+                          : status === "unmarked_past" ? "bg-slate-50 border border-dashed border-slate-300 text-slate-600 hover:bg-slate-100"
+                          : "border border-slate-100 bg-slate-50/40 text-slate-500 hover:bg-slate-100/70";
 
-                      if (status === "partial_absent") {
-                        return (
-                          <button
-                            key={item.key}
-                            type="button"
-                            onClick={openDay}
-                            aria-label={`${dateStr}: Absent (partial — ${pCount} present, ${aCount} absent of ${totalScheduled || totalMarked} periods)`}
-                            title={`${dateStr} — Partial Absent (${pCount}P · ${aCount}A${unmarkedCount ? ` · ${unmarkedCount} not marked` : ""}). Click to see missed period(s).`}
-                            className={`${baseBtn} bg-amber-50 border border-amber-300 text-amber-950 hover:bg-amber-100/80`}
-                          >
-                            <span className="text-[11px] font-bold leading-none">{dayNum}</span>
-                            <span className="mt-0.5 text-[10px] font-bold text-rose-700 leading-none">{pCount}/{totalScheduled || totalMarked}</span>
-                          </button>
-                        );
-                      }
+                      const subLabel =
+                        status === "present" ? (unmarkedCount > 0 ? `${pCount}/${totalScheduled}` : `${pCount}/${totalMarked}`)
+                          : status === "partial_absent" ? `${pCount}/${totalScheduled || totalMarked}`
+                          : status === "absent" ? `0/${totalScheduled || totalMarked}`
+                          : status === "od" ? "OD"
+                          : status === "leave_approved" ? "Leave"
+                          : status === "leave_pending" ? "Leave?"
+                          : status === "holiday" ? "H"
+                          : status === "event" ? (item.isInterviewDay ? "Interview" : "Event")
+                          : status === "exam" ? "Ex"
+                          : status === "training" ? "Training"
+                          : status === "unmarked_past" ? "—"
+                          : item.isSunday ? "Sun" : "";
 
-                      if (status === "absent") {
-                        return (
-                          <button
-                            key={item.key}
-                            type="button"
-                            onClick={openDay}
-                            aria-label={`${dateStr}: Full day absent (${aCount} of ${totalScheduled || totalMarked} periods)`}
-                            title={`${dateStr} — Full day absent (0P · ${aCount}A). Click for details.`}
-                            className={`${baseBtn} bg-rose-50 border border-rose-200 text-rose-900 hover:bg-rose-100/80`}
-                          >
-                            <span className="text-[11px] font-bold leading-none">{dayNum}</span>
-                            <span className="mt-0.5 inline-flex items-center gap-0.5 text-[10px] font-semibold text-rose-700 leading-none">
-                              <X className="h-2.5 w-2.5 stroke-[3]" />
-                              0/{totalScheduled || totalMarked}
-                            </span>
-                          </button>
-                        );
-                      }
+                      const dotItems: Array<{ key: string; cls: string; label: string }> = [];
+                      if (item.isHolidayDay) dotItems.push({ key: "holiday", cls: "bg-rose-500", label: `Holiday${item.holidayName ? `: ${item.holidayName}` : ""}` });
+                      if (item.leaveState === "pending") dotItems.push({ key: "leave", cls: "bg-yellow-400", label: "Leave request pending" });
+                      if (item.leaveState === "approved" && status !== "od") dotItems.push({ key: "leave-ok", cls: "bg-teal-500", label: "Approved leave" });
+                      if (item.isInterviewDay) dotItems.push({ key: "interview", cls: "bg-fuchsia-500", label: `Interview${item.interviewSubject ? `: ${item.interviewSubject}` : ""}` });
+                      if (item.isEventDay && status !== "event") dotItems.push({ key: "event", cls: "bg-violet-500", label: "Campus event" });
+                      if (item.isExamDay && status !== "exam") dotItems.push({ key: "exam", cls: "bg-sky-500", label: "Exam day" });
+                      if (item.isTrainingDay && status !== "training") dotItems.push({ key: "training", cls: "bg-indigo-500", label: "Training / workshop" });
+                      const visibleDots = dotItems.slice(0, 4);
 
-                      if (status === "od") {
-                        return (
-                          <button
-                            key={item.key}
-                            type="button"
-                            onClick={openDay}
-                            aria-label={`${dateStr}: On Duty (${odCount} periods)`}
-                            title={`${dateStr} — On Duty (${odCount}OD). Click for details.`}
-                            className={`${baseBtn} bg-amber-50 border border-amber-200 text-amber-900 hover:bg-amber-100/80`}
-                          >
-                            <span className="text-[11px] font-bold leading-none">{dayNum}</span>
-                            <span className="mt-0.5 text-[10px] font-bold text-amber-700 leading-none">OD</span>
-                          </button>
-                        );
-                      }
-
-                      if (status === "unmarked_past") {
-                        return (
-                          <button
-                            key={item.key}
-                            type="button"
-                            onClick={openDay}
-                            aria-label={`${dateStr}: Not marked by mentor yet`}
-                            title={`${dateStr} — Not marked by mentor yet (${totalScheduled} scheduled). Click for details.`}
-                            className={`${baseBtn} bg-slate-50 border border-dashed border-slate-300 text-slate-600 hover:bg-slate-100`}
-                          >
-                            <span className="text-[11px] font-bold leading-none">{dayNum}</span>
-                            <span className="mt-0.5 text-[10px] font-semibold text-slate-500 leading-none">—</span>
-                          </button>
-                        );
-                      }
-
-                      if (status === "holiday") {
-                        return (
-                          <button
-                            key={item.key}
-                            type="button"
-                            onClick={openDay}
-                            aria-label={`${dateStr}: Holiday (${item.dayConfig?.notes || "College Holiday"})`}
-                            title={`${dateStr} — Holiday (${item.dayConfig?.notes || "College Holiday"}).`}
-                            className={`${baseBtn} bg-rose-50/40 border border-dashed border-rose-200 text-rose-700 hover:bg-rose-50`}
-                          >
-                            <span className="text-[11px] font-bold leading-none">{dayNum}</span>
-                            <span className="mt-0.5 text-[10px] font-bold text-rose-600 leading-none">H</span>
-                          </button>
-                        );
-                      }
-
-                      if (status === "event") {
-                        return (
-                          <button
-                            key={item.key}
-                            type="button"
-                            onClick={openDay}
-                            aria-label={`${dateStr}: Campus Event (${item.dayConfig?.notes || "Activity"})`}
-                            title={`${dateStr} — Campus Event (${item.dayConfig?.notes || "Activity"}).`}
-                            className={`${baseBtn} bg-amber-50/60 border border-amber-200 text-amber-800 hover:bg-amber-100/70`}
-                          >
-                            <span className="text-[11px] font-bold leading-none">{dayNum}</span>
-                            <span className="mt-0.5 text-[10px] font-bold text-amber-700 leading-none">E</span>
-                          </button>
-                        );
-                      }
-
-                      if (status === "exam") {
-                        return (
-                          <button
-                            key={item.key}
-                            type="button"
-                            onClick={openDay}
-                            aria-label={`${dateStr}: Exam Day (${item.dayConfig?.notes || "Assessment"})`}
-                            title={`${dateStr} — Exam Day (${item.dayConfig?.notes || "Assessment"}).`}
-                            className={`${baseBtn} bg-amber-50/60 border border-amber-200 text-amber-900 hover:bg-amber-100/70`}
-                          >
-                            <span className="text-[11px] font-bold leading-none">{dayNum}</span>
-                            <span className="mt-0.5 text-[10px] font-bold text-amber-800 leading-none">Ex</span>
-                          </button>
-                        );
-                      }
+                      const titleParts = [`${dateStr} — ${status === "leave_pending" ? "Leave request pending" : status === "leave_approved" ? "Approved leave" : status === "od" ? `On Duty (${odCount}OD)` : status === "present" ? `Present (${pCount}P${odCount ? ` · ${odCount}OD` : ""})` : status === "partial_absent" ? `Partial absent (${pCount}P · ${aCount}A)` : status === "absent" ? `Full day absent (${aCount}A)` : status === "holiday" ? `Holiday${item.holidayName ? ` (${item.holidayName})` : ""}` : status === "event" ? (item.isInterviewDay ? "Interview day" : "Campus event") : status === "exam" ? "Exam day" : status === "training" ? "Training day" : status === "unmarked_past" ? `Not marked yet (${totalScheduled} scheduled)` : item.isSunday ? "Sunday" : item.isFuture ? "Upcoming" : "No attendance recorded"}`];
+                      if (unmarkedCount > 0 && status !== "unmarked_past") titleParts.push(`${unmarkedCount} period${unmarkedCount === 1 ? "" : "s"} not marked`);
+                      if (dotItems.length) titleParts.push(dotItems.map((d) => d.label).join(" · "));
+                      const title = `${titleParts.join(". ")}. Click for details.`;
 
                       return (
                         <button
                           key={item.key}
                           type="button"
                           onClick={openDay}
-                          aria-label={`${dateStr}: ${item.isSunday ? "Sunday" : "No attendance recorded"}`}
-                          title={`${dateStr}${item.isSunday ? " — Sunday" : item.isFuture ? " — Upcoming" : ""}`}
-                          className={`${baseBtn} border border-slate-100 bg-slate-50/40 text-slate-500 hover:bg-slate-100/70`}
+                          aria-label={title}
+                          title={title}
+                          className={`${baseBtn} ${tone}`}
                         >
-                          <span className="text-[11px] font-semibold leading-none">{dayNum}</span>
+                          <span className={`text-[11px] leading-none ${status === "present" || status === "absent" || status === "partial_absent" ? "font-bold" : "font-semibold"}`}>{dayNum}</span>
+                          {subLabel && (
+                            <span className="text-[9.5px] font-bold leading-none tracking-tight">
+                              {status === "present" && <Check className="mr-0.5 inline h-2.5 w-2.5 stroke-[3]" />}
+                              {status === "absent" && <X className="mr-0.5 inline h-2.5 w-2.5 stroke-[3]" />}
+                              {subLabel}
+                            </span>
+                          )}
+                          {visibleDots.length > 0 && (
+                            <span className="flex items-center justify-center gap-0.5">
+                              {visibleDots.map((d) => (
+                                <span key={d.key} className={`h-1 w-1 rounded-full ${d.cls}`} />
+                              ))}
+                            </span>
+                          )}
                         </button>
                       );
                     })}
@@ -2681,19 +2705,63 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                         <span className="h-2.5 w-2.5 rounded-full bg-rose-500 shrink-0" />
                         Absent <strong className="text-slate-900">{attendanceCalendarData.monthAbsentDays}</strong>
                       </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="h-2.5 w-2.5 rounded-full bg-teal-500 shrink-0" />
+                        OD <strong className="text-slate-900">{attendanceCalendarData.monthOdDays}</strong>
+                      </span>
                     </div>
                     <span className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-900 border border-amber-200 text-xs font-bold">
                       {attendanceCalendarData.monthPercentage}%
                     </span>
                   </div>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-slate-500">
                     <span className="inline-flex items-center gap-1">
-                      <span className="h-2 w-2 rounded-sm bg-amber-200 border border-amber-400 shrink-0" />
+                      <span className="h-2.5 w-2.5 rounded-sm bg-emerald-100 border border-emerald-300 shrink-0" />
+                      Present
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <span className="h-2.5 w-2.5 rounded-sm bg-rose-100 border border-rose-300 shrink-0" />
+                      Absent
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <span className="h-2.5 w-2.5 rounded-sm bg-amber-100 border border-amber-400 shrink-0" />
                       Partial absent
                     </span>
                     <span className="inline-flex items-center gap-1">
-                      <span className="h-2 w-2 rounded-sm bg-slate-100 border border-dashed border-slate-400 shrink-0" />
+                      <span className="h-2.5 w-2.5 rounded-sm bg-teal-100 border border-teal-400 shrink-0" />
+                      On duty
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <span className="h-2.5 w-2.5 rounded-sm bg-teal-50 border border-dashed border-teal-400 shrink-0" />
+                      Leave approved
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <span className="h-2.5 w-2.5 rounded-sm bg-yellow-100 border border-yellow-400 shrink-0" />
+                      Leave pending
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <span className="h-2.5 w-2.5 rounded-sm bg-rose-50 border border-dashed border-rose-300 shrink-0" />
+                      Holiday
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <span className="h-2.5 w-2.5 rounded-sm bg-violet-100 border border-violet-300 shrink-0" />
+                      Event
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <span className="h-2.5 w-2.5 rounded-sm bg-sky-100 border border-sky-300 shrink-0" />
+                      Exam
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <span className="h-2.5 w-2.5 rounded-sm bg-indigo-100 border border-indigo-300 shrink-0" />
+                      Training
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <span className="h-2.5 w-2.5 rounded-sm bg-slate-100 border border-dashed border-slate-400 shrink-0" />
                       Not marked
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <span className="h-1.5 w-1.5 rounded-full bg-fuchsia-500 shrink-0" />
+                      Interview
                     </span>
                     <span className="ml-auto text-slate-500">Click date for details</span>
                   </div>
@@ -5773,7 +5841,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                                           <div className="flex items-start justify-between gap-3">
                                             <div className="space-y-1 min-w-0">
                                               <span className="text-[8px] text-slate-400 font-bold uppercase tracking-wider block">Submitted Link / File</span>
-                                              {currentUrl.startsWith("data:") ? (
+                                              {currentUrl.startsWith("data:") || currentUrl.startsWith("/api/student-tracker/file?") ? (
                                                 <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
                                                   <FileText className="h-3.5 w-3.5 text-amber-600 shrink-0" />
                                                   <a
