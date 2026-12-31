@@ -510,7 +510,7 @@ async function computeDataBundlePayload(request: Request, auth: NonNullable<Awai
           // Inline base64 PDFs inside student_tracker.submission_url account for >5 MB
           // and ~14s of transfer time on every /api/data load; swap data: URIs for the
           // on-demand authenticated download endpoint.
-          const cols = `id, student_id, class_group, subject, week_number, CASE WHEN submission_url LIKE 'data:%' THEN '/api/student-tracker/file?id=' || id ELSE submission_url END AS submission_url, viva_assessment, marks, graded_by, updated_at, section, semester`;
+          const cols = `id, student_id, class_group, subject, week_number, CASE WHEN submission_url LIKE 'data:%' THEN '/api/student-tracker/file' || CHR(63) || 'id=' || id ELSE submission_url END AS submission_url, viva_assessment, marks, graded_by, updated_at, section, semester`;
           return (isStudent && userId) ? `SELECT ${cols} FROM student_tracker WHERE student_id = ? OR student_id IN (SELECT id FROM students WHERE id = ? OR email = ?) ORDER BY updated_at DESC LIMIT 250`
             : (collegeId && (isCM || isMentor)) ? `SELECT ${cols} FROM student_tracker WHERE student_id IN (SELECT id FROM students WHERE college_id = ?) OR graded_by = ? ORDER BY updated_at DESC LIMIT 25000`
             : isKAM ? `SELECT ${cols} FROM student_tracker WHERE student_id IN (${kamStudents}) ORDER BY updated_at DESC LIMIT 25000`
